@@ -83,20 +83,32 @@ export class Jogador {
     this.tempo += dt;
     this.fase += dt * (v > 6 ? v * 1.25 : v * 1.9);
     animarPessoa(this.boneco, this.fase, v, this.noChao, this.tempo);
+    const b = this.boneco;
     if (this.armado) {
       // de frente para onde a câmera olha, braço esticado mirando
       if (len <= 0.01) {
         let d = Math.atan2(fx, fz) - this.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
         this.giro += d * Math.min(1, dt * 14);
       }
-      const b = this.boneco, mira = this.pitchMira || 0;
+      const mira = this.pitchMira || 0;
       b.bracos[0].rotation.set(-Math.PI / 2 + mira, 0, 0.12);
       b.cotovelos[0].rotation.x = 0;
-      b.bracos[1].rotation.set(-1.25 + mira, 0, -0.55);
-      b.cotovelos[1].rotation.x = -0.5;
+      if (this.tipoArma === 'longa') { // arma grande: as duas mãos para a frente
+        b.bracos[1].rotation.set(-1.5 + mira, 0, -0.8);
+        b.cotovelos[1].rotation.x = -0.15;
+      } else {
+        b.bracos[1].rotation.set(-1.25 + mira, 0, -0.55);
+        b.cotovelos[1].rotation.x = -0.5;
+      }
       b.corpo.rotation.x = 0;
     } else {
-      this.boneco.bracos[0].rotation.y = 0; this.boneco.bracos[0].rotation.z = -0.08; this.boneco.bracos[1].rotation.z = 0.08;
+      b.bracos[0].rotation.y = 0; b.bracos[0].rotation.z = -0.08; b.bracos[1].rotation.z = 0.08;
+      if (this.golpe > 0) { // soco ou tacada
+        const t = this.golpe / 0.3;
+        b.bracos[0].rotation.x = this.tipoArma === 'corpo' ? -2.4 + (1 - t) * 2.0 : b.bracos[0].rotation.x;
+        b.cotovelos[0].rotation.x = -0.2;
+        if (this.tipoArma === 'corpo') b.bracos[1].rotation.x = -1.2;
+      }
     }
     this.modelo.position.copy(this.pos);
     this.modelo.rotation.set(0, this.giro, 0);

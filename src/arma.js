@@ -1,19 +1,52 @@
-// Pistola: mira no meio da tela, tiro, clarão, rastro da bala e reação de quem está perto
+// Arsenal: soco, taco, pistola, revólver, escopeta, submetralhadora, fuzil e rifle de precisão
 import * as THREE from 'three';
 import { chao } from './terreno.js';
 import { bate } from './colisao.js';
 
-const PENTE = 12;
+export const ARMAS = [
+  { id: 'soco', nome: 'Soco', tipo: 'corpo', alcance: 1.5, cad: 0.45, dano: 5 },
+  { id: 'taco', nome: 'Taco de beisebol', tipo: 'corpo', alcance: 2.3, cad: 0.6, dano: 12 },
+  { id: 'pistola', nome: 'Pistola', tipo: 'curta', pente: 12, cad: 0.24, recarga: 1.3, disp: 0.006, alcance: 140, dano: 10, som: 'pistola' },
+  { id: 'revolver', nome: 'Revólver', tipo: 'curta', pente: 6, cad: 0.5, recarga: 1.9, disp: 0.003, alcance: 160, dano: 25, som: 'revolver' },
+  { id: 'escopeta', nome: 'Escopeta', tipo: 'longa', pente: 6, cad: 0.85, recarga: 2.3, disp: 0.06, balas: 8, alcance: 45, dano: 7, som: 'escopeta' },
+  { id: 'sub', nome: 'Submetralhadora', tipo: 'longa', pente: 30, cad: 0.075, recarga: 1.7, disp: 0.03, alcance: 100, dano: 7, som: 'sub' },
+  { id: 'fuzil', nome: 'Fuzil', tipo: 'longa', pente: 30, cad: 0.11, recarga: 2.1, disp: 0.014, alcance: 220, dano: 14, som: 'fuzil' },
+  { id: 'sniper', nome: 'Rifle de precisão', tipo: 'longa', pente: 5, cad: 1.25, recarga: 2.6, disp: 0, alcance: 420, dano: 60, som: 'sniper', zoom: true },
+];
 
-function modeloPistola() {
+const M = {
+  metal: new THREE.MeshStandardMaterial({ color: '#25272b', metalness: 0.8, roughness: 0.35 }),
+  aco: new THREE.MeshStandardMaterial({ color: '#8c9096', metalness: 0.9, roughness: 0.25 }),
+  madeira: new THREE.MeshStandardMaterial({ color: '#7a4a26', roughness: 0.7 }),
+  cabo: new THREE.MeshStandardMaterial({ color: '#3b2f26', roughness: 0.8 }),
+  taco: new THREE.MeshStandardMaterial({ color: '#c9a56b', roughness: 0.6 }),
+  lente: new THREE.MeshStandardMaterial({ color: '#0d1f33', metalness: 0.5, roughness: 0.1 }),
+};
+
+// cada arma é montada com o cano apontando para -y do antebraço (para a frente quando o braço está esticado)
+function modelo(id) {
   const g = new THREE.Group();
-  const metal = new THREE.MeshStandardMaterial({ color: '#25272b', metalness: 0.8, roughness: 0.35 });
-  const cabo = new THREE.MeshStandardMaterial({ color: '#3b2f26', roughness: 0.8 });
-  const add = (w, h, d, x, y, z, m) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y, z); k.castShadow = true; g.add(k); };
-  // o cano aponta para -y do antebraço (para a frente quando o braço está esticado)
-  add(0.045, 0.24, 0.055, 0, -0.34, 0.045, metal);
-  add(0.04, 0.06, 0.11, 0, -0.27, -0.025, cabo);
-  add(0.012, 0.03, 0.03, 0, -0.3, 0.0, metal);
+  const box = (w, h, d, x, y, z, m) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y, z); k.castShadow = true; g.add(k); return k; };
+  const cil = (r1, r2, h, x, y, z, m, rx = 0) => { const k = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 10), m); k.position.set(x, y, z); k.rotation.x = rx; k.castShadow = true; g.add(k); return k; };
+  let ponta = -0.47;
+  if (id === 'pistola') { box(0.045, 0.24, 0.055, 0, -0.34, 0.045, M.metal); box(0.04, 0.06, 0.11, 0, -0.27, -0.025, M.cabo); }
+  if (id === 'revolver') { cil(0.018, 0.018, 0.3, 0, -0.42, 0.06, M.aco); cil(0.035, 0.035, 0.06, 0, -0.3, 0.05, M.aco); box(0.04, 0.07, 0.12, 0, -0.26, -0.02, M.madeira); ponta = -0.58; }
+  if (id === 'escopeta') { cil(0.022, 0.022, 0.8, 0, -0.62, 0.06, M.metal); cil(0.03, 0.03, 0.3, 0, -0.5, 0.02, M.madeira); box(0.05, 0.32, 0.08, 0, 0.0, 0.03, M.madeira); ponta = -1.02; }
+  if (id === 'sub') { box(0.05, 0.32, 0.08, 0, -0.38, 0.05, M.metal); box(0.035, 0.05, 0.16, 0, -0.32, -0.07, M.metal); cil(0.014, 0.014, 0.12, 0, -0.6, 0.06, M.metal); box(0.03, 0.18, 0.04, 0, -0.12, 0.05, M.metal); ponta = -0.66; }
+  if (id === 'fuzil') {
+    box(0.05, 0.5, 0.09, 0, -0.42, 0.05, M.metal); cil(0.015, 0.015, 0.32, 0, -0.82, 0.07, M.metal);
+    const mag = box(0.035, 0.05, 0.2, 0, -0.4, -0.08, M.metal); mag.rotation.x = 0.35;
+    box(0.045, 0.32, 0.1, 0, -0.03, 0.03, M.madeira); box(0.05, 0.22, 0.05, 0, -0.5, 0.1, M.madeira); ponta = -0.98;
+  }
+  if (id === 'sniper') {
+    box(0.045, 0.6, 0.08, 0, -0.38, 0.05, M.metal); cil(0.014, 0.014, 0.55, 0, -0.95, 0.07, M.metal);
+    cil(0.028, 0.028, 0.32, 0, -0.42, 0.14, M.metal, 0); cil(0.03, 0.03, 0.02, 0, -0.58, 0.14, M.lente);
+    box(0.045, 0.36, 0.11, 0, 0.02, 0.03, M.cabo); ponta = -1.22;
+  }
+  if (id === 'taco') { cil(0.045, 0.022, 0.85, 0, -0.62, 0.02, M.taco); ponta = -1.0; }
+  const p = new THREE.Object3D(); p.position.set(0, ponta, 0.06); g.add(p);
+  g.userData.ponta = p;
+  g.visible = false;
   return g;
 }
 
@@ -27,41 +60,135 @@ function texturaClarao() {
 }
 
 export function criarArma(cena, jogador) {
-  const pistola = modeloPistola();
-  pistola.visible = false;
-  jogador.boneco.cotovelos[0].add(pistola); // mão direita
-  const ponta = new THREE.Object3D(); ponta.position.set(0, -0.47, 0.045); pistola.add(ponta);
+  const modelos = {};
+  for (const a of ARMAS) if (a.id !== 'soco') { modelos[a.id] = modelo(a.id); jogador.boneco.cotovelos[0].add(modelos[a.id]); }
 
   const clarao = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaClarao(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
-  clarao.scale.setScalar(0.5); clarao.visible = false; cena.add(clarao);
-  const luz = new THREE.PointLight('#ffcf70', 0, 12, 2); cena.add(luz);
-  const rastroGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-  const rastro = new THREE.Line(rastroGeo, new THREE.LineBasicMaterial({ color: '#fff2b0', transparent: true, opacity: 0.8 }));
+  clarao.visible = false; cena.add(clarao);
+  const luz = new THREE.PointLight('#ffcf70', 0, 14, 2); cena.add(luz);
+  const MAXR = 8;
+  const rastroGeo = new THREE.BufferGeometry();
+  rastroGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXR * 6), 3));
+  const rastro = new THREE.LineSegments(rastroGeo, new THREE.LineBasicMaterial({ color: '#fff2b0', transparent: true, opacity: 0.8 }));
   rastro.frustumCulled = false; rastro.visible = false; cena.add(rastro);
 
-  const estado = { armado: false, balas: PENTE, recarga: 0, espera: 0, efeito: 0 };
-  const O = new THREE.Vector3(), D = new THREE.Vector3(), P = new THREE.Vector3(), boca = new THREE.Vector3();
+  const balas = ARMAS.map((a) => a.pente || 0);
+  const estado = { armado: false, atual: 2, balas: balas[2], recarga: 0, espera: 0, efeito: 0, golpe: 0, zoom: false };
+  const arma = () => ARMAS[estado.atual];
+  const O = new THREE.Vector3(), D = new THREE.Vector3(), P = new THREE.Vector3(), boca = new THREE.Vector3(), Dd = new THREE.Vector3();
+
+  const mostrar = () => {
+    for (const [id, m] of Object.entries(modelos)) m.visible = estado.armado && arma().id === id;
+    const a = arma();
+    jogador.tipoArma = estado.armado ? a.tipo : null;
+    estado.zoom = estado.armado && !!a.zoom;
+    document.body.classList.toggle('armado', estado.armado && a.tipo !== 'corpo');
+    document.body.classList.toggle('com-arma', estado.armado);
+    document.querySelectorAll('#armas span').forEach((el, i) => el.classList.toggle('sel', estado.armado && i === estado.atual));
+  };
 
   const raioEsfera = (cx, cy, cz, r, tmax) => {
     const lx = O.x - cx, ly = O.y - cy, lz = O.z - cz;
-    const b = lx * D.x + ly * D.y + lz * D.z, c = lx * lx + ly * ly + lz * lz - r * r;
+    const b = lx * Dd.x + ly * Dd.y + lz * Dd.z, c = lx * lx + ly * ly + lz * lz - r * r;
     const h = b * b - c;
     if (h < 0) return null;
     const t = -b - Math.sqrt(h);
     return t > 0 && t < tmax ? t : null;
   };
 
+  // um tiro (ou um chumbinho da escopeta): acha o primeiro alvo no caminho
+  const disparo = (ctx, a, inicio, iRastro) => {
+    Dd.copy(D);
+    if (a.disp) { Dd.x += (Math.random() - 0.5) * a.disp * 2; Dd.y += (Math.random() - 0.5) * a.disp * 2; Dd.z += (Math.random() - 0.5) * a.disp * 2; Dd.normalize(); }
+    let tm = a.alcance, alvo = null;
+    const p = ctx.pedestres.acertar(O.x, O.y, O.z, Dd.x, Dd.y, Dd.z, tm);
+    if (p && p.t > inicio) { tm = p.t; alvo = { tipo: 'pessoa', q: p.q }; }
+    const c = ctx.ciclistas.acertar(O.x, O.y, O.z, Dd.x, Dd.y, Dd.z, tm);
+    if (c && c.t > inicio) { tm = c.t; alvo = { tipo: 'ciclista', c: c.c }; }
+    for (const v of ctx.veiculos) {
+      if (v.motorista || Math.abs(v.pos.x - O.x) > tm + 5 || Math.abs(v.pos.z - O.z) > tm + 5) continue;
+      for (const [cx, cz, cr] of v.circulos()) {
+        const t = raioEsfera(cx, v.pos.y + 0.8, cz, cr + 0.15, tm);
+        if (t && t > inicio) { tm = t; alvo = { tipo: 'veiculo', v }; }
+      }
+    }
+    for (const o of ctx.objetos.lista) {
+      const t = raioEsfera(o.pos.x, o.pos.y + 0.4, o.pos.z, o.r + 0.1, tm);
+      if (t && t > inicio) { tm = t; alvo = { tipo: 'objeto', o }; }
+    }
+    for (let t = inicio; t < tm; t += 0.5) {
+      P.copy(O).addScaledVector(Dd, t);
+      const h = chao(P.x, P.z).h;
+      if (P.y < h) { tm = t; alvo = { tipo: 'chao' }; break; }
+      if (P.y - h < 6.5 && bate(P.x, P.z, 0)) { tm = t; alvo = { tipo: 'parede' }; break; }
+    }
+    P.copy(O).addScaledVector(Dd, tm);
+    const pos = rastroGeo.attributes.position;
+    pos.setXYZ(iRastro * 2, boca.x, boca.y, boca.z); pos.setXYZ(iRastro * 2 + 1, P.x, P.y, P.z);
+    const L = Math.hypot(Dd.x, Dd.z) || 1, dx = Dd.x / L, dz = Dd.z / L;
+    if (alvo?.tipo === 'pessoa') ctx.pedestres.atingir(alvo.q, dx * (a.dano > 20 ? 2 : 1), dz * (a.dano > 20 ? 2 : 1));
+    else if (alvo?.tipo === 'ciclista') ctx.ciclistas.derrubar(alvo.c, dx * 4, dz * 4);
+    else if (alvo?.tipo === 'veiculo') {
+      ctx.particulas.faiscas(P.x, P.y, P.z, 2);
+      ctx.danificar(alvo.v, a.dano, P);
+      if (alvo.v.ia) { alvo.v.ia.fuga = 6; alvo.v.ia.pausa = 0; }
+    } else if (alvo?.tipo === 'objeto') {
+      const o = alvo.o;
+      o.vel.set(dx * 5, 3, dz * 5); o.giro.set(Math.random() * 8, Math.random() * 8, Math.random() * 8); o.ativo = true; o.caido = true;
+    } else if (alvo) ctx.particulas.poeira(P.x, P.y - 0.2, P.z, 0.5);
+  };
+
+  // soco ou taco: acerta quem está bem na frente
+  const golpe = (ctx, a) => {
+    const fx = Math.sin(jogador.giro), fz = Math.cos(jogador.giro);
+    const cx = jogador.pos.x + fx * a.alcance * 0.6, cz = jogador.pos.z + fz * a.alcance * 0.6;
+    let acertou = false;
+    for (const q of ctx.pedestres.lista) {
+      if (q.removido || q.estado === 'caido') continue;
+      if (Math.hypot(q.pos.x - cx, q.pos.z - cz) < a.alcance * 0.7) { ctx.pedestres.atingir(q, fx * (a.id === 'taco' ? 1.6 : 0.8), fz * (a.id === 'taco' ? 1.6 : 0.8)); acertou = true; }
+    }
+    for (const c of ctx.ciclistas.lista) {
+      if (!c.m.visible || c.caiu) continue;
+      if (Math.hypot(c.m.position.x - cx, c.m.position.z - cz) < a.alcance * 0.8) { ctx.ciclistas.derrubar(c, fx * 3, fz * 3); acertou = true; }
+    }
+    for (const v of ctx.veiculos) {
+      if (v.motorista || Math.hypot(v.pos.x - cx, v.pos.z - cz) > 3) continue;
+      for (const [vx, vz, vr] of v.circulos()) if (Math.hypot(vx - cx, vz - cz) < vr + 0.4) { ctx.danificar(v, a.dano * 0.4, new THREE.Vector3(cx, v.pos.y + 0.8, cz)); acertou = true; break; }
+    }
+    ctx.objetos.empurrar(cx, cz, fx * 6, fz * 6, a.alcance * 0.6, 1.2);
+    if (acertou) ctx.som.batida(a.id === 'taco' ? 10 : 6);
+    ctx.pedestres.assustar(jogador.pos.x, jogador.pos.z, acertou ? 15 : 0);
+  };
+
+  mostrar();
   return {
     estado,
+    get arma() { return arma(); },
     alternar(forcar) {
       estado.armado = forcar ?? !estado.armado;
-      pistola.visible = estado.armado;
-      document.body.classList.toggle('armado', estado.armado);
+      mostrar();
       return estado.armado;
     },
-    // ctx = { camera, pedestres, veiculos, objetos, particulas, som, distJogador }
+    // próxima arma (no fim da lista, guarda tudo)
+    proxima() {
+      if (!estado.armado) { estado.armado = true; estado.atual = 0; }
+      else if (estado.atual === ARMAS.length - 1) estado.armado = false;
+      else estado.atual++;
+      estado.balas = balas[estado.atual]; estado.recarga = 0;
+      mostrar();
+      return estado.armado ? arma().nome : 'Mãos livres';
+    },
+    escolher(i) {
+      balas[estado.atual] = estado.balas;
+      estado.atual = i; estado.armado = true; estado.balas = balas[i]; estado.recarga = 0;
+      mostrar();
+      return arma().nome;
+    },
+    // ctx = { camera, pedestres, ciclistas, veiculos, objetos, particulas, som, distJogador, danificar }
     atualizar(dt, atirar, ctx) {
       estado.espera -= dt;
+      if (estado.golpe > 0) estado.golpe -= dt;
+      jogador.golpe = estado.golpe;
       if (estado.efeito > 0) {
         estado.efeito -= dt;
         if (estado.efeito <= 0) { clarao.visible = false; rastro.visible = false; luz.intensity = 0; }
@@ -69,67 +196,32 @@ export function criarArma(cena, jogador) {
       }
       if (estado.recarga > 0) {
         estado.recarga -= dt;
-        if (estado.recarga <= 0) estado.balas = PENTE;
+        if (estado.recarga <= 0) { estado.balas = arma().pente; balas[estado.atual] = estado.balas; }
         return;
       }
       if (!estado.armado || !atirar || estado.espera > 0) return;
-      estado.espera = 0.24;
-      estado.balas--;
-      if (estado.balas <= 0) estado.recarga = 1.3;
+      const a = arma();
+      estado.espera = a.cad;
+      if (a.tipo === 'corpo') { estado.golpe = 0.3; golpe(ctx, a); return; }
+      estado.balas--; balas[estado.atual] = estado.balas;
+      if (estado.balas <= 0) estado.recarga = a.recarga;
 
-      // de onde sai e para onde vai: do centro da câmera, reto para a mira
       ctx.camera.getWorldPosition(O);
       ctx.camera.getWorldDirection(D);
+      modelos[a.id].userData.ponta.getWorldPosition(boca);
       const inicio = ctx.distJogador + 0.5;
-      let tm = 140, alvo = null;
-      // pessoas
-      const p = ctx.pedestres.acertar(O.x, O.y, O.z, D.x, D.y, D.z, tm);
-      if (p && p.t > inicio) { tm = p.t; alvo = { tipo: 'pessoa', q: p.q }; }
-      // veículos
-      for (const v of ctx.veiculos) {
-        if (v.motorista || Math.abs(v.pos.x - O.x) > tm + 5 || Math.abs(v.pos.z - O.z) > tm + 5) continue;
-        for (const [cx, cz, cr] of v.circulos()) {
-          const t = raioEsfera(cx, v.pos.y + 0.8, cz, cr + 0.15, tm);
-          if (t && t > inicio) { tm = t; alvo = { tipo: 'veiculo', v }; }
-        }
-      }
-      // objetos
-      for (const o of ctx.objetos.lista) {
-        const t = raioEsfera(o.pos.x, o.pos.y + 0.4, o.pos.z, o.r + 0.1, tm);
-        if (t && t > inicio) { tm = t; alvo = { tipo: 'objeto', o }; }
-      }
-      // paredes e chão
-      for (let t = inicio; t < tm; t += 0.5) {
-        P.copy(O).addScaledVector(D, t);
-        const h = chao(P.x, P.z).h;
-        if (P.y < h) { tm = t; alvo = { tipo: 'chao' }; break; }
-        if (P.y - h < 6.5 && bate(P.x, P.z, 0)) { tm = t; alvo = { tipo: 'parede' }; break; }
-      }
-      P.copy(O).addScaledVector(D, tm);
-
-      // efeitos
-      ponta.getWorldPosition(boca);
-      clarao.position.copy(boca); clarao.visible = true; clarao.material.rotation = Math.random() * 6;
-      luz.position.copy(boca); luz.intensity = 6;
-      rastroGeo.attributes.position.setXYZ(0, boca.x, boca.y, boca.z);
-      rastroGeo.attributes.position.setXYZ(1, P.x, P.y, P.z);
+      const n = a.balas || 1;
+      for (let i = 0; i < n; i++) disparo(ctx, a, inicio, i);
+      for (let i = n; i < MAXR; i++) { rastroGeo.attributes.position.setXYZ(i * 2, 0, -999, 0); rastroGeo.attributes.position.setXYZ(i * 2 + 1, 0, -999, 0); }
       rastroGeo.attributes.position.needsUpdate = true;
+      clarao.position.copy(boca); clarao.visible = true; clarao.material.rotation = Math.random() * 6;
+      clarao.scale.setScalar(a.tipo === 'longa' ? 0.8 : 0.5);
+      luz.position.copy(boca); luz.intensity = a.tipo === 'longa' ? 9 : 6;
       rastro.visible = true; estado.efeito = 0.07;
-      ctx.som.tiro?.();
-      ctx.aoAtirar?.();
-
-      const dx = D.x, dz = D.z, L = Math.hypot(dx, dz) || 1;
-      if (alvo?.tipo === 'pessoa') ctx.pedestres.atingir(alvo.q, dx / L, dz / L);
-      else if (alvo?.tipo === 'veiculo') {
-        ctx.particulas.faiscas(P.x, P.y, P.z, 3);
-        const v = alvo.v;
-        if (v.ia) { v.ia.fuga = 6; v.ia.pausa = 0; } // o motorista acelera para fugir
-      } else if (alvo?.tipo === 'objeto') {
-        const o = alvo.o;
-        o.vel.set(dx / L * 5, 3, dz / L * 5); o.giro.set(Math.random() * 8, Math.random() * 8, Math.random() * 8); o.ativo = true; o.caido = true;
-      } else if (alvo) ctx.particulas.poeira(P.x, P.y - 0.2, P.z, 0.6);
-      // todo mundo perto se assusta
-      ctx.pedestres.assustar(jogador.pos.x, jogador.pos.z, 35);
+      ctx.som.tiro?.(a.som);
+      ctx.aoAtirar?.(a);
+      ctx.pedestres.assustar(jogador.pos.x, jogador.pos.z, a.id === 'sniper' ? 60 : 38);
+      ctx.ciclistas.assustar?.(jogador.pos.x, jogador.pos.z, 38);
     },
   };
 }

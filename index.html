@@ -48,10 +48,23 @@ canvas#jogo{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 #aviso.some{animation:sai .8s ease-in forwards}
 @keyframes entra{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes sai{from{opacity:1}to{opacity:0;transform:translateY(-10px)}}
-#ajuda{left:16px;bottom:14px;background:rgba(16,20,15,.72);border-radius:8px;padding:10px 13px;font-size:13px;font-weight:600;line-height:1.7;max-width:300px}
+#ajuda{left:16px;bottom:56px;background:rgba(16,20,15,.72);border-radius:8px;padding:10px 13px;font-size:13px;font-weight:600;line-height:1.7;max-width:300px}
 @media (max-width:700px){#minimapa{width:130px;height:130px}#topo b{font-size:17px}#ajuda{display:none}#bairro{font-size:12px}}
 </style>
-<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 5 · Mapa real de Limoeiro</small></div>
+<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 6 · Arsenal e dia/noite</small><div id="hora">16:30</div></div>
+<div id="armas" class="hud"></div>
+<button id="bt-hora">HORA +1</button>
+<style>
+#hora{margin-top:6px;font:400 20px/1 Bungee,Impact,sans-serif;color:#fff;text-shadow:0 2px 0 #000}
+#armas{left:50%;transform:translateX(-50%);bottom:12px;display:flex;gap:4px;pointer-events:auto;flex-wrap:wrap;justify-content:center;max-width:60vw}
+#armas span{background:rgba(16,20,15,.6);border:2px solid transparent;border-radius:6px;padding:4px 7px;font-weight:800;font-size:11px;cursor:pointer;opacity:.75;white-space:nowrap}
+#armas span b{color:var(--limao);margin-right:4px}
+#armas span.sel{border-color:#ff6b6b;opacity:1;background:rgba(120,20,20,.7)}
+.toque #armas{display:none}
+#bt-hora{display:none}
+.toque #bt-hora{display:block;position:fixed;left:14px;top:102px;z-index:6;border:0;border-radius:16px;padding:6px 10px;background:rgba(16,20,15,.6);color:#fff;font:800 10px/1 Nunito,sans-serif}
+.toque #hora{font-size:14px}
+</style>
 <div id="canto" class="hud"><canvas id="minimapa" width="380" height="380" title="Abrir mapa"></canvas><div id="bairro">—</div><div id="destino"><b>DESTINO</b> <span id="destino-txt"></span></div></div>
 <div id="aviso" class="hud"></div>
 
@@ -68,7 +81,7 @@ canvas#jogo{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 #mapa-topo div:last-child{display:flex;gap:8px;pointer-events:auto}
 #mapa-topo button{border:2px solid #fff;background:rgba(16,20,15,.75);color:#fff;border-radius:22px;padding:9px 14px;font:800 13px/1 Nunito,sans-serif;min-height:40px}
 #bt-grafico{display:none}
-.toque #bt-grafico{display:block;position:fixed;left:14px;top:58px;z-index:6;border:0;border-radius:16px;padding:6px 10px;background:rgba(16,20,15,.6);color:#fff;font:800 10px/1 Nunito,sans-serif}
+.toque #bt-grafico{display:block;position:fixed;left:14px;top:76px;z-index:6;border:0;border-radius:16px;padding:6px 10px;background:rgba(16,20,15,.6);color:#fff;font:800 10px/1 Nunito,sans-serif}
 </style>
 <div id="mapa-grande">
   <canvas id="mapa-cv"></canvas>
@@ -81,8 +94,8 @@ canvas#jogo{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 <div id="ajuda" class="hud">
   <span class="a-pe"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> andar · <kbd>Shift</kbd> correr · <kbd>Espaço</kbd> pular</span>
   <span class="a-dir"><kbd>W</kbd> acelerar · <kbd>S</kbd> frear/ré · <kbd>A</kbd><kbd>D</kbd> virar · <kbd>Espaço</kbd> freio de mão · <kbd>H</kbd> buzina</span><br>
-  <kbd>E</kbd> entrar/roubar veículo · <kbd>Q</kbd> pistola · <kbd>clique</kbd>/<kbd>F</kbd> atirar<br>
-  <kbd>M</kbd> mapa · <kbd>N</kbd> som · <kbd>G</kbd> gráfico<br>
+  <kbd>E</kbd> entrar/roubar veículo ou bicicleta · <kbd>Q</kbd> trocar arma · <kbd>1</kbd>–<kbd>8</kbd> escolher · <kbd>0</kbd> guardar · <kbd>clique</kbd>/<kbd>F</kbd> atirar<br>
+  <kbd>M</kbd> mapa · <kbd>N</kbd> som · <kbd>G</kbd> gráfico · <kbd>T</kbd> +1 hora<br>
   Clique e mexa o mouse para olhar · rodinha = zoom · <kbd>Esc</kbd> solta o mouse
   <div id="qualidade"></div>
 </div>
@@ -155,13 +168,13 @@ canvas#jogo{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 #mira::before{left:12px;top:0;width:2px;height:26px}#mira::after{top:12px;left:0;height:2px;width:26px}
 .armado #mira{display:block}
 #municao{right:22px;bottom:22px;display:none;font:400 20px/1 Bungee,Impact,sans-serif;color:#fff;text-shadow:0 2px 0 #000}
-.armado #municao{display:block}
+.com-arma #municao{display:block}
 .toque #municao{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:12px;font-size:15px}
 #bt-arma,#bt-tiro{display:none}
 .toque #bt-arma{display:block;position:fixed;right:max(232px,calc(env(safe-area-inset-right) + 214px));bottom:150px;z-index:6;width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(16,20,15,.55);color:#fff;font:400 10px/1 Bungee,Impact,sans-serif;touch-action:none}
 .toque.dirigindo #bt-arma{display:none}
-.toque.armado #bt-arma{border-color:#ff6b6b;background:rgba(120,20,20,.55)}
-.toque.armado:not(.dirigindo) #bt-tiro{display:grid;place-items:center;position:fixed;right:max(236px,calc(env(safe-area-inset-right) + 218px));bottom:30px;z-index:6;width:86px;height:86px;border-radius:50%;border:3px solid #ff6b6b;background:rgba(120,20,20,.6);color:#fff;font:400 11px/1 Bungee,Impact,sans-serif;touch-action:none;padding:8px 0}
+.toque.com-arma #bt-arma{border-color:#ff6b6b;background:rgba(120,20,20,.55)}
+.toque.com-arma:not(.dirigindo) #bt-tiro{display:grid;place-items:center;position:fixed;right:max(236px,calc(env(safe-area-inset-right) + 218px));bottom:30px;z-index:6;width:86px;height:86px;border-radius:50%;border:3px solid #ff6b6b;background:rgba(120,20,20,.6);color:#fff;font:400 11px/1 Bungee,Impact,sans-serif;touch-action:none;padding:8px 0}
 #bt-tiro svg{width:34px;height:34px;fill:none;stroke:#fff;stroke-width:3}
 #bt-tiro.apertado{transform:scale(.9);background:rgba(200,40,40,.8)}
 </style>

@@ -1,7 +1,7 @@
 // Partículas: poeira, fumaça de pneu e faíscas de batida
 import * as THREE from 'three';
 
-const MAX = 600;
+const MAX = 1400;
 
 export function criarParticulas(cena) {
   const pos = new Float32Array(MAX * 3), cor = new Float32Array(MAX * 3), alfa = new Float32Array(MAX), tam = new Float32Array(MAX);
@@ -54,6 +54,25 @@ export function criarParticulas(cena) {
         emitir(x, y, z, Math.cos(a) * v, 2 + Math.random() * 5, Math.sin(a) * v, Math.random() < 0.5 ? '#ffd166' : '#ff9f1c', 0.35 + Math.random() * 0.3, 0.18, 0.5, 14);
       }
       for (let k = 0; k < 6; k++) api.poeira(x, y - 0.3, z, 1.2);
+    },
+    fogo(x, y, z, forca = 1) {
+      emitir(x + (Math.random() - 0.5) * 1.2, y, z + (Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 0.8, 2 + Math.random() * 2, (Math.random() - 0.5) * 0.8,
+        Math.random() < 0.5 ? '#ffb020' : '#ff5a10', 0.5 + Math.random() * 0.4, 1.1 * forca, 1.5, -2);
+    },
+    fumacaPreta(x, y, z) {
+      emitir(x + (Math.random() - 0.5) * 0.6, y, z + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6, 1.4 + Math.random(), (Math.random() - 0.5) * 0.6,
+        Math.random() < 0.5 ? '#2a2a2a' : '#4a4a4a', 2.2 + Math.random(), 1.2, 2.5, -0.6);
+    },
+    explosao(x, y, z) {
+      for (let k = 0; k < 70; k++) {
+        const a = Math.random() * Math.PI * 2, v = 4 + Math.random() * 10, up = 3 + Math.random() * 9;
+        emitir(x, y, z, Math.cos(a) * v, up, Math.sin(a) * v, ['#fff1a8', '#ffb020', '#ff5a10', '#d62828'][k % 4], 0.6 + Math.random() * 0.6, 1.6 + Math.random() * 1.4, 3, 4);
+      }
+      for (let k = 0; k < 40; k++) {
+        const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 5;
+        emitir(x, y + 1, z, Math.cos(a) * v, 2 + Math.random() * 4, Math.sin(a) * v, '#3a3a3a', 2.5 + Math.random() * 1.5, 2.5, 4, -0.5);
+      }
+      api.faiscas(x, y + 0.5, z, 30);
     },
     respingo(x, y, z) {
       emitir(x + (Math.random() - 0.5) * 3, y, z + (Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 1.5, 1.5 + Math.random() * 2, 1 + Math.random() * 1.5, '#e6f4fa', 0.9, 0.5, 1.8, 6);

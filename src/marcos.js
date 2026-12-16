@@ -140,7 +140,7 @@ function cidadeAlta(cons, cena, r) {
     for (const s of [-1, 1]) { // traves e refletores
       cons.add(PECA.caixa, '#ffffff', x + s * 13, h, z, { sx: 0.12, sy: 2, sz: 4 });
       cons.add(PECA.cilindroFino, '#8a8f95', x + s * 14.5, h, z - 8.5, { sx: 0.12, sy: 9, sz: 0.12 });
-      cons.add(PECA.caixa, '#f7f2d0', x + s * 14.5, h + 9, z - 8.5, { sx: 1.2, sy: 0.5, sz: 0.4 });
+      cons.add(PECA.caixa, '#f7f2d0', x + s * 14.5, h + 9, z - 8.5, { sx: 1.2, sy: 0.5, sz: 0.4, mat: 'lampada' });
     }
     placa(cena, ['ARENINHA', 'Luiz Ferreira de Araújo'], x, z - 9.6, Math.PI, { w: 6, h: 1.4, alt: 1.6, fundo: '#1d4e89' });
   }

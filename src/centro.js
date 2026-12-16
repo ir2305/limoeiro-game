@@ -6,6 +6,7 @@ import { addCaixa, reservar } from './colisao.js';
 import { letreiro } from './placas.js';
 import { rng } from './util.js';
 import { sombraCasa, sombraRedonda } from './sombras.js';
+import { registrarLampada } from './luzes.js';
 
 // Posições seguindo o Centro real: do norte para o sul ficam o Mercado Público,
 // a Praça da Coluna da Hora, a Praça da Matriz (Praça José Osterne) e a Catedral,
@@ -110,7 +111,8 @@ function praca(cons, r) {
   // postes antigos
   for (const [px, pz] of [[x0 + 1, z0 + 1], [x1 - 1, z0 + 1], [x0 + 1, z1 - 1], [x1 - 1, z1 - 1], [cx - 3, z1 - 1], [cx + 3, z0 + 1]]) {
     cons.add(PECA.cilindroFino, '#2c2c2c', px, h, pz, { sx: 0.12, sy: 4, sz: 0.12 });
-    cons.add(PECA.bola, '#fff4cf', px, h + 4.2, pz, { sx: 0.4, sy: 0.4, sz: 0.4 });
+    cons.add(PECA.bola, '#fff4cf', px, h + 4.2, pz, { sx: 0.4, sy: 0.4, sz: 0.4, mat: 'lampada' });
+    registrarLampada(px, h + 4, pz);
   }
 }
 

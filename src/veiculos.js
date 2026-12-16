@@ -180,7 +180,7 @@ export class Veiculo {
     this.pos.y = Math.max((hF + hT) / 2, chao(this.pos.x, this.pos.z).h);
     this.modelo.position.copy(this.pos);
     const montado = this.spec.montado;
-    const rollAlvo = montado ? -this.esterco * Math.min(1, Math.abs(this.vel) / 12) * 0.5 : Math.atan2(hE - hD, W * 2) * 0.8;
+    const rollAlvo = this.tombada ? 1.42 : montado ? -this.esterco * Math.min(1, Math.abs(this.vel) / 12) * 0.5 : Math.atan2(hE - hD, W * 2) * 0.8;
     this.inclina += (rollAlvo - this.inclina) * Math.min(1, dt * 6 || 1);
     this.modelo.rotation.set(-Math.atan2(hF - hT, L * 2), this.ang, this.inclina, 'YXZ');
   }

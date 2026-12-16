@@ -64,6 +64,17 @@ O mapa foi refeito olhando o mapa real da cidade (OpenStreetMap), de forma simpl
   nítidas; sol de fim de tarde; **flamboyants** (árvores de flor vermelha) nas praças; casas de dois andares com
   sacada; asfalto com remendos
 
+## Parte 6 – Arsenal, ciclistas, explosões e dia/noite ✅
+
+- **8 armas**: soco, taco de beisebol, pistola, revólver, escopeta (vários chumbinhos), submetralhadora, fuzil e
+  rifle de precisão (com zoom). **Q** troca, **1–8** escolhe, **0** guarda (no celular: botão ARMA)
+- **Ciclistas**: dá para acertar quem está de bicicleta (tiro, soco, taco ou carro): a pessoa cai, levanta e foge,
+  e a bicicleta fica caída no chão para você pegar. Chegando perto de um ciclista e apertando **E**/△, você rouba a bike
+- **Carros com dano**: tiro e pancada estragam o carro; ele solta fumaça preta e depois **explode**
+  (empurra quem está perto e pode explodir os carros vizinhos)
+- **Dia e noite**: o sol anda (1 minuto do jogo = 1 segundo), pôr do sol laranja, estrelas, lua, postes e janelas
+  acendendo, luz dos postes no chão e farol no carro. **T** (ou botão HORA) adianta 1 hora
+
 ## Controle de celular 📱
 
 Jogue com o celular **deitado**. Do lado esquerdo tem um joystick (a bolinha que você arrasta) e do lado direito
@@ -89,7 +100,8 @@ Arrastar o dedo no lado direito da tela gira a câmera. O botão **TELA CHEIA** 
 | Shift | correr | — |
 | Espaço | pular | freio de mão |
 | E | entrar no veículo (ou roubar) | sair do veículo |
-| Q | sacar/guardar pistola | — |
+| Q / 1–8 / 0 | trocar / escolher / guardar arma | — |
+| T | adiantar 1 hora | adiantar 1 hora |
 | Clique ou F | atirar | — |
 | H | — | buzina |
 | M | abrir mapa | abrir mapa |
@@ -123,7 +135,8 @@ src/particulas.js   poeira, fumaça e faíscas
 src/gps.js          caminho pelas ruas até o destino
 src/sombras.js      sombra suave no pé das casas e árvores
 src/marcos.js       rodoviária, hamburguerias, campo, praça da Cidade Alta, Areninha, IFCE
-src/arma.js         pistola: mira, tiro e efeitos
+src/arma.js         arsenal: 8 armas, mira, tiro e efeitos
+src/luzes.js        postes que acendem de noite
 src/detalhes.js     postes com fios, mato, meio-fio, faixas, Chapada do Apodi
 src/terreno.js      altura do chão, Rio Jaguaribe, onde dá para pisar
 src/estradas.js     ruas, avenidas e estradas de terra

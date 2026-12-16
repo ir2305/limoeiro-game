@@ -51,19 +51,33 @@ export class Som {
     src.connect(f); f.connect(g); g.connect(this.saida); src.start(t);
   }
 
-  tiro() {
+  tiro(tipo = 'pistola') {
     if (!this.ctx || this.mudo) return;
-    const ctx = this.ctx, t = ctx.currentTime, dur = 0.22;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const P = { pistola: [0.22, 2600, 0.5, 140], revolver: [0.35, 2000, 0.65, 100], escopeta: [0.5, 1400, 0.8, 70], sub: [0.12, 3200, 0.35, 180], fuzil: [0.18, 2800, 0.5, 120], sniper: [0.7, 1800, 0.8, 80] }[tipo] || [0.22, 2600, 0.5, 140];
+    const dur = P[0];
     const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
     const d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 6);
     const src = ctx.createBufferSource(); src.buffer = buf;
-    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600;
-    const g = ctx.createGain(); g.gain.value = 0.5;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = P[1];
+    const g = ctx.createGain(); g.gain.value = P[2];
     src.connect(f); f.connect(g); g.connect(this.saida); src.start(t);
-    const o = ctx.createOscillator(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+    const o = ctx.createOscillator(); o.frequency.setValueAtTime(P[3], t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
     const og = ctx.createGain(); og.gain.setValueAtTime(0.35, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
     o.connect(og); og.connect(this.saida); o.start(t); o.stop(t + 0.16);
+  }
+
+  explosao() {
+    if (!this.ctx || this.mudo) return;
+    const ctx = this.ctx, t = ctx.currentTime, dur = 1.6;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500;
+    const g = ctx.createGain(); g.gain.value = 0.9;
+    src.connect(f); f.connect(g); g.connect(this.saida); src.start(t);
   }
 
   alternarMudo() { this.mudo = !this.mudo; if (this.saida) this.saida.gain.value = this.mudo ? 0 : 0.5; return this.mudo; }

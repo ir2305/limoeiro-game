@@ -134,21 +134,25 @@ const Graduacao = {
 };
 
 export function criarGraficos(renderer, cena, camera) {
-  // céu do sertão: azul forte em cima, claro no horizonte, com o sol brilhando
-  const elev = THREE.MathUtils.degToRad(33), azim = THREE.MathUtils.degToRad(-125); // sol de fim de tarde
-  const dirSol = new THREE.Vector3().setFromSphericalCoords(1, Math.PI / 2 - elev, azim);
+  // céu do sertão com ciclo de dia e noite
+  const dirSol = new THREE.Vector3(-0.5, 0.55, -0.3).normalize();
+  const U = {
+    topo: { value: new THREE.Color('#1560c8').multiplyScalar(2.1) },
+    horizonte: { value: new THREE.Color('#cfe4f2').multiplyScalar(1.7) },
+    baixo: { value: new THREE.Color('#b9a27a').multiplyScalar(1.2) },
+    sol: { value: new THREE.Vector3().copy(dirSol) },
+    corSol: { value: new THREE.Color(1.0, 0.92, 0.75) },
+    tamSol: { value: 1 },
+    tempo: { value: 0 },
+    noite: { value: 0 },
+    dia: { value: 1 },
+  };
   const criarCeu = () => new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: {
-      topo: { value: new THREE.Color('#1560c8').multiplyScalar(2.1) },
-      horizonte: { value: new THREE.Color('#cfe4f2').multiplyScalar(1.7) },
-      baixo: { value: new THREE.Color('#b9a27a').multiplyScalar(1.2) },
-      sol: { value: dirSol },
-      tempo: { value: 0 },
-    },
+    uniforms: U,
     vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }',
     fragmentShader: `
-      uniform vec3 topo, horizonte, baixo, sol; uniform float tempo; varying vec3 vDir;
+      uniform vec3 topo, horizonte, baixo, sol, corSol; uniform float tempo, noite, dia, tamSol; varying vec3 vDir;
       float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float ruido(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(h21(i), h21(i + vec2(1,0)), f.x), mix(h21(i + vec2(0,1)), h21(i + vec2(1,1)), f.x), f.y); }
@@ -158,14 +162,21 @@ export function criarGraficos(renderer, cena, camera) {
         float h = d.y;
         vec3 c = h > 0.0 ? mix(horizonte, topo, pow(clamp(h, 0.0, 1.0), 0.45)) : mix(horizonte, baixo, clamp(-h * 6.0, 0.0, 1.0));
         float s = max(dot(d, sol), 0.0);
-        c += vec3(1.0, 0.92, 0.75) * (pow(s, 900.0) * 40.0 + pow(s, 60.0) * 0.6 + pow(s, 6.0) * 0.12);
+        c += corSol * (pow(s, 900.0 * tamSol) * 40.0 + pow(s, 60.0) * 0.6 * dia + pow(s, 6.0) * 0.18);
+        // estrelas
+        if (noite > 0.01 && h > 0.0) {
+          vec2 g = floor(d.xz / (h + 0.35) * 140.0);
+          float e = step(0.9965, h21(g)) * (0.6 + 0.4 * sin(tempo * 3.0 + h21(g + 7.0) * 30.0));
+          c += vec3(e) * noite * smoothstep(0.0, 0.25, h) * 1.6;
+        }
         // nuvens de algodão (poucas: é o sertão!)
         if (h > 0.02) {
           vec2 uv = d.xz / (h + 0.12) * 1.6 + vec2(tempo * 0.012, tempo * 0.004);
           float n = fbm(uv);
           float nuvem = smoothstep(0.56, 0.78, n) * smoothstep(0.02, 0.22, h);
           float sombra = smoothstep(0.55, 0.95, fbm(uv + vec2(0.08, 0.05)));
-          vec3 corNuvem = mix(vec3(1.9, 1.88, 1.85), vec3(1.15, 1.2, 1.3), sombra * 0.7);
+          vec3 corNuvem = mix(vec3(1.9, 1.88, 1.85), vec3(1.15, 1.2, 1.3), sombra * 0.7) * mix(0.06, 1.0, dia);
+          corNuvem = mix(corNuvem, horizonte * 1.25, (1.0 - dia) * 0.5 * (1.0 - noite));
           c = mix(c, corNuvem, nuvem * 0.92);
         }
         gl_FragColor = vec4(c, 1.0);
@@ -181,7 +192,8 @@ export function criarGraficos(renderer, cena, camera) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const cenaCeu = new THREE.Scene();
   cenaCeu.add(criarCeu());
-  cena.environment = pmrem.fromScene(cenaCeu, 0.02).texture;
+  let envAtual = pmrem.fromScene(cenaCeu, 0.02);
+  cena.environment = envAtual.texture;
 
   cena.fog = new THREE.Fog('#a8c6dc', 230, 850);
 
@@ -194,6 +206,60 @@ export function criarGraficos(renderer, cena, camera) {
   sol.shadow.bias = -0.0005;
   sol.shadow.normalBias = 0.35;
   cena.add(sol, sol.target);
+
+  // ---------- hora do dia ----------
+  const C = (h, k = 1) => new THREE.Color(h).multiplyScalar(k);
+  const P = {
+    topo: [C('#04070f', 1), C('#27427e', 1.6), C('#1560c8', 2.1)],
+    horiz: [C('#0c1424', 1), C('#ff9550', 1.7), C('#cfe4f2', 1.7)],
+    baixo: [C('#06080c'), C('#6b4a35', 1.2), C('#b9a27a', 1.2)],
+    nevoa: [new THREE.Color('#0b1220'), new THREE.Color('#d09a74'), new THREE.Color('#a8c6dc')],
+  };
+  const tmp = new THREE.Color();
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  let ultimoEnv = -1, ultimoPor = -1;
+  const estadoHora = { dia: 1, noite: 0 };
+  // materiais que acendem de noite (postes e janelas)
+  let acesos = null;
+  const definirHora = (hora, mats) => {
+    if (mats) acesos = mats;
+    const ang = ((hora - 6) / 12) * Math.PI;
+    const d = new THREE.Vector3(Math.cos(ang) * 0.95, Math.sin(ang), -0.28).normalize();
+    const elev = d.y;
+    const dia = sm(-0.1, 0.22, elev);
+    const por = (1 - sm(0.06, 0.38, elev)) * sm(-0.2, 0.02, elev);
+    const noite = 1 - sm(-0.25, -0.02, elev);
+    estadoHora.dia = dia; estadoHora.noite = noite;
+    const mistura = (arr, out) => out.copy(arr[0]).lerp(arr[2], dia).lerp(arr[1], por * 0.85);
+    mistura(P.topo, U.topo.value); mistura(P.horiz, U.horizonte.value); mistura(P.baixo, U.baixo.value);
+    mistura(P.nevoa, cena.fog.color);
+    U.dia.value = dia; U.noite.value = noite;
+    // de dia ilumina o sol; de noite a lua (do lado oposto)
+    const lua = elev < -0.04;
+    const dl = lua ? d.clone().negate() : d;
+    dirSol.copy(dl);
+    U.sol.value.copy(dl);
+    U.tamSol.value = lua ? 3 : 1;
+    U.corSol.value.set(lua ? '#aebfff' : '#fff0c8').lerp(new THREE.Color('#ff7a2e'), lua ? 0 : por);
+    if (lua) U.corSol.value.multiplyScalar(0.35);
+    sol.intensity = lua ? 0.45 * noite : 3.7 * sm(-0.02, 0.25, elev);
+    sol.color.set(lua ? '#9db4ff' : '#ffe7c6').lerp(tmp.set('#ff8a45'), lua ? 0 : por * 0.8);
+    hemi.intensity = 0.12 + 0.3 * dia;
+    hemi.color.set('#d6ecff').lerp(tmp.set('#2a3a66'), 1 - dia);
+    hemi.groundColor.set('#a08a60').lerp(tmp.set('#14120f'), 1 - dia);
+    renderer.toneMappingExposure = 0.62 + (1 - dia) * 0.33;
+    if (acesos) {
+      acesos.lampada.emissiveIntensity = (1 - dia) * 5;
+      acesos.vidro.emissiveIntensity = (1 - dia) * 0.9;
+    }
+    // atualiza os reflexos do céu quando a luz muda bastante
+    if (Math.abs(dia - ultimoEnv) > 0.06 || Math.abs(por - ultimoPor) > 0.08) {
+      ultimoEnv = dia; ultimoPor = por;
+      const novo = pmrem.fromScene(cenaCeu, 0.02);
+      cena.environment = novo.texture;
+      envAtual.dispose(); envAtual = novo;
+    }
+  };
 
   // pós-processamento: brilho do sol + cores de cinema
   const alvo = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
@@ -243,7 +309,9 @@ export function criarGraficos(renderer, cena, camera) {
       return qualidade;
     },
     redimensionar() { aplicar(); },
-    atualizar(dt) { ceu.material.uniforms.tempo.value += dt; },
+    atualizar(dt) { U.tempo.value += dt; },
+    definirHora,
+    get hora() { return estadoHora; },
     desenhar() {
       if (qualidade !== 'leve') composer.render();
       else renderer.render(cena, camera);

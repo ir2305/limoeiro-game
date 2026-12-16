@@ -28,7 +28,9 @@ export function criarBicicleta(corQuadro = '#d62828') {
 
 function criarCiclista(r) {
   const g = new THREE.Group();
-  g.add(criarBicicleta(['#d62828', '#1d3557', '#2a9d8f', '#f4a261', '#6a4c93'][Math.floor(r() * 5)]));
+  const corBike = ['#d62828', '#1d3557', '#2a9d8f', '#f4a261', '#6a4c93'][Math.floor(r() * 5)];
+  g.add(criarBicicleta(corBike));
+  g.userData.corBike = corBike;
   const pele = new THREE.MeshLambertMaterial({ color: PELES[Math.floor(r() * PELES.length)] });
   const camisa = new THREE.MeshLambertMaterial({ color: CAMISAS[Math.floor(r() * CAMISAS.length)] });
   const short = new THREE.MeshLambertMaterial({ color: ['#1d3557', '#333', '#6b705c'][Math.floor(r() * 3)] });
@@ -69,25 +71,65 @@ export function criarCiclistas(cena, qtd = 34) {
     cena.add(m);
     lista.push({ m, seg, total, s: r() * total, dir: r() < 0.5 ? 1 : -1, vel: 3.5 + r() * 2.5, lado: e.w / 2 - 1.3, fase: r() * 6 });
   }
-  return function atualizar(dt, cx, cz) {
-    for (const c of lista) {
-      c.s += c.vel * dt * c.dir;
-      c.m.visible = !(Math.abs(c.m.position.x - (cx ?? 0)) > 120 || Math.abs(c.m.position.z - (cz ?? 0)) > 120) || c.m.position.lengthSq() === 0;
-      if (c.s > c.total - 1) { c.s = c.total - 1; c.dir = -1; }
-      if (c.s < 1) { c.s = 1; c.dir = 1; }
-      const sg = c.seg.find((q) => c.s >= q.ini && c.s <= q.ini + q.L) || c.seg[0];
-      const u = (c.s - sg.ini) / sg.L;
-      const dx = (sg.b[0] - sg.a[0]) / sg.L * c.dir, dz = (sg.b[1] - sg.a[1]) / sg.L * c.dir;
-      // anda pela direita da rua
-      const x = sg.a[0] + (sg.b[0] - sg.a[0]) * u - dz * c.lado * 0.6;
-      const z = sg.a[1] + (sg.b[1] - sg.a[1]) * u + dx * c.lado * 0.6;
-      const ch = chao(x, z);
-      c.m.position.set(x, Math.max(ch.h, alturaTerreno(x, z)) + 0.05, z);
-      c.m.rotation.y = Math.atan2(dx, dz);
-      c.fase += dt * c.vel * 1.6;
-      const [p1, p2] = c.m.userData.pernas;
-      p1.rotation.x = Math.sin(c.fase) * 0.6 - 0.5;
-      p2.rotation.x = -Math.sin(c.fase) * 0.6 - 0.5;
-    }
+  // aoDerrubar(c, x, y, z, ang, vx, vz): o jogo cria a bicicleta caída e a pessoa que caiu
+  let aoDerrubar = null;
+  return {
+    lista,
+    definirAoDerrubar(f) { aoDerrubar = f; },
+    // tiro: esfera em volta do ciclista
+    acertar(ox, oy, oz, dx, dy, dz, max) {
+      let melhor = null, tm = max;
+      for (const c of lista) {
+        if (c.caiu || !c.m.visible) continue;
+        const p = c.m.position;
+        const lx = ox - p.x, ly = oy - (p.y + 1.0), lz = oz - p.z;
+        const b = lx * dx + ly * dy + lz * dz, k = lx * lx + ly * ly + lz * lz - 0.49;
+        const h = b * b - k;
+        if (h < 0) continue;
+        const t = -b - Math.sqrt(h);
+        if (t > 0 && t < tm) { tm = t; melhor = c; }
+      }
+      return melhor ? { c: melhor, t: tm } : null;
+    },
+    // a pessoa cai da bicicleta
+    derrubar(c, vx, vz) {
+      if (c.caiu) return;
+      c.caiu = true; c.volta = 25 + Math.random() * 15;
+      c.m.visible = false;
+      const p = c.m.position;
+      aoDerrubar?.(c, p.x, p.y, p.z, c.m.rotation.y, vx, vz);
+    },
+    assustar(x, z, raio) {
+      for (const c of lista) if (!c.caiu && Math.hypot(c.m.position.x - x, c.m.position.z - z) < raio) c.medo = 5;
+    },
+    atualizar(dt, cx, cz) {
+      for (const c of lista) {
+        if (c.caiu) {
+          // depois de um tempo, aparece outro ciclista em outro ponto da rua
+          c.volta -= dt;
+          if (c.volta > 0) continue;
+          c.caiu = false; c.s = Math.random() * c.total;
+        }
+        if (c.medo > 0) c.medo -= dt;
+        c.s += c.vel * (c.medo > 0 ? 1.8 : 1) * dt * c.dir;
+        c.m.visible = !(Math.abs(c.m.position.x - (cx ?? 0)) > 120 || Math.abs(c.m.position.z - (cz ?? 0)) > 120) || c.m.position.lengthSq() === 0;
+        if (c.s > c.total - 1) { c.s = c.total - 1; c.dir = -1; }
+        if (c.s < 1) { c.s = 1; c.dir = 1; }
+        const sg = c.seg.find((q) => c.s >= q.ini && c.s <= q.ini + q.L) || c.seg[0];
+        const u = (c.s - sg.ini) / sg.L;
+        const dx = (sg.b[0] - sg.a[0]) / sg.L * c.dir, dz = (sg.b[1] - sg.a[1]) / sg.L * c.dir;
+        // anda pela direita da rua
+        const x = sg.a[0] + (sg.b[0] - sg.a[0]) * u - dz * c.lado * 0.6;
+        const z = sg.a[1] + (sg.b[1] - sg.a[1]) * u + dx * c.lado * 0.6;
+        const ch = chao(x, z);
+        c.m.position.set(x, Math.max(ch.h, alturaTerreno(x, z)) + 0.05, z);
+        c.m.rotation.y = Math.atan2(dx, dz);
+        c.vx = dx * c.vel; c.vz = dz * c.vel;
+        c.fase += dt * c.vel * 1.6;
+        const [p1, p2] = c.m.userData.pernas;
+        p1.rotation.x = Math.sin(c.fase) * 0.6 - 0.5;
+        p2.rotation.x = -Math.sin(c.fase) * 0.6 - 0.5;
+      }
+    },
   };
 }

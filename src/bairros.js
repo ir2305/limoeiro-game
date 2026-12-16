@@ -7,6 +7,7 @@ import { placa, letreiro } from './placas.js';
 import { arvoreRedonda } from './centro.js';
 import { rng } from './util.js';
 import { sombraCasa, sombraRedonda } from './sombras.js';
+import { registrarLampada } from './luzes.js';
 
 export const BAIRROS = [
   { nome: 'Centro', x: 0, z: -40, cor: '#e9c46a' },
@@ -229,7 +230,8 @@ function postes(cons) {
         if (!c.ok || PONTES.some((p) => Math.hypot(x - p.x, z - p.z) < p.comp / 2 + 6)) continue;
         cons.add(PECA.cilindroFino, '#9aa0a6', x, c.h, z, { sx: 0.13, sy: 7.5, sz: 0.13 });
         cons.add(PECA.caixa, '#9aa0a6', x + dz * 1.2, c.h + 7.3, z - dx * 1.2, { sx: 0.12, sy: 0.12, sz: 2.4, ry: Math.atan2(dz, -dx) });
-        cons.add(PECA.caixa, '#fff3c4', x + dz * 2.3, c.h + 7.1, z - dx * 2.3, { sx: 0.5, sy: 0.18, sz: 0.8, ry: Math.atan2(dz, -dx) });
+        cons.add(PECA.caixa, '#fff3c4', x + dz * 2.3, c.h + 7.1, z - dx * 2.3, { sx: 0.5, sy: 0.18, sz: 0.8, ry: Math.atan2(dz, -dx), mat: 'lampada' });
+        registrarLampada(x + dz * 2.3, c.h + 6.8, z - dx * 2.3);
         addCaixa(x - 0.2, z - 0.2, x + 0.2, z + 0.2);
       }
     }
