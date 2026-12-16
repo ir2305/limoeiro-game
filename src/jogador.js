@@ -45,7 +45,19 @@ export class Jogador {
     const c = chao(x, z);
     if (!c.ok) return false;
     if (c.h - yAtual > 1.0) return false; // degrau muito alto
-    return !bate(x, z, 0.4);
+    if (bate(x, z, 0.4)) return false;
+    return !(this.extraBate && this.extraBate(x, z));
+  }
+
+  // pose sentado na moto ou bicicleta
+  montar(v) {
+    const [x, z] = v.ponto(0, v.tipo === 'moto' ? -0.3 : -0.3);
+    this.modelo.position.set(x, v.pos.y + (v.tipo === 'moto' ? 0.28 : 0.2), z);
+    this.modelo.rotation.copy(v.modelo.rotation);
+    this.pernas.forEach((p, i) => { p.rotation.x = -1.25 + (v.tipo === 'bicicleta' ? Math.sin(this.fase + i * Math.PI) * 0.5 : 0); });
+    this.bracos.forEach((b) => { b.rotation.x = -1.0; });
+    if (v.tipo === 'bicicleta') this.fase += v.vel * 0.016 * 1.5;
+    this.pos.set(v.pos.x, v.pos.y, v.pos.z);
   }
 
   atualizar(dt, ent, yawCam) {

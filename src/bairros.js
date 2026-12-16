@@ -39,6 +39,12 @@ function escurecer(hex, f) {
   return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
 }
 
+// Janela com moldura branca e vidro que reflete o céu
+function janela(L, lx, ly, fz, w, h) {
+  L(PECA.caixa, '#f4f1ea', lx, ly - 0.09, fz - 0.01, { sx: w + 0.22, sy: h + 0.18, sz: 0.1 });
+  L(PECA.caixa, '#26384a', lx, ly, fz + 0.02, { sx: w, sy: h, sz: 0.1, mat: 'vidro' });
+}
+
 // Uma casa: frente olhando para a rua
 function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx) {
   const cs = [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]];
@@ -65,10 +71,10 @@ function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx) {
   }
   const fz = d / 2 + 0.04, base = desn;
   if (comercio) {
-    L(PECA.caixa, '#8c9096', 0, base + 0.05, fz, { sx: w * 0.75, sy: 2.8, sz: 0.08 }); // porta de enrolar
+    L(PECA.caixa, '#8c9096', 0, base + 0.05, fz, { sx: w * 0.75, sy: 2.8, sz: 0.08, mat: 'metal' }); // porta de enrolar
     L(PECA.caixa, ['#d62828', '#2a9d8f', '#e76f51', '#457b9d', '#f4a261'][Math.floor(r() * 5)], 0, base + 3, fz + 0.8, { sx: w * 0.9, sy: 0.15, sz: 1.6, rx: -0.15 });
     for (let a = 1; a < andares; a++)
-      for (const lx of [-w * 0.25, w * 0.25]) L(PECA.caixa, '#35506b', lx, base + 3.6 * a + 1, fz, { sx: 1.4, sy: 1.5, sz: 0.08 });
+      for (const lx of [-w * 0.25, w * 0.25]) janela(L, lx, base + 3.6 * a + 1, fz, 1.4, 1.5);
     if (lojaIdx >= 0) {
       const [px, pz] = L.pos(0, fz + 0.06);
       letreiro(cena, [LOJAS[lojaIdx % LOJAS.length]], px, y0 + base + 3.55, pz, ry, Math.min(w * 0.85, 6), 0.75,
@@ -77,8 +83,8 @@ function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx) {
   } else {
     const lp = (r() < 0.5 ? -1 : 1) * w * 0.22;
     L(PECA.caixa, PORTAS[Math.floor(r() * PORTAS.length)], lp, base + 0.05, fz, { sx: 1.1, sy: 2.2, sz: 0.08 });
-    L(PECA.caixa, '#3c5a73', -lp * 1.4, base + 1.1, fz, { sx: 1.4, sy: 1.2, sz: 0.08 });
-    if (w > 8) L(PECA.caixa, '#3c5a73', -lp * 0.3, base + 1.1, fz, { sx: 1.2, sy: 1.2, sz: 0.08 });
+    janela(L, -lp * 1.4, base + 1.1, fz, 1.4, 1.2);
+    if (w > 8) janela(L, -lp * 0.3, base + 1.1, fz, 1.2, 1.2);
     if (r() < 0.35) { // muro baixo com portão
       L(PECA.caixa, '#efe9dc', 0, base, fz + 1.6, { sx: w, sy: 1.1, sz: 0.2 });
       L(PECA.caixa, '#555', lp, base, fz + 1.62, { sx: 1.4, sy: 1.3, sz: 0.22 });

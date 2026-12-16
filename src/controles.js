@@ -2,6 +2,9 @@
 export class Controles {
   constructor(tela) {
     this.teclas = new Set();
+    this.acoes = new Set();      // teclas apertadas uma vez (E, H, G, M)
+    this.ultimoMouse = 0;
+    this.aoInteragir = null;     // chamado no primeiro clique/tecla (para ligar o som)
     this.yaw = -0.25;   // giro da câmera
     this.pitch = 0.38;           // inclinação da câmera
     this.dist = 9;               // distância da câmera
@@ -11,6 +14,8 @@ export class Controles {
 
     addEventListener('keydown', (e) => {
       this.teclas.add(e.code);
+      if (!e.repeat) this.acoes.add(e.code);
+      this.aoInteragir?.();
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     });
     addEventListener('keyup', (e) => this.teclas.delete(e.code));
@@ -20,6 +25,7 @@ export class Controles {
     let arrastando = false, ux = 0, uy = 0;
     tela.addEventListener('mousedown', (e) => {
       arrastando = true; ux = e.clientX; uy = e.clientY;
+      this.aoInteragir?.();
       if (!this.travado && tela.requestPointerLock) {
         try { const p = tela.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) { /* sem trava */ }
       }
@@ -35,6 +41,7 @@ export class Controles {
     // toque (celular): lado esquerdo = andar, lado direito = girar câmera
     const toques = new Map();
     tela.addEventListener('touchstart', (e) => {
+      this.aoInteragir?.();
       for (const t of e.changedTouches) toques.set(t.identifier, { x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY, esq: t.clientX < innerWidth / 2 });
       e.preventDefault();
     }, { passive: false });
@@ -54,7 +61,13 @@ export class Controles {
     tela.addEventListener('touchcancel', fim);
   }
 
+  acao(code) {
+    if (this.acoes.has(code)) { this.acoes.delete(code); return true; }
+    return false;
+  }
+
   girar(dx, dy) {
+    if (Math.abs(dx) + Math.abs(dy) > 0.5) this.ultimoMouse = performance.now();
     this.yaw -= dx * 0.0035;
     this.pitch = Math.max(-0.1, Math.min(1.25, this.pitch + dy * 0.003));
   }
@@ -66,10 +79,10 @@ export class Controles {
     if (t.has('KeyS') || t.has('ArrowDown')) frente -= 1;
     if (t.has('KeyD')) lado += 1;
     if (t.has('KeyA')) lado -= 1;
-    if (t.has('ArrowLeft')) this.yaw += dt * 2;
-    if (t.has('ArrowRight')) this.yaw -= dt * 2;
+    if (t.has('ArrowLeft')) { this.yaw += dt * 2; this.ultimoMouse = performance.now(); }
+    if (t.has('ArrowRight')) { this.yaw -= dt * 2; this.ultimoMouse = performance.now(); }
     frente -= this.joy.y; lado += this.joy.x;
     const forte = Math.hypot(this.joy.x, this.joy.y) > 0.85;
-    return { frente, lado, correr: t.has('ShiftLeft') || t.has('ShiftRight') || forte, pular: t.has('Space') };
+    return { frente, lado, correr: t.has('ShiftLeft') || t.has('ShiftRight') || forte, pular: t.has('Space') || this.freioToque };
   }
 }

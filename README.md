@@ -12,16 +12,31 @@ Jogo de mundo aberto em 3D (estilo low-poly) ambientado em **Limoeiro do Norte �
 - **Barragem das Pedrinhas**: passagem molhada com queda d'água e pedras no rio
 - Ciclistas andando pelas ruas, placas dos bairros e minimapa que gira com a câmera
 
+## Parte 2 – Veículos e gráficos novos ✅
+
+- **Carros, picapes, motos e bicicletas** estacionados pela cidade — dá para entrar em qualquer um (tecla **E**)
+- Cada veículo tem velocidade e jeito de dirigir diferente; moto inclina nas curvas, bicicleta pedala
+- **Trânsito**: carros andando sozinhos pelas avenidas, que freiam quando tem alguém na frente
+- Velocímetro, câmera que segue o veículo e aumenta a sensação de velocidade
+- Som de motor (muda com a velocidade) e buzina
+- **Gráficos novos**: céu do sertão com sol brilhando, reflexos do céu em vidros, carros e água, sombras suaves,
+  texturas no chão, asfalto, calçada e estradas de terra, brilho nos faróis e cores de cinema
+- Tecla **G** troca entre gráfico alto e leve (para PC mais fraco)
+
 ## Controles
 
-| Tecla | Ação |
-|---|---|
-| W A S D | andar |
-| Shift | correr |
-| Espaço | pular |
-| Mouse (clique na tela) | olhar em volta |
-| Rodinha | zoom da câmera |
-| Esc | soltar o mouse |
+| Tecla | A pé | Dirigindo |
+|---|---|---|
+| W A S D | andar | acelerar, frear/ré, virar |
+| Shift | correr | — |
+| Espaço | pular | freio de mão |
+| E | entrar no veículo | sair do veículo |
+| H | — | buzina |
+| M | ligar/desligar som | ligar/desligar som |
+| G | gráfico alto/leve | gráfico alto/leve |
+| Mouse (clique na tela) | olhar em volta | olhar em volta |
+| Rodinha | zoom da câmera | zoom da câmera |
+| Esc | soltar o mouse | soltar o mouse |
 
 ## Como rodar
 
@@ -35,8 +50,12 @@ O jogo roda direto no navegador, sem instalar nada. Como usa módulos JavaScript
 
 ```
 index.html          tela do jogo (HUD, minimapa, tela de carregamento)
-lib/                Three.js (motor 3D)
-src/main.js         liga tudo: cena, luz, céu, loop do jogo
+lib/                Three.js (motor 3D) e efeitos (pós-processamento)
+src/main.js         liga tudo: cena, câmera, entrar/sair de veículos, HUD, loop do jogo
+src/graficos.js     céu, sol, sombras, reflexos, brilho, cores e texturas
+src/veiculos.js     modelos e física dos carros, picapes, motos e bicicletas
+src/transito.js     carros andando sozinhos
+src/som.js          motor e buzina
 src/terreno.js      altura do chão, Rio Jaguaribe, onde dá para pisar
 src/estradas.js     ruas, avenidas e estradas de terra
 src/rio.js          água, ponte e Barragem das Pedrinhas
@@ -53,5 +72,5 @@ src/placas.js       placas e letreiros
 
 ## Próximas partes
 
-- Parte 2: veículos (carro, moto, bicicleta) e entrar/sair deles
 - Parte 3: dinheiro, missões e polícia
+- Dia e noite (postes e faróis acesos de noite)

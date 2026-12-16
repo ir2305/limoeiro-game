@@ -1,0 +1,247 @@
+// Parte 2: veículos — carros, motos e bicicletas que dá para dirigir
+import * as THREE from 'three';
+import { mergeGeometries } from '../lib/jsm/BufferGeometryUtils.js';
+import { chao } from './terreno.js';
+import { ESTRADAS, TRECHOS } from './estradas.js';
+import { bate } from './colisao.js';
+import { criarBicicleta } from './npc.js';
+import { rng } from './util.js';
+
+// Jeito de cada veículo (velocidades em metros por segundo)
+export const TIPOS = {
+  carro: { nome: 'Carro', max: 33, acel: 8.5, freio: 20, re: 8, giro: 1.7, atrito: 0.22, meioComp: 2.15, meioLarg: 0.92, camDist: 11, camAlt: 1.4 },
+  picape: { nome: 'Picape', max: 30, acel: 7.5, freio: 18, re: 7, giro: 1.5, atrito: 0.24, meioComp: 2.4, meioLarg: 0.95, camDist: 12, camAlt: 1.6 },
+  moto: { nome: 'Moto', max: 38, acel: 11, freio: 16, re: 2.5, giro: 2.3, atrito: 0.2, meioComp: 1.0, meioLarg: 0.4, camDist: 7.5, camAlt: 1.5, montado: true },
+  bicicleta: { nome: 'Bicicleta', max: 10, acel: 3.6, freio: 9, re: 1.5, giro: 2.2, atrito: 0.35, meioComp: 0.85, meioLarg: 0.35, camDist: 6, camAlt: 1.5, montado: true },
+};
+
+const CORES_CARRO = ['#f4f4f2', '#f4f4f2', '#b9bcc2', '#b9bcc2', '#1d1f24', '#c1121f', '#1d4e89', '#5b6168', '#e9c46a', '#2a9d8f', '#7a1f2b'];
+
+const MAT = {
+  vidro: new THREE.MeshPhysicalMaterial({ color: '#16202b', metalness: 0.2, roughness: 0.05, clearcoat: 1, envMapIntensity: 1.6 }),
+  borracha: new THREE.MeshStandardMaterial({ color: '#1a1a1a', roughness: 0.92 }),
+  roda: new THREE.MeshStandardMaterial({ color: '#c8ccd2', metalness: 1, roughness: 0.28 }),
+  plastico: new THREE.MeshStandardMaterial({ color: '#2a2b2e', roughness: 0.7 }),
+  farol: new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#fff6dc', emissiveIntensity: 4, roughness: 0.2 }),
+  lanterna: new THREE.MeshStandardMaterial({ color: '#7a0000', emissive: '#ff1a1a', emissiveIntensity: 3, roughness: 0.3 }),
+  placa: new THREE.MeshStandardMaterial({ color: '#f2f2f2', roughness: 0.5 }),
+  cromo: new THREE.MeshStandardMaterial({ color: '#dddddd', metalness: 1, roughness: 0.15 }),
+};
+const tintas = new Map();
+function tinta(cor) {
+  if (!tintas.has(cor)) tintas.set(cor, new THREE.MeshPhysicalMaterial({ color: cor, metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06 }));
+  return tintas.get(cor);
+}
+
+// perfil lateral (x = comprimento, y = altura) esticado na largura do carro
+function extrudar(pts, largura, bevel = 0.05) {
+  const s = new THREE.Shape();
+  s.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
+  const g = new THREE.ExtrudeGeometry(s, { depth: largura - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 2 });
+  g.translate(0, 0, -(largura - bevel * 2) / 2);
+  g.rotateY(-Math.PI / 2);
+  return g;
+}
+const caixa = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+
+// Junta peças com materiais diferentes numa malha só (mais leve)
+function juntar(pecas) {
+  const geos = pecas.map(([g]) => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; });
+  const m = new THREE.Mesh(mergeGeometries(geos, true), pecas.map(([, mat]) => mat));
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
+const geoPneu = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 18).rotateZ(Math.PI / 2);
+const geoAro = new THREE.CylinderGeometry(0.22, 0.22, 0.26, 12).rotateZ(Math.PI / 2);
+function roda(r = 1, larg = 1) {
+  const m = juntar([[geoPneu.clone().scale(larg, r, r), MAT.borracha], [geoAro.clone().scale(larg, r, r), MAT.roda]]);
+  return m;
+}
+
+function modeloCarro(cor, picape = false) {
+  const g = new THREE.Group();
+  const p = tinta(cor);
+  const pecas = [];
+  if (!picape) {
+    pecas.push([extrudar([[-2.15, 0.3], [2.15, 0.3], [2.18, 0.6], [2.02, 0.86], [1.1, 0.96], [-1.5, 0.98], [-2.08, 0.93], [-2.2, 0.65]], 1.8), p]);
+    pecas.push([extrudar([[1.12, 0.94], [0.42, 1.4], [-0.9, 1.42], [-1.55, 0.96]], 1.62, 0.04), MAT.vidro]);
+    pecas.push([caixa(1.5, 0.06, 1.28, 0, 1.42, -0.24), p]);
+  } else {
+    pecas.push([extrudar([[-2.4, 0.35], [2.35, 0.35], [2.38, 0.65], [2.2, 0.95], [1.25, 1.02], [-2.4, 1.0]], 1.86), p]);
+    pecas.push([extrudar([[1.25, 1.0], [0.6, 1.55], [-0.45, 1.57], [-0.55, 1.0]], 1.66, 0.04), MAT.vidro]);
+    pecas.push([caixa(1.56, 0.06, 1.0, 0, 1.56, 0.07), p]);
+    pecas.push([caixa(1.7, 0.15, 1.75, 0, 1.0, -1.45), MAT.plastico]); // caçamba
+  }
+  const L = picape ? 2.4 : 2.18;
+  pecas.push([caixa(1.84, 0.22, 0.16, 0, 0.42, L), MAT.plastico]);
+  pecas.push([caixa(1.84, 0.22, 0.16, 0, 0.42, -L), MAT.plastico]);
+  pecas.push([caixa(0.36, 0.15, 0.06, 0.6, 0.72, L - 0.03), MAT.farol]);
+  pecas.push([caixa(0.36, 0.15, 0.06, -0.6, 0.72, L - 0.03), MAT.farol]);
+  pecas.push([caixa(0.38, 0.14, 0.06, 0.64, 0.8, -L + 0.02), MAT.lanterna]);
+  pecas.push([caixa(0.38, 0.14, 0.06, -0.64, 0.8, -L + 0.02), MAT.lanterna]);
+  pecas.push([caixa(0.5, 0.13, 0.03, 0, 0.45, L + 0.09), MAT.placa]);
+  pecas.push([caixa(0.5, 0.13, 0.03, 0, 0.45, -L - 0.09), MAT.placa]);
+  pecas.push([caixa(0.06, 0.06, 0.18, 0.93, 0.95, 0.95), MAT.plastico]); // retrovisores
+  pecas.push([caixa(0.06, 0.06, 0.18, -0.93, 0.95, 0.95), MAT.plastico]);
+  g.add(juntar(pecas));
+  const eixo = picape ? 1.5 : 1.33;
+  const rodas = [], frente = [];
+  for (const [x, z] of [[0.82, eixo], [-0.82, eixo], [0.82, -eixo], [-0.82, -eixo]]) {
+    const piv = new THREE.Group(); piv.position.set(x, 0.34, z);
+    const r = roda(); piv.add(r); g.add(piv);
+    rodas.push(r); if (z > 0) frente.push(piv);
+  }
+  return { grupo: g, rodas, frente };
+}
+
+function modeloMoto(cor) {
+  const g = new THREE.Group();
+  const p = tinta(cor);
+  g.add(juntar([
+    [caixa(0.34, 0.26, 0.55, 0, 0.88, 0.18), p], // tanque
+    [caixa(0.3, 0.1, 0.6, 0, 0.92, -0.35), MAT.plastico], // banco
+    [caixa(0.32, 0.32, 0.45, 0, 0.55, 0.05), MAT.cromo], // motor
+    [caixa(0.08, 0.08, 0.7, 0.2, 0.45, -0.45), MAT.cromo], // escapamento
+    [caixa(0.22, 0.18, 0.5, 0, 0.75, -0.75), p], // rabeta
+    [caixa(0.36, 0.3, 0.2, 0, 1.05, 0.68), p], // carenagem
+    [caixa(0.18, 0.1, 0.05, 0, 1.02, 0.79), MAT.farol],
+    [caixa(0.16, 0.07, 0.04, 0, 0.82, -1.01), MAT.lanterna],
+    [caixa(0.7, 0.04, 0.04, 0, 1.18, 0.55), MAT.plastico], // guidão
+    [caixa(0.06, 0.6, 0.06, 0.1, 0.62, 0.72).rotateX(0), MAT.cromo], // garfo
+    [caixa(0.06, 0.6, 0.06, -0.1, 0.62, 0.72), MAT.cromo],
+  ]));
+  const rodas = [], frente = [];
+  for (const z of [0.72, -0.72]) {
+    const piv = new THREE.Group(); piv.position.set(0, 0.31, z);
+    const r = roda(0.9, 0.5); piv.add(r); g.add(piv);
+    rodas.push(r); if (z > 0) frente.push(piv);
+  }
+  return { grupo: g, rodas, frente };
+}
+
+export class Veiculo {
+  constructor(tipo, cor, x, z, ang) {
+    this.tipo = tipo;
+    this.spec = TIPOS[tipo];
+    const m = tipo === 'moto' ? modeloMoto(cor) : tipo === 'bicicleta' ? { grupo: criarBicicleta(cor), rodas: [], frente: [] } : modeloCarro(cor, tipo === 'picape');
+    this.modelo = new THREE.Group();
+    this.modelo.add(m.grupo);
+    this.rodas = m.rodas; this.frente = m.frente;
+    this.pos = new THREE.Vector3(x, 0, z);
+    this.ang = ang; this.vel = 0; this.esterco = 0; this.inclina = 0;
+    this.motorista = null;
+    this.ajustarAoChao(0);
+  }
+
+  // pontos de contato para colisão (dois círculos ao longo do veículo)
+  circulos() {
+    const s = Math.sin(this.ang), c = Math.cos(this.ang), d = this.spec.meioComp * 0.5;
+    const r = Math.max(this.spec.meioLarg, 0.45) + 0.05;
+    return [[this.pos.x + s * d, this.pos.z + c * d, r], [this.pos.x - s * d, this.pos.z - c * d, r]];
+  }
+
+  livreEm(x, z, ang, outros) {
+    const s = Math.sin(ang), c = Math.cos(ang), L = this.spec.meioComp, W = this.spec.meioLarg;
+    const h0 = chao(this.pos.x, this.pos.z).h;
+    for (const [a, b] of [[W, L], [-W, L], [W, -L], [-W, -L], [0, L], [0, -L], [W, 0], [-W, 0]]) {
+      const px = x + a * c + b * s, pz = z - a * s + b * c;
+      const ch = chao(px, pz);
+      if (!ch.ok || ch.h - h0 > 1.1 || bate(px, pz, 0.05)) return false;
+    }
+    const eu = { pos: { x, z }, ang, spec: this.spec };
+    const meus = Veiculo.prototype.circulos.call(eu);
+    for (const o of outros) {
+      if (o === this || Math.abs(o.pos.x - x) > 8 || Math.abs(o.pos.z - z) > 8) continue;
+      for (const [ax, az, ar] of meus) for (const [bx, bz, br] of o.circulos()) if (Math.hypot(ax - bx, az - bz) < ar + br) return false;
+    }
+    return true;
+  }
+
+  ajustarAoChao(dt) {
+    const s = Math.sin(this.ang), c = Math.cos(this.ang), L = this.spec.meioComp * 0.85, W = this.spec.meioLarg;
+    const hF = chao(this.pos.x + s * L, this.pos.z + c * L).h, hT = chao(this.pos.x - s * L, this.pos.z - c * L).h;
+    const hE = chao(this.pos.x + c * W, this.pos.z - s * W).h, hD = chao(this.pos.x - c * W, this.pos.z + s * W).h;
+    this.pos.y = Math.max((hF + hT) / 2, chao(this.pos.x, this.pos.z).h);
+    this.modelo.position.copy(this.pos);
+    const montado = this.spec.montado;
+    const rollAlvo = montado ? -this.esterco * Math.min(1, Math.abs(this.vel) / 12) * 0.5 : Math.atan2(hE - hD, W * 2) * 0.8;
+    this.inclina += (rollAlvo - this.inclina) * Math.min(1, dt * 6 || 1);
+    this.modelo.rotation.set(-Math.atan2(hF - hT, L * 2), this.ang, this.inclina, 'YXZ');
+  }
+
+  dirigir(dt, ent, outros) {
+    const sp = this.spec;
+    let a = 0;
+    if (ent.frente > 0.1) a = sp.acel * Math.min(1, ent.frente) * (this.vel < 0 ? 2.5 : 1);
+    else if (ent.frente < -0.1) a = this.vel > 0.5 ? -sp.freio : -sp.acel * 0.6;
+    this.vel += a * dt;
+    if (ent.pular) this.vel -= Math.sign(this.vel) * Math.min(Math.abs(this.vel), sp.freio * 1.4 * dt); // freio de mão
+    if (Math.abs(ent.frente) < 0.1) this.vel -= Math.sign(this.vel) * Math.min(Math.abs(this.vel), 1.6 * dt);
+    this.vel -= this.vel * sp.atrito * 0.1 * dt * Math.abs(this.vel) * 0.1;
+    this.vel = Math.max(-sp.re, Math.min(sp.max, this.vel));
+    // direção: gira mais fácil devagar, menos em alta velocidade
+    this.esterco += (-ent.lado * 0.5 - this.esterco) * Math.min(1, dt * 8);
+    const fator = Math.min(1, Math.abs(this.vel) / 5) * (1 - Math.min(0.55, Math.abs(this.vel) / sp.max * 0.55));
+    const novoAng = this.ang + this.esterco * 2 * sp.giro * fator * dt * Math.sign(this.vel || 1) * (ent.pular ? 1.5 : 1);
+    const nx = this.pos.x + Math.sin(novoAng) * this.vel * dt, nz = this.pos.z + Math.cos(novoAng) * this.vel * dt;
+    if (this.livreEm(nx, nz, novoAng, outros)) { this.pos.x = nx; this.pos.z = nz; this.ang = novoAng; this.batida = 0; }
+    else if (this.livreEm(this.pos.x, this.pos.z, novoAng, outros)) { this.ang = novoAng; this.vel *= 0.5; }
+    else { this.batida = Math.abs(this.vel); this.vel *= -0.25; }
+    this.animarRodas(dt);
+    this.ajustarAoChao(dt);
+  }
+
+  animarRodas(dt) {
+    for (const r of this.rodas) r.rotation.x += this.vel * dt / 0.34;
+    for (const f of this.frente) f.rotation.y = this.esterco * 0.9;
+  }
+
+  // posição do banco / porta, em coordenadas do mundo
+  ponto(lx, lz) {
+    const s = Math.sin(this.ang), c = Math.cos(this.ang);
+    return [this.pos.x + lx * c + lz * s, this.pos.z - lx * s + lz * c];
+  }
+}
+
+// Estaciona veículos pelas ruas da cidade
+export function criarVeiculos(cena) {
+  const r = rng(808);
+  const lista = [];
+  const add = (tipo, cor, x, z, ang) => { const v = new Veiculo(tipo, cor, x, z, ang); cena.add(v.modelo); lista.push(v); return v; };
+  // os primeiros ficam pertinho do começo do jogo (Praça da Matriz)
+  add('carro', '#c1121f', 14, -5.4, -Math.PI / 2);
+  add('moto', '#1d1f24', 4, -5.4, -Math.PI / 2);
+  add('bicicleta', '#2a9d8f', -6, -5.5, -Math.PI / 2);
+  add('picape', '#f4f4f2', 26, -5.3, -Math.PI / 2);
+  for (const e of ESTRADAS) {
+    if (e.tipo !== 'rua' && e.tipo !== 'avenida') continue;
+    for (let i = 0; i < e.pts.length - 1; i++) {
+      const [ax, az] = e.pts[i], [bx, bz] = e.pts[i + 1];
+      const L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L;
+      for (let t = 14 + r() * 30; t < L - 14; t += 35 + r() * 55) {
+        if (lista.length > 60) break;
+        const lado = r() < 0.5 ? 1 : -1;
+        const off = e.w / 2 - 0.6;
+        const x = ax + dx * t - dz * off * lado, z = az + dz * t + dx * off * lado;
+        // não estacionar em cruzamento
+        let cruz = false;
+        for (const tr of TRECHOS) {
+          if (tr.e === e) continue;
+          const qx = tr.bx - tr.ax, qz = tr.bz - tr.az, QL = qx * qx + qz * qz;
+          const u = Math.max(0, Math.min(1, ((x - tr.ax) * qx + (z - tr.az) * qz) / QL));
+          if (Math.hypot(x - (tr.ax + u * qx), z - (tr.az + u * qz)) < tr.w / 2 + 4) { cruz = true; break; }
+        }
+        if (cruz || !chao(x, z).ok) continue;
+        if (lista.some((v) => Math.hypot(v.pos.x - x, v.pos.z - z) < 7)) continue;
+        const ang = Math.atan2(dx * lado, dz * lado); // segue a mão da rua
+        const q = r();
+        const tipo = q < 0.62 ? 'carro' : q < 0.75 ? 'picape' : q < 0.9 ? 'moto' : 'bicicleta';
+        const v = add(tipo, CORES_CARRO[Math.floor(r() * CORES_CARRO.length)], x, z, ang);
+        if (!v.livreEm(x, z, ang, [])) { cena.remove(v.modelo); lista.pop(); }
+      }
+    }
+  }
+  return lista;
+}

@@ -44,9 +44,13 @@ function faixaAgua(z0, z1, y, mat) {
   return m;
 }
 
-export function criarRio(cena, cons) {
-  const texRio = texturaAgua(false);
-  const matRio = new THREE.MeshPhongMaterial({ map: texRio, color: '#ffffff', shininess: 90, specular: '#88aacc', transparent: true, opacity: 0.9 });
+export function criarRio(cena, cons, tex) {
+  const texRio = tex.aguaNormal;
+  texRio.repeat.set(1.5, 1.5);
+  const matRio = new THREE.MeshStandardMaterial({
+    color: '#2b7d9c', roughness: 0.06, metalness: 0.15, normalMap: texRio, normalScale: new THREE.Vector2(0.45, 0.45),
+    transparent: true, opacity: 0.9, envMapIntensity: 1.3,
+  });
   const bz = BARRAGEM.z, meia = BARRAGEM.larg / 2;
   cena.add(faixaAgua(-480, bz - meia + 0.5, AGUA_ACIMA, matRio));
   cena.add(faixaAgua(bz + meia - 0.5, 480, AGUA_ABAIXO, matRio));
@@ -106,7 +110,7 @@ export function criarRio(cena, cons) {
     const z = bz + meia + 6 + r() * 90;
     const x = rioX(z) + (r() - 0.5) * 40;
     const s = 0.6 + r() * 2.2;
-    cons.add(PECA.pedra, r() < 0.5 ? '#8a8378' : '#a39b8c', x, AGUA_ABAIXO - 0.2, z, { sx: s * 1.3, sy: s * 0.7, sz: s, ry: r() * 6 });
+    cons.add(PECA.pedra, r() < 0.5 ? '#6e675d' : '#857c6e', x, AGUA_ABAIXO - 0.2, z, { sx: s * 1.3, sy: s * 0.7, sz: s, ry: r() * 6 });
   }
 
   placa(cena, ['BARRAGEM DAS PEDRINHAS', 'Rio Jaguaribe'], bx - 48, bz - 9, 0, { w: 9, h: 2.6, fundo: '#7a4a1e' });
@@ -128,7 +132,7 @@ export function criarRio(cena, cons) {
   let t = 0;
   return function atualizar(dt) {
     t += dt;
-    texRio.offset.y = -t * 0.08;
+    texRio.offset.set(Math.sin(t * 0.1) * 0.05, -t * 0.05);
     texLamina.offset.y = t * 0.6;
     texQueda.offset.y = t * 1.4;
     for (const e of espumas) e.position.y = e.userData.base + Math.sin(t * 3 + e.userData.fase) * 0.12;

@@ -88,7 +88,7 @@ function alturaRua(x, z) {
 }
 
 // Faixa (fita) que acompanha o terreno
-function fita(pts, w, dy, cor, posArr, corArr, tracejado = false) {
+function fita(pts, w, dy, cor, posArr, corArr, uvArr, tracejado = false) {
   const amostras = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
@@ -98,10 +98,12 @@ function fita(pts, w, dy, cor, posArr, corArr, tracejado = false) {
   }
   amostras.push([...pts[pts.length - 1], pts.length - 2]);
   const c = new THREE.Color(cor);
+  let dist = 0;
+  const lu = w / 4;
   for (let i = 0; i < amostras.length - 1; i++) {
-    if (tracejado && Math.floor(i / 2) % 2 === 1) continue;
     const a = amostras[i], b = amostras[i + 1];
     const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+    if (tracejado && Math.floor(i / 2) % 2 === 1) { dist += L; continue; }
     const nx = -dz / L * w / 2, nz = dx / L * w / 2;
     const ya = alturaRua(a[0], a[1]) + dy, yb = alturaRua(b[0], b[1]) + dy;
     const v = [
@@ -110,31 +112,40 @@ function fita(pts, w, dy, cor, posArr, corArr, tracejado = false) {
     ];
     posArr.push(...v);
     for (let k = 0; k < 6; k++) corArr.push(c.r, c.g, c.b);
+    const va = dist / 4, vb = (dist + L) / 4;
+    uvArr.push(0, va, 0, vb, lu, va, lu, va, 0, vb, lu, vb);
+    dist += L;
   }
 }
 
-function malha(pos, cor, offset) {
+function malha(pos, cor, uv, offset, mapa, rugosidade = 0.9) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({
-    vertexColors: true, polygonOffset: true, polygonOffsetFactor: -offset, polygonOffsetUnits: -offset * 2,
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({
+    vertexColors: true, map: mapa || null, roughness: rugosidade, metalness: 0, envMapIntensity: 0.5,
+    polygonOffset: true, polygonOffsetFactor: -offset, polygonOffsetUnits: -offset * 2,
   }));
   m.receiveShadow = true;
   return m;
 }
 
-export function criarEstradas(cena) {
-  const calc = { p: [], c: [] }, terra = { p: [], c: [] }, asf = { p: [], c: [] }, faixa = { p: [], c: [] };
+export function criarEstradas(cena, tex) {
+  const nova = () => ({ p: [], c: [], u: [] });
+  const calc = nova(), terra = nova(), asf = nova(), faixa = nova();
   for (const e of ESTRADAS) {
-    if (e.tipo === 'terra') fita(e.pts, e.w, 0.05, '#b98f5e', terra.p, terra.c);
-    else if (e.tipo === 'calcamento') fita(e.pts, e.w, 0.06, '#9c9a92', asf.p, asf.c);
+    if (e.tipo === 'terra') fita(e.pts, e.w, 0.05, '#b98f5e', terra.p, terra.c, terra.u);
+    else if (e.tipo === 'calcamento') fita(e.pts, e.w, 0.06, '#9c9a92', asf.p, asf.c, asf.u);
     else {
-      fita(e.pts, e.w + 4, 0.05, '#cfc8b8', calc.p, calc.c); // calçada
-      fita(e.pts, e.w, 0.07, '#4a4b50', asf.p, asf.c);
-      if (e.tipo === 'avenida') fita(e.pts, 0.35, 0.09, '#f2c230', faixa.p, faixa.c, true);
+      fita(e.pts, e.w + 4, 0.05, '#d9d2c2', calc.p, calc.c, calc.u); // calçada
+      fita(e.pts, e.w, 0.07, '#47484d', asf.p, asf.c, asf.u);
+      if (e.tipo === 'avenida') fita(e.pts, 0.35, 0.09, '#f2c230', faixa.p, faixa.c, faixa.u, true);
     }
   }
-  [[calc, 1], [terra, 2], [asf, 3], [faixa, 4]].forEach(([l, o]) => { if (l.p.length) cena.add(malha(l.p, l.c, o)); });
+  cena.add(malha(calc.p, calc.c, calc.u, 1, tex.calcada, 0.85));
+  cena.add(malha(terra.p, terra.c, terra.u, 2, tex.terra, 1));
+  cena.add(malha(asf.p, asf.c, asf.u, 3, tex.asfalto, 0.75));
+  cena.add(malha(faixa.p, faixa.c, faixa.u, 4, null, 0.6));
 }

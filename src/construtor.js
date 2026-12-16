@@ -1,7 +1,7 @@
 // Junta milhares de peças simples (casas, árvores, postes) em poucas malhas,
 // para o jogo rodar leve. Cada peça leva sua cor nos vértices.
 import * as THREE from 'three';
-import { mergeGeometries } from '../lib/BufferGeometryUtils.js';
+import { mergeGeometries } from '../lib/jsm/BufferGeometryUtils.js';
 
 const prep = (g) => {
   const n = g.index ? g.toNonIndexed() : g;
@@ -39,30 +39,31 @@ export class Construtor {
     _s.set(o.sx ?? 1, o.sy ?? 1, o.sz ?? 1);
     _m.compose(_p, _q, _s);
     g.applyMatrix4(_m);
-    this.addPronta(g, cor, x, z);
+    this.addPronta(g, cor, x, z, o.mat);
   }
 
   // Adiciona uma geometria já posicionada no mundo
-  addPronta(g, cor, x, z) {
+  addPronta(g, cor, x, z, mat = 'padrao') {
     g = prep(g);
     _c.set(cor);
     const n = g.attributes.position.count;
     const arr = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { arr[i * 3] = _c.r; arr[i * 3 + 1] = _c.g; arr[i * 3 + 2] = _c.b; }
     g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-    const k = Math.floor(x / this.celula) + ',' + Math.floor(z / this.celula);
+    const k = mat + '|' + Math.floor(x / this.celula) + ',' + Math.floor(z / this.celula);
     if (!this.grupos.has(k)) this.grupos.set(k, []);
     this.grupos.get(k).push(g);
   }
 
   // Junta tudo e coloca na cena
-  montar(cena, material, sombra = true) {
+  // materiais: { padrao, vidro, ... }
+  montar(cena, materiais, sombra = true) {
     const malhas = [];
-    for (const lista of this.grupos.values()) {
+    for (const [k, lista] of this.grupos.entries()) {
       const g = mergeGeometries(lista, false);
       lista.forEach((x) => x.dispose());
       g.computeBoundingSphere();
-      const m = new THREE.Mesh(g, material);
+      const m = new THREE.Mesh(g, materiais[k.split('|')[0]] || materiais.padrao);
       m.castShadow = sombra;
       m.receiveShadow = true;
       cena.add(m);

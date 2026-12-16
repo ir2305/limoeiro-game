@@ -73,7 +73,7 @@ function corChao(x, z, h, out) {
   out.multiplyScalar(0.94 + n * 0.1);
 }
 
-export function criarTerreno(cena) {
+export function criarTerreno(cena, tex) {
   const lado = TAM + 400, seg = 260;
   const g = new THREE.PlaneGeometry(lado, lado, seg, seg).rotateX(-Math.PI / 2);
   const pos = g.attributes.position;
@@ -88,7 +88,8 @@ export function criarTerreno(cena) {
   }
   g.setAttribute('color', new THREE.BufferAttribute(cores, 3));
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  tex.chao.repeat.set(lado / 9, lado / 9);
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, map: tex.chao, roughness: 1, metalness: 0, envMapIntensity: 0.5 }));
   m.receiveShadow = true;
   cena.add(m);
   return m;

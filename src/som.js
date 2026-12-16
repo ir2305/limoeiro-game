@@ -1,0 +1,43 @@
+// Sons feitos na hora: motor (muda com a velocidade) e buzina
+export class Som {
+  constructor() { this.ctx = null; this.mudo = false; }
+
+  iniciar() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
+    try {
+      const C = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new C();
+      const ctx = this.ctx;
+      this.saida = ctx.createGain(); this.saida.gain.value = 0.5; this.saida.connect(ctx.destination);
+      this.filtro = ctx.createBiquadFilter(); this.filtro.type = 'lowpass'; this.filtro.frequency.value = 700;
+      this.motorGanho = ctx.createGain(); this.motorGanho.gain.value = 0;
+      this.filtro.connect(this.motorGanho); this.motorGanho.connect(this.saida);
+      this.osc = [ctx.createOscillator(), ctx.createOscillator()];
+      this.osc[0].type = 'sawtooth'; this.osc[1].type = 'square';
+      this.osc.forEach((o) => { o.frequency.value = 40; o.connect(this.filtro); o.start(); });
+    } catch (e) { this.ctx = null; }
+  }
+
+  motor(ligado, vel, acelerando, tipo) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const bike = tipo === 'bicicleta';
+    const base = tipo === 'moto' ? 55 : 32;
+    const f = base + Math.abs(vel) * (tipo === 'moto' ? 6 : 3.2) + (acelerando ? 12 : 0);
+    this.osc[0].frequency.setTargetAtTime(f, t, 0.08);
+    this.osc[1].frequency.setTargetAtTime(f * 0.5, t, 0.08);
+    this.motorGanho.gain.setTargetAtTime(ligado && !bike && !this.mudo ? (acelerando ? 0.22 : 0.13) : 0, t, 0.1);
+  }
+
+  buzina(tipo) {
+    if (!this.ctx || this.mudo) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const g = ctx.createGain(); g.gain.value = 0; g.connect(this.saida);
+    const freqs = tipo === 'bicicleta' ? [1800] : tipo === 'moto' ? [520, 650] : [400, 500];
+    const dur = tipo === 'bicicleta' ? 0.25 : 0.45;
+    for (const fr of freqs) { const o = ctx.createOscillator(); o.type = tipo === 'bicicleta' ? 'sine' : 'square'; o.frequency.value = fr; o.connect(g); o.start(t); o.stop(t + dur); }
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.18, t + 0.02); g.gain.setValueAtTime(0.18, t + dur - 0.05); g.gain.linearRampToValueAtTime(0, t + dur);
+  }
+
+  alternarMudo() { this.mudo = !this.mudo; if (this.saida) this.saida.gain.value = this.mudo ? 0 : 0.5; return this.mudo; }
+}
