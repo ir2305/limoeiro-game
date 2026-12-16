@@ -1,0 +1,84 @@
+// Junta milhares de peças simples (casas, árvores, postes) em poucas malhas,
+// para o jogo rodar leve. Cada peça leva sua cor nos vértices.
+import * as THREE from 'three';
+import { mergeGeometries } from '../lib/BufferGeometryUtils.js';
+
+const prep = (g) => {
+  const n = g.index ? g.toNonIndexed() : g;
+  n.deleteAttribute('uv');
+  return n;
+};
+
+// Peças-base, todas com o "pé" em y = 0
+export const PECA = {
+  caixa: prep(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)),
+  cilindro: prep(new THREE.CylinderGeometry(1, 1, 1, 8).translate(0, 0.5, 0)),
+  cilindroFino: prep(new THREE.CylinderGeometry(1, 1, 1, 5).translate(0, 0.5, 0)),
+  telhado: prep(new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0)),
+  cone: prep(new THREE.ConeGeometry(1, 1, 6).translate(0, 0.5, 0)),
+  bola: prep(new THREE.IcosahedronGeometry(1, 1)),
+  pedra: prep(new THREE.DodecahedronGeometry(1, 0)),
+  folha: prep(new THREE.ConeGeometry(0.5, 1, 3).translate(0, 0.5, 0)),
+};
+
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
+const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
+
+export class Construtor {
+  constructor(celula = 150) {
+    this.celula = celula;
+    this.grupos = new Map();
+  }
+
+  // Adiciona uma peça: geometria, cor, posição, giro (y, x, z) e escala
+  add(geo, cor, x, y, z, o = {}) {
+    const g = geo.clone();
+    _e.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ');
+    _q.setFromEuler(_e);
+    _p.set(x, y, z);
+    _s.set(o.sx ?? 1, o.sy ?? 1, o.sz ?? 1);
+    _m.compose(_p, _q, _s);
+    g.applyMatrix4(_m);
+    this.addPronta(g, cor, x, z);
+  }
+
+  // Adiciona uma geometria já posicionada no mundo
+  addPronta(g, cor, x, z) {
+    g = prep(g);
+    _c.set(cor);
+    const n = g.attributes.position.count;
+    const arr = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { arr[i * 3] = _c.r; arr[i * 3 + 1] = _c.g; arr[i * 3 + 2] = _c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+    const k = Math.floor(x / this.celula) + ',' + Math.floor(z / this.celula);
+    if (!this.grupos.has(k)) this.grupos.set(k, []);
+    this.grupos.get(k).push(g);
+  }
+
+  // Junta tudo e coloca na cena
+  montar(cena, material, sombra = true) {
+    const malhas = [];
+    for (const lista of this.grupos.values()) {
+      const g = mergeGeometries(lista, false);
+      lista.forEach((x) => x.dispose());
+      g.computeBoundingSphere();
+      const m = new THREE.Mesh(g, material);
+      m.castShadow = sombra;
+      m.receiveShadow = true;
+      cena.add(m);
+      malhas.push(m);
+    }
+    this.grupos.clear();
+    return malhas;
+  }
+}
+
+// Ajuda a montar um prédio usando medidas "de dentro dele":
+// lx = para o lado, lz = para a frente (a frente olha para a rua)
+export function local(cons, cx, y0, cz, ry) {
+  const c = Math.cos(ry), s = Math.sin(ry);
+  const f = (peca, cor, lx, ly, lz, o = {}) =>
+    cons.add(peca, cor, cx + lx * c + lz * s, y0 + ly, cz - lx * s + lz * c, { ...o, ry: ry + (o.ry || 0) });
+  f.pos = (lx, lz) => [cx + lx * c + lz * s, cz - lx * s + lz * c];
+  return f;
+}

@@ -1,0 +1,75 @@
+// Teclado, mouse e toque: guarda o que o jogador está apertando
+export class Controles {
+  constructor(tela) {
+    this.teclas = new Set();
+    this.yaw = -0.25;   // giro da câmera
+    this.pitch = 0.38;           // inclinação da câmera
+    this.dist = 9;               // distância da câmera
+    this.joy = { x: 0, y: 0 };
+    this.travado = false;
+    this.tela = tela;
+
+    addEventListener('keydown', (e) => {
+      this.teclas.add(e.code);
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    });
+    addEventListener('keyup', (e) => this.teclas.delete(e.code));
+    addEventListener('blur', () => this.teclas.clear());
+
+    // mouse: clique trava o mouse na tela (Esc solta). Sem travar, dá para arrastar
+    let arrastando = false, ux = 0, uy = 0;
+    tela.addEventListener('mousedown', (e) => {
+      arrastando = true; ux = e.clientX; uy = e.clientY;
+      if (!this.travado && tela.requestPointerLock) {
+        try { const p = tela.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) { /* sem trava */ }
+      }
+    });
+    addEventListener('mouseup', () => { arrastando = false; });
+    addEventListener('mousemove', (e) => {
+      if (this.travado) this.girar(e.movementX, e.movementY);
+      else if (arrastando) { this.girar(e.clientX - ux, e.clientY - uy); ux = e.clientX; uy = e.clientY; }
+    });
+    document.addEventListener('pointerlockchange', () => { this.travado = document.pointerLockElement === tela; });
+    tela.addEventListener('wheel', (e) => { this.dist = Math.max(4, Math.min(22, this.dist + e.deltaY * 0.01)); e.preventDefault(); }, { passive: false });
+
+    // toque (celular): lado esquerdo = andar, lado direito = girar câmera
+    const toques = new Map();
+    tela.addEventListener('touchstart', (e) => {
+      for (const t of e.changedTouches) toques.set(t.identifier, { x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY, esq: t.clientX < innerWidth / 2 });
+      e.preventDefault();
+    }, { passive: false });
+    tela.addEventListener('touchmove', (e) => {
+      for (const t of e.changedTouches) {
+        const q = toques.get(t.identifier); if (!q) continue;
+        if (q.esq) {
+          this.joy.x = Math.max(-1, Math.min(1, (t.clientX - q.x0) / 50));
+          this.joy.y = Math.max(-1, Math.min(1, (t.clientY - q.y0) / 50));
+        } else this.girar((t.clientX - q.x) * 1.5, (t.clientY - q.y) * 1.5);
+        q.x = t.clientX; q.y = t.clientY;
+      }
+      e.preventDefault();
+    }, { passive: false });
+    const fim = (e) => { for (const t of e.changedTouches) { const q = toques.get(t.identifier); if (q && q.esq) this.joy.x = this.joy.y = 0; toques.delete(t.identifier); } };
+    tela.addEventListener('touchend', fim);
+    tela.addEventListener('touchcancel', fim);
+  }
+
+  girar(dx, dy) {
+    this.yaw -= dx * 0.0035;
+    this.pitch = Math.max(-0.1, Math.min(1.25, this.pitch + dy * 0.003));
+  }
+
+  entrada(dt) {
+    const t = this.teclas;
+    let frente = 0, lado = 0;
+    if (t.has('KeyW') || t.has('ArrowUp')) frente += 1;
+    if (t.has('KeyS') || t.has('ArrowDown')) frente -= 1;
+    if (t.has('KeyD')) lado += 1;
+    if (t.has('KeyA')) lado -= 1;
+    if (t.has('ArrowLeft')) this.yaw += dt * 2;
+    if (t.has('ArrowRight')) this.yaw -= dt * 2;
+    frente -= this.joy.y; lado += this.joy.x;
+    const forte = Math.hypot(this.joy.x, this.joy.y) > 0.85;
+    return { frente, lado, correr: t.has('ShiftLeft') || t.has('ShiftRight') || forte, pular: t.has('Space') };
+  }
+}
