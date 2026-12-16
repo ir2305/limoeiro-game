@@ -15,7 +15,7 @@ export const PRACA = { x0: -34, x1: 30, z0: -60, z1: -22 };
 export const CATEDRAL = { x: -2, z: 6 };
 export const MERCADO = { x: -2, z: -122 };
 export const COLUNA = { x: -2, z: -84 };
-export const PRACA_COLUNA = { x0: -34, x1: 30, z0: -98, z1: -70 };
+export const PRACA_COLUNA = { x0: -34, x1: 30, z0: -98, z1: -60 };
 
 export function arvoreRedonda(cons, x, z, r, s = 1, h0) {
   const h = h0 ?? chao(x, z).h;
@@ -83,6 +83,8 @@ function praca(cons, r) {
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, h = chao(cx, cz).h;
   reservar(x0, z0, x1, z1);
   cons.add(PECA.caixa, '#ddd5c4', cx, h - 0.2, cz, { sx: x1 - x0, sy: 0.38, sz: z1 - z0 });
+  // pátio de pedra entre a praça e a escadaria da Catedral
+  cons.add(PECA.caixa, '#d4cab6', cx, h - 0.2, z1 + 5, { sx: x1 - x0, sy: 0.36, sz: 10.5 });
   // caminhos em cruz
   cons.add(PECA.caixa, '#c9b79a', cx, h, cz, { sx: x1 - x0, sy: 0.2, sz: 4 });
   cons.add(PECA.caixa, '#c9b79a', cx, h, cz, { sx: 4, sy: 0.2, sz: z1 - z0 });
@@ -143,7 +145,7 @@ function pracaColuna(cons, r) {
   reservar(x0, z0, x1, z1);
   cons.add(PECA.caixa, '#e4dccb', cx, h - 0.2, cz, { sx: x1 - x0, sy: 0.36, sz: z1 - z0 });
   for (let i = 0; i < 6; i++) { // piso em desenho de faixas
-    cons.add(PECA.caixa, i % 2 ? '#c9b79a' : '#b8a07c', cx, h, cz - 9 + i * 3.6, { sx: x1 - x0 - 4, sy: 0.18, sz: 1.2 });
+    cons.add(PECA.caixa, i % 2 ? '#c9b79a' : '#b8a07c', cx, h, cz - 13 + i * 5, { sx: x1 - x0 - 4, sy: 0.18, sz: 1.2 });
   }
   for (const sx of [-1, 1]) {
     arvoreRedonda(cons, cx + sx * 24, cz - 7, r, 1.0, h + 0.2);

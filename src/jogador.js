@@ -19,7 +19,7 @@ export class Jogador {
 
   criarModelo() {
     // camisa verde com faixa amarela, bermuda azul, boné branco
-    this.boneco = criarPessoa({ pele: '#b5794a', camisa: '#1f8a45', faixa: '#f2c230', calca: '#283b73', bermuda: true, estilo: 'bone', bone: '#f4f4f2', sapato: '#f2f2f2' });
+    this.boneco = criarPessoa({ pele: '#b5794a', camisa: '#1f8a45', faixa: '#f2c230', calca: '#283b73', bermuda: true, estilo: 'bone', bone: '#f4f4f2', sapato: '#f2f2f2', detalhado: true, logo: '#1f8a45', corCabelo: '#1b1410' });
     this.pernas = this.boneco.pernas; this.bracos = this.boneco.bracos;
     this.tempo = 0;
     return this.boneco.grupo;

@@ -26,7 +26,7 @@ import { distRua } from './estradas.js';
 import { criarArma, ARMAS } from './arma.js';
 import { LAMPADAS } from './luzes.js';
 import { Veiculo } from './veiculos.js';
-import { criarPessoa } from './pessoas.js';
+import { criarPessoa, DETALHE } from './pessoas.js';
 import { criarPostesEFios, criarMato, criarMeioFioEFaixas, criarHorizonte } from './detalhes.js';
 
 const $ = (id) => document.getElementById(id);
@@ -60,6 +60,17 @@ async function iniciar(salvo) {
     lampada: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: '#ffe2a8', emissiveIntensity: 0 }),
   };
   materiais.vidro.emissive = new THREE.Color('#ffc978'); materiais.vidro.emissiveIntensity = 0;
+  // textura de reboco nas paredes e telhados, aplicada pela posição no mundo (sem precisar de UV)
+  materiais.padrao.onBeforeCompile = (sh) => {
+    sh.uniforms.tDet = { value: tex.reboco };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tDet; varying vec3 vWP; varying vec3 vWN;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 bw = abs(normalize(vWN)); bw /= (bw.x + bw.y + bw.z);
+        float det = texture2D(tDet, vWP.zy * 0.28).r * bw.x + texture2D(tDet, vWP.xz * 0.28).r * bw.y + texture2D(tDet, vWP.xy * 0.28).r * bw.z;
+        diffuseColor.rgb *= mix(0.8, 1.12, det);`);
+  };
 
   status('Erguendo a Catedral e a Praça da Matriz...'); await pausa();
   const atualizarRelogio = criarCentro(cena, cons);
@@ -77,6 +88,7 @@ async function iniciar(salvo) {
   criarHorizonte(cena);
 
   status('Estacionando carros, motos e bicicletas...'); await pausa();
+  DETALHE.ligado = gfx.qualidade !== 'leve';
   const veiculos = criarVeiculos(cena);
   const atualizarTransito = criarTransito(cena, veiculos);
   const ciclistas = criarCiclistas(cena, 40);
@@ -257,7 +269,7 @@ async function iniciar(salvo) {
       const perto = LAMPADAS.map((p) => [p, (p[0] - cx) ** 2 + (p[2] - cz) ** 2]).sort((a, b) => a[1] - b[1]).slice(0, NLUZ);
       luzesPoste.forEach((l, i) => { const p = perto[i]; if (p) l.position.set(p[0][0], p[0][1], p[0][2]); });
     }
-    for (const l of luzesPoste) l.intensity = noite * 60;
+    for (const l of luzesPoste) l.intensity = noite * 140;
     if (emVeiculo && !emVeiculo.spec.montado && noite > 0.05) {
       const [x, z] = emVeiculo.ponto(0, emVeiculo.spec.meioComp + 0.2);
       const [tx, tz] = emVeiculo.ponto(0, emVeiculo.spec.meioComp + 18);
@@ -409,6 +421,7 @@ async function iniciar(salvo) {
     if (ctl.acao('KeyT') || ctl.acao('BotaoHora')) { hora = (hora + 1) % 24; mensagem('Agora são ' + relogioTxt()); }
     if (ctl.acao('KeyH') && emVeiculo) som.buzina(emVeiculo.tipo);
     if (ctl.acao('CameraAtras') && !emVeiculo) { ctl.yaw = jogador.giro + Math.PI; ctl.pitch = 0.35; }
+    if (ctl.acao('KeyP')) { document.body.classList.toggle('foto'); }
     if (ctl.acao('KeyN')) mensagem(som.alternarMudo() ? 'Som desligado' : 'Som ligado');
     if (ctl.acao('KeyM') || ctl.acao('Tab')) abrirMapa(!mapaAberto);
     if (mapaAberto) { ctl.acoes.clear(); desenharMapaGrande(); return; }
@@ -545,8 +558,9 @@ async function iniciar(salvo) {
 
   // ferramenta de teste: teleporta e desenha um quadro
   window.jogo = {
-    ir(x, z, yaw, pitch, dist) {
+    ir(x, z, yaw, pitch, dist, giro) {
       if (emVeiculo) sair();
+      if (giro !== undefined) { jogador.giro = giro; }
       jogador.pos.set(x, chao(x, z).h, z); if (yaw !== undefined) ctl.yaw = yaw;
       if (pitch !== undefined) ctl.pitch = pitch; if (dist !== undefined) ctl.dist = dist;
       distCam = ctl.dist; quadro(0.016);

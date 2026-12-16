@@ -110,7 +110,18 @@ export function criarTexturas() {
     const nx = -dx * 0.5, ny = -dy * 0.5, nz = 1, L = Math.hypot(nx, ny, nz);
     return [(nx / L * 0.5 + 0.5) * 255, (ny / L * 0.5 + 0.5) * 255, (nz / L * 0.5 + 0.5) * 255];
   });
+  // reboco das paredes (manchas, pintura gasta e furinhos)
+  const fr = fbm(n, 21, [[4, 0.45], [12, 0.3], [40, 0.25]]);
+  const reboco = canvasDe(n, (x, y) => {
+    const k = 205 + fr[y * n + x] * 50 + (r() - 0.5) * 18;
+    return [k, k, k];
+  });
+  for (let i = 0; i < 140; i++) { reboco.g.fillStyle = `rgba(60,50,40,${0.08 + r() * 0.12})`; reboco.g.fillRect(r() * n, r() * n, 1 + r() * 3, 1 + r() * 3); }
+  for (let i = 0; i < 6; i++) { // escorridos de chuva
+    reboco.g.fillStyle = 'rgba(70,60,50,0.07)'; reboco.g.fillRect(r() * n, r() * n * 0.3, 2 + r() * 6, 40 + r() * 120);
+  }
   return {
+    reboco: paraTextura(reboco.c, true, false),
     chao: paraTextura(chao.c), asfalto: paraTextura(asf.c), calcada: paraTextura(cal.c),
     terra: paraTextura(terra.c), aguaNormal: paraTextura(agua.c, true, false),
   };
@@ -242,9 +253,9 @@ export function criarGraficos(renderer, cena, camera) {
     U.tamSol.value = lua ? 3 : 1;
     U.corSol.value.set(lua ? '#aebfff' : '#fff0c8').lerp(new THREE.Color('#ff7a2e'), lua ? 0 : por);
     if (lua) U.corSol.value.multiplyScalar(0.35);
-    sol.intensity = lua ? 0.45 * noite : 3.7 * sm(-0.02, 0.25, elev);
+    sol.intensity = lua ? 0.8 * noite : 3.7 * sm(-0.02, 0.25, elev);
     sol.color.set(lua ? '#9db4ff' : '#ffe7c6').lerp(tmp.set('#ff8a45'), lua ? 0 : por * 0.8);
-    hemi.intensity = 0.12 + 0.3 * dia;
+    hemi.intensity = 0.22 + 0.2 * dia;
     hemi.color.set('#d6ecff').lerp(tmp.set('#2a3a66'), 1 - dia);
     hemi.groundColor.set('#a08a60').lerp(tmp.set('#14120f'), 1 - dia);
     renderer.toneMappingExposure = 0.62 + (1 - dia) * 0.33;
@@ -294,6 +305,10 @@ export function criarGraficos(renderer, cena, camera) {
     composer.setSize(innerWidth, innerHeight);
     const tam = ultra ? 4096 : alta ? 2048 : 1024;
     sol.shadow.mapSize.set(tam, tam);
+    const caixa = ultra ? 70 : 90; // no ultra a sombra fica mais nítida perto do jogador
+    Object.assign(sol.shadow.camera, { left: -caixa, right: caixa, top: caixa, bottom: -caixa });
+    sol.shadow.camera.updateProjectionMatrix();
+    bloom.strength = ultra ? 0.45 : 0.35;
     ao.setSize(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio());
     if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; }
   };

@@ -14,23 +14,37 @@ const mat = (cor, rug = 0.78) => {
 
 // peças compartilhadas (deixa o jogo leve)
 const G = {
-  coxa: new THREE.CapsuleGeometry(0.085, 0.28, 3, 8).translate(0, -0.2, 0),
-  canela: new THREE.CapsuleGeometry(0.068, 0.3, 3, 8).translate(0, -0.2, 0),
-  pe: new THREE.BoxGeometry(0.11, 0.07, 0.25).translate(0, -0.41, 0.045),
-  quadril: new THREE.CapsuleGeometry(0.15, 0.12, 3, 10).rotateZ(Math.PI / 2),
-  tronco: new THREE.CapsuleGeometry(0.17, 0.26, 4, 12),
-  pescoco: new THREE.CylinderGeometry(0.05, 0.055, 0.1, 8),
-  cabeca: new THREE.SphereGeometry(0.125, 16, 12),
-  olho: new THREE.SphereGeometry(0.017, 6, 4),
-  nariz: new THREE.ConeGeometry(0.018, 0.04, 5).rotateX(Math.PI / 2),
-  cabeloCurto: new THREE.SphereGeometry(0.133, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2.05),
-  cabeloLongo: new THREE.CapsuleGeometry(0.12, 0.18, 3, 10),
-  bone: new THREE.SphereGeometry(0.138, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2.4),
-  aba: new THREE.BoxGeometry(0.2, 0.02, 0.14),
-  braco: new THREE.CapsuleGeometry(0.058, 0.2, 3, 8).translate(0, -0.13, 0),
-  antebraco: new THREE.CapsuleGeometry(0.05, 0.2, 3, 8).translate(0, -0.12, 0),
-  mao: new THREE.SphereGeometry(0.052, 8, 6).translate(0, -0.27, 0.01),
+  coxa: new THREE.CapsuleGeometry(0.085, 0.28, 4, 12).translate(0, -0.2, 0),
+  canela: new THREE.CapsuleGeometry(0.068, 0.3, 4, 12).translate(0, -0.2, 0),
+  pe: new THREE.CapsuleGeometry(0.055, 0.16, 3, 10).rotateX(Math.PI / 2).scale(1, 0.75, 1).translate(0, -0.42, 0.045),
+  sola: new THREE.BoxGeometry(0.115, 0.03, 0.27).translate(0, -0.455, 0.045),
+  meia: new THREE.CylinderGeometry(0.06, 0.058, 0.08, 12).translate(0, -0.37, 0),
+  quadril: new THREE.CapsuleGeometry(0.15, 0.12, 4, 14).rotateZ(Math.PI / 2),
+  cinto: new THREE.TorusGeometry(0.165, 0.022, 6, 20).rotateX(Math.PI / 2),
+  fivela: new THREE.BoxGeometry(0.05, 0.035, 0.02),
+  tronco: new THREE.CapsuleGeometry(0.17, 0.26, 6, 16),
+  gola: new THREE.TorusGeometry(0.068, 0.018, 6, 16).rotateX(Math.PI / 2),
+  manga: new THREE.CylinderGeometry(0.066, 0.07, 0.05, 12),
+  pescoco: new THREE.CylinderGeometry(0.05, 0.055, 0.1, 12),
+  cabeca: new THREE.SphereGeometry(0.125, 24, 18),
+  orelha: new THREE.SphereGeometry(0.03, 8, 6).scale(0.5, 1, 0.8),
+  olho: new THREE.SphereGeometry(0.017, 8, 6),
+  brancoOlho: new THREE.SphereGeometry(0.022, 10, 8).scale(1.2, 0.8, 0.6),
+  sobrancelha: new THREE.BoxGeometry(0.042, 0.009, 0.012),
+  boca: new THREE.BoxGeometry(0.045, 0.008, 0.01),
+  nariz: new THREE.ConeGeometry(0.018, 0.04, 6).rotateX(Math.PI / 2),
+  cabeloCurto: new THREE.SphereGeometry(0.133, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.05),
+  costeleta: new THREE.BoxGeometry(0.02, 0.05, 0.035),
+  cabeloLongo: new THREE.CapsuleGeometry(0.12, 0.18, 4, 12),
+  bone: new THREE.SphereGeometry(0.138, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2.4),
+  aba: new THREE.CylinderGeometry(0.11, 0.11, 0.015, 16, 1, false, -Math.PI / 2, Math.PI).scale(1, 1, 1.2),
+  logo: new THREE.CircleGeometry(0.03, 12),
+  braco: new THREE.CapsuleGeometry(0.058, 0.2, 4, 12).translate(0, -0.13, 0),
+  antebraco: new THREE.CapsuleGeometry(0.05, 0.2, 4, 12).translate(0, -0.12, 0),
+  mao: new THREE.SphereGeometry(0.052, 12, 8).scale(0.85, 1.1, 0.7).translate(0, -0.27, 0.01),
+  dedao: new THREE.CapsuleGeometry(0.014, 0.03, 2, 6).translate(0.035, -0.26, 0.03),
 };
+export const DETALHE = { ligado: true };
 
 const PELES = ['#f1c27d', '#e0ac69', '#c68642', '#a86b3c', '#8d5524', '#5c3a21'];
 const CAMISAS = ['#e63946', '#f1c40f', '#2a9d8f', '#3a86ff', '#ff7f11', '#ffffff', '#8338ec', '#06d6a0', '#1d3557', '#f4a6c1', '#6b705c'];
@@ -47,7 +61,9 @@ export function criarPessoa(o = {}) {
   const bermuda = o.bermuda ?? r() < 0.6;
   const g = new THREE.Group();
   const corpo = new THREE.Group(); g.add(corpo);
-  const malha = (geo, m, pai, x = 0, y = 0, z = 0) => { const k = new THREE.Mesh(geo, m); k.position.set(x, y, z); k.castShadow = geo !== G.olho && geo !== G.nariz && geo !== G.mao; pai.add(k); return k; };
+  const pequenos = [G.olho, G.nariz, G.mao, G.orelha, G.brancoOlho, G.sobrancelha, G.boca, G.fivela, G.logo, G.dedao, G.costeleta, G.gola, G.manga, G.meia, G.sola];
+  const malha = (geo, m, pai, x = 0, y = 0, z = 0) => { const k = new THREE.Mesh(geo, m); k.position.set(x, y, z); k.castShadow = !pequenos.includes(geo); pai.add(k); return k; };
+  const det = o.detalhado || DETALHE.ligado;
 
   // pernas: quadril -> joelho
   const pernas = [], joelhos = [];
@@ -57,18 +73,32 @@ export function criarPessoa(o = {}) {
     const joelho = new THREE.Group(); joelho.position.y = -0.42; quadril.add(joelho);
     malha(G.canela, bermuda ? pele : calca, joelho);
     malha(G.pe, sapato, joelho);
+    if (det) { malha(G.sola, mat('#efefe8', 0.6), joelho); if (bermuda) malha(G.meia, mat('#f4f4f4'), joelho); }
     pernas.push(quadril); joelhos.push(joelho);
   }
   malha(G.quadril, calca, corpo, 0, 0.93, 0);
+  if (det) { malha(G.cinto, mat('#2a1d14', 0.5), corpo, 0, 1.0, 0); malha(G.fivela, mat('#c9a43a', 0.3), corpo, 0, 1.0, 0.165); }
   const tronco = malha(G.tronco, camisa, corpo, 0, 1.2, 0);
   tronco.scale.set(1.15, 1, 0.72);
   if (o.faixa) { const f = malha(G.tronco, mat(o.faixa), corpo, 0, 1.27, 0); f.scale.set(1.17, 0.16, 0.74); }
   malha(G.pescoco, pele, corpo, 0, 1.47, 0);
+  if (det) malha(G.gola, camisa, corpo, 0, 1.445, 0);
   const cabeca = new THREE.Group(); cabeca.position.set(0, 1.6, 0); corpo.add(cabeca);
   const cab = malha(G.cabeca, pele, cabeca); cab.scale.set(1, 1.1, 1.04);
-  const olho = mat('#151515', 0.3);
-  malha(G.olho, olho, cabeca, -0.045, 0.02, 0.112);
-  malha(G.olho, olho, cabeca, 0.045, 0.02, 0.112);
+  const olho = mat('#151515', 0.25);
+  if (det) {
+    const branco = mat('#f4f1ea', 0.3), escuro = mat(o.corCabelo || '#1b1410', 0.9);
+    for (const sx of [-1, 1]) {
+      malha(G.brancoOlho, branco, cabeca, sx * 0.045, 0.02, 0.108);
+      malha(G.olho, olho, cabeca, sx * 0.045, 0.02, 0.119);
+      const sb = malha(G.sobrancelha, escuro, cabeca, sx * 0.046, 0.052, 0.118); sb.rotation.z = sx * -0.12;
+      malha(G.orelha, pele, cabeca, sx * 0.127, 0.005, 0.0);
+    }
+    malha(G.boca, mat('#7a3a32', 0.6), cabeca, 0, -0.06, 0.122);
+  } else {
+    malha(G.olho, olho, cabeca, -0.045, 0.02, 0.112);
+    malha(G.olho, olho, cabeca, 0.045, 0.02, 0.112);
+  }
   malha(G.nariz, pele, cabeca, 0, -0.015, 0.13);
   const estilo = o.estilo || ['curto', 'curto', 'bone', 'longo', 'careca'][Math.floor(r() * 5)];
   if (estilo === 'curto' || estilo === 'longo') { const c = malha(G.cabeloCurto, cabelo, cabeca, 0, 0.02, -0.005); c.scale.set(1, 1.08, 1.05); }
@@ -76,16 +106,22 @@ export function criarPessoa(o = {}) {
   if (estilo === 'bone') {
     const corBone = mat(o.bone || CAMISAS[Math.floor(r() * CAMISAS.length)]);
     malha(G.bone, corBone, cabeca, 0, 0.03, 0);
-    malha(G.aba, corBone, cabeca, 0, 0.055, 0.14);
+    malha(G.aba, corBone, cabeca, 0, 0.05, 0.09);
+    if (det) {
+      const lg = malha(G.logo, mat(o.logo || '#c1121f', 0.5), cabeca, 0, 0.1, 0.117); lg.rotation.x = -0.5;
+      for (const sx of [-1, 1]) malha(G.costeleta, cabelo, cabeca, sx * 0.118, -0.0, 0.02);
+    }
   }
   // braços: ombro -> cotovelo
   const bracos = [], cotovelos = [];
   for (const s of [-1, 1]) {
     const ombro = new THREE.Group(); ombro.position.set(s * 0.235, 1.39, 0); corpo.add(ombro);
     malha(G.braco, camisa, ombro);
+    if (det) malha(G.manga, camisa, ombro, 0, -0.205, 0);
     const cot = new THREE.Group(); cot.position.y = -0.27; ombro.add(cot);
     malha(G.antebraco, pele, cot);
     malha(G.mao, pele, cot);
+    if (det) { const d = malha(G.dedao, pele, cot); d.position.x = -s * 0.0; d.scale.x = -s; }
     ombro.rotation.z = s * 0.08;
     bracos.push(ombro); cotovelos.push(cot);
   }

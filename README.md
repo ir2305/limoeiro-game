@@ -75,6 +75,16 @@ O mapa foi refeito olhando o mapa real da cidade (OpenStreetMap), de forma simpl
 - **Dia e noite**: o sol anda (1 minuto do jogo = 1 segundo), pôr do sol laranja, estrelas, lua, postes e janelas
   acendendo, luz dos postes no chão e farol no carro. **T** (ou botão HORA) adianta 1 hora
 
+## Parte 7 – Gráfico no máximo ✅
+
+- Boneco com mais detalhe: olhos com parte branca, sobrancelhas, boca, orelhas, costeletas, logo no boné,
+  gola e barra da manga, cinto com fivela, sola do tênis, meias e dedão
+- Paredes e telhados com textura de reboco (manchas e pintura gasta)
+- Praça da Matriz emendada com a Praça da Coluna da Hora e pátio de pedra até a escadaria da Catedral
+- Noite mais bonita: luz dos postes mais forte no chão, lua mais clara
+- Modo ULTRA com sombras mais nítidas e brilho mais forte
+- **Modo foto**: tecla **P** esconde os botões da tela para tirar print
+
 ## Controle de celular 📱
 
 Jogue com o celular **deitado**. Do lado esquerdo tem um joystick (a bolinha que você arrasta) e do lado direito
