@@ -73,18 +73,55 @@ canvas#jogo{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 #velocimetro small{display:block;font:400 15px/1.2 Bungee,Impact,sans-serif;color:var(--limao);text-shadow:0 2px 0 #000}
 #qualidade{margin-top:4px;opacity:.75;font-size:12px}
 .a-dir{display:none}.dirigindo .a-dir{display:inline}.dirigindo .a-pe{display:none}
-#botoes{right:14px;bottom:150px;display:none;flex-direction:column;gap:12px;pointer-events:auto}
-.toque #botoes{display:flex}
-#botoes button{width:74px;height:74px;border-radius:50%;border:3px solid var(--limao);background:rgba(16,20,15,.7);color:#fff;font:400 13px/1 Bungee,Impact,sans-serif;touch-action:none}
-#botoes button.apagado{opacity:.35}
-#bt-buzina,#bt-freio{display:none}
-.toque.dirigindo #bt-buzina,.toque.dirigindo #bt-freio{display:block}
-.toque #velocimetro{bottom:auto;top:250px}
+/* ----- celular ----- */
+.toque #ajuda{display:none}
+.toque #minimapa{width:120px;height:120px}
+.toque #canto{gap:5px;top:10px}
+.toque #bairro{font-size:11px;padding:5px 9px}
+.toque #topo b{font-size:15px}.toque #topo small{font-size:11px}
+.toque #velocimetro{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:8px;text-align:center}
+.toque #kmh{font-size:40px}
+.toque #dica{bottom:auto;top:24%}
+.toque #aviso{bottom:auto;top:34%;font-size:clamp(24px,5vw,40px)}
+#joy-zona,#pad,#bt-buzina,#bt-tela{display:none}
+.toque #joy-zona{display:block;position:fixed;left:0;bottom:0;width:42%;height:70%;z-index:6;touch-action:none}
+#joy-base{position:fixed;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;background:rgba(16,20,15,.35);border:3px solid rgba(255,255,255,.55);box-shadow:0 0 0 6px rgba(0,0,0,.15) inset;pointer-events:none;transition:opacity .2s;opacity:.75}
+#joy-base.ativo{opacity:1;border-color:var(--limao)}
+#joy-bola{position:absolute;left:50%;top:50%;width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff,#cfd6c8 60%,#9aa58f);box-shadow:0 4px 10px rgba(0,0,0,.5);transform:translate(-50%,-50%)}
+.toque #pad{display:block;position:fixed;right:max(18px,env(safe-area-inset-right));bottom:18px;width:204px;height:204px;z-index:6}
+#pad button{position:absolute;width:68px;height:68px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(16,20,15,.55);display:grid;place-items:center;padding:0;touch-action:none;-webkit-tap-highlight-color:transparent;transition:transform .06s}
+#pad button svg{width:30px;height:30px;fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+#pad button.apertado{transform:scale(.88);background:rgba(255,255,255,.28)}
+#pad small{position:absolute;bottom:-17px;left:50%;transform:translateX(-50%);white-space:nowrap;font:800 10px/1 Nunito,sans-serif;color:#fff;text-shadow:0 1px 3px #000}
+#bt-triangulo{left:68px;top:0}#bt-x{left:68px;bottom:0}#bt-quadrado{left:0;top:68px}#bt-bola{right:0;top:68px}
+#bt-triangulo svg{stroke:#3ee0a0}#bt-x svg{stroke:#7fb0ff}#bt-quadrado svg{stroke:#ff8fd0}#bt-bola svg{stroke:#ff6b6b}
+#bt-x small{bottom:auto;top:-15px}
+.so-dir{display:none}.dirigindo .so-dir{display:inline}.dirigindo .so-pe{display:none}
+.toque.perto-veiculo #bt-triangulo,.toque.dirigindo #bt-triangulo{border-color:#3ee0a0;box-shadow:0 0 14px rgba(62,224,160,.7)}
+.toque.dirigindo #bt-buzina{display:block;position:fixed;right:max(232px,calc(env(safe-area-inset-right) + 214px));bottom:150px;z-index:6;width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(16,20,15,.55);color:#fff;font:400 10px/1 Bungee,Impact,sans-serif;touch-action:none}
+.toque #bt-tela{display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:6;border:0;border-radius:20px;padding:7px 14px;background:rgba(16,20,15,.6);color:#fff;font:800 12px/1 Nunito,sans-serif}
+:fullscreen #bt-tela{display:none}
+#em-pe{display:none}
+.toque.em-pe #em-pe{display:grid;position:fixed;inset:0;z-index:30;place-items:center;background:rgba(10,16,8,.94);text-align:center;padding:30px}
+#em-pe p{font:400 22px/1.2 Bungee,Impact,sans-serif;color:var(--limao);margin:26px 0 8px}
+#em-pe span{color:#cfe3b8;font-weight:700}
+#em-pe button{margin-top:22px;background:none;border:2px solid #cfe3b8;color:#cfe3b8;border-radius:22px;padding:10px 18px;font:800 14px/1 Nunito,sans-serif}
+.celular{width:58px;height:100px;border:5px solid #fff;border-radius:12px;margin:0 auto;animation:gira 2.2s ease-in-out infinite}
+@keyframes gira{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
 </style>
-<div id="dica" class="hud"><span><kbd>E</kbd> <b id="dica-txt"></b></span></div>
+<div id="dica" class="hud"><span><kbd id="dica-tecla">E</kbd> <b id="dica-txt"></b></span></div>
 <div id="msg" class="hud"></div>
 <div id="velocimetro" class="hud"><div id="kmh">0</div><small>KM/H · <span id="tipo-veiculo"></span></small></div>
-<div id="botoes" class="hud"><button id="bt-buzina">BI-BI</button><button id="bt-freio">FREIO</button><button id="bt-e" class="apagado">ENTRAR</button></div>
+<div id="joy-zona"><div id="joy-base"><div id="joy-bola"></div></div></div>
+<div id="pad">
+  <button id="bt-triangulo" aria-label="Triângulo"><svg viewBox="0 0 40 40"><path d="M20 7 L34 31 L6 31 Z"/></svg><small><span class="so-pe">entrar</span><span class="so-dir">sair</span></small></button>
+  <button id="bt-quadrado" aria-label="Quadrado"><svg viewBox="0 0 40 40"><rect x="8" y="8" width="24" height="24"/></svg><small><span class="so-pe">correr</span><span class="so-dir">freio / ré</span></small></button>
+  <button id="bt-bola" aria-label="Bola"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="12"/></svg><small><span class="so-pe">câmera</span><span class="so-dir">freio de mão</span></small></button>
+  <button id="bt-x" aria-label="X"><svg viewBox="0 0 40 40"><path d="M9 9 L31 31 M31 9 L9 31"/></svg><small><span class="so-pe">pular</span><span class="so-dir">acelerar</span></small></button>
+</div>
+<button id="bt-buzina">BI-BI</button>
+<button id="bt-tela">TELA CHEIA</button>
+<div id="em-pe"><div><div class="celular"></div><p>Deite o celular</p><span>O jogo fica melhor com o celular de lado</span><br><button id="bt-assim">Jogar em pé mesmo</button></div></div>
 
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 <script type="module" src="./src/main.js"></script>

@@ -42,7 +42,7 @@ export class Controles {
     const toques = new Map();
     tela.addEventListener('touchstart', (e) => {
       this.aoInteragir?.();
-      for (const t of e.changedTouches) toques.set(t.identifier, { x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY, esq: t.clientX < innerWidth / 2 });
+      for (const t of e.changedTouches) toques.set(t.identifier, { x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY, esq: !this.botoes && t.clientX < innerWidth / 2 });
       e.preventDefault();
     }, { passive: false });
     tela.addEventListener('touchmove', (e) => {
@@ -82,7 +82,19 @@ export class Controles {
     if (t.has('ArrowLeft')) { this.yaw += dt * 2; this.ultimoMouse = performance.now(); }
     if (t.has('ArrowRight')) { this.yaw -= dt * 2; this.ultimoMouse = performance.now(); }
     frente -= this.joy.y; lado += this.joy.x;
-    const forte = Math.hypot(this.joy.x, this.joy.y) > 0.85;
-    return { frente, lado, correr: t.has('ShiftLeft') || t.has('ShiftRight') || forte, pular: t.has('Space') || this.freioToque };
+    const forte = Math.hypot(this.joy.x, this.joy.y) > 0.92;
+    const b = this.botoes || {};
+    let correr = t.has('ShiftLeft') || t.has('ShiftRight') || forte;
+    let pular = t.has('Space');
+    if (this.dirigindo) {
+      // controle de videogame: ✕ acelera, □ freia/ré, ○ freio de mão
+      if (b.x) frente = Math.max(frente, 0) + 1;
+      if (b.q) frente = -1;
+      if (b.o) pular = true;
+    } else {
+      if (b.x) pular = true;
+      if (b.q) correr = true;
+    }
+    return { frente: Math.max(-1, Math.min(1, frente)), lado: Math.max(-1, Math.min(1, lado)), correr, pular };
   }
 }

@@ -23,7 +23,23 @@ Jogo de mundo aberto em 3D (estilo low-poly) ambientado em **Limoeiro do Norte �
   texturas no chão, asfalto, calçada e estradas de terra, brilho nos faróis e cores de cinema
 - Tecla **G** troca entre gráfico alto e leve (para PC mais fraco)
 
-## Controles
+## Controle de celular 📱
+
+Jogue com o celular **deitado**. Do lado esquerdo tem um joystick (a bolinha que você arrasta) e do lado direito
+os botões de videogame:
+
+| Botão | A pé | Dirigindo |
+|---|---|---|
+| Joystick | andar (empurrar até o fim = correr) | virar e acelerar |
+| ✕ | pular | acelerar |
+| □ | correr (segurar) | freio / ré |
+| ○ | câmera para trás | freio de mão |
+| △ | entrar no veículo | sair do veículo |
+| BI-BI | — | buzina |
+
+Arrastar o dedo no lado direito da tela gira a câmera. O botão **TELA CHEIA** deixa o jogo ocupando a tela toda.
+
+## Controles no PC
 
 | Tecla | A pé | Dirigindo |
 |---|---|---|
@@ -63,7 +79,8 @@ src/centro.js       Catedral, Praça, Mercado, Coluna da Hora
 src/bairros.js      nomes dos bairros, casas, comércio, árvores, Sítio Ilha
 src/npc.js          ciclistas
 src/jogador.js      personagem
-src/controles.js    teclado, mouse e toque
+src/controles.js    teclado e mouse
+src/toque.js        controle de celular (joystick e △ ✕ □ ○)
 src/minimapa.js     minimapa
 src/colisao.js      paredes (para não atravessar casas)
 src/construtor.js   junta as peças para o jogo ficar leve

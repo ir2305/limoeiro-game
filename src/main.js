@@ -15,6 +15,7 @@ import { criarTexturas, criarGraficos } from './graficos.js';
 import { criarVeiculos } from './veiculos.js';
 import { criarTransito } from './transito.js';
 import { Som } from './som.js';
+import { ehCelular, criarControleToque } from './toque.js';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('carregando-txt').textContent = t; };
@@ -91,14 +92,7 @@ async function iniciar(salvo) {
     tempoAviso = 3;
   };
   const mensagem = (t) => { $('msg').textContent = t; $('msg').classList.add('ve'); tempoMsg = 2.2; };
-  if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('toque');
-  const botao = (id, f, fim) => {
-    $(id).addEventListener('touchstart', (e) => { e.preventDefault(); som.iniciar(); f(); }, { passive: false });
-    if (fim) $(id).addEventListener('touchend', fim);
-  };
-  botao('bt-e', () => ctl.acoes.add('KeyE'));
-  botao('bt-buzina', () => ctl.acoes.add('KeyH'));
-  botao('bt-freio', () => { ctl.freioToque = true; }, () => { ctl.freioToque = false; });
+  if (ehCelular()) criarControleToque(ctl, som);
   $('qualidade').textContent = gfx.qualidade === 'alta' ? 'Gráfico: alto' : 'Gráfico: leve';
 
   // ---------- Entrar e sair dos veículos ----------
@@ -116,7 +110,7 @@ async function iniciar(salvo) {
     if (v.ia) { v.ia = null; v.vel = 0; } // pegou um carro do trânsito: agora é seu
     jogador.modelo.visible = !!v.spec.montado;
     ctl.yaw = v.ang + Math.PI;
-    mensagem(v.spec.nome + ' · E para sair');
+    mensagem(v.spec.nome + (ctl.botoes ? ' · △ para sair' : ' · E para sair'));
   };
   const sair = () => {
     const v = emVeiculo;
@@ -175,12 +169,14 @@ async function iniciar(salvo) {
   window.claude?.hot?.snapshot?.(() => ({ x: jogador.pos.x, z: jogador.pos.z, yaw: ctl.yaw }));
 
   const quadro = (dt) => {
+    ctl.dirigindo = !!emVeiculo;
     const ent = ctl.entrada(dt);
     if (ctl.acao('KeyE')) {
       if (emVeiculo) sair();
       else { const v = maisPerto(); if (v) entrar(v); }
     }
     if (ctl.acao('KeyH') && emVeiculo) som.buzina(emVeiculo.tipo);
+    if (ctl.acao('CameraAtras') && !emVeiculo) { ctl.yaw = jogador.giro + Math.PI; ctl.pitch = 0.35; }
     if (ctl.acao('KeyM')) mensagem(som.alternarMudo() ? 'Som desligado' : 'Som ligado');
     if (ctl.acao('KeyG')) {
       const q = gfx.trocarQualidade();
@@ -217,8 +213,6 @@ async function iniciar(salvo) {
       $('kmh').textContent = Math.round(Math.abs(emVeiculo.vel) * 3.6);
       $('tipo-veiculo').textContent = emVeiculo.spec.nome;
       $('dica').classList.remove('ve');
-      $('bt-e').textContent = 'SAIR';
-      $('bt-e').classList.remove('apagado');
       document.body.classList.add('dirigindo');
     } else {
       $('velocimetro').classList.remove('ve');
@@ -226,10 +220,10 @@ async function iniciar(salvo) {
       const v = maisPerto();
       if (v) {
         $('dica-txt').textContent = (v.spec.montado ? 'subir na ' : 'entrar no ') + v.spec.nome.toLowerCase();
+        $('dica-tecla').textContent = ctl.botoes ? '△' : 'E';
         $('dica').classList.add('ve');
       } else $('dica').classList.remove('ve');
-      $('bt-e').textContent = 'ENTRAR';
-      $('bt-e').classList.toggle('apagado', !v);
+      document.body.classList.toggle('perto-veiculo', !!v);
     }
     minimapa(jogador.pos.x, jogador.pos.z, ctl.yaw, emVeiculo ? emVeiculo.ang : jogador.giro);
     gfx.desenhar();
