@@ -69,9 +69,10 @@ export function criarCiclistas(cena, qtd = 34) {
     cena.add(m);
     lista.push({ m, seg, total, s: r() * total, dir: r() < 0.5 ? 1 : -1, vel: 3.5 + r() * 2.5, lado: e.w / 2 - 1.3, fase: r() * 6 });
   }
-  return function atualizar(dt) {
+  return function atualizar(dt, cx, cz) {
     for (const c of lista) {
       c.s += c.vel * dt * c.dir;
+      c.m.visible = !(Math.abs(c.m.position.x - (cx ?? 0)) > 120 || Math.abs(c.m.position.z - (cz ?? 0)) > 120) || c.m.position.lengthSq() === 0;
       if (c.s > c.total - 1) { c.s = c.total - 1; c.dir = -1; }
       if (c.s < 1) { c.s = 1; c.dir = 1; }
       const sg = c.seg.find((q) => c.s >= q.ini && c.s <= q.ini + q.L) || c.seg[0];

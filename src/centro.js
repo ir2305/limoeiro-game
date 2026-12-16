@@ -5,6 +5,7 @@ import { chao } from './terreno.js';
 import { addCaixa, reservar } from './colisao.js';
 import { letreiro } from './placas.js';
 import { rng } from './util.js';
+import { sombraCasa, sombraRedonda } from './sombras.js';
 
 export const PRACA = { x0: -32, x1: 32, z0: -48, z1: -12 };
 export const CATEDRAL = { x: 0, z: -70 };
@@ -14,13 +15,21 @@ export const COLUNA = { x: -45, z: -18 };
 export function arvoreRedonda(cons, x, z, r, s = 1, h0) {
   const h = h0 ?? chao(x, z).h;
   const tronco = 2.2 * s + r() * 1.2;
-  cons.add(PECA.cilindroFino, '#6b4a2f', x, h, z, { sx: 0.28 * s, sy: tronco + 1, sz: 0.28 * s });
-  const verdes = ['#3f7a35', '#4d8a3a', '#356d30', '#5a9442'];
-  const cor = verdes[Math.floor(r() * verdes.length)];
+  const inc = (r() - 0.5) * 0.12;
+  cons.add(PECA.cilindroFino, '#6b4a2f', x, h, z, { sx: 0.3 * s, sy: tronco + 1, sz: 0.3 * s, rz: inc });
+  const verdes = [['#2f6b2c', '#4a8c3a', '#6aa84f'], ['#3a7330', '#55933f', '#7bb35a'], ['#2c5f2a', '#43803a', '#5f9a48']];
+  const [esc, med, cla] = verdes[Math.floor(r() * verdes.length)];
   const raio = (2.2 + r() * 1.4) * s;
-  cons.add(PECA.bola, cor, x, h + tronco + raio * 0.7, z, { sx: raio, sy: raio * 0.8, sz: raio, ry: r() * 6 });
-  cons.add(PECA.bola, cor, x + raio * 0.5, h + tronco + raio * 0.5, z - raio * 0.3, { sx: raio * 0.7, sy: raio * 0.6, sz: raio * 0.7 });
+  const cy = h + tronco + raio * 0.6;
+  // copa feita de vários "tufos": escuro embaixo, claro em cima (onde bate sol)
+  cons.add(PECA.bola, esc, x, cy - raio * 0.15, z, { sx: raio * 1.05, sy: raio * 0.7, sz: raio * 1.05, ry: r() * 6 });
+  for (let i = 0; i < 4; i++) {
+    const a = i / 4 * Math.PI * 2 + r(), d = raio * (0.45 + r() * 0.2), k = raio * (0.55 + r() * 0.2);
+    cons.add(PECA.bola, med, x + Math.cos(a) * d, cy + raio * 0.1 + r() * raio * 0.2, z + Math.sin(a) * d, { sx: k, sy: k * 0.8, sz: k, ry: r() * 6 });
+  }
+  cons.add(PECA.bola, cla, x - raio * 0.15, cy + raio * 0.45, z + raio * 0.1, { sx: raio * 0.6, sy: raio * 0.5, sz: raio * 0.6, ry: r() * 6 });
   addCaixa(x - 0.4 * s, z - 0.4 * s, x + 0.4 * s, z + 0.4 * s);
+  sombraRedonda(x, z, raio * 1.1);
 }
 
 function catedral(cons, cena) {
@@ -56,6 +65,7 @@ function catedral(cons, cena) {
   // escadaria
   for (let i = 0; i < 3; i++) L(PECA.caixa, '#d6d0c2', 0, 0, 19 + i * 1.1, { sx: 16 - i * 2, sy: 0.8 - i * 0.25, sz: 1.2 });
   addCaixa(x - 11.5, z - 15, x + 11.5, z + 14.2);
+  sombraCasa(x, z, 23, 30, 0);
   addCaixa(x - 3.3, z + 14, x + 3.3, z + 18.4);
   reservar(x - 13, z - 16, x + 13, z + 24);
   letreiro(cena, ['CATEDRAL', 'N. Sra. da Conceição'], x, h0 + 7.6, z + 18.45, 0, 5.2, 1.6, { fundo: '#f4f1e8', cor: '#2f5a99' });
@@ -114,6 +124,7 @@ function mercado(cons, cena) {
   }
   L(PECA.caixa, '#3b2b20', 0, 0.2, D / 2 + 0.02, { sx: 5, sy: 4.6, sz: 0.15 });
   addCaixa(x - W / 2, z - D / 2, x + W / 2, z + D / 2);
+  sombraCasa(x, z, W, D, 0);
   const [lx, lz] = L.pos(0, D / 2 + 0.1);
   letreiro(cena, ['MERCADO PÚBLICO'], lx, h0 + 5.4, lz, ry, 9, 1.1, { fundo: '#ffffff', cor: '#8a3b22' });
 }

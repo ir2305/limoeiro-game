@@ -1,0 +1,221 @@
+// Bonecos: o personagem e as pessoas que andam pelas calçadas
+import * as THREE from 'three';
+import { ESTRADAS } from './estradas.js';
+import { chao } from './terreno.js';
+import { bate } from './colisao.js';
+import { rng } from './util.js';
+
+const mats = new Map();
+const mat = (cor, rug = 0.78) => {
+  const k = cor + rug;
+  if (!mats.has(k)) mats.set(k, new THREE.MeshStandardMaterial({ color: cor, roughness: rug }));
+  return mats.get(k);
+};
+
+// peças compartilhadas (deixa o jogo leve)
+const G = {
+  coxa: new THREE.CapsuleGeometry(0.085, 0.28, 3, 8).translate(0, -0.2, 0),
+  canela: new THREE.CapsuleGeometry(0.068, 0.3, 3, 8).translate(0, -0.2, 0),
+  pe: new THREE.BoxGeometry(0.11, 0.07, 0.25).translate(0, -0.41, 0.045),
+  quadril: new THREE.CapsuleGeometry(0.15, 0.12, 3, 10).rotateZ(Math.PI / 2),
+  tronco: new THREE.CapsuleGeometry(0.17, 0.26, 4, 12),
+  pescoco: new THREE.CylinderGeometry(0.05, 0.055, 0.1, 8),
+  cabeca: new THREE.SphereGeometry(0.125, 16, 12),
+  olho: new THREE.SphereGeometry(0.017, 6, 4),
+  nariz: new THREE.ConeGeometry(0.018, 0.04, 5).rotateX(Math.PI / 2),
+  cabeloCurto: new THREE.SphereGeometry(0.133, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2.05),
+  cabeloLongo: new THREE.CapsuleGeometry(0.12, 0.18, 3, 10),
+  bone: new THREE.SphereGeometry(0.138, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2.4),
+  aba: new THREE.BoxGeometry(0.2, 0.02, 0.14),
+  braco: new THREE.CapsuleGeometry(0.058, 0.2, 3, 8).translate(0, -0.13, 0),
+  antebraco: new THREE.CapsuleGeometry(0.05, 0.2, 3, 8).translate(0, -0.12, 0),
+  mao: new THREE.SphereGeometry(0.052, 8, 6).translate(0, -0.27, 0.01),
+};
+
+const PELES = ['#f1c27d', '#e0ac69', '#c68642', '#a86b3c', '#8d5524', '#5c3a21'];
+const CAMISAS = ['#e63946', '#f1c40f', '#2a9d8f', '#3a86ff', '#ff7f11', '#ffffff', '#8338ec', '#06d6a0', '#1d3557', '#f4a6c1', '#6b705c'];
+const CALCAS = ['#1d3557', '#2b2d42', '#6b705c', '#3f4e8a', '#a68a64', '#222222'];
+const CABELOS = ['#1b1410', '#2e1c10', '#4a2c17', '#0d0d0d', '#7a5230', '#cfcfcf'];
+
+export function criarPessoa(o = {}) {
+  const r = o.r || Math.random;
+  const pele = mat(o.pele || PELES[Math.floor(r() * PELES.length)]);
+  const camisa = mat(o.camisa || CAMISAS[Math.floor(r() * CAMISAS.length)]);
+  const calca = mat(o.calca || CALCAS[Math.floor(r() * CALCAS.length)]);
+  const cabelo = mat(o.corCabelo || CABELOS[Math.floor(r() * CABELOS.length)], 0.9);
+  const sapato = mat(o.sapato || (r() < 0.5 ? '#f2f2f2' : r() < 0.5 ? '#222' : '#2a6fdb'));
+  const bermuda = o.bermuda ?? r() < 0.6;
+  const g = new THREE.Group();
+  const corpo = new THREE.Group(); g.add(corpo);
+  const malha = (geo, m, pai, x = 0, y = 0, z = 0) => { const k = new THREE.Mesh(geo, m); k.position.set(x, y, z); k.castShadow = geo !== G.olho && geo !== G.nariz && geo !== G.mao; pai.add(k); return k; };
+
+  // pernas: quadril -> joelho
+  const pernas = [], joelhos = [];
+  for (const s of [-1, 1]) {
+    const quadril = new THREE.Group(); quadril.position.set(s * 0.1, 0.9, 0); corpo.add(quadril);
+    malha(G.coxa, calca, quadril);
+    const joelho = new THREE.Group(); joelho.position.y = -0.42; quadril.add(joelho);
+    malha(G.canela, bermuda ? pele : calca, joelho);
+    malha(G.pe, sapato, joelho);
+    pernas.push(quadril); joelhos.push(joelho);
+  }
+  malha(G.quadril, calca, corpo, 0, 0.93, 0);
+  const tronco = malha(G.tronco, camisa, corpo, 0, 1.2, 0);
+  tronco.scale.set(1.15, 1, 0.72);
+  if (o.faixa) { const f = malha(G.tronco, mat(o.faixa), corpo, 0, 1.27, 0); f.scale.set(1.17, 0.16, 0.74); }
+  malha(G.pescoco, pele, corpo, 0, 1.47, 0);
+  const cabeca = new THREE.Group(); cabeca.position.set(0, 1.6, 0); corpo.add(cabeca);
+  const cab = malha(G.cabeca, pele, cabeca); cab.scale.set(1, 1.1, 1.04);
+  const olho = mat('#151515', 0.3);
+  malha(G.olho, olho, cabeca, -0.045, 0.02, 0.112);
+  malha(G.olho, olho, cabeca, 0.045, 0.02, 0.112);
+  malha(G.nariz, pele, cabeca, 0, -0.015, 0.13);
+  const estilo = o.estilo || ['curto', 'curto', 'bone', 'longo', 'careca'][Math.floor(r() * 5)];
+  if (estilo === 'curto' || estilo === 'longo') { const c = malha(G.cabeloCurto, cabelo, cabeca, 0, 0.02, -0.005); c.scale.set(1, 1.08, 1.05); }
+  if (estilo === 'longo') { const c = malha(G.cabeloLongo, cabelo, cabeca, 0, -0.1, -0.07); c.scale.set(1.05, 1, 0.6); }
+  if (estilo === 'bone') {
+    const corBone = mat(o.bone || CAMISAS[Math.floor(r() * CAMISAS.length)]);
+    malha(G.bone, corBone, cabeca, 0, 0.03, 0);
+    malha(G.aba, corBone, cabeca, 0, 0.055, 0.14);
+  }
+  // braços: ombro -> cotovelo
+  const bracos = [], cotovelos = [];
+  for (const s of [-1, 1]) {
+    const ombro = new THREE.Group(); ombro.position.set(s * 0.235, 1.39, 0); corpo.add(ombro);
+    malha(G.braco, camisa, ombro);
+    const cot = new THREE.Group(); cot.position.y = -0.27; ombro.add(cot);
+    malha(G.antebraco, pele, cot);
+    malha(G.mao, pele, cot);
+    ombro.rotation.z = s * 0.08;
+    bracos.push(ombro); cotovelos.push(cot);
+  }
+  return { grupo: g, corpo, pernas, joelhos, bracos, cotovelos, cabeca };
+}
+
+// animação de andar/correr/parado
+export function animarPessoa(p, fase, vel, noChao = true, t = 0) {
+  const correndo = vel > 6;
+  const amp = Math.min(1, vel / 5) * (correndo ? 1.15 : 0.75);
+  const s = Math.sin(fase);
+  if (!noChao) { // no ar (pulo)
+    p.pernas[0].rotation.x = -0.6; p.pernas[1].rotation.x = 0.3;
+    p.joelhos[0].rotation.x = 1.0; p.joelhos[1].rotation.x = 0.4;
+    p.bracos[0].rotation.x = -1.2; p.bracos[1].rotation.x = -1.2;
+    p.cotovelos.forEach((c) => { c.rotation.x = -0.3; });
+    return;
+  }
+  p.pernas[0].rotation.x = s * amp * 0.75;
+  p.pernas[1].rotation.x = -s * amp * 0.75;
+  p.joelhos[0].rotation.x = Math.max(0, -Math.cos(fase)) * amp * 1.1;
+  p.joelhos[1].rotation.x = Math.max(0, Math.cos(fase)) * amp * 1.1;
+  p.bracos[0].rotation.x = -s * amp * 0.7;
+  p.bracos[1].rotation.x = s * amp * 0.7;
+  const dobra = correndo ? -1.2 : -0.25 - amp * 0.2;
+  p.cotovelos[0].rotation.x = dobra; p.cotovelos[1].rotation.x = dobra;
+  p.corpo.rotation.x = correndo ? 0.14 : 0;
+  // respirar quando parado
+  p.corpo.position.y = vel < 0.3 ? Math.sin(t * 2) * 0.008 : Math.abs(Math.cos(fase)) * 0.04 * amp;
+}
+
+// ---------- Pedestres andando pelas calçadas ----------
+export function criarPedestres(cena, qtd = 42) {
+  const r = rng(1717);
+  const rotas = ESTRADAS.filter((e) => e.tipo === 'rua' || e.tipo === 'avenida');
+  const lista = [];
+  for (let i = 0; i < qtd; i++) {
+    const e = rotas[Math.floor(r() * rotas.length)];
+    const seg = []; let total = 0;
+    for (let k = 0; k < e.pts.length - 1; k++) {
+      const L = Math.hypot(e.pts[k + 1][0] - e.pts[k][0], e.pts[k + 1][1] - e.pts[k][1]);
+      seg.push({ a: e.pts[k], b: e.pts[k + 1], L, ini: total }); total += L;
+    }
+    const p = criarPessoa({ r });
+    const esc = 0.9 + r() * 0.15;
+    p.grupo.scale.setScalar(esc);
+    cena.add(p.grupo);
+    lista.push({
+      p, seg, total, s: r() * total, dir: r() < 0.5 ? 1 : -1, lado: (r() < 0.5 ? 1 : -1) * (e.w / 2 + 1.0),
+      vel: 1.1 + r() * 0.6, fase: r() * 6, pausa: 0, estado: 'anda', pos: new THREE.Vector3(), vx: 0, vy: 0, vz: 0, t: 0, giro: 0,
+    });
+  }
+
+  const atualizar = (dt, tempo, cx = 0, cz = 0) => {
+    for (const q of lista) {
+
+      if (q.estado === 'caido') {
+        // voou com a batida: gravidade e atrito
+        q.t -= dt;
+        q.vy -= 20 * dt;
+        const nx = q.pos.x + q.vx * dt, nz = q.pos.z + q.vz * dt;
+        if (!bate(nx, nz, 0.3)) { q.pos.x = nx; q.pos.z = nz; } else { q.vx *= -0.3; q.vz *= -0.3; }
+        q.pos.y += q.vy * dt;
+        const h = chao(q.pos.x, q.pos.z).h;
+        if (q.pos.y <= h) { q.pos.y = h; q.vy = Math.abs(q.vy) > 3 ? -q.vy * 0.3 : 0; q.vx *= 0.82; q.vz *= 0.82; }
+        q.p.grupo.rotation.x += (-Math.PI / 2 - q.p.grupo.rotation.x) * Math.min(1, dt * 6);
+        q.p.grupo.position.set(q.pos.x, q.pos.y + 0.15, q.pos.z);
+        q.p.pernas.forEach((l, i) => { l.rotation.x = 0.3 * (i ? 1 : -1); });
+        q.p.bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * 1.2; });
+        if (q.t <= 0) { q.estado = 'levanta'; q.t = 1; }
+        continue;
+      }
+      if (q.estado === 'levanta') {
+        q.t -= dt;
+        q.p.grupo.rotation.x *= 1 - Math.min(1, dt * 4);
+        q.p.bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * 0.08; });
+        q.p.grupo.position.y = q.pos.y;
+        if (q.t <= 0) { q.estado = 'volta'; q.p.grupo.rotation.x = 0; }
+        continue;
+      }
+      // andando pela calçada
+      if (q.pausa > 0) q.pausa -= dt;
+      else if (r() < dt * 0.04) q.pausa = 1 + r() * 4;
+      const v = q.pausa > 0 ? 0 : q.vel;
+      q.s += v * dt * q.dir;
+      if (q.s > q.total - 1 || q.s < 1) { q.dir *= -1; q.s = Math.max(1.1, Math.min(q.total - 1.1, q.s)); q.lado *= -1; }
+      const sg = q.seg.find((k) => q.s >= k.ini && q.s <= k.ini + k.L) || q.seg[0];
+      const u = (q.s - sg.ini) / sg.L;
+      const dx = (sg.b[0] - sg.a[0]) / sg.L, dz = (sg.b[1] - sg.a[1]) / sg.L;
+      const tx = sg.a[0] + (sg.b[0] - sg.a[0]) * u - dz * q.lado, tz = sg.a[1] + (sg.b[1] - sg.a[1]) * u + dx * q.lado;
+      // volta caminhando para a calçada depois de cair
+      // longe da câmera: só anda, sem desenhar (deixa o jogo leve)
+      const longe = q.estado === 'anda' && (Math.abs(tx - cx) > 110 || Math.abs(tz - cz) > 110);
+      q.p.grupo.visible = !longe;
+      if (longe) { q.pos.set(tx, q.pos.y, tz); continue; }
+      const k = q.estado === 'volta' ? Math.min(1, dt * 1.5) : 1;
+      q.pos.x += (tx - q.pos.x) * k; q.pos.z += (tz - q.pos.z) * k;
+      if (q.estado === 'volta' && Math.hypot(tx - q.pos.x, tz - q.pos.z) < 0.3) q.estado = 'anda';
+      q.pos.y = chao(q.pos.x, q.pos.z).h;
+      const alvo = Math.atan2(dx * q.dir, dz * q.dir);
+      let d = alvo - q.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+      q.giro += d * Math.min(1, dt * 6);
+      q.fase += dt * v * 3.2;
+      q.p.grupo.position.copy(q.pos);
+      q.p.grupo.rotation.y = q.giro;
+      animarPessoa(q.p, q.fase, v * 2.2, true, tempo + q.fase);
+    }
+  };
+
+  // um veículo bateu? a pessoa voa
+  const atropelar = (veiculos) => {
+    for (const v of veiculos) {
+      const vel = Math.hypot(v.vx || 0, v.vz || 0);
+      if (vel < 3) continue;
+      for (const q of lista) {
+        if (q.estado === 'caido' || Math.abs(q.pos.x - v.pos.x) > 4 || Math.abs(q.pos.z - v.pos.z) > 4) continue;
+        for (const [cx, cz, cr] of v.circulos()) {
+          if (Math.hypot(q.pos.x - cx, q.pos.z - cz) < cr + 0.3) {
+            q.estado = 'caido'; q.t = 3 + Math.random() * 1.5;
+            const lx = q.pos.x - cx, lz = q.pos.z - cz, L = Math.hypot(lx, lz) || 1;
+            q.vx = (v.vx || 0) * 0.75 + lx / L * 2; q.vz = (v.vz || 0) * 0.75 + lz / L * 2;
+            q.vy = 3 + vel * 0.18;
+            q.p.grupo.rotation.y = Math.atan2(q.vx, q.vz) + Math.PI;
+            q.giro = q.p.grupo.rotation.y;
+            v.vx *= 0.9; v.vz *= 0.9;
+            break;
+          }
+        }
+      }
+    }
+  };
+  return { lista, atualizar, atropelar, posicoes: () => lista.map((q) => q.pos) };
+}

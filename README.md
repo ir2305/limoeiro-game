@@ -23,6 +23,18 @@ Jogo de mundo aberto em 3D (estilo low-poly) ambientado em **Limoeiro do Norte �
   texturas no chão, asfalto, calçada e estradas de terra, brilho nos faróis e cores de cinema
 - Tecla **G** troca entre gráfico alto e leve (para PC mais fraco)
 
+## Parte 3 – Mapa, GPS, física e bonecos novos ✅
+
+- **Mapa grande**: toque/clique no minimapa (ou tecla **M**). Toque em qualquer lugar para marcar o **destino**:
+  aparece a rota roxa do GPS pelas ruas, a distância e um farol de luz no lugar
+- **Física**: o carro derrapa com o freio de mão (fumaça nos pneus), a carroceria balança ao frear e nas curvas,
+  batidas empurram outros carros e soltam faíscas, poeira fora do asfalto
+- **Objetos soltos**: cones, lixeiras, caixas, mesas e cadeiras de plástico que voam quando você bate
+- **Bonecos novos**: personagem com joelhos, cotovelos, rosto e boné; **pessoas andando nas calçadas**
+  (se o carro bater, elas caem e depois levantam)
+- **Visual**: nuvens no céu, sombra suave no pé das casas e árvores, copas de árvore mais bonitas
+- No celular o gráfico começa no modo leve (botão GRÁFICO no canto para trocar)
+
 ## Controle de celular 📱
 
 Jogue com o celular **deitado**. Do lado esquerdo tem um joystick (a bolinha que você arrasta) e do lado direito
@@ -48,7 +60,8 @@ Arrastar o dedo no lado direito da tela gira a câmera. O botão **TELA CHEIA** 
 | Espaço | pular | freio de mão |
 | E | entrar no veículo | sair do veículo |
 | H | — | buzina |
-| M | ligar/desligar som | ligar/desligar som |
+| M | abrir mapa | abrir mapa |
+| N | ligar/desligar som | ligar/desligar som |
 | G | gráfico alto/leve | gráfico alto/leve |
 | Mouse (clique na tela) | olhar em volta | olhar em volta |
 | Rodinha | zoom da câmera | zoom da câmera |
@@ -71,7 +84,12 @@ src/main.js         liga tudo: cena, câmera, entrar/sair de veículos, HUD, loo
 src/graficos.js     céu, sol, sombras, reflexos, brilho, cores e texturas
 src/veiculos.js     modelos e física dos carros, picapes, motos e bicicletas
 src/transito.js     carros andando sozinhos
-src/som.js          motor e buzina
+src/som.js          motor, buzina e batida
+src/pessoas.js      bonecos e pedestres
+src/objetos.js      cones, lixeiras, cadeiras... com física
+src/particulas.js   poeira, fumaça e faíscas
+src/gps.js          caminho pelas ruas até o destino
+src/sombras.js      sombra suave no pé das casas e árvores
 src/terreno.js      altura do chão, Rio Jaguaribe, onde dá para pisar
 src/estradas.js     ruas, avenidas e estradas de terra
 src/rio.js          água, ponte e Barragem das Pedrinhas
@@ -81,7 +99,7 @@ src/npc.js          ciclistas
 src/jogador.js      personagem
 src/controles.js    teclado e mouse
 src/toque.js        controle de celular (joystick e △ ✕ □ ○)
-src/minimapa.js     minimapa
+src/minimapa.js     minimapa e mapa grande
 src/colisao.js      paredes (para não atravessar casas)
 src/construtor.js   junta as peças para o jogo ficar leve
 src/placas.js       placas e letreiros

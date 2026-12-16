@@ -139,16 +139,30 @@ export function criarGraficos(renderer, cena, camera) {
       horizonte: { value: new THREE.Color('#cfe4f2').multiplyScalar(1.7) },
       baixo: { value: new THREE.Color('#b9a27a').multiplyScalar(1.2) },
       sol: { value: dirSol },
+      tempo: { value: 0 },
     },
     vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }',
     fragmentShader: `
-      uniform vec3 topo, horizonte, baixo, sol; varying vec3 vDir;
+      uniform vec3 topo, horizonte, baixo, sol; uniform float tempo; varying vec3 vDir;
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float ruido(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h21(i), h21(i + vec2(1,0)), f.x), mix(h21(i + vec2(0,1)), h21(i + vec2(1,1)), f.x), f.y); }
+      float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ v += a * ruido(p); p *= 2.03; a *= 0.5; } return v; }
       void main(){
         vec3 d = normalize(vDir);
         float h = d.y;
         vec3 c = h > 0.0 ? mix(horizonte, topo, pow(clamp(h, 0.0, 1.0), 0.45)) : mix(horizonte, baixo, clamp(-h * 6.0, 0.0, 1.0));
         float s = max(dot(d, sol), 0.0);
         c += vec3(1.0, 0.92, 0.75) * (pow(s, 900.0) * 40.0 + pow(s, 60.0) * 0.6 + pow(s, 6.0) * 0.12);
+        // nuvens de algodão (poucas: é o sertão!)
+        if (h > 0.02) {
+          vec2 uv = d.xz / (h + 0.12) * 1.6 + vec2(tempo * 0.012, tempo * 0.004);
+          float n = fbm(uv);
+          float nuvem = smoothstep(0.56, 0.78, n) * smoothstep(0.02, 0.22, h);
+          float sombra = smoothstep(0.55, 0.95, fbm(uv + vec2(0.08, 0.05)));
+          vec3 corNuvem = mix(vec3(1.9, 1.88, 1.85), vec3(1.15, 1.2, 1.3), sombra * 0.7);
+          c = mix(c, corNuvem, nuvem * 0.92);
+        }
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -186,7 +200,9 @@ export function criarGraficos(renderer, cena, camera) {
   composer.addPass(new ShaderPass(Graduacao));
 
   let qualidade = 'alta';
-  try { qualidade = localStorage.getItem('limoeiro-qualidade') || 'alta'; } catch (e) { /* sem armazenamento */ }
+  const celular = matchMedia('(pointer: coarse)').matches;
+  qualidade = celular ? 'leve' : 'alta';
+  try { qualidade = localStorage.getItem('limoeiro-qualidade') || qualidade; } catch (e) { /* sem armazenamento */ }
 
   const aplicar = () => {
     const alta = qualidade === 'alta';
@@ -209,6 +225,7 @@ export function criarGraficos(renderer, cena, camera) {
       return qualidade;
     },
     redimensionar() { aplicar(); },
+    atualizar(dt) { ceu.material.uniforms.tempo.value += dt; },
     desenhar() {
       if (qualidade === 'alta') composer.render();
       else renderer.render(cena, camera);

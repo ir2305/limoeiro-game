@@ -6,6 +6,7 @@ import { addCaixa, addCaixaGirada, livreDeTudo, reservar } from './colisao.js';
 import { placa, letreiro } from './placas.js';
 import { arvoreRedonda } from './centro.js';
 import { rng } from './util.js';
+import { sombraCasa, sombraRedonda } from './sombras.js';
 
 export const BAIRROS = [
   { nome: 'Centro', x: 0, z: 0, cor: '#e9c46a' },
@@ -91,6 +92,7 @@ function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx) {
     }
   }
   addCaixaGirada(cx, cz, w, d, ry);
+  sombraCasa(cx, cz, w, d, ry);
 }
 
 // Coloca casas dos dois lados de cada rua
@@ -151,6 +153,7 @@ export function carnauba(cons, x, z, r, h0) {
   }
   cons.add(PECA.bola, '#6a7f45', tx, ty, z, { sx: 0.7, sy: 0.7, sz: 0.7 });
   addCaixa(x - 0.3, z - 0.3, x + 0.3, z + 0.3);
+  sombraRedonda(x, z, 2.2);
 }
 
 function arbusto(cons, x, z, r) {
@@ -243,6 +246,7 @@ function sitio(cons, cena) {
     L(PECA.caixa, '#3a7d5c', -3, 1, 4.05, { sx: 1.4, sy: 1.2, sz: 0.1 });
     L(PECA.caixa, '#3a7d5c', 3, 1, 4.05, { sx: 1.4, sy: 1.2, sz: 0.1 });
     addCaixaGirada(x, z, 11, 8, ry);
+    sombraCasa(x, z, 11, 8, ry);
     reservar(x - 9, z - 9, x + 9, z + 9);
   }
   // cerca de madeira ao longo da estrada de terra

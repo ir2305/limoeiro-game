@@ -1,0 +1,80 @@
+// Partículas: poeira, fumaça de pneu e faíscas de batida
+import * as THREE from 'three';
+
+const MAX = 600;
+
+export function criarParticulas(cena) {
+  const pos = new Float32Array(MAX * 3), cor = new Float32Array(MAX * 3), alfa = new Float32Array(MAX), tam = new Float32Array(MAX);
+  const vel = new Float32Array(MAX * 3), vida = new Float32Array(MAX), vidaMax = new Float32Array(MAX), cresce = new Float32Array(MAX), grav = new Float32Array(MAX);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('cor', new THREE.BufferAttribute(cor, 3));
+  g.setAttribute('alfa', new THREE.BufferAttribute(alfa, 1));
+  g.setAttribute('tam', new THREE.BufferAttribute(tam, 1));
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { escala: { value: innerHeight / 2 } },
+    vertexShader: `
+      attribute vec3 cor; attribute float alfa, tam; varying vec3 vCor; varying float vAlfa;
+      uniform float escala;
+      void main(){ vCor = cor; vAlfa = alfa; vec4 mv = modelViewMatrix * vec4(position,1.0);
+        gl_PointSize = tam * escala / -mv.z; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `
+      varying vec3 vCor; varying float vAlfa;
+      void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard;
+        gl_FragColor = vec4(vCor, vAlfa * smoothstep(0.5, 0.15, d)); }`,
+  });
+  const pts = new THREE.Points(g, m);
+  pts.frustumCulled = false;
+  cena.add(pts);
+  let prox = 0;
+  const c = new THREE.Color();
+
+  const emitir = (x, y, z, vx, vy, vz, corHex, duracao, tamanho, aumento = 1, gravidade = 0) => {
+    const i = prox; prox = (prox + 1) % MAX;
+    pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+    vel[i * 3] = vx; vel[i * 3 + 1] = vy; vel[i * 3 + 2] = vz;
+    c.set(corHex); cor[i * 3] = c.r; cor[i * 3 + 1] = c.g; cor[i * 3 + 2] = c.b;
+    vida[i] = vidaMax[i] = duracao; tam[i] = tamanho; cresce[i] = aumento; grav[i] = gravidade;
+  };
+
+  const api = {
+    poeira(x, y, z, forca = 1) {
+      for (let k = 0; k < 2; k++) emitir(x + (Math.random() - 0.5) * 0.6, y + 0.2, z + (Math.random() - 0.5) * 0.6,
+        (Math.random() - 0.5) * 1.5, 0.6 + Math.random() * 0.8, (Math.random() - 0.5) * 1.5, '#c8a67a', 1.2 + Math.random() * 0.6, 0.9 * forca, 2.2, -0.3);
+    },
+    fumaca(x, y, z) {
+      emitir(x + (Math.random() - 0.5) * 0.3, y + 0.15, z + (Math.random() - 0.5) * 0.3,
+        (Math.random() - 0.5) * 0.8, 0.8 + Math.random() * 0.6, (Math.random() - 0.5) * 0.8, '#e8e8e8', 1.4 + Math.random() * 0.5, 0.8, 3, -0.4);
+    },
+    faiscas(x, y, z, forca) {
+      const n = Math.min(40, 8 + forca * 2);
+      for (let k = 0; k < n; k++) {
+        const a = Math.random() * Math.PI * 2, v = 3 + Math.random() * 6;
+        emitir(x, y, z, Math.cos(a) * v, 2 + Math.random() * 5, Math.sin(a) * v, Math.random() < 0.5 ? '#ffd166' : '#ff9f1c', 0.35 + Math.random() * 0.3, 0.18, 0.5, 14);
+      }
+      for (let k = 0; k < 6; k++) api.poeira(x, y - 0.3, z, 1.2);
+    },
+    respingo(x, y, z) {
+      emitir(x + (Math.random() - 0.5) * 3, y, z + (Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 1.5, 1.5 + Math.random() * 2, 1 + Math.random() * 1.5, '#e6f4fa', 0.9, 0.5, 1.8, 6);
+    },
+    atualizar(dt) {
+      for (let i = 0; i < MAX; i++) {
+        if (vida[i] <= 0) { alfa[i] = 0; continue; }
+        vida[i] -= dt;
+        vel[i * 3 + 1] -= grav[i] * dt;
+        pos[i * 3] += vel[i * 3] * dt; pos[i * 3 + 1] += vel[i * 3 + 1] * dt; pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
+        vel[i * 3] *= 1 - dt * 1.5; vel[i * 3 + 2] *= 1 - dt * 1.5;
+        const t = vida[i] / vidaMax[i];
+        alfa[i] = Math.min(1, t * 2) * 0.75;
+        tam[i] += cresce[i] * dt * 0.5;
+      }
+      g.attributes.position.needsUpdate = true;
+      g.attributes.alfa.needsUpdate = true;
+      g.attributes.tam.needsUpdate = true;
+      g.attributes.cor.needsUpdate = true;
+      m.uniforms.escala.value = innerHeight / 2;
+    },
+  };
+  return api;
+}

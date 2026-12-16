@@ -85,7 +85,8 @@ function modeloCarro(cor, picape = false) {
   pecas.push([caixa(0.5, 0.13, 0.03, 0, 0.45, -L - 0.09), MAT.placa]);
   pecas.push([caixa(0.06, 0.06, 0.18, 0.93, 0.95, 0.95), MAT.plastico]); // retrovisores
   pecas.push([caixa(0.06, 0.06, 0.18, -0.93, 0.95, 0.95), MAT.plastico]);
-  g.add(juntar(pecas));
+  const corpo = juntar(pecas);
+  g.add(corpo);
   const eixo = picape ? 1.5 : 1.33;
   const rodas = [], frente = [];
   for (const [x, z] of [[0.82, eixo], [-0.82, eixo], [0.82, -eixo], [-0.82, -eixo]]) {
@@ -93,7 +94,7 @@ function modeloCarro(cor, picape = false) {
     const r = roda(); piv.add(r); g.add(piv);
     rodas.push(r); if (z > 0) frente.push(piv);
   }
-  return { grupo: g, rodas, frente };
+  return { grupo: g, rodas, frente, corpo };
 }
 
 function modeloMoto(cor) {
@@ -128,9 +129,11 @@ export class Veiculo {
     const m = tipo === 'moto' ? modeloMoto(cor) : tipo === 'bicicleta' ? { grupo: criarBicicleta(cor), rodas: [], frente: [] } : modeloCarro(cor, tipo === 'picape');
     this.modelo = new THREE.Group();
     this.modelo.add(m.grupo);
-    this.rodas = m.rodas; this.frente = m.frente;
+    this.rodas = m.rodas; this.frente = m.frente; this.corpo = m.corpo || null;
     this.pos = new THREE.Vector3(x, 0, z);
     this.ang = ang; this.vel = 0; this.esterco = 0; this.inclina = 0;
+    this.vx = 0; this.vz = 0; this.w = 0; this.deriva = 0; this.solto = false;
+    this.susp = { p: 0, vp: 0, r: 0, vr: 0 }; this.velAnt = 0;
     this.motorista = null;
     this.ajustarAoChao(0);
   }
@@ -142,22 +145,25 @@ export class Veiculo {
     return [[this.pos.x + s * d, this.pos.z + c * d, r], [this.pos.x - s * d, this.pos.z - c * d, r]];
   }
 
-  livreEm(x, z, ang, outros) {
+  // devolve null se está livre, 'parede' se bateu em algo fixo, ou o veículo em que bateu
+  colisao(x, z, ang, outros) {
     const s = Math.sin(ang), c = Math.cos(ang), L = this.spec.meioComp, W = this.spec.meioLarg;
     const h0 = chao(this.pos.x, this.pos.z).h;
     for (const [a, b] of [[W, L], [-W, L], [W, -L], [-W, -L], [0, L], [0, -L], [W, 0], [-W, 0]]) {
       const px = x + a * c + b * s, pz = z - a * s + b * c;
       const ch = chao(px, pz);
-      if (!ch.ok || ch.h - h0 > 1.1 || bate(px, pz, 0.05)) return false;
+      if (!ch.ok || ch.h - h0 > 1.1 || bate(px, pz, 0.05)) return 'parede';
     }
     const eu = { pos: { x, z }, ang, spec: this.spec };
     const meus = Veiculo.prototype.circulos.call(eu);
     for (const o of outros) {
       if (o === this || Math.abs(o.pos.x - x) > 8 || Math.abs(o.pos.z - z) > 8) continue;
-      for (const [ax, az, ar] of meus) for (const [bx, bz, br] of o.circulos()) if (Math.hypot(ax - bx, az - bz) < ar + br) return false;
+      for (const [ax, az, ar] of meus) for (const [bx, bz, br] of o.circulos()) if (Math.hypot(ax - bx, az - bz) < ar + br) return o;
     }
-    return true;
+    return null;
   }
+
+  livreEm(x, z, ang, outros) { return this.colisao(x, z, ang, outros) === null; }
 
   ajustarAoChao(dt) {
     const s = Math.sin(this.ang), c = Math.cos(this.ang), L = this.spec.meioComp * 0.85, W = this.spec.meioLarg;
@@ -171,26 +177,85 @@ export class Veiculo {
     this.modelo.rotation.set(-Math.atan2(hF - hT, L * 2), this.ang, this.inclina, 'YXZ');
   }
 
+  // física de direção: o carro pode derrapar de lado (freio de mão = drift)
   dirigir(dt, ent, outros) {
     const sp = this.spec;
+    let s = Math.sin(this.ang), c = Math.cos(this.ang);
+    let vf = this.vx * s + this.vz * c;      // velocidade para a frente
+    let vl = -this.vx * c + this.vz * s;     // velocidade de lado (derrapagem)
     let a = 0;
-    if (ent.frente > 0.1) a = sp.acel * Math.min(1, ent.frente) * (this.vel < 0 ? 2.5 : 1);
-    else if (ent.frente < -0.1) a = this.vel > 0.5 ? -sp.freio : -sp.acel * 0.6;
-    this.vel += a * dt;
-    if (ent.pular) this.vel -= Math.sign(this.vel) * Math.min(Math.abs(this.vel), sp.freio * 1.4 * dt); // freio de mão
-    if (Math.abs(ent.frente) < 0.1) this.vel -= Math.sign(this.vel) * Math.min(Math.abs(this.vel), 1.6 * dt);
-    this.vel -= this.vel * sp.atrito * 0.1 * dt * Math.abs(this.vel) * 0.1;
-    this.vel = Math.max(-sp.re, Math.min(sp.max, this.vel));
-    // direção: gira mais fácil devagar, menos em alta velocidade
+    if (ent.frente > 0.1) a = sp.acel * Math.min(1, ent.frente) * (vf < 0 ? 2.5 : 1) * (1 - Math.max(0, vf) / (sp.max * 1.15));
+    else if (ent.frente < -0.1) a = vf > 0.5 ? -sp.freio : -sp.acel * 0.6;
+    vf += a * dt;
+    if (ent.pular) vf -= Math.sign(vf) * Math.min(Math.abs(vf), sp.freio * 0.5 * dt); // freio de mão
+    if (Math.abs(ent.frente) < 0.1) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 1.6 * dt);
+    vf -= vf * Math.abs(vf) * sp.atrito * 0.01 * dt;
+    vf = Math.max(-sp.re, Math.min(sp.max, vf));
+    // aderência dos pneus: com freio de mão o carro escorrega
+    const aderencia = sp.montado ? 12 : ent.pular ? 1.4 : 6.5;
+    vl *= Math.exp(-aderencia * dt);
+    // direção
     this.esterco += (-ent.lado * 0.5 - this.esterco) * Math.min(1, dt * 8);
-    const fator = Math.min(1, Math.abs(this.vel) / 5) * (1 - Math.min(0.55, Math.abs(this.vel) / sp.max * 0.55));
-    const novoAng = this.ang + this.esterco * 2 * sp.giro * fator * dt * Math.sign(this.vel || 1) * (ent.pular ? 1.5 : 1);
-    const nx = this.pos.x + Math.sin(novoAng) * this.vel * dt, nz = this.pos.z + Math.cos(novoAng) * this.vel * dt;
-    if (this.livreEm(nx, nz, novoAng, outros)) { this.pos.x = nx; this.pos.z = nz; this.ang = novoAng; this.batida = 0; }
-    else if (this.livreEm(this.pos.x, this.pos.z, novoAng, outros)) { this.ang = novoAng; this.vel *= 0.5; }
-    else { this.batida = Math.abs(this.vel); this.vel *= -0.25; }
+    const fator = Math.min(1, Math.abs(vf) / 5) * (1 - Math.min(0.5, Math.abs(vf) / sp.max * 0.5));
+    const wAlvo = this.esterco * 2 * sp.giro * fator * Math.sign(vf || 1) * (ent.pular && !sp.montado ? 1.7 : 1);
+    this.w += (wAlvo - this.w) * Math.min(1, dt * (ent.pular ? 4 : 10));
+    const novoAng = this.ang + this.w * dt;
+    s = Math.sin(novoAng); c = Math.cos(novoAng);
+    const nvx = s * vf - c * vl, nvz = c * vf + s * vl;
+    const nx = this.pos.x + nvx * dt, nz = this.pos.z + nvz * dt;
+    const bateu = this.colisao(nx, nz, novoAng, outros);
+    this.batida = 0;
+    if (!bateu) {
+      this.pos.x = nx; this.pos.z = nz; this.ang = novoAng; this.vx = nvx; this.vz = nvz;
+    } else {
+      const impacto = Math.hypot(nvx, nvz);
+      if (bateu !== 'parede') {
+        // empurra o outro veículo
+        if (!bateu.ia && !bateu.motorista) { bateu.vx += nvx * 0.6; bateu.vz += nvz * 0.6; bateu.w += (Math.random() - 0.5) * impacto * 0.15; bateu.solto = true; }
+        else if (bateu.ia) bateu.ia.pausa = 2.5;
+        this.vx = nvx * 0.3; this.vz = nvz * 0.3;
+      } else if (this.livreEm(this.pos.x, this.pos.z, novoAng, outros)) {
+        this.ang = novoAng; this.vx = nvx * 0.4; this.vz = nvz * 0.4;
+      } else { this.vx = -nvx * 0.25; this.vz = -nvz * 0.25; }
+      this.batida = impacto;
+    }
+    s = Math.sin(this.ang); c = Math.cos(this.ang);
+    this.vel = this.vx * s + this.vz * c;
+    this.deriva = -this.vx * c + this.vz * s;
+    this.suspensao(dt);
     this.animarRodas(dt);
     this.ajustarAoChao(dt);
+  }
+
+  // veículo empurrado (sem motorista) escorregando até parar
+  deslizar(dt, outros) {
+    const v = Math.hypot(this.vx, this.vz);
+    if (v < 0.15 && Math.abs(this.w) < 0.05) { this.vx = this.vz = this.w = 0; this.solto = false; return; }
+    const desacel = Math.max(0, 1 - (5 * dt) / Math.max(v, 0.001));
+    this.vx *= desacel; this.vz *= desacel; this.w *= Math.exp(-3 * dt);
+    const nx = this.pos.x + this.vx * dt, nz = this.pos.z + this.vz * dt, na = this.ang + this.w * dt;
+    const bateu = this.colisao(nx, nz, na, outros);
+    if (!bateu) { this.pos.x = nx; this.pos.z = nz; this.ang = na; }
+    else {
+      if (bateu !== 'parede' && !bateu.ia && !bateu.motorista) { bateu.vx += this.vx * 0.5; bateu.vz += this.vz * 0.5; bateu.solto = true; }
+      this.vx *= -0.2; this.vz *= -0.2; this.w *= -0.3;
+    }
+    this.vel = this.vx * Math.sin(this.ang) + this.vz * Math.cos(this.ang);
+    this.animarRodas(dt);
+    this.ajustarAoChao(dt);
+  }
+
+  // a carroceria balança: afunda ao frear, levanta ao acelerar, inclina na curva
+  suspensao(dt) {
+    if (!this.corpo || dt <= 0) return;
+    const ac = (this.vel - this.velAnt) / dt; this.velAnt = this.vel;
+    const lat = this.w * this.vel;
+    const s = this.susp;
+    const alvoP = Math.max(-0.06, Math.min(0.06, -ac * 0.006));
+    const alvoR = Math.max(-0.07, Math.min(0.07, lat * 0.0045));
+    s.vp += ((alvoP - s.p) * 90 - s.vp * 9) * dt; s.p += s.vp * dt;
+    s.vr += ((alvoR - s.r) * 90 - s.vr * 9) * dt; s.r += s.vr * dt;
+    this.corpo.rotation.x = s.p; this.corpo.rotation.z = s.r;
   }
 
   animarRodas(dt) {

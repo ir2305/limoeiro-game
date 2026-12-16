@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { chao } from './terreno.js';
 import { bate } from './colisao.js';
+import { criarPessoa, animarPessoa } from './pessoas.js';
 
 export class Jogador {
   constructor(cena) {
@@ -17,28 +18,11 @@ export class Jogador {
   }
 
   criarModelo() {
-    const g = new THREE.Group();
-    const M = (c) => new THREE.MeshLambertMaterial({ color: c });
-    const pele = M('#b5794a'), camisa = M('#1f7a3d'), bermuda = M('#283b73'), tenis = M('#f2f2f2'), cabelo = M('#1b1410');
-    const caixa = (w, h, d, mat, x, y, z, pai = g) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; pai.add(m); return m; };
-    caixa(0.5, 0.62, 0.28, camisa, 0, 1.18, 0);
-    caixa(0.52, 0.12, 0.3, M('#f2c230'), 0, 1.3, 0); // faixa amarela na camisa
-    caixa(0.48, 0.3, 0.27, bermuda, 0, 0.78, 0);
-    const cab = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), pele); cab.position.set(0, 1.7, 0); cab.castShadow = true; g.add(cab);
-    const cb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2.2), cabelo); cb.position.set(0, 1.72, -0.01); g.add(cb);
-    this.pernas = []; this.bracos = [];
-    for (const s of [-1, 1]) {
-      const p = new THREE.Group(); p.position.set(s * 0.12, 0.72, 0); g.add(p);
-      caixa(0.17, 0.42, 0.18, bermuda, 0, -0.12, 0, p);
-      caixa(0.14, 0.3, 0.14, pele, 0, -0.45, 0, p);
-      caixa(0.16, 0.1, 0.28, tenis, 0, -0.65, 0.04, p);
-      this.pernas.push(p);
-      const b = new THREE.Group(); b.position.set(s * 0.32, 1.44, 0); g.add(b);
-      caixa(0.13, 0.3, 0.14, camisa, 0, -0.1, 0, b);
-      caixa(0.11, 0.32, 0.11, pele, 0, -0.4, 0, b);
-      this.bracos.push(b);
-    }
-    return g;
+    // camisa verde com faixa amarela, bermuda azul, boné branco
+    this.boneco = criarPessoa({ pele: '#b5794a', camisa: '#1f8a45', faixa: '#f2c230', calca: '#283b73', bermuda: true, estilo: 'bone', bone: '#f4f4f2', sapato: '#f2f2f2' });
+    this.pernas = this.boneco.pernas; this.bracos = this.boneco.bracos;
+    this.tempo = 0;
+    return this.boneco.grupo;
   }
 
   podeIr(x, z, yAtual) {
@@ -54,8 +38,12 @@ export class Jogador {
     const [x, z] = v.ponto(0, v.tipo === 'moto' ? -0.3 : -0.3);
     this.modelo.position.set(x, v.pos.y + (v.tipo === 'moto' ? 0.28 : 0.2), z);
     this.modelo.rotation.copy(v.modelo.rotation);
-    this.pernas.forEach((p, i) => { p.rotation.x = -1.25 + (v.tipo === 'bicicleta' ? Math.sin(this.fase + i * Math.PI) * 0.5 : 0); });
-    this.bracos.forEach((b) => { b.rotation.x = -1.0; });
+    const b = this.boneco;
+    b.corpo.position.y = 0; b.corpo.rotation.x = 0.15;
+    b.pernas.forEach((p, i) => { p.rotation.x = -1.35 + (v.tipo === 'bicicleta' ? Math.sin(this.fase + i * Math.PI) * 0.45 : 0); });
+    b.joelhos.forEach((j, i) => { j.rotation.x = 1.45 + (v.tipo === 'bicicleta' ? Math.cos(this.fase + i * Math.PI) * 0.35 : 0); });
+    b.bracos.forEach((k) => { k.rotation.x = -1.05; });
+    b.cotovelos.forEach((c) => { c.rotation.x = -0.35; });
     if (v.tipo === 'bicicleta') this.fase += v.vel * 0.016 * 1.5;
     this.pos.set(v.pos.x, v.pos.y, v.pos.z);
   }
@@ -92,14 +80,10 @@ export class Jogador {
     } else this.noChao = false;
     // animação de andar
     const v = this.velAtual;
-    this.fase += dt * v * 1.8;
-    const amp = Math.min(0.9, v / 6) * (this.noChao ? 1 : 0.3);
-    this.pernas[0].rotation.x = Math.sin(this.fase) * amp;
-    this.pernas[1].rotation.x = -Math.sin(this.fase) * amp;
-    this.bracos[0].rotation.x = -Math.sin(this.fase) * amp * 0.8;
-    this.bracos[1].rotation.x = Math.sin(this.fase) * amp * 0.8;
+    this.tempo += dt;
+    this.fase += dt * (v > 6 ? v * 1.25 : v * 1.9);
+    animarPessoa(this.boneco, this.fase, v, this.noChao, this.tempo);
     this.modelo.position.copy(this.pos);
-    this.modelo.position.y += Math.abs(Math.sin(this.fase)) * 0.05 * amp;
-    this.modelo.rotation.y = this.giro;
+    this.modelo.rotation.set(0, this.giro, 0);
   }
 }

@@ -25,7 +25,7 @@ export function criarTransito(cena, todos, qtd = 14) {
 
   return function atualizar(dt, obstaculos) {
     for (const v of carros) {
-      if (v.motorista) continue; // o jogador pegou este carro
+      if (v.motorista || !v.ia) continue; // o jogador pegou este carro
       const ia = v.ia;
       // tem alguém na frente? então freia
       const s = Math.sin(v.ang), c = Math.cos(v.ang);
@@ -37,6 +37,7 @@ export function criarTransito(cena, todos, qtd = 14) {
         if (frente > 0 && frente < 14 && lado < 1.7) livre = Math.min(livre, Math.max(0, (frente - 5) / 9));
       }
       const perto = Math.min(ia.s, ia.total - ia.s);
+      if (ia.pausa > 0) { ia.pausa -= dt; livre = 0; }
       const alvo = ia.alvo * livre * Math.min(1, 0.3 + perto / 25);
       v.vel += Math.max(-12 * dt, Math.min(5 * dt, alvo - v.vel));
       ia.s += v.vel * dt * ia.dir;
@@ -52,6 +53,7 @@ export function criarTransito(cena, todos, qtd = 14) {
       v.pos.x += (nx - v.pos.x) * Math.min(1, dt * 6);
       v.pos.z += (nz - v.pos.z) * Math.min(1, dt * 6);
       v.esterco = Math.max(-0.5, Math.min(0.5, d));
+      v.vx = Math.sin(v.ang) * v.vel; v.vz = Math.cos(v.ang) * v.vel;
       v.animarRodas(dt);
       v.ajustarAoChao(dt);
     }

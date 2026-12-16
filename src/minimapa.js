@@ -79,7 +79,23 @@ export function criarMinimapa(canvas) {
   const ctx = canvas.getContext('2d');
   const R = canvas.width / 2;
   const metros = 230; // largura visível
-  return function desenhar(px, pz, yaw, giroJogador) {
+
+  const linhaRota = (g, rotaPts, largura) => {
+    if (!rotaPts || rotaPts.length < 2) return;
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = largura + 3;
+    g.beginPath(); rotaPts.forEach(([x, z], i) => (i ? g.lineTo(m2p(x), m2p(z)) : g.moveTo(m2p(x), m2p(z)))); g.stroke();
+    g.strokeStyle = '#c86bff'; g.lineWidth = largura;
+    g.stroke();
+  };
+  const pino = (g, x, y, s) => {
+    g.fillStyle = '#c86bff'; g.strokeStyle = '#fff'; g.lineWidth = 3 * s;
+    g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 14 * s, y - 16 * s, x - 10 * s, y - 32 * s, x, y - 32 * s);
+    g.bezierCurveTo(x + 10 * s, y - 32 * s, x + 14 * s, y - 16 * s, x, y); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y - 21 * s, 4.5 * s, 0, 7); g.fill();
+  };
+
+  function desenhar(px, pz, yaw, giroJogador, rotaPts, destino) {
     const s = canvas.width / (metros * ESC);
     ctx.save();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -88,8 +104,19 @@ export function criarMinimapa(canvas) {
     ctx.translate(R, R);
     ctx.rotate(yaw);
     ctx.scale(s, s);
-    ctx.drawImage(base, -m2p(px), -m2p(pz));
+    ctx.translate(-m2p(px), -m2p(pz));
+    ctx.drawImage(base, 0, 0);
+    linhaRota(ctx, rotaPts, 7 / s * 0.9);
     ctx.restore();
+    // destino (fica na borda se estiver longe)
+    if (destino) {
+      const dx = (destino[0] - px) * ESC * s, dz = (destino[1] - pz) * ESC * s;
+      const c = Math.cos(yaw), sn = Math.sin(yaw);
+      let x = dx * c - dz * sn, y = dx * sn + dz * c;
+      const d = Math.hypot(x, y), lim = R - 20;
+      if (d > lim) { x *= lim / d; y *= lim / d; }
+      pino(ctx, R + x, R + y + 10, 0.8);
+    }
     // seta do jogador
     ctx.save();
     ctx.translate(R, R);
@@ -104,5 +131,37 @@ export function criarMinimapa(canvas) {
     ctx.fillStyle = '#fff'; ctx.fillText('N', 0, -(R - 14) + 1);
     ctx.restore();
     ctx.beginPath(); ctx.arc(R, R, R - 2, 0, 7); ctx.lineWidth = 4; ctx.strokeStyle = '#111'; ctx.stroke();
-  };
+  }
+
+  // ---------- mapa grande (tela cheia) ----------
+  let vista = { x: 0, y: 0, lado: 1 };
+  function desenharGrande(cv, px, pz, giro, rotaPts, destino) {
+    const dpr = Math.min(devicePixelRatio, 2);
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#c9b58a'; g.fillRect(0, 0, w, h);
+    const lado = Math.min(w, h) * 0.96;
+    vista = { x: (w - lado) / 2, y: (h - lado) / 2, lado };
+    g.save();
+    g.translate(vista.x, vista.y);
+    g.scale(lado / RES, lado / RES);
+    g.drawImage(base, 0, 0);
+    linhaRota(g, rotaPts, 7);
+    if (destino) pino(g, m2p(destino[0]), m2p(destino[1]), 1.6);
+    g.translate(m2p(px), m2p(pz));
+    g.rotate(-giro + Math.PI);
+    g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(0, -20); g.lineTo(14, 14); g.lineTo(0, 7); g.lineTo(-14, 14); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+  }
+  // posição tocada na tela -> lugar no mundo
+  function telaParaMundo(cx, cy) {
+    const u = (cx - vista.x) / vista.lado, v = (cy - vista.y) / vista.lado;
+    if (u < 0 || u > 1 || v < 0 || v > 1) return null;
+    return [u * TAM - TAM / 2, v * TAM - TAM / 2];
+  }
+
+  return { desenhar, desenharGrande, telaParaMundo };
 }

@@ -51,13 +51,37 @@ canvas#jogo{position:fixed;inset:0;width:100%;height:100%;display:block;touch-ac
 #ajuda{left:16px;bottom:14px;background:rgba(16,20,15,.72);border-radius:8px;padding:10px 13px;font-size:13px;font-weight:600;line-height:1.7;max-width:300px}
 @media (max-width:700px){#minimapa{width:130px;height:130px}#topo b{font-size:17px}#ajuda{display:none}#bairro{font-size:12px}}
 </style>
-<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 2 · Veículos</small></div>
-<div id="canto" class="hud"><canvas id="minimapa" width="380" height="380"></canvas><div id="bairro">—</div></div>
+<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 3 · Mapa, GPS e física</small></div>
+<div id="canto" class="hud"><canvas id="minimapa" width="380" height="380" title="Abrir mapa"></canvas><div id="bairro">—</div><div id="destino"><b>DESTINO</b> <span id="destino-txt"></span></div></div>
 <div id="aviso" class="hud"></div>
+
+<style>
+#minimapa{pointer-events:auto;cursor:pointer}
+#destino{display:none;background:rgba(16,20,15,.78);border:2px solid #c86bff;border-radius:6px;padding:5px 10px;font-weight:800;font-size:13px;white-space:nowrap}
+#destino.ve{display:block}#destino b{color:#d68cff;font:400 11px/1 Bungee,Impact,sans-serif}
+#mapa-grande{display:none;position:fixed;inset:0;z-index:25;background:#18200f}
+.mapa-aberto #mapa-grande{display:block}
+#mapa-cv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+#mapa-topo{position:absolute;left:12px;right:12px;top:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+#mapa-topo b{font:400 18px/1.1 Bungee,Impact,sans-serif;color:var(--limao);text-shadow:0 2px 0 #000}
+#mapa-topo small{display:block;font-weight:800;font-size:12px;color:#fff;text-shadow:0 1px 3px #000;margin-top:4px}
+#mapa-topo div:last-child{display:flex;gap:8px;pointer-events:auto}
+#mapa-topo button{border:2px solid #fff;background:rgba(16,20,15,.75);color:#fff;border-radius:22px;padding:9px 14px;font:800 13px/1 Nunito,sans-serif;min-height:40px}
+#bt-grafico{display:none}
+.toque #bt-grafico{display:block;position:fixed;left:14px;top:58px;z-index:6;border:0;border-radius:16px;padding:6px 10px;background:rgba(16,20,15,.6);color:#fff;font:800 10px/1 Nunito,sans-serif}
+</style>
+<div id="mapa-grande">
+  <canvas id="mapa-cv"></canvas>
+  <div id="mapa-topo">
+    <div><b>MAPA DE LIMOEIRO</b><small>Toque em qualquer lugar para marcar o destino</small></div>
+    <div><button id="bt-mapa-limpar">Tirar destino</button><button id="bt-mapa-fechar">Fechar ✕</button></div>
+  </div>
+</div>
+<button id="bt-grafico">GRÁFICO</button>
 <div id="ajuda" class="hud">
   <span class="a-pe"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> andar · <kbd>Shift</kbd> correr · <kbd>Espaço</kbd> pular</span>
   <span class="a-dir"><kbd>W</kbd> acelerar · <kbd>S</kbd> frear/ré · <kbd>A</kbd><kbd>D</kbd> virar · <kbd>Espaço</kbd> freio de mão · <kbd>H</kbd> buzina</span><br>
-  <kbd>E</kbd> entrar/sair de veículo · <kbd>M</kbd> som · <kbd>G</kbd> gráfico<br>
+  <kbd>E</kbd> entrar/sair de veículo · <kbd>M</kbd> mapa · <kbd>N</kbd> som · <kbd>G</kbd> gráfico<br>
   Clique e mexa o mouse para olhar · rodinha = zoom · <kbd>Esc</kbd> solta o mouse
   <div id="qualidade"></div>
 </div>
