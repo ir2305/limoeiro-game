@@ -51,5 +51,20 @@ export class Som {
     src.connect(f); f.connect(g); g.connect(this.saida); src.start(t);
   }
 
+  tiro() {
+    if (!this.ctx || this.mudo) return;
+    const ctx = this.ctx, t = ctx.currentTime, dur = 0.22;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 6);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600;
+    const g = ctx.createGain(); g.gain.value = 0.5;
+    src.connect(f); f.connect(g); g.connect(this.saida); src.start(t);
+    const o = ctx.createOscillator(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+    const og = ctx.createGain(); og.gain.setValueAtTime(0.35, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+    o.connect(og); og.connect(this.saida); o.start(t); o.stop(t + 0.16);
+  }
+
   alternarMudo() { this.mudo = !this.mudo; if (this.saida) this.saida.gain.value = this.mudo ? 0 : 0.5; return this.mudo; }
 }

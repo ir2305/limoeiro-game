@@ -41,9 +41,14 @@ function escurecer(hex, f) {
 }
 
 // Janela com moldura branca e vidro que reflete o céu
-function janela(L, lx, ly, fz, w, h) {
+function janela(L, lx, ly, fz, w, h, grade = false) {
   L(PECA.caixa, '#f4f1ea', lx, ly - 0.09, fz - 0.01, { sx: w + 0.22, sy: h + 0.18, sz: 0.1 });
   L(PECA.caixa, '#26384a', lx, ly, fz + 0.02, { sx: w, sy: h, sz: 0.1, mat: 'vidro' });
+  L(PECA.caixa, '#d9d4c8', lx, ly - 0.14, fz + 0.06, { sx: w + 0.3, sy: 0.07, sz: 0.18 }); // peitoril
+  if (grade) { // grade de ferro na janela
+    for (let k = -2; k <= 2; k++) L(PECA.caixa, '#2b2b2b', lx + k * w / 5, ly, fz + 0.1, { sx: 0.03, sy: h, sz: 0.03, mat: 'metal' });
+    L(PECA.caixa, '#2b2b2b', lx, ly + h / 2, fz + 0.1, { sx: w, sy: 0.03, sz: 0.03, mat: 'metal' });
+  }
 }
 
 // Uma casa: frente olhando para a rua
@@ -84,8 +89,18 @@ function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx) {
   } else {
     const lp = (r() < 0.5 ? -1 : 1) * w * 0.22;
     L(PECA.caixa, PORTAS[Math.floor(r() * PORTAS.length)], lp, base + 0.05, fz, { sx: 1.1, sy: 2.2, sz: 0.08 });
-    janela(L, -lp * 1.4, base + 1.1, fz, 1.4, 1.2);
-    if (w > 8) janela(L, -lp * 0.3, base + 1.1, fz, 1.2, 1.2);
+    const temGrade = r() < 0.55;
+    janela(L, -lp * 1.4, base + 1.1, fz, 1.4, 1.2, temGrade);
+    if (w > 8) janela(L, -lp * 0.3, base + 1.1, fz, 1.2, 1.2, temGrade);
+    if (r() < 0.3) { // ar-condicionado na parede
+      L(PECA.caixa, '#f2f2f0', -lp * 1.4, base + 2.25, fz + 0.2, { sx: 0.8, sy: 0.45, sz: 0.35 });
+      L(PECA.caixa, '#9aa0a6', -lp * 1.4, base + 2.3, fz + 0.38, { sx: 0.6, sy: 0.25, sz: 0.02, mat: 'metal' });
+    }
+    if (r() < 0.25) { // antena parabólica no telhado
+      const ax = w * 0.3 * (r() < 0.5 ? 1 : -1);
+      L(PECA.cilindroFino, '#9aa0a6', ax, h, -d * 0.2, { sx: 0.04, sy: telhaColonial ? 1.6 : 1, sz: 0.04 });
+      L(PECA.cone, '#e8e8e8', ax, h + (telhaColonial ? 1.5 : 0.9), -d * 0.2, { sx: 0.45, sy: 0.18, sz: 0.45, rx: -1.1 });
+    }
     if (r() < 0.35) { // muro baixo com portão
       L(PECA.caixa, '#efe9dc', 0, base, fz + 1.6, { sx: w, sy: 1.1, sz: 0.2 });
       L(PECA.caixa, '#555', lp, base, fz + 1.62, { sx: 1.4, sy: 1.3, sz: 0.22 });

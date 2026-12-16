@@ -22,6 +22,8 @@ import { criarPedestres } from './pessoas.js';
 import { criarSombras } from './sombras.js';
 import { rota } from './gps.js';
 import { distRua } from './estradas.js';
+import { criarArma } from './arma.js';
+import { criarPostesEFios, criarMato, criarMeioFioEFaixas, criarHorizonte } from './detalhes.js';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('carregando-txt').textContent = t; };
@@ -59,13 +61,18 @@ async function iniciar(salvo) {
 
   status('Construindo as casas dos bairros...'); await pausa();
   criarBairros(cena, cons);
+  criarPostesEFios(cena, cons);
+  criarMeioFioEFaixas(cena, cons);
   cons.montar(cena, materiais);
   criarSombras(cena);
+  status('Plantando o mato e levantando a Chapada do Apodi...'); await pausa();
+  criarMato(cena, gfx.qualidade === 'alta' ? 9000 : 4500);
+  criarHorizonte(cena);
 
   status('Estacionando carros, motos e bicicletas...'); await pausa();
   const veiculos = criarVeiculos(cena);
   const atualizarTransito = criarTransito(cena, veiculos);
-  const atualizarCiclistas = criarCiclistas(cena);
+  const atualizarCiclistas = criarCiclistas(cena, 40);
   status('Chamando o povo para a rua...'); await pausa();
   const pedestres = criarPedestres(cena);
   const objetos = criarObjetos(cena);
@@ -80,6 +87,7 @@ async function iniciar(salvo) {
   jogador.extraBate = (x, z) => veiculos.some((v) => v !== emVeiculo && Math.abs(v.pos.x - x) < 4 && Math.abs(v.pos.z - z) < 4 &&
     v.circulos().some(([cx, cz, r]) => Math.hypot(cx - x, cz - z) < r + 0.3));
   const ctl = new Controles(tela);
+  const arma = criarArma(cena, jogador);
   const som = new Som();
   ctl.aoInteragir = () => som.iniciar();
   if (salvo && typeof salvo.x === 'number') {
@@ -151,7 +159,50 @@ async function iniciar(salvo) {
     }
     return melhor;
   };
+  // roubar: abre a porta, puxa o motorista para fora (ou derruba quem está na moto)
+  let roubo = null;
+  const comecarRoubo = (v) => {
+    roubo = { v, t: 0, puxou: false };
+    if (v.ia) { v.ia.pausa = 5; v.vel = 0; v.vx = v.vz = 0; }
+    arma.alternar(false);
+    pedestres.assustar(v.pos.x, v.pos.z, 18);
+  };
+  const atualizarRoubo = (dt) => {
+    const v = roubo.v, moto = !!v.spec.montado;
+    roubo.t += dt;
+    if (!moto) v.alvoPorta = 1;
+    // o jogador vai até a porta
+    const [px, pz] = v.ponto(moto ? 0.9 : 1.55, moto ? -0.2 : 0.25);
+    jogador.pos.x += (px - jogador.pos.x) * Math.min(1, dt * 10);
+    jogador.pos.z += (pz - jogador.pos.z) * Math.min(1, dt * 10);
+    jogador.pos.y = chao(jogador.pos.x, jogador.pos.z).h;
+    const [cx, cz] = v.ponto(0, 0.2);
+    jogador.giro = Math.atan2(cx - jogador.pos.x, cz - jogador.pos.z);
+    jogador.modelo.position.copy(jogador.pos); jogador.modelo.rotation.set(0, jogador.giro, 0);
+    const b = jogador.boneco;
+    b.bracos.forEach((k) => { k.rotation.x = roubo.puxou ? -0.6 : -1.4; });
+    if (!roubo.puxou && roubo.t > (moto ? 0.2 : 0.45) && v.npc) {
+      // puxa o motorista e joga para fora
+      const npc = v.npc; v.npc = null;
+      const w = new THREE.Vector3(); npc.grupo.getWorldPosition(w);
+      v.modelo.remove(npc.grupo);
+      npc.grupo.position.set(0, 0, 0); npc.grupo.rotation.set(0, 0, 0); npc.grupo.visible = true;
+      const ox = px - cx, oz = pz - cz, L = Math.hypot(ox, oz) || 1;
+      const dir = moto ? -1 : 1; // da moto ele cai para o outro lado
+      pedestres.adicionarSolto(npc, w.x, chao(w.x, w.z).h + 0.3, w.z, ox / L * 3.2 * dir, oz / L * 3.2 * dir, 2.5);
+      roubo.puxou = true;
+      som.batida(6);
+    }
+    if (roubo.t > (moto ? 0.45 : 0.95)) {
+      v.fecharEm = 0.35;
+      const vv = v; roubo = null; entrar(vv);
+    }
+  };
+
   const entrar = (v) => {
+    if (v.npc) { comecarRoubo(v); return; }
+    arma.alternar(false);
+    if (!v.spec.montado) { v.alvoPorta = 1; v.fecharEm = 0.5; }
     emVeiculo = v; v.motorista = jogador;
     if (v.ia) { v.ia = null; v.vel = 0; v.vx = v.vz = 0; } // pegou um carro do trânsito: agora é seu
     v.solto = false;
@@ -161,7 +212,7 @@ async function iniciar(salvo) {
   };
   const sair = () => {
     const v = emVeiculo;
-    const lados = v.spec.montado ? [[-1.0, 0], [1.0, 0], [0, -2]] : [[-1.7, 0.3], [1.7, 0.3], [0, -3.3], [0, 3.3]];
+    const lados = v.spec.montado ? [[1.0, 0], [-1.0, 0], [0, -2]] : [[1.7, 0.3], [-1.7, 0.3], [0, -3.3], [0, 3.3]];
     let ok = false;
     for (const [lx, lz] of lados) {
       const [x, z] = v.ponto(lx, lz);
@@ -174,6 +225,7 @@ async function iniciar(salvo) {
     if (!ok) { mensagem('Sem espaço para descer aqui'); return; }
     v.motorista = null;
     v.solto = Math.hypot(v.vx, v.vz) > 0.2; // se ainda estava andando, continua escorregando
+    if (!v.spec.montado) { v.alvoPorta = 1; v.fecharEm = 0.7; }
     emVeiculo = null;
     jogador.modelo.visible = true;
     jogador.modelo.rotation.set(0, jogador.giro, 0);
@@ -195,6 +247,11 @@ async function iniciar(salvo) {
         ctl.yaw += d * Math.min(1, dt * 2.5);
         ctl.pitch += (0.22 - ctl.pitch) * Math.min(1, dt * 1.5);
       }
+    } else if (arma.estado.armado) {
+      // mirando: câmera mais perto, por cima do ombro direito
+      alvoDist = 3.6;
+      const rx = Math.cos(ctl.yaw) * 0.65, rz = -Math.sin(ctl.yaw) * 0.65;
+      alvoCam.set(jogador.pos.x - rx, jogador.pos.y + 1.7, jogador.pos.z - rz);
     } else alvoCam.set(jogador.pos.x, jogador.pos.y + 1.6, jogador.pos.z);
     const { yaw, pitch } = ctl;
     let dist = alvoDist;
@@ -223,10 +280,11 @@ async function iniciar(salvo) {
   const quadro = (dt) => {
     ctl.dirigindo = !!emVeiculo;
     const ent = ctl.entrada(dt);
-    if (ctl.acao('KeyE')) {
+    if (ctl.acao('KeyE') && !roubo) {
       if (emVeiculo) sair();
       else { const v = maisPerto(); if (v) entrar(v); }
     }
+    if ((ctl.acao('KeyQ') || ctl.acao('Digit1')) && !emVeiculo && !roubo) mensagem(arma.alternar() ? 'Pistola na mão' : 'Pistola guardada');
     if (ctl.acao('KeyH') && emVeiculo) som.buzina(emVeiculo.tipo);
     if (ctl.acao('CameraAtras') && !emVeiculo) { ctl.yaw = jogador.giro + Math.PI; ctl.pitch = 0.35; }
     if (ctl.acao('KeyN')) mensagem(som.alternarMudo() ? 'Som desligado' : 'Som ligado');
@@ -239,12 +297,19 @@ async function iniciar(salvo) {
       $('bt-grafico').textContent = q === 'alta' ? 'GRÁFICO: ALTO' : 'GRÁFICO: LEVE';
     }
 
-    if (emVeiculo) {
+    if (roubo) atualizarRoubo(dt);
+    else if (emVeiculo) {
       emVeiculo.dirigir(dt, ent, veiculos);
       if (emVeiculo.spec.montado) jogador.montar(emVeiculo); else jogador.pos.copy(emVeiculo.pos);
       som.motor(true, emVeiculo.vel, ent.frente > 0.1, emVeiculo.tipo);
     } else {
+      jogador.armado = arma.estado.armado;
+      jogador.pitchMira = ctl.pitch * 0.9 - 0.08;
       jogador.atualizar(dt, ent, ctl.yaw);
+    }
+    for (const v of veiculos) {
+      if (v.fecharEm > 0) { v.fecharEm -= dt; if (v.fecharEm <= 0) v.alvoPorta = 0; }
+      if (v.porta && (v.aberta > 0.001 || v.alvoPorta > 0)) v.animarPorta(dt);
     }
     // batidas: faíscas e tremor na câmera
     if (emVeiculo && emVeiculo.batida > 3) {
@@ -283,8 +348,18 @@ async function iniciar(salvo) {
     const obst = veiculos.map((v) => v.pos);
     obst.push(jogador.pos);
     for (const q of pedestres.lista) if (q.estado !== 'anda') obst.push(q.pos);
-    atualizarTransito(dt, obst);
+    atualizarTransito(dt, obst, camera.position.x, camera.position.z, (v) => {
+      const d = Math.hypot(v.pos.x - jogador.pos.x, v.pos.z - jogador.pos.z);
+      if (d < 25) som.buzina(v.tipo === 'moto' ? 'moto' : 'carro');
+    });
+    // tiro (depois da câmera estar no lugar)
     posicionarCamera(dt);
+    const querAtirar = !emVeiculo && !roubo && (ctl.mouseTiro || ctl.teclas.has('KeyF') || ctl.botoes?.tiro);
+    arma.atualizar(dt, querAtirar, {
+      camera, pedestres, veiculos, objetos, particulas, som, distJogador: distCam,
+      aoAtirar: () => { tremor = Math.min(1, tremor + 0.12); },
+    });
+    $('municao').textContent = arma.estado.recarga > 0 ? 'RECARREGANDO' : 'PISTOLA · ' + arma.estado.balas;
 
     sol.position.copy(alvoCam).addScaledVector(dirSol, 220);
     sol.target.position.copy(alvoCam);
@@ -339,6 +414,14 @@ async function iniciar(salvo) {
     entrar() { const v = maisPerto(); if (v) entrar(v); return !!v; },
     tecla(code, on) { if (on) ctl.teclas.add(code); else ctl.teclas.delete(code); },
     destino(x, z) { marcarDestino([x, z]); },
+    // teste: posição ao lado de um carro do trânsito com motorista
+    carroIA() {
+      const v = veiculos.find((k) => k.npc && k.tipo === 'carro' && k.ia);
+      if (!v) return null;
+      v.ia.pausa = 20;
+      const [x, z] = v.ponto(2.2, 0.2);
+      return [x, z, v.ang - Math.PI / 2];
+    },
     mapa(a) { abrirMapa(a); },
     estado() { return { emVeiculo: emVeiculo && emVeiculo.tipo, vel: emVeiculo && emVeiculo.vel, x: jogador.pos.x, z: jogador.pos.z }; },
     parar() { renderer.setAnimationLoop(null); },

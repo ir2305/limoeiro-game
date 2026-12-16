@@ -54,7 +54,7 @@ export class Jogador {
     let mx = fx * ent.frente + rx * ent.lado, mz = fz * ent.frente + rz * ent.lado;
     const len = Math.hypot(mx, mz);
     const correndo = ent.correr;
-    const alvo = len > 0.01 ? (correndo ? 10 : 5) : 0;
+    const alvo = len > 0.01 ? (this.armado ? 4.2 : correndo ? 10 : 5) : 0;
     this.velAtual += (alvo - this.velAtual) * Math.min(1, dt * 10);
     if (len > 0.01) {
       mx /= len; mz /= len;
@@ -62,7 +62,7 @@ export class Jogador {
       const nx = this.pos.x + mx * passo, nz = this.pos.z + mz * passo;
       if (this.podeIr(nx, this.pos.z, this.pos.y)) this.pos.x = nx;
       if (this.podeIr(this.pos.x, nz, this.pos.y)) this.pos.z = nz;
-      const alvoGiro = Math.atan2(mx, mz);
+      const alvoGiro = this.armado ? Math.atan2(fx, fz) : Math.atan2(mx, mz);
       let d = alvoGiro - this.giro;
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
@@ -83,6 +83,21 @@ export class Jogador {
     this.tempo += dt;
     this.fase += dt * (v > 6 ? v * 1.25 : v * 1.9);
     animarPessoa(this.boneco, this.fase, v, this.noChao, this.tempo);
+    if (this.armado) {
+      // de frente para onde a câmera olha, braço esticado mirando
+      if (len <= 0.01) {
+        let d = Math.atan2(fx, fz) - this.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+        this.giro += d * Math.min(1, dt * 14);
+      }
+      const b = this.boneco, mira = this.pitchMira || 0;
+      b.bracos[0].rotation.set(-Math.PI / 2 + mira, 0, 0.12);
+      b.cotovelos[0].rotation.x = 0;
+      b.bracos[1].rotation.set(-1.25 + mira, 0, -0.55);
+      b.cotovelos[1].rotation.x = -0.5;
+      b.corpo.rotation.x = 0;
+    } else {
+      this.boneco.bracos[0].rotation.y = 0; this.boneco.bracos[0].rotation.z = -0.08; this.boneco.bracos[1].rotation.z = 0.08;
+    }
     this.modelo.position.copy(this.pos);
     this.modelo.rotation.set(0, this.giro, 0);
   }

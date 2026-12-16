@@ -23,14 +23,16 @@ export class Controles {
 
     // mouse: clique trava o mouse na tela (Esc solta). Sem travar, dá para arrastar
     let arrastando = false, ux = 0, uy = 0;
+    tela.addEventListener('contextmenu', (e) => e.preventDefault());
     tela.addEventListener('mousedown', (e) => {
+      if (this.travado && e.button === 0) this.mouseTiro = true;
       arrastando = true; ux = e.clientX; uy = e.clientY;
       this.aoInteragir?.();
       if (!this.travado && tela.requestPointerLock) {
         try { const p = tela.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) { /* sem trava */ }
       }
     });
-    addEventListener('mouseup', () => { arrastando = false; });
+    addEventListener('mouseup', () => { arrastando = false; this.mouseTiro = false; });
     addEventListener('mousemove', (e) => {
       if (this.travado) this.girar(e.movementX, e.movementY);
       else if (arrastando) { this.girar(e.clientX - ux, e.clientY - uy); ux = e.clientX; uy = e.clientY; }

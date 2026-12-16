@@ -3,6 +3,7 @@
 //
 // A pé:      ✕ pular · □ correr (segurar) · △ entrar no veículo · ○ câmera para trás
 // Dirigindo: ✕ acelerar · □ frear/ré · ○ freio de mão · △ sair · botão pequeno = buzina
+// ARMA saca/guarda a pistola · TIRO atira no centro da mira
 
 export function ehCelular() {
   return matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -11,7 +12,7 @@ export function ehCelular() {
 export function criarControleToque(ctl, som) {
   const $ = (id) => document.getElementById(id);
   document.body.classList.add('toque');
-  ctl.botoes = { x: false, q: false, t: false, o: false };
+  ctl.botoes = { x: false, q: false, t: false, o: false, arma: false, tiro: false };
 
   // ---------- Joystick ----------
   const zona = $('joy-zona'), base = $('joy-base'), bola = $('joy-bola');
@@ -79,6 +80,8 @@ export function criarControleToque(ctl, som) {
   botao('bt-x', 'x');
   botao('bt-quadrado', 'q');
   botao('bt-bola', 'o', () => { if (!ctl.dirigindo) ctl.acoes.add('CameraAtras'); });
+  botao('bt-arma', 'arma', () => ctl.acoes.add('KeyQ'));
+  botao('bt-tiro', 'tiro');
   $('bt-buzina').addEventListener('pointerdown', (e) => { e.preventDefault(); som.iniciar(); ctl.acoes.add('KeyH'); });
 
   // ---------- Tela cheia + celular deitado ----------

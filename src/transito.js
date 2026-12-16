@@ -2,12 +2,13 @@
 import { ESTRADAS } from './estradas.js';
 import { Veiculo } from './veiculos.js';
 import { rng } from './util.js';
+import { criarPessoa, sentar } from './pessoas.js';
 
 const CORES = ['#f4f4f2', '#b9bcc2', '#1d1f24', '#c1121f', '#1d4e89', '#5b6168', '#e9c46a', '#f4f4f2'];
 
-export function criarTransito(cena, todos, qtd = 14) {
+export function criarTransito(cena, todos, qtd = 24) {
   const r = rng(4242);
-  const rotas = ESTRADAS.filter((e) => e.tipo === 'avenida' || (e.tipo === 'rua' && e.pts.length === 2 && r() < 0.45));
+  const rotas = ESTRADAS.filter((e) => e.tipo === 'avenida' || (e.tipo === 'rua' && e.pts.length === 2 && r() < 0.6));
   const carros = [];
   for (let i = 0; i < qtd; i++) {
     const e = rotas[i % rotas.length];
@@ -19,12 +20,20 @@ export function criarTransito(cena, todos, qtd = 14) {
     const tipo = r() < 0.2 ? 'picape' : r() < 0.15 ? 'moto' : 'carro';
     const v = new Veiculo(tipo, CORES[Math.floor(r() * CORES.length)], 0, 0, 0);
     v.ia = { seg, total, s: 10 + r() * (total - 20), dir: r() < 0.5 ? 1 : -1, faixa: e.tipo === 'avenida' ? e.w / 4 : e.w / 4 - 0.4, alvo: 9 + r() * 5 };
+    // motorista dentro do carro (ou em cima da moto)
+    const npc = criarPessoa({ r });
+    sentar(npc, tipo === 'moto');
+    if (tipo === 'moto') npc.grupo.position.set(0, 0.27, -0.3);
+    else npc.grupo.position.set(0.42, 0.12, tipo === 'picape' ? 0.25 : -0.1);
+    v.modelo.add(npc.grupo);
+    v.npc = npc;
     cena.add(v.modelo);
     carros.push(v); todos.push(v);
   }
 
-  return function atualizar(dt, obstaculos) {
+  return function atualizar(dt, obstaculos, cx = 0, cz = 0, aoBuzinar = null) {
     for (const v of carros) {
+      if (v.npc) v.npc.grupo.visible = Math.abs(v.pos.x - cx) < 90 && Math.abs(v.pos.z - cz) < 90;
       if (v.motorista || !v.ia) continue; // o jogador pegou este carro
       const ia = v.ia;
       // tem alguém na frente? então freia
@@ -37,8 +46,11 @@ export function criarTransito(cena, todos, qtd = 14) {
         if (frente > 0 && frente < 14 && lado < 1.7) livre = Math.min(livre, Math.max(0, (frente - 5) / 9));
       }
       const perto = Math.min(ia.s, ia.total - ia.s);
+      // parado porque tem alguém na frente: depois de um tempo, buzina
+      if (livre < 0.05 && !(ia.pausa > 0)) { ia.parado = (ia.parado || 0) + dt; if (ia.parado > 1.8) { ia.parado = -2.5; aoBuzinar?.(v); } } else ia.parado = 0;
       if (ia.pausa > 0) { ia.pausa -= dt; livre = 0; }
-      const alvo = ia.alvo * livre * Math.min(1, 0.3 + perto / 25);
+      if (ia.fuga > 0) { ia.fuga -= dt; livre = Math.max(livre, 0.6); }
+      const alvo = (ia.fuga > 0 ? 20 : ia.alvo) * livre * Math.min(1, 0.3 + perto / 25);
       v.vel += Math.max(-12 * dt, Math.min(5 * dt, alvo - v.vel));
       ia.s += v.vel * dt * ia.dir;
       if (ia.s > ia.total - 2 || ia.s < 2) { ia.dir *= -1; ia.s = Math.max(2.1, Math.min(ia.total - 2.1, ia.s)); }

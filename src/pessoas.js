@@ -117,11 +117,25 @@ export function animarPessoa(p, fase, vel, noChao = true, t = 0) {
   p.corpo.position.y = vel < 0.3 ? Math.sin(t * 2) * 0.008 : Math.abs(Math.cos(fase)) * 0.04 * amp;
 }
 
+// pose sentado dentro do carro / em cima da moto
+export function sentar(p, moto = false) {
+  p.corpo.position.y = 0; p.corpo.rotation.x = moto ? 0.15 : 0;
+  p.pernas.forEach((l) => { l.rotation.x = -1.4; });
+  p.joelhos.forEach((j) => { j.rotation.x = 1.45; });
+  p.bracos.forEach((b) => { b.rotation.x = -1.05; b.rotation.z = 0; });
+  p.cotovelos.forEach((c) => { c.rotation.x = -0.35; });
+  p.grupo.traverse((o) => { if (o.isMesh) o.castShadow = moto; });
+}
+
 // ---------- Pedestres andando pelas calçadas ----------
-export function criarPedestres(cena, qtd = 42) {
+export function criarPedestres(cena, qtd = 75) {
   const r = rng(1717);
   const rotas = ESTRADAS.filter((e) => e.tipo === 'rua' || e.tipo === 'avenida');
   const lista = [];
+  const novo = (p, extra) => ({
+    p, seg: null, total: 0, s: 0, dir: 1, lado: 0, vel: 1.3, fase: r() * 6, pausa: 0, estado: 'anda',
+    pos: new THREE.Vector3(), vx: 0, vy: 0, vz: 0, t: 0, giro: 0, fx: 0, fz: 0, depoisFoge: false, ...extra,
+  });
   for (let i = 0; i < qtd; i++) {
     const e = rotas[Math.floor(r() * rotas.length)];
     const seg = []; let total = 0;
@@ -130,20 +144,29 @@ export function criarPedestres(cena, qtd = 42) {
       seg.push({ a: e.pts[k], b: e.pts[k + 1], L, ini: total }); total += L;
     }
     const p = criarPessoa({ r });
-    const esc = 0.9 + r() * 0.15;
-    p.grupo.scale.setScalar(esc);
+    p.grupo.scale.setScalar(0.9 + r() * 0.15);
     cena.add(p.grupo);
-    lista.push({
-      p, seg, total, s: r() * total, dir: r() < 0.5 ? 1 : -1, lado: (r() < 0.5 ? 1 : -1) * (e.w / 2 + 1.0),
-      vel: 1.1 + r() * 0.6, fase: r() * 6, pausa: 0, estado: 'anda', pos: new THREE.Vector3(), vx: 0, vy: 0, vz: 0, t: 0, giro: 0,
-    });
+    lista.push(novo(p, { seg, total, s: r() * total, dir: r() < 0.5 ? 1 : -1, lado: (r() < 0.5 ? 1 : -1) * (e.w / 2 + 1.0), vel: 1.1 + r() * 0.6 }));
   }
+
+  const alvoRota = (q) => {
+    const sg = q.seg.find((k) => q.s >= k.ini && q.s <= k.ini + k.L) || q.seg[0];
+    const u = (q.s - sg.ini) / sg.L;
+    const dx = (sg.b[0] - sg.a[0]) / sg.L, dz = (sg.b[1] - sg.a[1]) / sg.L;
+    return [sg.a[0] + (sg.b[0] - sg.a[0]) * u - dz * q.lado, sg.a[1] + (sg.b[1] - sg.a[1]) * u + dx * q.lado, dx * q.dir, dz * q.dir];
+  };
+  const virarPara = (q, ax, az, dt, rapido = 6) => {
+    const alvo = Math.atan2(ax, az);
+    let d = alvo - q.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+    q.giro += d * Math.min(1, dt * rapido);
+  };
 
   const atualizar = (dt, tempo, cx = 0, cz = 0) => {
     for (const q of lista) {
-
+      if (q.removido) continue;
+      const g = q.p.grupo;
       if (q.estado === 'caido') {
-        // voou com a batida: gravidade e atrito
+        // voou (batida ou tiro): gravidade e atrito
         q.t -= dt;
         q.vy -= 20 * dt;
         const nx = q.pos.x + q.vx * dt, nz = q.pos.z + q.vz * dt;
@@ -151,48 +174,82 @@ export function criarPedestres(cena, qtd = 42) {
         q.pos.y += q.vy * dt;
         const h = chao(q.pos.x, q.pos.z).h;
         if (q.pos.y <= h) { q.pos.y = h; q.vy = Math.abs(q.vy) > 3 ? -q.vy * 0.3 : 0; q.vx *= 0.82; q.vz *= 0.82; }
-        q.p.grupo.rotation.x += (-Math.PI / 2 - q.p.grupo.rotation.x) * Math.min(1, dt * 6);
-        q.p.grupo.position.set(q.pos.x, q.pos.y + 0.15, q.pos.z);
+        g.visible = true;
+        g.rotation.x += (-Math.PI / 2 - g.rotation.x) * Math.min(1, dt * 6);
+        g.rotation.y = q.giro;
+        g.position.set(q.pos.x, q.pos.y + 0.15, q.pos.z);
         q.p.pernas.forEach((l, i) => { l.rotation.x = 0.3 * (i ? 1 : -1); });
-        q.p.bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * 1.2; });
-        if (q.t <= 0) { q.estado = 'levanta'; q.t = 1; }
+        q.p.joelhos.forEach((j) => { j.rotation.x = 0.2; });
+        q.p.bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * 1.2; b.rotation.x = 0; });
+        if (q.t <= 0) { q.estado = 'levanta'; q.t = 0.8; }
         continue;
       }
       if (q.estado === 'levanta') {
         q.t -= dt;
-        q.p.grupo.rotation.x *= 1 - Math.min(1, dt * 4);
+        g.rotation.x *= 1 - Math.min(1, dt * 5);
         q.p.bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * 0.08; });
-        q.p.grupo.position.y = q.pos.y;
-        if (q.t <= 0) { q.estado = 'volta'; q.p.grupo.rotation.x = 0; }
+        g.position.set(q.pos.x, q.pos.y, q.pos.z);
+        if (q.t <= 0) { g.rotation.x = 0; if (q.depoisFoge || !q.seg) { q.estado = 'foge'; q.t = 6 + r() * 4; } else q.estado = 'volta'; q.depoisFoge = false; }
         continue;
       }
-      // andando pela calçada
-      if (q.pausa > 0) q.pausa -= dt;
-      else if (r() < dt * 0.04) q.pausa = 1 + r() * 4;
-      const v = q.pausa > 0 ? 0 : q.vel;
-      q.s += v * dt * q.dir;
-      if (q.s > q.total - 1 || q.s < 1) { q.dir *= -1; q.s = Math.max(1.1, Math.min(q.total - 1.1, q.s)); q.lado *= -1; }
-      const sg = q.seg.find((k) => q.s >= k.ini && q.s <= k.ini + k.L) || q.seg[0];
-      const u = (q.s - sg.ini) / sg.L;
-      const dx = (sg.b[0] - sg.a[0]) / sg.L, dz = (sg.b[1] - sg.a[1]) / sg.L;
-      const tx = sg.a[0] + (sg.b[0] - sg.a[0]) * u - dz * q.lado, tz = sg.a[1] + (sg.b[1] - sg.a[1]) * u + dx * q.lado;
-      // volta caminhando para a calçada depois de cair
-      // longe da câmera: só anda, sem desenhar (deixa o jogo leve)
-      const longe = q.estado === 'anda' && (Math.abs(tx - cx) > 110 || Math.abs(tz - cz) > 110);
-      q.p.grupo.visible = !longe;
-      if (longe) { q.pos.set(tx, q.pos.y, tz); continue; }
-      const k = q.estado === 'volta' ? Math.min(1, dt * 1.5) : 1;
-      q.pos.x += (tx - q.pos.x) * k; q.pos.z += (tz - q.pos.z) * k;
-      if (q.estado === 'volta' && Math.hypot(tx - q.pos.x, tz - q.pos.z) < 0.3) q.estado = 'anda';
-      q.pos.y = chao(q.pos.x, q.pos.z).h;
-      const alvo = Math.atan2(dx * q.dir, dz * q.dir);
-      let d = alvo - q.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
-      q.giro += d * Math.min(1, dt * 6);
-      q.fase += dt * v * 3.2;
-      q.p.grupo.position.copy(q.pos);
-      q.p.grupo.rotation.y = q.giro;
-      animarPessoa(q.p, q.fase, v * 2.2, true, tempo + q.fase);
+      if (q.estado === 'foge') {
+        // corre para longe do perigo
+        q.t -= dt;
+        let ax = q.pos.x - q.fx, az = q.pos.z - q.fz; const L = Math.hypot(ax, az) || 1; ax /= L; az /= L;
+        const vel = 5.2;
+        let nx = q.pos.x + ax * vel * dt, nz = q.pos.z + az * vel * dt;
+        if (bate(nx, nz, 0.35) || !chao(nx, nz).ok) { // desvia da parede
+          const tx = -az, tz = ax; nx = q.pos.x + tx * vel * dt; nz = q.pos.z + tz * vel * dt;
+          if (bate(nx, nz, 0.35) || !chao(nx, nz).ok) { nx = q.pos.x; nz = q.pos.z; }
+          q.fx = q.pos.x - tx * 10; q.fz = q.pos.z - tz * 10;
+        }
+        virarPara(q, nx - q.pos.x || ax, nz - q.pos.z || az, dt, 10);
+        q.pos.set(nx, chao(nx, nz).h, nz);
+        q.fase += dt * vel * 1.3;
+        g.position.copy(q.pos); g.rotation.set(0, q.giro, 0); g.visible = true;
+        animarPessoa(q.p, q.fase, 7, true, tempo);
+        if (q.t <= 0) {
+          if (q.seg) q.estado = 'volta';
+          else if (Math.abs(q.pos.x - cx) > 100 || Math.abs(q.pos.z - cz) > 100) { q.removido = true; g.visible = false; cena.remove(g); }
+          else q.t = 3;
+        }
+        continue;
+      }
+      // andando pela calçada (ou voltando para ela)
+      if (q.estado === 'anda') {
+        if (q.pausa > 0) q.pausa -= dt;
+        else if (r() < dt * 0.04) q.pausa = 1 + r() * 4;
+        const v = q.pausa > 0 ? 0 : q.vel;
+        q.s += v * dt * q.dir;
+        if (q.s > q.total - 1 || q.s < 1) { q.dir *= -1; q.s = Math.max(1.1, Math.min(q.total - 1.1, q.s)); q.lado *= -1; }
+        const [tx, tz, dx, dz] = alvoRota(q);
+        // longe da câmera: só anda, sem desenhar (deixa o jogo leve)
+        const longe = Math.abs(tx - cx) > 110 || Math.abs(tz - cz) > 110;
+        g.visible = !longe;
+        q.pos.set(tx, longe ? q.pos.y : chao(tx, tz).h, tz);
+        if (longe) continue;
+        virarPara(q, dx, dz, dt);
+        q.fase += dt * v * 3.2;
+        g.position.copy(q.pos); g.rotation.set(0, q.giro, 0);
+        animarPessoa(q.p, q.fase, v * 2.2, true, tempo + q.fase);
+      } else if (q.estado === 'volta') {
+        const [tx, tz] = alvoRota(q);
+        const ax = tx - q.pos.x, az = tz - q.pos.z, L = Math.hypot(ax, az);
+        if (L < 0.4) { q.estado = 'anda'; continue; }
+        const passo = Math.min(L, 2.6 * dt);
+        q.pos.x += ax / L * passo; q.pos.z += az / L * passo; q.pos.y = chao(q.pos.x, q.pos.z).h;
+        virarPara(q, ax, az, dt);
+        q.fase += dt * 2.6 * 2.6;
+        g.position.copy(q.pos); g.rotation.set(0, q.giro, 0); g.visible = true;
+        animarPessoa(q.p, q.fase, 3.5, true, tempo);
+      }
     }
+  };
+
+  const derrubar = (q, vx, vz, vy) => {
+    q.estado = 'caido'; q.t = 3 + Math.random() * 1.5;
+    q.vx = vx; q.vz = vz; q.vy = vy;
+    q.giro = Math.atan2(vx, vz) + Math.PI;
   };
 
   // um veículo bateu? a pessoa voa
@@ -201,15 +258,12 @@ export function criarPedestres(cena, qtd = 42) {
       const vel = Math.hypot(v.vx || 0, v.vz || 0);
       if (vel < 3) continue;
       for (const q of lista) {
-        if (q.estado === 'caido' || Math.abs(q.pos.x - v.pos.x) > 4 || Math.abs(q.pos.z - v.pos.z) > 4) continue;
+        if (q.removido || q.estado === 'caido' || Math.abs(q.pos.x - v.pos.x) > 4 || Math.abs(q.pos.z - v.pos.z) > 4) continue;
         for (const [cx, cz, cr] of v.circulos()) {
           if (Math.hypot(q.pos.x - cx, q.pos.z - cz) < cr + 0.3) {
-            q.estado = 'caido'; q.t = 3 + Math.random() * 1.5;
             const lx = q.pos.x - cx, lz = q.pos.z - cz, L = Math.hypot(lx, lz) || 1;
-            q.vx = (v.vx || 0) * 0.75 + lx / L * 2; q.vz = (v.vz || 0) * 0.75 + lz / L * 2;
-            q.vy = 3 + vel * 0.18;
-            q.p.grupo.rotation.y = Math.atan2(q.vx, q.vz) + Math.PI;
-            q.giro = q.p.grupo.rotation.y;
+            derrubar(q, (v.vx || 0) * 0.75 + lx / L * 2, (v.vz || 0) * 0.75 + lz / L * 2, 3 + vel * 0.18);
+            q.depoisFoge = true; q.fx = v.pos.x; q.fz = v.pos.z;
             v.vx *= 0.9; v.vz *= 0.9;
             break;
           }
@@ -217,5 +271,41 @@ export function criarPedestres(cena, qtd = 42) {
       }
     }
   };
-  return { lista, atualizar, atropelar, posicoes: () => lista.map((q) => q.pos) };
+
+  // tiro: acha a primeira pessoa no caminho da bala
+  const acertar = (ox, oy, oz, dx, dy, dz, max) => {
+    let melhor = null, tm = max;
+    for (const q of lista) {
+      if (q.removido || q.estado === 'caido' || !q.p.grupo.visible) continue;
+      const t = (q.pos.x - ox) * dx + (q.pos.y + 1 - oy) * dy + (q.pos.z - oz) * dz;
+      if (t < 0 || t > tm) continue;
+      const qx = ox + dx * t, qy = oy + dy * t, qz = oz + dz * t;
+      if (Math.hypot(qx - q.pos.x, qz - q.pos.z) < 0.4 && qy > q.pos.y && qy < q.pos.y + 1.85) { tm = t; melhor = q; }
+    }
+    return melhor ? { q: melhor, t: tm } : null;
+  };
+  const atingir = (q, dx, dz) => {
+    derrubar(q, dx * 2.5, dz * 2.5, 2.2);
+    q.t = 4 + Math.random() * 2; q.depoisFoge = true; q.fx = q.pos.x - dx * 10; q.fz = q.pos.z - dz * 10;
+  };
+  // todo mundo perto de um tiro corre
+  const assustar = (x, z, raio) => {
+    for (const q of lista) {
+      if (q.removido || q.estado === 'caido' || q.estado === 'levanta') continue;
+      if (Math.hypot(q.pos.x - x, q.pos.z - z) < raio) { q.estado = 'foge'; q.t = 5 + Math.random() * 4; q.fx = x; q.fz = z; }
+    }
+  };
+  // motorista puxado para fora do carro
+  const adicionarSolto = (p, x, y, z, vx, vz, vy) => {
+    p.grupo.traverse((o) => { if (o.isMesh) o.castShadow = o.geometry !== G.olho && o.geometry !== G.nariz && o.geometry !== G.mao; });
+    p.bracos.forEach((b) => { b.rotation.z = 0; });
+    cena.add(p.grupo);
+    const q = novo(p, {});
+    q.pos.set(x, y, z);
+    derrubar(q, vx, vz, vy);
+    q.t = 1.2; q.depoisFoge = true; q.fx = x - vx; q.fz = z - vz;
+    lista.push(q);
+    return q;
+  };
+  return { lista, atualizar, atropelar, acertar, atingir, assustar, adicionarSolto, posicoes: () => lista.map((q) => q.pos) };
 }

@@ -87,6 +87,14 @@ function modeloCarro(cor, picape = false) {
   pecas.push([caixa(0.06, 0.06, 0.18, -0.93, 0.95, 0.95), MAT.plastico]);
   const corpo = juntar(pecas);
   g.add(corpo);
+  // porta do motorista (lado esquerdo), que abre quando alguém entra ou é puxado para fora
+  const porta = new THREE.Group();
+  const zDob = picape ? 1.2 : 0.95, comp = picape ? 1.15 : 1.25, xLado = picape ? 0.94 : 0.915;
+  porta.position.set(xLado, 0, zDob);
+  const chapa = juntar([[caixa(0.05, 0.56, comp, 0, 0.66, -comp / 2), p], [caixa(0.03, 0.34, comp - 0.25, -0.06, 1.13, -comp / 2 - 0.05), MAT.vidro],
+    [caixa(0.04, 0.04, 0.16, 0.035, 0.82, -0.25), MAT.cromo]]);
+  porta.add(chapa);
+  g.add(porta);
   const eixo = picape ? 1.5 : 1.33;
   const rodas = [], frente = [];
   for (const [x, z] of [[0.82, eixo], [-0.82, eixo], [0.82, -eixo], [-0.82, -eixo]]) {
@@ -94,7 +102,7 @@ function modeloCarro(cor, picape = false) {
     const r = roda(); piv.add(r); g.add(piv);
     rodas.push(r); if (z > 0) frente.push(piv);
   }
-  return { grupo: g, rodas, frente, corpo };
+  return { grupo: g, rodas, frente, corpo, porta };
 }
 
 function modeloMoto(cor) {
@@ -129,7 +137,7 @@ export class Veiculo {
     const m = tipo === 'moto' ? modeloMoto(cor) : tipo === 'bicicleta' ? { grupo: criarBicicleta(cor), rodas: [], frente: [] } : modeloCarro(cor, tipo === 'picape');
     this.modelo = new THREE.Group();
     this.modelo.add(m.grupo);
-    this.rodas = m.rodas; this.frente = m.frente; this.corpo = m.corpo || null;
+    this.rodas = m.rodas; this.frente = m.frente; this.corpo = m.corpo || null; this.porta = m.porta || null; this.aberta = 0; this.alvoPorta = 0;
     this.pos = new THREE.Vector3(x, 0, z);
     this.ang = ang; this.vel = 0; this.esterco = 0; this.inclina = 0;
     this.vx = 0; this.vz = 0; this.w = 0; this.deriva = 0; this.solto = false;
@@ -256,6 +264,13 @@ export class Veiculo {
     s.vp += ((alvoP - s.p) * 90 - s.vp * 9) * dt; s.p += s.vp * dt;
     s.vr += ((alvoR - s.r) * 90 - s.vr * 9) * dt; s.r += s.vr * dt;
     this.corpo.rotation.x = s.p; this.corpo.rotation.z = s.r;
+  }
+
+  // abre/fecha a porta suavemente
+  animarPorta(dt) {
+    if (!this.porta) return;
+    this.aberta += (this.alvoPorta - this.aberta) * Math.min(1, dt * 9);
+    this.porta.rotation.y = -this.aberta * 1.15;
   }
 
   animarRodas(dt) {

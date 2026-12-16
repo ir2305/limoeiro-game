@@ -35,6 +35,17 @@ Jogo de mundo aberto em 3D (estilo low-poly) ambientado em **Limoeiro do Norte �
 - **Visual**: nuvens no céu, sombra suave no pé das casas e árvores, copas de árvore mais bonitas
 - No celular o gráfico começa no modo leve (botão GRÁFICO no canto para trocar)
 
+## Parte 4 – Arma, roubo de veículos e cidade mais viva ✅
+
+- **Pistola**: tecla **Q** (ou botão ARMA) saca/guarda; **clique** ou **F** (ou botão TIRO) atira no centro da mira.
+  Quem leva tiro cai, levanta e foge; quem está perto sai correndo; carros atingidos aceleram para fugir
+- **Roubar carro ou moto**: os veículos do trânsito agora têm motorista. Fique na frente e eles param (e buzinam!).
+  Chegue na porta e aperte **E**/△: você abre a porta, puxa o motorista para fora e sai dirigindo.
+  Na moto, o motoqueiro é derrubado
+- **Mais gente**: 75 pedestres, 24 veículos no trânsito e 40 ciclistas
+- **Gráfico**: postes de energia com fios, mato e capim, meio-fio, faixas de pedestre, janelas com grade e peitoril,
+  ar-condicionado e antenas parabólicas nas casas, e a **Chapada do Apodi** e serras no horizonte
+
 ## Controle de celular 📱
 
 Jogue com o celular **deitado**. Do lado esquerdo tem um joystick (a bolinha que você arrasta) e do lado direito
@@ -48,6 +59,7 @@ os botões de videogame:
 | ○ | câmera para trás | freio de mão |
 | △ | entrar no veículo | sair do veículo |
 | BI-BI | — | buzina |
+| ARMA / TIRO | sacar a pistola / atirar | — |
 
 Arrastar o dedo no lado direito da tela gira a câmera. O botão **TELA CHEIA** deixa o jogo ocupando a tela toda.
 
@@ -58,7 +70,9 @@ Arrastar o dedo no lado direito da tela gira a câmera. O botão **TELA CHEIA** 
 | W A S D | andar | acelerar, frear/ré, virar |
 | Shift | correr | — |
 | Espaço | pular | freio de mão |
-| E | entrar no veículo | sair do veículo |
+| E | entrar no veículo (ou roubar) | sair do veículo |
+| Q | sacar/guardar pistola | — |
+| Clique ou F | atirar | — |
 | H | — | buzina |
 | M | abrir mapa | abrir mapa |
 | N | ligar/desligar som | ligar/desligar som |
@@ -90,6 +104,8 @@ src/objetos.js      cones, lixeiras, cadeiras... com física
 src/particulas.js   poeira, fumaça e faíscas
 src/gps.js          caminho pelas ruas até o destino
 src/sombras.js      sombra suave no pé das casas e árvores
+src/arma.js         pistola: mira, tiro e efeitos
+src/detalhes.js     postes com fios, mato, meio-fio, faixas, Chapada do Apodi
 src/terreno.js      altura do chão, Rio Jaguaribe, onde dá para pisar
 src/estradas.js     ruas, avenidas e estradas de terra
 src/rio.js          água, ponte e Barragem das Pedrinhas
