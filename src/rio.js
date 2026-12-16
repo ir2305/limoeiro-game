@@ -1,6 +1,6 @@
 // Rio Jaguaribe, a ponte e a Barragem das Pedrinhas (passagem molhada com queda d'água)
 import * as THREE from 'three';
-import { rioX, BARRAGEM, PONTE, AGUA_ACIMA, AGUA_ABAIXO, alturaTerreno } from './terreno.js';
+import { rioX, BARRAGEM, PONTES, AGUA_ACIMA, AGUA_ABAIXO, AGUA_BANABUIU, AGUA_VARZEA, BANABUIU, VARZEA, alturaTerreno } from './terreno.js';
 import { PECA } from './construtor.js';
 import { rng } from './util.js';
 import { placa } from './placas.js';
@@ -44,6 +44,40 @@ function faixaAgua(z0, z1, y, mat) {
   return m;
 }
 
+// Faixa de água seguindo uma linha (Banabuiú e riacho da várzea)
+function aguaLinha(pts, meia, y, mat) {
+  const amostras = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 6));
+    for (let k = 0; k < n; k++) amostras.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]);
+  }
+  amostras.push(pts[pts.length - 1]);
+  const pos = [], uv = [];
+  let dist = 0;
+  const lado = (i) => {
+    const a = amostras[Math.max(0, i - 1)], b = amostras[Math.min(amostras.length - 1, i + 1)];
+    const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+    return [-dz / L * meia, dx / L * meia];
+  };
+  for (let i = 0; i < amostras.length - 1; i++) {
+    const a = amostras[i], b = amostras[i + 1], [nax, naz] = lado(i), [nbx, nbz] = lado(i + 1);
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const va = dist / 20, vb = (dist + L) / 20; dist += L;
+    const A1 = [a[0] + nax, y, a[1] + naz], A2 = [a[0] - nax, y, a[1] - naz], B1 = [b[0] + nbx, y, b[1] + nbz], B2 = [b[0] - nbx, y, b[1] - nbz];
+    pos.push(...A1, ...B1, ...A2, ...A2, ...B1, ...B2);
+    uv.push(0, va, 0, vb, 2, va, 2, va, 0, vb, 2, vb);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat);
+  m.material.side = THREE.DoubleSide;
+  m.receiveShadow = true;
+  return m;
+}
+
 export function criarRio(cena, cons, tex) {
   const texRio = tex.aguaNormal;
   texRio.repeat.set(1.5, 1.5);
@@ -54,6 +88,8 @@ export function criarRio(cena, cons, tex) {
   const bz = BARRAGEM.z, meia = BARRAGEM.larg / 2;
   cena.add(faixaAgua(-480, bz - meia + 0.5, AGUA_ACIMA, matRio));
   cena.add(faixaAgua(bz + meia - 0.5, 480, AGUA_ABAIXO, matRio));
+  cena.add(aguaLinha(BANABUIU, 27, AGUA_BANABUIU, matRio));
+  cena.add(aguaLinha(VARZEA, 6, AGUA_VARZEA, matRio));
 
   // ---------- Barragem das Pedrinhas ----------
   const bx = BARRAGEM.x;
@@ -116,18 +152,25 @@ export function criarRio(cena, cons, tex) {
   placa(cena, ['BARRAGEM DAS PEDRINHAS', 'Rio Jaguaribe'], bx - 48, bz - 9, 0, { w: 9, h: 2.6, fundo: '#7a4a1e' });
   placa(cena, ['BARRAGEM DAS PEDRINHAS', 'Rio Jaguaribe'], bx + 48, bz + 9, Math.PI, { w: 9, h: 2.6, fundo: '#7a4a1e' });
 
-  // ---------- Ponte ----------
-  const px = PONTE.x, pz = PONTE.z;
-  cons.add(PECA.caixa, '#b9b5ab', px, PONTE.y - 1.2, pz, { sx: PONTE.comp, sy: 1.2, sz: PONTE.larg });
-  for (const s of [-1, 1]) {
-    cons.add(PECA.caixa, '#d8d4ca', px, PONTE.y, pz + s * (PONTE.larg / 2 - 0.3), { sx: PONTE.comp, sy: 1.1, sz: 0.4 });
-    addCaixa(px - PONTE.comp / 2, pz + s * (PONTE.larg / 2 - 0.3) - 0.25, px + PONTE.comp / 2, pz + s * (PONTE.larg / 2 - 0.3) + 0.25);
+  // ---------- Pontes ----------
+  for (const p of PONTES) {
+    const em = (ao, at) => (p.eixo === 'x' ? [p.x + ao, p.z + at] : [p.x + at, p.z + ao]);
+    const ry = p.eixo === 'x' ? 0 : Math.PI / 2;
+    cons.add(PECA.caixa, '#b9b5ab', p.x, p.y - 1.2, p.z, { sx: p.comp, sy: 1.2, sz: p.larg, ry });
+    for (const s of [-1, 1]) {
+      const [gx, gz] = em(0, s * (p.larg / 2 - 0.3));
+      cons.add(PECA.caixa, '#d8d4ca', gx, p.y, gz, { sx: p.comp, sy: 1.1, sz: 0.4, ry });
+      const [ax, az] = em(-p.comp / 2, s * (p.larg / 2 - 0.3)), [bx, bz] = em(p.comp / 2, s * (p.larg / 2 - 0.3));
+      addCaixa(Math.min(ax, bx) - 0.25, Math.min(az, bz) - 0.25, Math.max(ax, bx) + 0.25, Math.max(az, bz) + 0.25);
+    }
+    for (let i = -p.comp / 2 + 12; i <= p.comp / 2 - 12; i += 15) {
+      const [cx, cz] = em(i, 0);
+      const h = alturaTerreno(cx, cz);
+      if (h < p.y - 1.5) cons.add(PECA.cilindro, '#9c988f', cx, h - 1, cz, { sx: 1.3, sy: p.y - h, sz: 1.3 });
+    }
+    const [sx, sz] = em(-p.comp / 2 - 8, -p.larg / 2 - 4);
+    placa(cena, [p.nome], sx, sz, ry, { w: 8, h: 1.4 });
   }
-  for (let i = -30; i <= 30; i += 15) {
-    const h = alturaTerreno(px + i, pz);
-    cons.add(PECA.cilindro, '#9c988f', px + i, h - 1, pz, { sx: 1.3, sy: PONTE.y - h, sz: 1.3 });
-  }
-  placa(cena, ['PONTE DO RIO JAGUARIBE'], px - PONTE.comp / 2 - 8, pz - 10, 0, { w: 8, h: 1.4 });
 
   let t = 0;
   return function atualizar(dt) {

@@ -5,6 +5,7 @@ import { RenderPass } from '../lib/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from '../lib/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from '../lib/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from '../lib/jsm/postprocessing/ShaderPass.js';
+import { GTAOPass } from '../lib/jsm/postprocessing/GTAOPass.js';
 import { rng } from './util.js';
 
 // ---------- Texturas feitas no código (sem baixar imagens) ----------
@@ -82,6 +83,10 @@ export function criarTexturas() {
     for (let k = 0; k < 8; k++) { x += (r() - 0.5) * 24; y += (r() - 0.5) * 24; asf.g.lineTo(x, y); }
     asf.g.stroke();
   }
+  for (let i = 0; i < 10; i++) { // remendos e manchas de óleo
+    asf.g.fillStyle = r() < 0.5 ? 'rgba(25,25,28,0.25)' : 'rgba(90,90,95,0.25)';
+    asf.g.beginPath(); asf.g.ellipse(r() * n, r() * n, 6 + r() * 22, 4 + r() * 14, r() * 3, 0, 7); asf.g.fill();
+  }
   // calçada de lajotas
   const cal = canvasDe(n, (x, y) => {
     const borda = x % 64 < 2 || y % 64 < 2;
@@ -130,7 +135,7 @@ const Graduacao = {
 
 export function criarGraficos(renderer, cena, camera) {
   // céu do sertão: azul forte em cima, claro no horizonte, com o sol brilhando
-  const elev = THREE.MathUtils.degToRad(38), azim = THREE.MathUtils.degToRad(-125);
+  const elev = THREE.MathUtils.degToRad(33), azim = THREE.MathUtils.degToRad(-125); // sol de fim de tarde
   const dirSol = new THREE.Vector3().setFromSphericalCoords(1, Math.PI / 2 - elev, azim);
   const criarCeu = () => new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
@@ -182,7 +187,7 @@ export function criarGraficos(renderer, cena, camera) {
 
   const hemi = new THREE.HemisphereLight('#d6ecff', '#a08a60', 0.4);
   cena.add(hemi);
-  const sol = new THREE.DirectionalLight('#fff0d8', 3.6);
+  const sol = new THREE.DirectionalLight('#ffe7c6', 3.7);
   sol.castShadow = true;
   sol.shadow.mapSize.set(2048, 2048);
   Object.assign(sol.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 1, far: 450 });
@@ -194,6 +199,14 @@ export function criarGraficos(renderer, cena, camera) {
   const alvo = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, alvo);
   composer.addPass(new RenderPass(cena, camera));
+  // modo ULTRA: sombra de contato nos cantos (oclusão de ambiente)
+  const ao = new GTAOPass(cena, camera, innerWidth, innerHeight);
+  ao.output = GTAOPass.OUTPUT.Default;
+  ao.blendIntensity = 0.85;
+  ao.updateGtaoMaterial({ radius: 1.4, distanceExponent: 1.6, thickness: 2.5, scale: 1.2, samples: 12 });
+  ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+  ao.enabled = false;
+  composer.addPass(ao);
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.35, 0.5, 2.4);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
@@ -204,13 +217,18 @@ export function criarGraficos(renderer, cena, camera) {
   qualidade = celular ? 'leve' : 'alta';
   try { qualidade = localStorage.getItem('limoeiro-qualidade') || qualidade; } catch (e) { /* sem armazenamento */ }
 
+  const NIVEIS = ['leve', 'alta', 'ultra'];
+  if (!NIVEIS.includes(qualidade)) qualidade = 'alta';
   const aplicar = () => {
-    const alta = qualidade === 'alta';
-    renderer.setPixelRatio(alta ? Math.min(devicePixelRatio, 1.5) : 1);
+    const alta = qualidade !== 'leve', ultra = qualidade === 'ultra';
+    renderer.setPixelRatio(ultra ? Math.min(devicePixelRatio, 2) : alta ? Math.min(devicePixelRatio, 1.5) : 1);
+    ao.enabled = ultra;
     renderer.setSize(innerWidth, innerHeight);
     composer.setPixelRatio(renderer.getPixelRatio());
     composer.setSize(innerWidth, innerHeight);
-    sol.shadow.mapSize.set(alta ? 2048 : 1024, alta ? 2048 : 1024);
+    const tam = ultra ? 4096 : alta ? 2048 : 1024;
+    sol.shadow.mapSize.set(tam, tam);
+    ao.setSize(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio());
     if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; }
   };
   aplicar();
@@ -219,7 +237,7 @@ export function criarGraficos(renderer, cena, camera) {
     sol, dirSol, ceu,
     get qualidade() { return qualidade; },
     trocarQualidade() {
-      qualidade = qualidade === 'alta' ? 'leve' : 'alta';
+      qualidade = NIVEIS[(NIVEIS.indexOf(qualidade) + 1) % NIVEIS.length];
       try { localStorage.setItem('limoeiro-qualidade', qualidade); } catch (e) { /* ok */ }
       aplicar();
       return qualidade;
@@ -227,7 +245,7 @@ export function criarGraficos(renderer, cena, camera) {
     redimensionar() { aplicar(); },
     atualizar(dt) { ceu.material.uniforms.tempo.value += dt; },
     desenhar() {
-      if (qualidade === 'alta') composer.render();
+      if (qualidade !== 'leve') composer.render();
       else renderer.render(cena, camera);
     },
   };

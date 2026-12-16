@@ -1,52 +1,59 @@
 // Ruas, avenidas e estradas de terra
 import * as THREE from 'three';
-import { chao, alturaTerreno, rioX, BARRAGEM, PONTE } from './terreno.js';
+import { chao, alturaTerreno, BARRAGEM } from './terreno.js';
 
 const RB = BARRAGEM.x; // x da barragem
 
+// Ruas inspiradas no mapa real de Limoeiro do Norte (simplificado, em grade).
 // tipo: avenida (asfalto com faixa), rua (asfalto com calçada), terra, calcamento
 export const ESTRADAS = [
-  // Avenida principal leste-oeste: atravessa o Centro e a ponte do Jaguaribe
-  { nome: 'Avenida Principal', tipo: 'avenida', w: 12, pts: [[-440, 0], [PONTE.x + 50, 0]] },
-  { tipo: 'terra', w: 8, pts: [[PONTE.x + 50, 0], [440, 0]] },
-  // Avenida norte-sul
-  { nome: 'Avenida Norte-Sul', tipo: 'avenida', w: 12, pts: [[60, -440], [60, 440]] },
-  // Ruas do Centro
-  { tipo: 'rua', w: 8, pts: [[-150, -95], [150, -95]] },
-  { tipo: 'rua', w: 8, pts: [[-380, 95], [215, 95]] },
-  { tipo: 'rua', w: 8, pts: [[-150, -95], [-150, 95]] },
-  { tipo: 'rua', w: 8, pts: [[150, -95], [150, 95]] },
-  { tipo: 'rua', w: 8, pts: [[-65, -95], [-65, 95]] },
-  { tipo: 'rua', w: 8, pts: [[-150, 50], [150, 50]] },
-  // Subida para a Cidade Alta
-  { nome: 'Ladeira da Cidade Alta', tipo: 'rua', w: 9, pts: [[-150, -95], [-185, -130], [-215, -160], [-235, -195]] },
-  // Cidade Alta: anel e ruas cruzadas
-  { tipo: 'rua', w: 8, anel: { x: -235, z: -195, r: 85 } },
-  { tipo: 'rua', w: 8, pts: [[-345, -195], [-125, -195]] },
-  { tipo: 'rua', w: 8, pts: [[-235, -300], [-235, -90]] },
-  { tipo: 'rua', w: 7, pts: [[-300, -255], [-170, -135]] },
+  // CE-265 (Av. Manoel Fidelis Maia): liga a Cidade Alta, passa ao sul da Catedral e cruza o Jaguaribe
+  { nome: 'CE-265', tipo: 'avenida', w: 12, pts: [[-445, 40], [440, 40]] },
+  // CE-358 (Av. Dom Aureliano Matos / Rua Cel. Antônio Joaquim): a principal, norte-sul
+  { nome: 'CE-358', tipo: 'avenida', w: 12, pts: [[-45, -445], [-45, 440]] },
+  // CE-377 (Av. Evaldo Holanda Maia): o anel do leste
+  { nome: 'CE-377', tipo: 'avenida', w: 12, pts: [[170, -300], [170, 330]] },
+  // Avenida dos Expedicionários (diagonal para o nordeste)
+  { nome: 'Av. dos Expedicionários', tipo: 'avenida', w: 11, pts: [[40, -150], [170, -300]] },
   // Estrada da Barragem das Pedrinhas
-  { nome: 'Estrada da Barragem', tipo: 'avenida', w: 10, pts: [[60, -260], [RB - 46, -260]] },
-  { tipo: 'calcamento', w: 8, pts: [[RB - 46, -260], [RB + 46, -260]] },
-  { tipo: 'terra', w: 7, pts: [[RB + 46, -260], [440, -260]] },
-  // Sítio Ilha: estradas de terra
+  { nome: 'Estrada da Barragem', tipo: 'rua', w: 9, pts: [[170, -300], [RB - 46, -300]] },
+  { tipo: 'calcamento', w: 8, pts: [[RB - 46, -300], [RB + 46, -300]] },
+  { tipo: 'terra', w: 7, pts: [[RB + 46, -300], [440, -300]] },
+  // Centro
+  { nome: 'Rua Cônego Bessa', tipo: 'rua', w: 8, pts: [[40, -150], [40, 215]] },
+  { tipo: 'rua', w: 8, pts: [[105, -150], [105, 215]] },
+  { tipo: 'rua', w: 8, pts: [[-95, -120], [-95, 215]] },
+  { nome: 'Rua Padre Custódio', tipo: 'rua', w: 8, pts: [[-80, -150], [170, -150]] },
+  { nome: 'Rua Cel. José Nunes', tipo: 'rua', w: 8, pts: [[-95, 95], [170, 95]] },
+  { nome: 'Rua João Maria de Freitas', tipo: 'rua', w: 8, pts: [[-95, 150], [170, 150]] },
+  { tipo: 'rua', w: 8, pts: [[-150, 215], [230, 215]] },
+  { tipo: 'rua', w: 8, pts: [[-45, -215], [170, -215]] },
+  { tipo: 'rua', w: 7, pts: [[105, -215], [105, -150]] },
+  { tipo: 'rua', w: 8, pts: [[40, -40], [170, -40]] },
+  // Cidade Alta (bairro Antônio Holanda): grade ao longo da CE-265
+  { tipo: 'rua', w: 8, pts: [[-440, 12], [-250, 12]] },
+  { nome: 'Rua Maria José Chaves de Almeida', tipo: 'rua', w: 8, pts: [[-440, 75], [-215, 75]] },
+  { nome: 'Rua Rosa Tereza de Jesus', tipo: 'rua', w: 8, pts: [[-440, 110], [-225, 110]] },
+  { nome: 'Rua Raimundo Nonato da Silva', tipo: 'rua', w: 8, pts: [[-440, 145], [-235, 145]] },
+  ...[-420, -380, -340, -300, -260].map((x) => ({ tipo: 'rua', w: 8, pts: [[x, 12], [x, x === -300 ? 145 : 180]] })),
+  // Bom Nome (sudoeste)
+  { tipo: 'rua', w: 8, pts: [[-160, 280], [-45, 280]] },
+  { tipo: 'rua', w: 8, pts: [[-175, 345], [-45, 345]] },
+  { tipo: 'rua', w: 8, pts: [[-185, 410], [-45, 410]] },
+  { tipo: 'rua', w: 8, pts: [[-150, 215], [-150, 420]] },
+  { tipo: 'rua', w: 8, pts: [[-100, 215], [-100, 420]] },
+  // Luiz Alves (sudeste)
+  { tipo: 'rua', w: 8, pts: [[-45, 280], [230, 280]] },
+  { tipo: 'rua', w: 8, pts: [[-45, 345], [225, 345]] },
+  { tipo: 'rua', w: 8, pts: [[-45, 410], [215, 410]] },
+  { tipo: 'rua', w: 8, pts: [[40, 215], [40, 420]] },
+  { tipo: 'rua', w: 8, pts: [[105, 215], [105, 420]] },
+  { tipo: 'rua', w: 8, pts: [[230, 215], [230, 280]] },
+  // Sítio Ilha: estradas de terra do outro lado do Jaguaribe
   { tipo: 'terra', w: 7, pts: [[370, -440], [370, 440]] },
   { tipo: 'terra', w: 6, pts: [[370, 210], [440, 210]] },
   { tipo: 'terra', w: 6, pts: [[370, -130], [440, -130]] },
-  { tipo: 'terra', w: 6, pts: [[rioX(120) + 45, 120], [370, 120]] },
-  // Bom Nome (sudoeste)
-  { tipo: 'rua', w: 8, pts: [[-380, 175], [-50, 175]] },
-  { tipo: 'rua', w: 8, pts: [[-380, 260], [-50, 260]] },
-  { tipo: 'rua', w: 8, pts: [[-380, 345], [-50, 345]] },
-  { tipo: 'rua', w: 8, pts: [[-300, 95], [-300, 400]] },
-  { tipo: 'rua', w: 8, pts: [[-215, 0], [-215, 400]] },
-  { tipo: 'rua', w: 8, pts: [[-125, 95], [-125, 400]] },
-  // Luiz Alves (sudeste, antes do rio)
-  { tipo: 'rua', w: 8, pts: [[60, 175], [215, 175]] },
-  { tipo: 'rua', w: 8, pts: [[60, 260], [210, 260]] },
-  { tipo: 'rua', w: 8, pts: [[60, 345], [205, 345]] },
-  { tipo: 'rua', w: 8, pts: [[135, 95], [135, 410]] },
-  { tipo: 'rua', w: 8, pts: [[205, 95], [205, 400]] },
+  { tipo: 'terra', w: 6, pts: [[330, -130], [370, -130]] },
 ];
 
 // Transforma o anel em pontos

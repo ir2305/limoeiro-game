@@ -1,5 +1,7 @@
 // Minimapa no canto da tela (gira junto com a câmera, estilo GTA)
-import { TAM, alturaTerreno, nivelAgua, rioX, PONTE } from './terreno.js';
+import { TAM, alturaTerreno, nivelAgua, rioX, PONTES } from './terreno.js';
+import { RODOVIARIA, HAMBURGUERIAS, CAMPO, PRACA_CA, IFCE, ARENINHA } from './marcos.js';
+import { PRACA_COLUNA } from './centro.js';
 import { ESTRADAS } from './estradas.js';
 import { BAIRROS, bairroEm } from './bairros.js';
 import { CAIXAS } from './colisao.js';
@@ -22,7 +24,7 @@ export function criarMinimapa(canvas) {
   for (let j = 0; j < RES; j += 2) for (let i = 0; i < RES; i += 2) {
     const x = i / ESC - TAM / 2, z = j / ESC - TAM / 2;
     let cor;
-    if (alturaTerreno(x, z) < nivelAgua(z) + 0.2) cor = [70, 150, 200];
+    if (alturaTerreno(x, z) < nivelAgua(x, z) + 0.2) cor = [70, 150, 200];
     else {
       const b = bairroEm(x, z);
       const c = cache[b] || (cache[b] = hex(CORES_BAIRRO[b] || '#c9b58a'));
@@ -49,11 +51,18 @@ export function criarMinimapa(canvas) {
   }
   // ponte e barragem
   g.fillStyle = '#9a9a9a';
-  g.fillRect(m2p(PONTE.x - PONTE.comp / 2), m2p(PONTE.z - PONTE.larg / 2), PONTE.comp * ESC, PONTE.larg * ESC);
+  for (const p of PONTES) {
+    const [w, h] = p.eixo === 'x' ? [p.comp, p.larg] : [p.larg, p.comp];
+    g.fillRect(m2p(p.x - w / 2), m2p(p.z - h / 2), w * ESC, h * ESC);
+  }
   g.fillStyle = '#6f6f6f';
   g.fillRect(m2p(BARRAGEM.x - 42), m2p(BARRAGEM.z - 4.5), 84 * ESC, 9 * ESC);
   g.fillStyle = '#7fbf5a';
-  g.fillRect(m2p(PRACA.x0), m2p(PRACA.z0), (PRACA.x1 - PRACA.x0) * ESC, (PRACA.z1 - PRACA.z0) * ESC);
+  for (const q of [PRACA, PRACA_COLUNA]) g.fillRect(m2p(q.x0), m2p(q.z0), (q.x1 - q.x0) * ESC, (q.z1 - q.z0) * ESC);
+  g.fillRect(m2p(PRACA_CA.x - 14), m2p(PRACA_CA.z - 8.5), 28 * ESC, 17 * ESC);
+  g.fillStyle = '#4fae5a';
+  g.fillRect(m2p(CAMPO.x - 23), m2p(CAMPO.z - 16), 46 * ESC, 32 * ESC);
+  g.fillRect(m2p(ARENINHA.x - 14), m2p(ARENINHA.z - 8), 28 * ESC, 16 * ESC);
   // ícones
   const icone = (x, z, cor, letra) => {
     g.fillStyle = cor; g.beginPath(); g.arc(m2p(x), m2p(z), 13, 0, 7); g.fill();
@@ -65,16 +74,21 @@ export function criarMinimapa(canvas) {
   icone(MERCADO.x, MERCADO.z, '#c0662b', 'M');
   icone(COLUNA.x, COLUNA.z - 10, '#6a4c93', '◷');
   icone(BARRAGEM.x, BARRAGEM.z - 22, '#1f5f8b', '≈');
+  icone(RODOVIARIA.x, RODOVIARIA.z, '#2b7a4b', 'R');
+  icone(IFCE.x, IFCE.z, '#1f8a45', 'IF');
+  for (const h of HAMBURGUERIAS) icone(h.x, h.z, '#c1121f', 'H');
   // nomes dos bairros
   g.font = 'bold 26px sans-serif'; g.textAlign = 'center';
   for (const b of BAIRROS) {
     if (b.nome === 'Barragem das Pedrinhas') continue;
     g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.fillStyle = '#2b2b2b';
-    const y = b.nome === 'Centro' ? 60 : 0;
+    const y = b.nome === 'Centro' ? -125 : 0;
     g.strokeText(b.nome.toUpperCase(), m2p(b.x), m2p(b.z + y)); g.fillText(b.nome.toUpperCase(), m2p(b.x), m2p(b.z + y));
   }
   g.save(); g.translate(m2p(rioX(150) + 4), m2p(150)); g.rotate(Math.PI / 2 + 0.2);
   g.font = 'italic bold 20px sans-serif'; g.fillStyle = '#1d4e7a'; g.fillText('Rio Jaguaribe', 0, 0); g.restore();
+  g.save(); g.translate(m2p(-115), m2p(-175)); g.rotate(1.15);
+  g.font = 'italic bold 20px sans-serif'; g.fillStyle = '#1d4e7a'; g.fillText('Rio Banabuiú', 0, 0); g.restore();
 
   const ctx = canvas.getContext('2d');
   const R = canvas.width / 2;

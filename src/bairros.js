@@ -1,6 +1,6 @@
 // Os bairros: nomes, casas, comércio, árvores, postes e placas
 import { PECA, local } from './construtor.js';
-import { chao, alturaTerreno, rioX, BARRAGEM, CIDADE_ALTA, PONTE } from './terreno.js';
+import { chao, alturaTerreno, rioX, BARRAGEM, CIDADE_ALTA, PONTES, distBanabuiu, distJaguaribe, distVarzea, distRios } from './terreno.js';
 import { ESTRADAS, distRua } from './estradas.js';
 import { addCaixa, addCaixaGirada, livreDeTudo, reservar } from './colisao.js';
 import { placa, letreiro } from './placas.js';
@@ -9,23 +9,24 @@ import { rng } from './util.js';
 import { sombraCasa, sombraRedonda } from './sombras.js';
 
 export const BAIRROS = [
-  { nome: 'Centro', x: 0, z: 0, cor: '#e9c46a' },
+  { nome: 'Centro', x: 0, z: -40, cor: '#e9c46a' },
   { nome: 'Cidade Alta', x: CIDADE_ALTA.x, z: CIDADE_ALTA.z, cor: '#e07a5f' },
-  { nome: 'Bom Nome', x: -215, z: 270, cor: '#8ab17d' },
-  { nome: 'Luiz Alves', x: 135, z: 270, cor: '#6aa6d6' },
+  { nome: 'Bom Nome', x: -105, z: 350, cor: '#8ab17d' },
+  { nome: 'Luiz Alves', x: 120, z: 350, cor: '#6aa6d6' },
   { nome: 'Sítio Ilha', x: 400, z: 60, cor: '#5c9b45' },
   { nome: 'Barragem das Pedrinhas', x: BARRAGEM.x, z: BARRAGEM.z, cor: '#3d8fb0' },
 ];
 
 export function bairroEm(x, z) {
-  const rx = rioX(z);
   if (Math.hypot(x - BARRAGEM.x, z - BARRAGEM.z) < 70) return 'Barragem das Pedrinhas';
-  if (Math.abs(x - rx) < 30) return 'Rio Jaguaribe';
-  if (x > rx) return 'Sítio Ilha';
-  if (Math.hypot(x - CIDADE_ALTA.x, z - CIDADE_ALTA.z) < CIDADE_ALTA.r + 35) return 'Cidade Alta';
-  if (Math.abs(x) <= 165 && Math.abs(z) <= 112) return 'Centro';
-  if (z > 112 && x < 0) return 'Bom Nome';
-  if (z > 112) return 'Luiz Alves';
+  if (distJaguaribe(x, z) < 30) return 'Rio Jaguaribe';
+  if (x > rioX(z)) return 'Sítio Ilha';
+  if (distBanabuiu(x, z) < 30) return 'Rio Banabuiú';
+  if (x < -195 && z > -25) return 'Cidade Alta';
+  if (distVarzea(x, z) < 40) return 'Várzea do Banabuiú';
+  if (x >= -112 && x <= 182 && z >= -228 && z <= 218) return 'Centro';
+  if (z > 218 && x < -45) return 'Bom Nome';
+  if (z > 218) return 'Luiz Alves';
   return 'Limoeiro do Norte';
 }
 
@@ -52,7 +53,7 @@ function janela(L, lx, ly, fz, w, h, grade = false) {
 }
 
 // Uma casa: frente olhando para a rua
-function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx) {
+export function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx, nomeLoja = null, coresLoja = null) {
   const cs = [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]];
   const c = Math.cos(ry), s = Math.sin(ry);
   let hmin = 1e9, hmax = -1e9;
@@ -63,8 +64,9 @@ function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx) {
   const y0 = hmin - 0.15, desn = hmax - hmin;
   const L = local(cons, cx, y0, cz, ry);
   const parede = PAREDES[Math.floor(r() * PAREDES.length)];
-  const andares = comercio ? 1 + Math.floor(r() * 3) : 1;
-  const h = desn + (comercio ? 3.6 * andares + 0.4 : 3.4 + r() * 0.8);
+  const sobrado = !comercio && r() < 0.2; // casa de dois andares com varanda
+  const andares = comercio ? 1 + Math.floor(r() * 3) : sobrado ? 2 : 1;
+  const h = desn + (comercio ? 3.6 * andares + 0.4 : sobrado ? 6.6 : 3.4 + r() * 0.8);
   L(PECA.caixa, parede, 0, 0, 0, { sx: w, sy: h, sz: d });
   L(PECA.caixa, escurecer(parede, 0.75), 0, 0, 0, { sx: w + 0.06, sy: desn + 0.7, sz: d + 0.06 });
   const telhaColonial = !comercio && r() < 0.55;
@@ -81,10 +83,10 @@ function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx) {
     L(PECA.caixa, ['#d62828', '#2a9d8f', '#e76f51', '#457b9d', '#f4a261'][Math.floor(r() * 5)], 0, base + 3, fz + 0.8, { sx: w * 0.9, sy: 0.15, sz: 1.6, rx: -0.15 });
     for (let a = 1; a < andares; a++)
       for (const lx of [-w * 0.25, w * 0.25]) janela(L, lx, base + 3.6 * a + 1, fz, 1.4, 1.5);
-    if (lojaIdx >= 0) {
+    if (lojaIdx >= 0 || nomeLoja) {
       const [px, pz] = L.pos(0, fz + 0.06);
-      letreiro(cena, [LOJAS[lojaIdx % LOJAS.length]], px, y0 + base + 3.55, pz, ry, Math.min(w * 0.85, 6), 0.75,
-        { fundo: ['#1d3557', '#ffffff', '#c1121f', '#2a9d8f'][lojaIdx % 4], cor: lojaIdx % 4 === 1 ? '#c1121f' : '#ffffff' });
+      const [fundo, cor] = coresLoja || [['#1d3557', '#ffffff', '#c1121f', '#2a9d8f'][lojaIdx % 4], lojaIdx % 4 === 1 ? '#c1121f' : '#ffffff'];
+      letreiro(cena, [nomeLoja || LOJAS[lojaIdx % LOJAS.length]], px, y0 + base + 3.55, pz, ry, Math.min(w * 0.85, nomeLoja ? 7 : 6), nomeLoja ? 0.95 : 0.75, { fundo, cor });
     }
   } else {
     const lp = (r() < 0.5 ? -1 : 1) * w * 0.22;
@@ -92,6 +94,14 @@ function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx) {
     const temGrade = r() < 0.55;
     janela(L, -lp * 1.4, base + 1.1, fz, 1.4, 1.2, temGrade);
     if (w > 8) janela(L, -lp * 0.3, base + 1.1, fz, 1.2, 1.2, temGrade);
+    if (sobrado) { // andar de cima: janelas, porta da varanda, sacada com grade
+      janela(L, -lp * 1.4, base + 4.3, fz, 1.4, 1.2);
+      L(PECA.caixa, '#26384a', lp, base + 3.5, fz + 0.03, { sx: 1.2, sy: 2.1, sz: 0.08, mat: 'vidro' });
+      L(PECA.caixa, '#d8d2c4', lp, base + 3.25, fz + 0.65, { sx: 2.6, sy: 0.18, sz: 1.3 });
+      L(PECA.caixa, '#2b2b2b', lp, base + 3.43, fz + 1.28, { sx: 2.6, sy: 0.05, sz: 0.05, mat: 'metal' });
+      L(PECA.caixa, '#2b2b2b', lp, base + 4.35, fz + 1.28, { sx: 2.6, sy: 0.05, sz: 0.05, mat: 'metal' });
+      for (let k = -4; k <= 4; k++) L(PECA.caixa, '#2b2b2b', lp + k * 0.3, base + 3.43, fz + 1.28, { sx: 0.03, sy: 0.92, sz: 0.03, mat: 'metal' });
+    }
     if (r() < 0.3) { // ar-condicionado na parede
       L(PECA.caixa, '#f2f2f0', -lp * 1.4, base + 2.25, fz + 0.2, { sx: 0.8, sy: 0.45, sz: 0.35 });
       L(PECA.caixa, '#9aa0a6', -lp * 1.4, base + 2.3, fz + 0.38, { sx: 0.6, sy: 0.25, sz: 0.02, mat: 'metal' });
@@ -126,13 +136,14 @@ function casas(cons, cena) {
           const px = ax + dx * t, pz = az + dz * t;
           const bairro = bairroEm(px, pz);
           const centro = bairro === 'Centro';
+          // lotes compridos, como os de verdade: a casa vai até o fundo do quintal
           const w = centro ? 7 + r() * 5 : 7 + r() * 3.5;
-          const d = centro ? 11 + r() * 3 : 9 + r() * 3;
+          const d = centro ? 13.5 + r() * 3.5 : 11 + r() * 5;
           const off = e.w / 2 + 2.3 + (centro ? 0 : 1.2 + r() * 1.5) + d / 2;
           const cx = px + dx * w / 2 + nx * lado * off, cz = pz + dz * w / 2 + nz * lado * off;
           const ry = Math.atan2(-nx * lado, -nz * lado);
           const bc = bairroEm(cx, cz);
-          const urbano = !['Sítio Ilha', 'Rio Jaguaribe', 'Barragem das Pedrinhas'].includes(bc);
+          const urbano = !['Sítio Ilha', 'Rio Jaguaribe', 'Rio Banabuiú', 'Várzea do Banabuiú', 'Barragem das Pedrinhas'].includes(bc) && alturaTerreno(cx, cz) > -0.3;
           const cc = Math.cos(ry), ss = Math.sin(ry);
           const cantos = [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]].map(([a, b]) => [cx + a * cc + b * ss, cz - a * ss + b * cc]);
           const xs = cantos.map((p) => p[0]), zs = cantos.map((p) => p[1]);
@@ -182,7 +193,7 @@ function vegetacao(cons) {
     const x = (r() - 0.5) * 880, z = (r() - 0.5) * 880;
     const c = chao(x, z);
     if (!c.ok) continue;
-    const dr = Math.abs(x - rioX(z));
+    const dr = Math.min(distRios(x, z), distVarzea(x, z) + 20);
     const b = bairroEm(x, z);
     const dRua = distRua(x, z);
     if (dRua < 3) continue;
@@ -215,7 +226,7 @@ function postes(cons) {
       for (let t = 10; t < L; t += 32) {
         const x = ax + dx * t - dz * (e.w / 2 + 1.2), z = az + dz * t + dx * (e.w / 2 + 1.2);
         const c = chao(x, z);
-        if (!c.ok || Math.abs(z - PONTE.z) < 8 && Math.abs(x - PONTE.x) < 45) continue;
+        if (!c.ok || PONTES.some((p) => Math.hypot(x - p.x, z - p.z) < p.comp / 2 + 6)) continue;
         cons.add(PECA.cilindroFino, '#9aa0a6', x, c.h, z, { sx: 0.13, sy: 7.5, sz: 0.13 });
         cons.add(PECA.caixa, '#9aa0a6', x + dz * 1.2, c.h + 7.3, z - dx * 1.2, { sx: 0.12, sy: 0.12, sz: 2.4, ry: Math.atan2(dz, -dx) });
         cons.add(PECA.caixa, '#fff3c4', x + dz * 2.3, c.h + 7.1, z - dx * 2.3, { sx: 0.5, sy: 0.18, sz: 0.8, ry: Math.atan2(dz, -dx) });
@@ -227,7 +238,7 @@ function postes(cons) {
 
 // Caixa d'água da Cidade Alta
 function caixaDagua(cons) {
-  const x = -200, z = -235, h = chao(x, z).h;
+  const x = -390, z = 165, h = chao(x, z).h;
   for (const [a, b] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) cons.add(PECA.caixa, '#d9d4c7', x + a, h, z + b, { sx: 0.6, sy: 14, sz: 0.6 });
   cons.add(PECA.cilindro, '#3f7cc0', x, h + 14, z, { sx: 4, sy: 5, sz: 4 });
   cons.add(PECA.cone, '#2f5f99', x, h + 19, z, { sx: 4.2, sy: 1.6, sz: 4.2 });
@@ -240,7 +251,7 @@ function sitio(cons, cena) {
   const r = rng(555);
   const roca = [
     [390, -360, 30, 70, '#5f8f3a'], [410, -190, 40, 80, '#7aa548'], [400, -60, 50, 90, '#4f8a36'],
-    [405, 60, 50, 80, '#8db55a'], [410, 300, 40, 120, '#5f8f3a'], [330, 300, 30, 100, '#7aa548'], [330, 180, 26, 60, '#6c9a40'],
+    [405, 120, 50, 70, '#8db55a'], [410, 300, 40, 120, '#5f8f3a'], [330, 300, 30, 100, '#7aa548'], [330, 180, 26, 60, '#6c9a40'],
   ];
   for (const [cx, cz, w, d, cor] of roca) {
     if (!chao(cx, cz).ok) continue;
@@ -250,7 +261,7 @@ function sitio(cons, cena) {
     reservar(cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2);
   }
   // casas de sítio com alpendre
-  for (const [x, z, ry] of [[352, -300, Math.PI / 2], [388, -95, -Math.PI / 2], [352, 160, Math.PI / 2], [390, 240, -Math.PI / 2], [350, 30, Math.PI / 2]]) {
+  for (const [x, z, ry] of [[352, -270, Math.PI / 2], [388, -95, -Math.PI / 2], [352, 160, Math.PI / 2], [390, 240, -Math.PI / 2], [350, -30, Math.PI / 2]]) {
     const h = chao(x, z).h - 0.15;
     const L = local(cons, x, h, z, ry);
     L(PECA.caixa, '#f6f3ea', 0, 0, 0, { sx: 11, sy: 3.6, sz: 8 });
@@ -269,7 +280,7 @@ function sitio(cons, cena) {
     for (const s of [-1, 1]) {
       const x = 370 + s * 5;
       const c = chao(x, z);
-      if (!c.ok || Math.abs(z) < 6 || Math.abs(z - 210) < 6 || Math.abs(z + 130) < 6 || Math.abs(z + 260) < 6 || Math.abs(z - 120) < 6) continue;
+      if (!c.ok || Math.abs(z - 40) < 8 || Math.abs(z - 210) < 6 || Math.abs(z + 130) < 6 || Math.abs(z + 300) < 6) continue;
       cons.add(PECA.caixa, '#7b5b3a', x, c.h, z, { sx: 0.18, sy: 1.3, sz: 0.18 });
       cons.add(PECA.caixa, '#8d6a45', x, c.h + 1, z + 1.5, { sx: 0.08, sy: 0.1, sz: 3 });
     }
@@ -278,15 +289,16 @@ function sitio(cons, cena) {
 
 function placasDeBairro(cena) {
   const P = (linhas, x, z, ry, cor) => placa(cena, linhas, x, z, ry, { w: 6.5, h: 1.7, fundo: cor || '#17663a' });
-  P(['CENTRO'], -170, -8, Math.PI / 2);
-  P(['CENTRO'], 72, -102, 0);
-  P(['CIDADE ALTA'], -165, -103, Math.PI / 4);
-  P(['BOM NOME'], -225, 104, 0);
-  P(['LUIZ ALVES'], 125, 104, 0);
-  P(['SÍTIO ILHA'], PONTE.x + 55, -9, 0);
-  P(['SÍTIO ILHA'], BARRAGEM.x + 55, -270, 0);
-  P(['BARRAGEM DAS PEDRINHAS', '→'], 70, -250, -Math.PI / 2, '#1f5f8b');
-  P(['LIMOEIRO DO NORTE', 'Bem-vindo!'], -400, -9, Math.PI / 2, '#1f5f8b');
+  P(['CENTRO'], -125, 31, Math.PI / 2);
+  P(['CENTRO'], -36, -240, 0);
+  P(['CIDADE ALTA', 'Bairro Antônio Holanda'], -205, 31, Math.PI / 2);
+  P(['BOM NOME'], -110, 226, 0);
+  P(['LUIZ ALVES'], 115, 226, 0);
+  P(['SÍTIO ILHA'], rioX(40) + 52, 31, 0);
+  P(['SÍTIO ILHA'], BARRAGEM.x + 55, -309, 0);
+  P(['BARRAGEM DAS PEDRINHAS', '→'], 162, -292, -Math.PI / 2, '#1f5f8b');
+  P(['LIMOEIRO DO NORTE', 'Bem-vindo!'], -36, -420, 0, '#1f5f8b');
+  P(['LIMOEIRO DO NORTE', 'Bem-vindo!'], -420, 31, Math.PI / 2, '#1f5f8b');
 }
 
 export function criarBairros(cena, cons) {

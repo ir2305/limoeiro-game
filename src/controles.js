@@ -5,7 +5,7 @@ export class Controles {
     this.acoes = new Set();      // teclas apertadas uma vez (E, H, G, M)
     this.ultimoMouse = 0;
     this.aoInteragir = null;     // chamado no primeiro clique/tecla (para ligar o som)
-    this.yaw = -0.25;   // giro da câmera
+    this.yaw = Math.PI - 0.3;   // giro da câmera
     this.pitch = 0.38;           // inclinação da câmera
     this.dist = 9;               // distância da câmera
     this.joy = { x: 0, y: 0 };

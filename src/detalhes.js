@@ -2,7 +2,7 @@
 // faixa de pedestre e a Chapada do Apodi no horizonte
 import * as THREE from 'three';
 import { ESTRADAS, TRECHOS, distRua } from './estradas.js';
-import { chao, alturaTerreno, rioX, TAM } from './terreno.js';
+import { chao, alturaTerreno, rioX, TAM, distRios, distVarzea } from './terreno.js';
 import { PECA } from './construtor.js';
 import { addCaixa, livreDeTudo, bate } from './colisao.js';
 import { rng } from './util.js';
@@ -98,7 +98,7 @@ export function criarMato(cena, qtd = 9000) {
     const x = (r() - 0.5) * (TAM - 20), z = (r() - 0.5) * (TAM - 20);
     const c = chao(x, z);
     if (!c.ok) continue;
-    const dr = Math.abs(x - rioX(z));
+    const dr = Math.min(distRios(x, z), distVarzea(x, z) + 15);
     const rural = x > rioX(z) || dr < 70 || Math.hypot(x, z) > 330;
     if (!rural && r() > 0.25) continue;
     if (distRua(x, z) < 0.8 || bate(x, z, 0.4)) continue;
@@ -142,7 +142,7 @@ export function criarMeioFioEFaixas(cena, cons) {
     }
   }
   // faixas de pedestre no Centro
-  const faixas = [[-40, 0, 0, 12], [20, 0, 0, 12], [-120, 0, 0, 12], [60, -45, 1, 12], [60, 30, 1, 12], [0, -95, 0, 8], [-65, 25, 1, 8]];
+  const faixas = [[-10, 40, 0, 12], [75, 40, 0, 12], [-45, -40, 1, 12], [-45, 120, 1, 12], [40, -80, 1, 8], [-2, 95, 0, 8], [-45, -125, 1, 12]];
   for (const [x, z, giro, largura] of faixas) {
     // giro = 0: rua corre em x, faixas atravessam em z
     for (let k = -2; k <= 2; k++) {

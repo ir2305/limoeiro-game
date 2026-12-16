@@ -6,7 +6,7 @@ import { criarPessoa, animarPessoa } from './pessoas.js';
 
 export class Jogador {
   constructor(cena) {
-    this.pos = new THREE.Vector3(10, 0, -16);
+    this.pos = new THREE.Vector3(6, 0, -30);
     this.vy = 0;
     this.noChao = true;
     this.giro = Math.PI;

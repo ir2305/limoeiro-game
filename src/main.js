@@ -7,6 +7,7 @@ import { bateParede } from './colisao.js';
 import { criarRio } from './rio.js';
 import { criarCentro } from './centro.js';
 import { criarBairros, bairroEm } from './bairros.js';
+import { criarMarcos } from './marcos.js';
 import { criarCiclistas, criarBicicleta } from './npc.js';
 import { Jogador } from './jogador.js';
 import { Controles } from './controles.js';
@@ -57,6 +58,7 @@ async function iniciar(salvo) {
 
   status('Erguendo a Catedral e a Praça da Matriz...'); await pausa();
   const atualizarRelogio = criarCentro(cena, cons);
+  criarMarcos(cena, cons);
   const atualizarRio = criarRio(cena, cons, tex);
 
   status('Construindo as casas dos bairros...'); await pausa();
@@ -77,7 +79,7 @@ async function iniciar(salvo) {
   const pedestres = criarPedestres(cena);
   const objetos = criarObjetos(cena);
   const particulas = criarParticulas(cena);
-  [[-34, -20], [-34, -18.8], [-34, -17.6], [34, -40], [34, -41.2]].forEach(([x, z], i) => {
+  [[-33, -52], [-33, -50.8], [-33, -49.6], [28.5, -30], [28.5, -28.8]].forEach(([x, z], i) => {
     const b = criarBicicleta(['#d62828', '#1d3557', '#2a9d8f', '#f4a261', '#6a4c93'][i]);
     b.position.set(x, chao(x, z).h, z); b.rotation.y = Math.PI / 2 + (i % 2) * 0.15; cena.add(b);
   });
@@ -112,8 +114,9 @@ async function iniciar(salvo) {
   };
   const mensagem = (t) => { $('msg').textContent = t; $('msg').classList.add('ve'); tempoMsg = 2.2; };
   if (ehCelular()) criarControleToque(ctl, som);
-  $('qualidade').textContent = gfx.qualidade === 'alta' ? 'Gráfico: alto' : 'Gráfico: leve';
-  $('bt-grafico').textContent = gfx.qualidade === 'alta' ? 'GRÁFICO: ALTO' : 'GRÁFICO: LEVE';
+  const NOMES_Q = { leve: 'leve', alta: 'alto', ultra: 'ULTRA' };
+  $('qualidade').textContent = 'Gráfico: ' + NOMES_Q[gfx.qualidade];
+  $('bt-grafico').textContent = 'GRÁFICO: ' + NOMES_Q[gfx.qualidade].toUpperCase();
   $('bt-grafico').addEventListener('click', () => ctl.acoes.add('KeyG'));
 
   // ---------- Destino marcado no mapa (GPS) ----------
@@ -292,9 +295,9 @@ async function iniciar(salvo) {
     if (mapaAberto) { ctl.acoes.clear(); desenharMapaGrande(); return; }
     if (ctl.acao('KeyG')) {
       const q = gfx.trocarQualidade();
-      $('qualidade').textContent = q === 'alta' ? 'Gráfico: alto' : 'Gráfico: leve';
-      mensagem(q === 'alta' ? 'Gráfico alto' : 'Gráfico leve (mais rápido)');
-      $('bt-grafico').textContent = q === 'alta' ? 'GRÁFICO: ALTO' : 'GRÁFICO: LEVE';
+      $('qualidade').textContent = 'Gráfico: ' + NOMES_Q[q];
+      mensagem({ leve: 'Gráfico leve (mais rápido)', alta: 'Gráfico alto', ultra: 'Gráfico ULTRA (precisa de PC bom)' }[q]);
+      $('bt-grafico').textContent = 'GRÁFICO: ' + NOMES_Q[q].toUpperCase();
     }
 
     if (roubo) atualizarRoubo(dt);

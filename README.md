@@ -46,6 +46,24 @@ Jogo de mundo aberto em 3D (estilo low-poly) ambientado em **Limoeiro do Norte �
 - **Gráfico**: postes de energia com fios, mato e capim, meio-fio, faixas de pedestre, janelas com grade e peitoril,
   ar-condicionado e antenas parabólicas nas casas, e a **Chapada do Apodi** e serras no horizonte
 
+## Parte 5 – Mapa parecido com a Limoeiro de verdade ✅
+
+O mapa foi refeito olhando o mapa real da cidade (OpenStreetMap), de forma simplificada:
+
+- **Centro**: do norte para o sul ficam o **Mercado Público**, a **Praça da Coluna da Hora**, a **Praça da Matriz**
+  (Praça José Osterne) e a **Catedral** de frente para a praça; a **CE-358** (Av. Dom Aureliano Matos) a oeste,
+  a **Rua Cônego Bessa** a leste e a **CE-265** passando ao sul
+- **Terminal Rodoviário** ao sul da Catedral, com plataforma e ônibus, e **hamburguerias** ali perto
+  (Hey Burguer, Burguer do Vale, Smash Burguer, Lanches & Burguer)
+- **Campo de futebol** (perto da CE-377) e a **CE-377** (Av. Evaldo Holanda Maia) a leste
+- **Rio Banabuiú** a noroeste (com ponte na CE-358) e a **várzea** entre o Centro e a Cidade Alta
+- **Cidade Alta** (bairro Antônio Holanda) a oeste, ao longo da CE-265, com a **Praça da Cidade Alta**,
+  a **Areninha** e o **IFCE**
+- **Rio Jaguaribe** a leste com a ponte da CE-265, **Sítio Ilha** do outro lado e a **Barragem das Pedrinhas** ao norte
+- **Gráfico**: novo modo **ULTRA** (tecla G: leve → alto → ultra) com sombra de contato nos cantos e sombras mais
+  nítidas; sol de fim de tarde; **flamboyants** (árvores de flor vermelha) nas praças; casas de dois andares com
+  sacada; asfalto com remendos
+
 ## Controle de celular 📱
 
 Jogue com o celular **deitado**. Do lado esquerdo tem um joystick (a bolinha que você arrasta) e do lado direito
@@ -104,6 +122,7 @@ src/objetos.js      cones, lixeiras, cadeiras... com física
 src/particulas.js   poeira, fumaça e faíscas
 src/gps.js          caminho pelas ruas até o destino
 src/sombras.js      sombra suave no pé das casas e árvores
+src/marcos.js       rodoviária, hamburguerias, campo, praça da Cidade Alta, Areninha, IFCE
 src/arma.js         pistola: mira, tiro e efeitos
 src/detalhes.js     postes com fios, mato, meio-fio, faixas, Chapada do Apodi
 src/terreno.js      altura do chão, Rio Jaguaribe, onde dá para pisar

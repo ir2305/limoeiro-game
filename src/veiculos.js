@@ -291,10 +291,10 @@ export function criarVeiculos(cena) {
   const lista = [];
   const add = (tipo, cor, x, z, ang) => { const v = new Veiculo(tipo, cor, x, z, ang); cena.add(v.modelo); lista.push(v); return v; };
   // os primeiros ficam pertinho do começo do jogo (Praça da Matriz)
-  add('carro', '#c1121f', 14, -5.4, -Math.PI / 2);
-  add('moto', '#1d1f24', 4, -5.4, -Math.PI / 2);
-  add('bicicleta', '#2a9d8f', -6, -5.5, -Math.PI / 2);
-  add('picape', '#f4f4f2', 26, -5.3, -Math.PI / 2);
+  add('carro', '#c1121f', 36.6, -45, 0);
+  add('moto', '#1d1f24', 36.6, -36, 0);
+  add('bicicleta', '#2a9d8f', 36.7, -31, 0);
+  add('picape', '#f4f4f2', 36.6, -56, 0);
   for (const e of ESTRADAS) {
     if (e.tipo !== 'rua' && e.tipo !== 'avenida') continue;
     for (let i = 0; i < e.pts.length - 1; i++) {
