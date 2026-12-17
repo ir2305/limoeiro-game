@@ -125,7 +125,11 @@ export function criarPessoa(o = {}) {
     ombro.rotation.z = s * 0.08;
     bracos.push(ombro); cotovelos.push(cot);
   }
-  return { grupo: g, corpo, pernas, joelhos, bracos, cotovelos, cabeca };
+  // parte de cima (tronco, braços e cabeça) gira separada do quadril, pela cintura
+  const superior = new THREE.Group(); superior.position.y = 1.0;
+  for (const c of [...corpo.children]) if (c.position.y >= 1.05) { c.position.y -= 1.0; superior.add(c); }
+  corpo.add(superior);
+  return { grupo: g, corpo, superior, pernas, joelhos, bracos, cotovelos, cabeca };
 }
 
 // animação de andar/correr/parado
@@ -149,13 +153,19 @@ export function animarPessoa(p, fase, vel, noChao = true, t = 0) {
   const dobra = correndo ? -1.2 : -0.25 - amp * 0.2;
   p.cotovelos[0].rotation.x = dobra; p.cotovelos[1].rotation.x = dobra;
   p.corpo.rotation.x = correndo ? 0.14 : 0;
-  // respirar quando parado
-  p.corpo.position.y = vel < 0.3 ? Math.sin(t * 2) * 0.008 : Math.abs(Math.cos(fase)) * 0.04 * amp;
+  // o quadril gira com a perna que vai à frente e os ombros giram ao contrário (contra-rotação)
+  p.corpo.rotation.y = s * amp * 0.09;
+  if (p.superior) { p.superior.rotation.y = -s * amp * 0.2; p.superior.rotation.x = 0; p.superior.rotation.z = 0; }
+  // peso passa de um pé para o outro; o quadril desce quando os dois pés estão no chão
+  p.corpo.position.x = Math.cos(fase) * 0.025 * amp;
+  p.corpo.rotation.z = -Math.cos(fase) * 0.035 * amp;
+  p.corpo.position.y = vel < 0.3 ? Math.sin(t * 2) * 0.008 : Math.abs(Math.cos(fase)) * (correndo ? 0.07 : 0.04) * amp - 0.02 * amp;
 }
 
 // pose sentado dentro do carro / em cima da moto
 export function sentar(p, moto = false) {
-  p.corpo.position.y = 0; p.corpo.rotation.x = moto ? 0.15 : 0;
+  p.corpo.position.set(0, 0, 0); p.corpo.rotation.set(moto ? 0.15 : 0, 0, 0);
+  if (p.superior) p.superior.rotation.set(0, 0, 0);
   p.pernas.forEach((l) => { l.rotation.x = -1.4; });
   p.joelhos.forEach((j) => { j.rotation.x = 1.45; });
   p.bracos.forEach((b) => { b.rotation.x = -1.05; b.rotation.z = 0; });

@@ -39,7 +39,7 @@ export class Jogador {
     this.modelo.position.set(x, v.pos.y + (v.tipo === 'moto' ? 0.28 : 0.2), z);
     this.modelo.rotation.copy(v.modelo.rotation);
     const b = this.boneco;
-    b.corpo.position.y = 0; b.corpo.rotation.x = 0.15;
+    b.corpo.position.set(0, 0, 0); b.corpo.rotation.set(0.15, 0, 0); b.superior.rotation.set(0, 0, 0);
     b.pernas.forEach((p, i) => { p.rotation.x = -1.35 + (v.tipo === 'bicicleta' ? Math.sin(this.fase + i * Math.PI) * 0.45 : 0); });
     b.joelhos.forEach((j, i) => { j.rotation.x = 1.45 + (v.tipo === 'bicicleta' ? Math.cos(this.fase + i * Math.PI) * 0.35 : 0); });
     b.bracos.forEach((k) => { k.rotation.x = -1.05; });
@@ -78,36 +78,73 @@ export class Jogador {
     } else if (this.noChao && this.pos.y - solo < 0.6) {
       this.pos.y = solo; this.vy = 0; // desce ladeira grudado no chão
     } else this.noChao = false;
-    // animação de andar
+    // ---------- animação de andar (procedural) ----------
     const v = this.velAtual;
     this.tempo += dt;
-    this.fase += dt * (v > 6 ? v * 1.25 : v * 1.9);
+    // direção do passo em relação ao corpo (para andar de lado e de costas mirando)
+    const sg = Math.sin(this.giro), cg = Math.cos(this.giro);
+    const fLoc = len > 0.01 ? mx * sg + mz * cg : 1, lLoc = len > 0.01 ? mx * cg - mz * sg : 0;
+    // passada no tamanho certo para o pé não "patinar": ~1,8 m por ciclo andando, ~3,1 m correndo
+    const ciclo = v > 6 ? 3.1 : 1.8;
+    const sentido = this.armado && fLoc < -0.3 ? -1 : 1;
+    this.fase += dt * v / ciclo * Math.PI * 2 * sentido;
     animarPessoa(this.boneco, this.fase, v, this.noChao, this.tempo);
     const b = this.boneco;
+    // inclinação pela aceleração (para a frente ao arrancar, para trás ao frear) e nas curvas
+    const vxAg = len > 0.01 ? mx * v : 0, vzAg = len > 0.01 ? mz * v : 0;
+    const ax = (vxAg - (this.vxAnt || 0)) / Math.max(dt, 1e-3), az = (vzAg - (this.vzAnt || 0)) / Math.max(dt, 1e-3);
+    this.vxAnt = vxAg; this.vzAnt = vzAg;
+    const aFrente = ax * sg + az * cg, aLado = ax * cg - az * sg;
+    const giroVel = (this.giro - (this.giroAnt ?? this.giro)) / Math.max(dt, 1e-3); this.giroAnt = this.giro;
+    const alvoIncl = Math.max(-0.22, Math.min(0.28, Math.atan2(aFrente, 9.8) * 0.45));
+    const alvoRol = Math.max(-0.2, Math.min(0.2, -Math.atan2(v * Math.max(-6, Math.min(6, giroVel)), 9.8) * 0.35 - Math.atan2(aLado, 9.8) * 0.2));
+    this.incl = (this.incl || 0) + (alvoIncl - (this.incl || 0)) * Math.min(1, dt * 6);
+    this.rol = (this.rol || 0) + (alvoRol - (this.rol || 0)) * Math.min(1, dt * 6);
+    if (this.noChao) { b.corpo.rotation.x += this.incl; b.corpo.rotation.z += this.rol; }
+    // aterrissagem do pulo: amortece nos joelhos
+    if (!this.estavaNoChao && this.noChao) this.pouso = 0.22;
+    this.estavaNoChao = this.noChao;
+    if (this.pouso > 0) {
+      this.pouso -= dt; const k = Math.max(0, this.pouso) / 0.22;
+      b.corpo.position.y -= k * 0.16; b.pernas.forEach((l) => { l.rotation.x -= k * 0.5; }); b.joelhos.forEach((j) => { j.rotation.x += k * 0.9; });
+    }
     if (this.armado) {
-      // de frente para onde a câmera olha, braço esticado mirando
+      // de frente para onde a câmera olha; as pernas andam de lado/de costas (passo lateral)
       if (len <= 0.01) {
         let d = Math.atan2(fx, fz) - this.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
         this.giro += d * Math.min(1, dt * 14);
       }
+      if (v > 0.3 && this.noChao) {
+        const sn = Math.sin(this.fase), ladoK = Math.abs(lLoc), frenteK = Math.abs(fLoc);
+        b.pernas.forEach((l, i) => { l.rotation.x *= 0.25 + frenteK * 0.75; l.rotation.z = (i ? -1 : 1) * sn * 0.28 * ladoK * Math.sign(lLoc || 1) + (i ? 1 : -1) * 0.04; });
+        b.corpo.rotation.y *= 0.3; // quadril quase parado: tronco firme para mirar
+      } else b.pernas.forEach((l, i) => { l.rotation.z = (i ? 1 : -1) * 0.06; }); // base firme, pés afastados
       const mira = this.pitchMira || 0;
-      b.bracos[0].rotation.set(-Math.PI / 2 + mira, 0, 0.12);
-      b.cotovelos[0].rotation.x = 0;
+      b.superior.rotation.set(-mira * 0.35, 0, 0); // o tronco acompanha a mira para cima/baixo
+      const bm = mira * 0.65;
+      // balanço da arma: passo andando, respiração parado, e o coice do tiro
+      this.recuo = Math.max(0, (this.recuo || 0) - dt * 4);
+      const balanco = v > 0.3 ? Math.sin(this.fase * 2) * 0.035 : Math.sin(this.tempo * 1.4) * 0.012;
+      const lateral = v > 0.3 ? Math.cos(this.fase) * 0.025 : Math.cos(this.tempo * 0.9) * 0.01;
+      b.bracos[0].rotation.set(-Math.PI / 2 + bm + balanco - this.recuo, lateral, 0.12);
+      b.cotovelos[0].rotation.x = -this.recuo * 0.6;
       if (this.tipoArma === 'longa') { // arma grande: as duas mãos para a frente
-        b.bracos[1].rotation.set(-1.5 + mira, 0, -0.8);
+        b.bracos[1].rotation.set(-1.5 + bm + balanco - this.recuo * 0.8, lateral, -0.8);
         b.cotovelos[1].rotation.x = -0.15;
       } else {
-        b.bracos[1].rotation.set(-1.25 + mira, 0, -0.55);
+        b.bracos[1].rotation.set(-1.25 + bm + balanco - this.recuo * 0.8, lateral, -0.55);
         b.cotovelos[1].rotation.x = -0.5;
       }
-      b.corpo.rotation.x = 0;
+      b.corpo.rotation.x = this.noChao ? this.incl * 0.4 : 0;
     } else {
+      b.pernas.forEach((l) => { l.rotation.z = 0; });
       b.bracos[0].rotation.y = 0; b.bracos[0].rotation.z = -0.08; b.bracos[1].rotation.z = 0.08;
-      if (this.golpe > 0) { // soco ou tacada
+      if (this.golpe > 0) { // soco ou tacada: o tronco gira junto com o golpe
         const t = this.golpe / 0.3;
         b.bracos[0].rotation.x = this.tipoArma === 'corpo' ? -2.4 + (1 - t) * 2.0 : b.bracos[0].rotation.x;
         b.cotovelos[0].rotation.x = -0.2;
         if (this.tipoArma === 'corpo') b.bracos[1].rotation.x = -1.2;
+        b.superior.rotation.y = (t - 0.5) * 0.6;
       }
     }
     this.modelo.position.copy(this.pos);

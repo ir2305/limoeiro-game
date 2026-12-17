@@ -119,6 +119,16 @@ Feito olhando fotos reais da cidade:
 - **Arma na mão assusta**: quem está perto sai correndo quando vê você armado
 - A ajuda da tela some sozinha depois de 25 segundos
 
+## Parte 11 – Corpo mais realista e ajuda na mira ✅
+
+- **Passada certa**: as pernas andam no ritmo da velocidade (o pé não "patina" no chão)
+- **Quadril e ombros** giram ao contrário um do outro a cada passo; o peso passa de um pé para o outro
+- **Inclinação**: o boneco se inclina para a frente ao arrancar, para trás ao frear e para dentro nas curvas
+- **Pulo**: amortece nos joelhos quando cai no chão
+- **Andando armado**: fica de frente para a mira e anda de lado e de costas (passo lateral), com o tronco acompanhando a mira para cima e para baixo
+- **Arma balança** com o passo e com a respiração, e dá **coice** a cada tiro (a mira sobe um pouco)
+- **Ajuda na mira**: quando a mira passa perto de alguém, ela puxa um pouquinho para o alvo e fica mais "pesada" em cima dele; a cruz fica vermelha quando está no alvo. No celular a ajuda é um pouco maior. Dá preferência para quem está atacando você (polícia, dono bravo)
+
 ## Controle de celular 📱
 
 Jogue com o celular **deitado**. Do lado esquerdo tem um joystick (a bolinha que você arrasta) e do lado direito

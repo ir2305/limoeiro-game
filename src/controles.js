@@ -72,6 +72,7 @@ export class Controles {
 
   girar(dx, dy) {
     if (Math.abs(dx) + Math.abs(dy) > 0.5) this.ultimoMouse = performance.now();
+    dx *= this.atrito ?? 1; dy *= this.atrito ?? 1; // mira "gruda" um pouco em cima do alvo
     this.yaw -= dx * 0.0035;
     this.pitch = Math.max(-0.1, Math.min(1.25, this.pitch + dy * 0.003));
   }

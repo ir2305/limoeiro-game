@@ -448,6 +448,48 @@ async function iniciar(salvo) {
     if (Math.abs(camera.fov - fovAlvo) > 0.05) { camera.fov += (fovAlvo - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
   };
 
+  // ---------- ajuda na mira: puxadinha leve para o alvo perto da mira ----------
+  const ajudaMira = (dt) => {
+    ctl.atrito = 1;
+    const a = arma.arma;
+    const mirando = !emVeiculo && !fim && !roda.aberta && arma.estado.armado && a.tipo !== 'corpo';
+    $('mira').classList.toggle('alvo', false);
+    if (!mirando) return;
+    const c = camera.position, cp = Math.cos(ctl.pitch);
+    const vx = -Math.sin(ctl.yaw) * cp, vy = -Math.sin(ctl.pitch), vz = -Math.cos(ctl.yaw) * cp;
+    const toque = !!ctl.botoes, janela = arma.estado.zoom ? 0.035 : toque ? 0.13 : 0.085;
+    const alcance = Math.min(a.alcance, 75);
+    let melhor = null, melhorErro = 1e9;
+    const testar = (x, y, z, peso) => {
+      const dx = x - c.x, dy = y - c.y, dz = z - c.z, L = Math.hypot(dx, dy, dz);
+      if (L < 2 || L > alcance) return;
+      const cos = (dx * vx + dy * vy + dz * vz) / L;
+      if (cos < 0.9) return;
+      const erro = Math.acos(Math.min(1, cos));
+      if (erro > janela) return;
+      const e = erro * peso;
+      if (e < melhorErro) { melhorErro = e; melhor = { x, y, z, erro, L }; }
+    };
+    for (const q of pedestres.lista) {
+      if (q.removido || q.estado === 'caido' || q.morto || !q.p.grupo.visible) continue;
+      testar(q.pos.x, q.pos.y + 1.3, q.pos.z, q.hostil ? 0.6 : 1);
+    }
+    for (const k of ciclistas.lista) if (!k.caiu && k.m.visible) testar(k.m.position.x, k.m.position.y + 1.6, k.m.position.z, 1);
+    if (!melhor) return;
+    // não puxa se tem parede no meio
+    for (let t = 2; t < melhor.L - 1; t += 2) { const f = t / melhor.L; if (bateParede(c.x + (melhor.x - c.x) * f, c.z + (melhor.z - c.z) * f)) return; }
+    const dx = melhor.x - c.x, dy = melhor.y - c.y, dz = melhor.z - c.z, H = Math.hypot(dx, dz);
+    let dYaw = Math.atan2(-dx, -dz) - ctl.yaw; while (dYaw > Math.PI) dYaw -= Math.PI * 2; while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+    const dPitch = -Math.atan2(dy, H) - ctl.pitch;
+    // força pequena, mais forte perto do centro da mira e um pouco mais no celular
+    const forca = (toque ? 3.2 : 1.6) * (1 - melhor.erro / janela * 0.6);
+    const k = Math.min(1, dt * forca);
+    ctl.yaw += dYaw * k;
+    ctl.pitch = Math.max(-0.1, Math.min(1.25, ctl.pitch + dPitch * k * 0.6));
+    if (melhor.erro < janela * 0.5) ctl.atrito = 0.6; // mouse fica mais "pesado" em cima do alvo
+    $('mira').classList.toggle('alvo', melhor.erro < 0.03);
+  };
+
   const relogio = new THREE.Clock();
   let hudNivel = -1, hudVida = -1, tempoMedo = 0;
   const roda = { aberta: false, sel: -1, tempoQ: 0 };
@@ -631,12 +673,18 @@ async function iniciar(salvo) {
       const d = Math.hypot(v.pos.x - jogador.pos.x, v.pos.z - jogador.pos.z);
       if (d < 25) som.buzina(v.tipo === 'moto' ? 'moto' : 'carro');
     });
+    ajudaMira(dt);
     // tiro (depois da câmera estar no lugar)
     posicionarCamera(dt);
     const querAtirar = !fim && !roda.aberta && !emVeiculo && !roubo && (ctl.mouseTiro || ctl.teclas.has('KeyF') || ctl.botoes?.tiro);
     arma.atualizar(dt, querAtirar, {
       camera, pedestres, ciclistas, veiculos, objetos, particulas, som, distJogador: distCam, danificar,
-      aoAtirar: (a) => { tremor = Math.min(1, tremor + (a.tipo === 'longa' ? 0.2 : 0.12)); policia.crime(0.35); },
+      aoAtirar: (a) => {
+        tremor = Math.min(1, tremor + (a.tipo === 'longa' ? 0.2 : 0.12)); policia.crime(0.35);
+        // coice na câmera: a mira sobe um pouquinho
+        const kick = a.id === 'sniper' ? 0.035 : a.id === 'escopeta' || a.id === 'revolver' ? 0.02 : a.tipo === 'longa' ? 0.009 : 0.012;
+        ctl.pitch = Math.max(-0.1, ctl.pitch - kick); ctl.yaw += (Math.random() - 0.5) * kick * 0.6;
+      },
     });
     const a = arma.arma;
     $('municao').textContent = a.tipo === 'corpo' ? a.nome.toUpperCase() : arma.estado.recarga > 0 ? 'RECARREGANDO...' : a.nome.toUpperCase() + ' · ' + arma.estado.balas + '/' + a.pente;
@@ -733,7 +781,7 @@ async function iniciar(salvo) {
         bravos: pedestres.lista.filter((q) => q.hostil && !q.removido).map((q) => ({ estado: q.estado, d: +Math.hypot(q.pos.x - jogador.pos.x, q.pos.z - jogador.pos.z).toFixed(1), policial: !!q.policial, dono: !!q.dono })) };
     },
     procurado(n) { policia.definirNivel(n); },
-    _pol: () => policia, _ped: () => pedestres,
+    _pol: () => policia, _ped: () => pedestres, _ctl: () => ctl,
     roda(a) { if (a) abrirRoda(); else fecharRoda(true); },
     amassarPerto() { const v = veiculos.filter((k) => k.tipo === 'carro').sort((a, b) => a.pos.distanceTo(jogador.pos) - b.pos.distanceTo(jogador.pos))[0]; for (let i = 0; i < 4; i++) { const [x, z] = v.ponto(0.4 * (i - 1.5), v.spec.meioComp); v.amassar(x, z, 0.22); } return [v.pos.x, v.pos.z, v.ang]; },
     rodaMira(dx, dy) { ctl.rodaDx = dx; ctl.rodaDy = dy; },

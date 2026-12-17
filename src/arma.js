@@ -204,6 +204,7 @@ export function criarArma(cena, jogador) {
       estado.espera = a.cad;
       if (a.tipo === 'corpo') { estado.golpe = 0.3; golpe(ctx, a); return; }
       estado.balas--; balas[estado.atual] = estado.balas;
+      jogador.recuo = a.id === 'sniper' ? 0.45 : a.id === 'revolver' ? 0.35 : a.id === 'escopeta' ? 0.4 : a.tipo === 'longa' ? 0.16 : 0.2; // coice
       if (estado.balas <= 0) estado.recarga = a.recarga;
 
       ctx.camera.getWorldPosition(O);
