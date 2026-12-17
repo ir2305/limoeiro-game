@@ -690,7 +690,7 @@ async function iniciar(salvo) {
     $('municao').textContent = a.tipo === 'corpo' ? a.nome.toUpperCase() : arma.estado.recarga > 0 ? 'RECARREGANDO...' : a.nome.toUpperCase() + ' · ' + arma.estado.balas + '/' + a.pente;
 
     // ---------- dia e noite ----------
-    hora = (hora + dt / 60) % 24; // 1 minuto do jogo = 1 segundo
+    hora = (hora + dt / 120) % 24; // relógio de jogo, igual ao GTA: 1 minuto do jogo = 2 segundos (um dia inteiro em 48 minutos)
     gfx.definirHora(hora);
     $('hora').textContent = relogioTxt();
     atualizarLuzes(dt);
@@ -700,7 +700,7 @@ async function iniciar(salvo) {
     ceu.position.copy(camera.position);
     atualizarRio(dt);
     ciclistas.atualizar(dt, camera.position.x, camera.position.z);
-    atualizarRelogio(dt);
+    atualizarRelogio(dt, hora);
 
     // HUD
     const nv = policia.nivel;

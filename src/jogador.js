@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { chao } from './terreno.js';
 import { bate } from './colisao.js';
-import { criarPessoa, animarPessoa } from './pessoas.js';
+import { criarPessoa, animarPessoa, suavizar, zerarSuave } from './pessoas.js';
 
 export class Jogador {
   constructor(cena) {
@@ -39,7 +39,7 @@ export class Jogador {
     this.modelo.position.set(x, v.pos.y + (v.tipo === 'moto' ? 0.28 : 0.2), z);
     this.modelo.rotation.copy(v.modelo.rotation);
     const b = this.boneco;
-    b.corpo.position.set(0, 0, 0); b.corpo.rotation.set(0.15, 0, 0); b.superior.rotation.set(0, 0, 0);
+    b.corpo.position.set(0, 0, 0); b.corpo.rotation.set(0.15, 0, 0); b.superior.rotation.set(0, 0, 0); zerarSuave(b);
     b.pernas.forEach((p, i) => { p.rotation.x = -1.35 + (v.tipo === 'bicicleta' ? Math.sin(this.fase + i * Math.PI) * 0.45 : 0); });
     b.joelhos.forEach((j, i) => { j.rotation.x = 1.45 + (v.tipo === 'bicicleta' ? Math.cos(this.fase + i * Math.PI) * 0.35 : 0); });
     b.bracos.forEach((k) => { k.rotation.x = -1.05; });
@@ -55,7 +55,7 @@ export class Jogador {
     const len = Math.hypot(mx, mz);
     const correndo = ent.correr;
     const alvo = len > 0.01 ? (this.armado ? 4.2 : correndo ? 10 : 5) : 0;
-    this.velAtual += (alvo - this.velAtual) * Math.min(1, dt * 10);
+    this.velAtual += (alvo - this.velAtual) * (1 - Math.exp(-dt * (alvo < this.velAtual ? 9 : 6))); // arranca e para com peso
     if (len > 0.01) {
       mx /= len; mz /= len;
       const passo = this.velAtual * dt;
@@ -66,7 +66,7 @@ export class Jogador {
       let d = alvoGiro - this.giro;
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
-      this.giro += d * Math.min(1, dt * 12);
+      this.giro += d * (1 - Math.exp(-dt * 11));
     }
     // pulo e gravidade
     const solo = chao(this.pos.x, this.pos.z).h;
@@ -147,6 +147,8 @@ export class Jogador {
         b.superior.rotation.y = (t - 0.5) * 0.6;
       }
     }
+    // tudo junto fica suave: a troca entre parado, andando, correndo, mirando e no ar não dá tranco
+    suavizar(b, dt, 10);
     this.modelo.position.copy(this.pos);
     this.modelo.rotation.set(0, this.giro, 0);
   }

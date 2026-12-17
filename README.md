@@ -129,6 +129,14 @@ Feito olhando fotos reais da cidade:
 - **Arma balança** com o passo e com a respiração, e dá **coice** a cada tiro (a mira sobe um pouco)
 - **Ajuda na mira**: quando a mira passa perto de alguém, ela puxa um pouquinho para o alvo e fica mais "pesada" em cima dele; a cruz fica vermelha quando está no alvo. No celular a ajuda é um pouco maior. Dá preferência para quem está atacando você (polícia, dono bravo)
 
+## Parte 12 – Movimento mais fluido e relógio de jogo ✅
+
+- **Sem trancos**: quando o boneco troca de pose (parar, correr, mirar, pular, dar soco), as juntas vão até a pose nova aos poucos. O passo normal continua firme, sem perder amplitude
+- Vale para o jogador e para o povo (andando, fugindo, brigando, policiais)
+- **Arranca e para com peso**: a velocidade e o giro do corpo mudam de forma mais suave
+- **Relógio de jogo igual ao GTA**: 1 minuto do jogo = 2 segundos de verdade (um dia inteiro em 48 minutos)
+- O relógio da **Coluna da Hora** agora mostra a hora do jogo (antes mostrava a hora do celular)
+
 ## Controle de celular 📱
 
 Jogue com o celular **deitado**. Do lado esquerdo tem um joystick (a bolinha que você arrasta) e do lado direito

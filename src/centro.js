@@ -295,6 +295,7 @@ function relogio(cena) {
   c.width = c.height = 128;
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  let horaJogo = 16.5, minutoDesenhado = -1;
   const desenhar = () => {
     const g = c.getContext('2d');
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
@@ -304,7 +305,7 @@ function relogio(cena) {
       const a = i / 12 * Math.PI * 2;
       g.fillText(String(i), 64 + Math.sin(a) * 44, 64 - Math.cos(a) * 44);
     }
-    const d = new Date(), hh = d.getHours() % 12 + d.getMinutes() / 60, mm = d.getMinutes();
+    const hh = horaJogo % 12, mm = (horaJogo % 1) * 60; // mostra a hora do jogo, não a do celular
     const ponteiro = (ang, len, w) => {
       g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(64, 64);
       g.lineTo(64 + Math.sin(ang) * len, 64 - Math.cos(ang) * len); g.stroke();
@@ -322,8 +323,11 @@ function relogio(cena) {
     m.rotation.y = a;
     cena.add(m);
   }
-  let t = 0;
-  return (dt) => { t += dt; if (t > 20) { t = 0; desenhar(); } };
+  return (dt, hora) => {
+    horaJogo = hora;
+    const m = Math.floor(hora * 60);
+    if (m !== minutoDesenhado) { minutoDesenhado = m; desenhar(); }
+  };
 }
 
 export function criarCentro(cena, cons) {

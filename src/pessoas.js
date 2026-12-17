@@ -162,10 +162,35 @@ export function animarPessoa(p, fase, vel, noChao = true, t = 0) {
   p.corpo.position.y = vel < 0.3 ? Math.sin(t * 2) * 0.008 : Math.abs(Math.cos(fase)) * (correndo ? 0.07 : 0.04) * amp - 0.02 * amp;
 }
 
+// Suaviza a pose sem deixar o passo "mole": quando a pose dá um salto (trocar de andar para
+// mirar, parar de repente, terminar um soco...), guarda a diferença e some com ela aos poucos.
+// O movimento normal do passo passa direto, sem perder amplitude (técnica de "inertialization").
+export function suavizar(p, dt, k = 16) {
+  const decai = Math.exp(-k * dt), salto = 0.25 + 20 * dt;
+  const juntas = p._juntas || (p._juntas = [p.corpo, p.superior, ...p.pernas, ...p.joelhos, ...p.bracos, ...p.cotovelos].filter(Boolean));
+  for (const j of juntas) {
+    const u = j.userData, ehCorpo = j === p.corpo;
+    const alvo = [j.rotation.x, j.rotation.y, j.rotation.z, ehCorpo ? j.position.x : 0, ehCorpo ? j.position.y : 0];
+    if (!u.s) { u.s = { ant: alvo.slice(), saida: alvo.slice(), off: [0, 0, 0, 0, 0] }; continue; }
+    const S = u.s;
+    for (let i = 0; i < 5; i++) {
+      if (Math.abs(alvo[i] - S.ant[i]) > (i < 3 ? salto : 0.05)) S.off[i] = S.saida[i] - alvo[i]; // salto: segura a diferença
+      S.off[i] *= decai;
+      S.saida[i] = alvo[i] + S.off[i];
+      S.ant[i] = alvo[i];
+    }
+    j.rotation.set(S.saida[0], S.saida[1], S.saida[2]);
+    if (ehCorpo) { j.position.x = S.saida[3]; j.position.y = S.saida[4]; }
+  }
+}
+// esquece a pose suavizada (depois de sentar, cair etc., para não "voltar" devagar da pose antiga)
+export function zerarSuave(p) { for (const j of (p._juntas || [])) j.userData.s = null; }
+
 // pose sentado dentro do carro / em cima da moto
 export function sentar(p, moto = false) {
   p.corpo.position.set(0, 0, 0); p.corpo.rotation.set(moto ? 0.15 : 0, 0, 0);
   if (p.superior) p.superior.rotation.set(0, 0, 0);
+  zerarSuave(p);
   p.pernas.forEach((l) => { l.rotation.x = -1.4; });
   p.joelhos.forEach((j) => { j.rotation.x = 1.45; });
   p.bracos.forEach((b) => { b.rotation.x = -1.05; b.rotation.z = 0; });
@@ -247,6 +272,7 @@ export function criarPedestres(cena, qtd = 75) {
         g.position.copy(q.pos); g.rotation.set(0, q.giro, 0); g.visible = true;
         animarPessoa(q.p, q.fase, vel > 0.5 ? Math.max(vel, 6.5) : 0, true, tempo);
         q.cerebro?.(q, dt, L, a);
+        suavizar(q.p, dt, 9);
         continue;
       }
       const g = q.p.grupo;
@@ -299,6 +325,7 @@ export function criarPedestres(cena, qtd = 75) {
         q.fase += dt * vel * 1.3;
         g.position.copy(q.pos); g.rotation.set(0, q.giro, 0); g.visible = true;
         animarPessoa(q.p, q.fase, 7, true, tempo);
+        suavizar(q.p, dt, 9);
         if (q.t <= 0) {
           if (q.seg) q.estado = 'volta';
           else if (Math.abs(q.pos.x - cx) > 100 || Math.abs(q.pos.z - cz) > 100) { q.removido = true; g.visible = false; cena.remove(g); }
@@ -323,6 +350,7 @@ export function criarPedestres(cena, qtd = 75) {
         q.fase += dt * v * 3.2;
         g.position.copy(q.pos); g.rotation.set(0, q.giro, 0);
         animarPessoa(q.p, q.fase, v * 2.2, true, tempo + q.fase);
+        suavizar(q.p, dt, 8);
       } else if (q.estado === 'volta') {
         const [tx, tz] = alvoRota(q);
         const ax = tx - q.pos.x, az = tz - q.pos.z, L = Math.hypot(ax, az);
@@ -333,11 +361,13 @@ export function criarPedestres(cena, qtd = 75) {
         q.fase += dt * 2.6 * 2.6;
         g.position.copy(q.pos); g.rotation.set(0, q.giro, 0); g.visible = true;
         animarPessoa(q.p, q.fase, 3.5, true, tempo);
+        suavizar(q.p, dt, 8);
       }
     }
   };
 
   const derrubar = (q, vx, vz, vy) => {
+    zerarSuave(q.p);
     q.estado = 'caido'; q.t = 3 + Math.random() * 1.5;
     q.vx = vx; q.vz = vz; q.vy = vy;
     q.giro = Math.atan2(vx, vz) + Math.PI;
