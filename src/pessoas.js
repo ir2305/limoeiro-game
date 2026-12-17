@@ -1,3 +1,4 @@
+import { M3D, criarPessoa3D, locomocao3D } from './pessoas3d.js';
 // Bonecos: o personagem e as pessoas que andam pelas calçadas
 import * as THREE from 'three';
 import { ESTRADAS } from './estradas.js';
@@ -51,7 +52,9 @@ const CAMISAS = ['#e63946', '#f1c40f', '#2a9d8f', '#3a86ff', '#ff7f11', '#ffffff
 const CALCAS = ['#1d3557', '#2b2d42', '#6b705c', '#3f4e8a', '#a68a64', '#222222'];
 const CABELOS = ['#1b1410', '#2e1c10', '#4a2c17', '#0d0d0d', '#7a5230', '#cfcfcf'];
 
+export const USAR3D = { ligado: true };
 export function criarPessoa(o = {}) {
+  if (M3D.pronto && USAR3D.ligado && !o.simples) return criarPessoa3D(o);
   const r = o.r || Math.random;
   const pele = mat(o.pele || PELES[Math.floor(r() * PELES.length)]);
   const camisa = mat(o.camisa || CAMISAS[Math.floor(r() * CAMISAS.length)]);
@@ -134,6 +137,7 @@ export function criarPessoa(o = {}) {
 
 // animação de andar/correr/parado
 export function animarPessoa(p, fase, vel, noChao = true, t = 0) {
+  if (p.is3d) { locomocao3D(p, vel, noChao); return; }
   const correndo = vel > 6;
   const amp = Math.min(1, vel / 5) * (correndo ? 1.15 : 0.75);
   const s = Math.sin(fase);
@@ -166,6 +170,7 @@ export function animarPessoa(p, fase, vel, noChao = true, t = 0) {
 // mirar, parar de repente, terminar um soco...), guarda a diferença e some com ela aos poucos.
 // O movimento normal do passo passa direto, sem perder amplitude (técnica de "inertialization").
 export function suavizar(p, dt, k = 16) {
+  if (p.is3d) { p.anim.atualizar(dt); return; }
   const decai = Math.exp(-k * dt), salto = 0.25 + 20 * dt;
   const juntas = p._juntas || (p._juntas = [p.corpo, p.superior, ...p.pernas, ...p.joelhos, ...p.bracos, ...p.cotovelos].filter(Boolean));
   for (const j of juntas) {
@@ -184,7 +189,8 @@ export function suavizar(p, dt, k = 16) {
   }
 }
 // esquece a pose suavizada (depois de sentar, cair etc., para não "voltar" devagar da pose antiga)
-export function zerarSuave(p) { for (const j of (p._juntas || [])) j.userData.s = null; }
+export function zerarSuave(p) {
+  if (p.is3d) return; for (const j of (p._juntas || [])) j.userData.s = null; }
 
 // pose sentado dentro do carro / em cima da moto
 export function sentar(p, moto = false) {
@@ -286,6 +292,12 @@ export function criarPedestres(cena, qtd = 75) {
         const h = chao(q.pos.x, q.pos.z).h;
         if (q.pos.y <= h) { q.pos.y = h; q.vy = Math.abs(q.vy) > 3 ? -q.vy * 0.3 : 0; q.vx *= 0.82; q.vz *= 0.82; }
         g.visible = true;
+        if (q.p.is3d) { // cai de verdade (animação de queda) em vez de tombar duro
+          g.rotation.set(0, q.giro, 0); g.position.set(q.pos.x, q.pos.y, q.pos.z);
+          q.p.anim.fixar('Death'); q.p.anim.atualizar(dt, 14);
+          if (q.t <= 0) { if (q.morto) { q.t = 0; q.sumir = (q.sumir ?? 25) - dt; if (q.sumir <= 0) { q.removido = true; g.visible = false; cena.remove(g); } } else { q.estado = 'levanta'; q.t = 0.8; } }
+          continue;
+        }
         g.rotation.x += (-Math.PI / 2 - g.rotation.x) * Math.min(1, dt * 6);
         g.rotation.y = q.giro;
         g.position.set(q.pos.x, q.pos.y + 0.15, q.pos.z);
@@ -302,6 +314,7 @@ export function criarPedestres(cena, qtd = 75) {
       }
       if (q.estado === 'levanta') {
         q.t -= dt;
+        if (q.p.is3d) { q.p.anim.fixar('HitRecieve'); q.p.anim.atualizar(dt, 6); }
         g.rotation.x *= 1 - Math.min(1, dt * 5);
         q.p.bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * 0.08; });
         g.position.set(q.pos.x, q.pos.y, q.pos.z);

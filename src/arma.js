@@ -61,7 +61,7 @@ function texturaClarao() {
 
 export function criarArma(cena, jogador) {
   const modelos = {};
-  for (const a of ARMAS) if (a.id !== 'soco') { modelos[a.id] = modelo(a.id); jogador.boneco.cotovelos[0].add(modelos[a.id]); }
+  for (const a of ARMAS) if (a.id !== 'soco') { modelos[a.id] = modelo(a.id); (jogador.suporteArma || jogador.boneco.cotovelos[0]).add(modelos[a.id]); }
 
   const clarao = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaClarao(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
   clarao.visible = false; cena.add(clarao);
@@ -80,7 +80,7 @@ export function criarArma(cena, jogador) {
   const mostrar = () => {
     for (const [id, m] of Object.entries(modelos)) m.visible = estado.armado && arma().id === id;
     const a = arma();
-    jogador.tipoArma = estado.armado ? a.tipo : null;
+    jogador.tipoArma = estado.armado ? a.tipo : null; jogador.armaId = estado.armado ? a.id : null;
     estado.zoom = estado.armado && !!a.zoom;
     document.body.classList.toggle('armado', estado.armado && a.tipo !== 'corpo');
     document.body.classList.toggle('com-arma', estado.armado);

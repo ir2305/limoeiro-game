@@ -20,8 +20,9 @@ const matSireneApagada = new THREE.MeshStandardMaterial({ color: '#3a3a44', roug
 const matFaixa = new THREE.MeshStandardMaterial({ color: '#1d3f8f', roughness: 0.5 });
 const matPreto = new THREE.MeshStandardMaterial({ color: '#16181c', roughness: 0.6 });
 
-export function policialNovo(r = Math.random) {
-  return criarPessoa({ r, pele: undefined, camisa: '#3b4a63', calca: '#26324a', bermuda: false, estilo: 'bone', bone: '#1d2638', sapato: '#111111', logo: '#f2c230' });
+export function policialNovo(r = Math.random, sentado = true) {
+  if (!sentado) return criarPessoa({ r, policial: true });
+  return criarPessoa({ r, simples: true, pele: undefined, camisa: '#3b4a63', calca: '#26324a', bermuda: false, estilo: 'bone', bone: '#1d2638', sapato: '#111111', logo: '#f2c230' });
 }
 
 // viatura: carro branco com faixa azul, capô preto e giroflex no teto
@@ -116,7 +117,7 @@ export function criarPolicia(cena, ctx) {
     for (const [i, p] of P.dentro.entries()) {
       const [x, z] = v.ponto(i === 0 ? 1.7 : -1.7, 0.2);
       v.modelo.remove(p.grupo);
-      const q = pedestres.adicionarAgente(p, x, z, { hostil: true, policial: true, vida: 3, carro: v, velCorre: 6, cerebro: cerebroPolicial, tiro: 0.6 + Math.random() });
+      const q = pedestres.adicionarAgente(policialNovo(Math.random, false), x, z, { hostil: true, policial: true, vida: 3, carro: v, velCorre: 6, cerebro: cerebroPolicial, tiro: 0.6 + Math.random() });
       P.fora.push(q);
     }
     P.dentro = [];
@@ -127,8 +128,7 @@ export function criarPolicia(cena, ctx) {
     const v = q.carro, P = v.pol;
     pedestres.remover(q);
     P.fora = P.fora.filter((o) => o !== q);
-    const p = q.p;
-    p.grupo.rotation.set(0, 0, 0); p.corpo.rotation.x = 0;
+    const p = policialNovo(); // dentro do carro usa o boneco simples, sentado
     sentarNaViatura(v, p, P.dentro.length === 0);
     P.dentro.push(p);
     if (P.dentro.length === 1) v.npc = p;
@@ -164,8 +164,10 @@ export function criarPolicia(cena, ctx) {
     const noCarro = ctx.emVeiculo();
     q.alcance = nivel >= 3 ? 11 : noCarro ? 2.2 : 1.2;
     const j = ctx.jogadorPos();
+    const p3 = q.p.is3d ? q.p.anim : null;
     if (nivel >= 3 && L < 30) {
       // mira com a pistola e atira
+      if (p3 && L <= q.alcance + 0.5) p3.fixar(q.tiro < 0.35 ? 'Idle_Gun_Shoot' : 'Idle_Gun_Pointing');
       q.p.bracos[0].rotation.x = -1.5; q.p.cotovelos[0].rotation.x = 0;
       q.p.bracos[1].rotation.x = -1.3; q.p.cotovelos[1].rotation.x = -0.3;
       q.tiro -= dt;
@@ -180,6 +182,7 @@ export function criarPolicia(cena, ctx) {
     } else if (L < q.alcance + 0.4) {
       // dá voz de prisão: segura você
       q.p.bracos.forEach((b) => { b.rotation.x = -1.3; });
+      if (p3) p3.fixar('Interact');
       const carro = ctx.emVeiculo();
       if (!carro || Math.abs(carro.vel) < 1.5) {
         q.prender = (q.prender || 0) + dt;
@@ -211,6 +214,7 @@ export function criarPolicia(cena, ctx) {
     if (carro === q.dono) {
       if (L < 3.2 && Math.abs(carro.vel) < 4) {
         q.p.bracos.forEach((b) => { b.rotation.x = -1.4; });
+        if (q.p.is3d) q.p.anim.fixar('Interact');
         q.puxa = (q.puxa || 0) + dt;
         if (q.puxa > 0.7) retomar(q);
       } else q.puxa = 0;
@@ -221,6 +225,7 @@ export function criarPolicia(cena, ctx) {
       const braco = q.ladoSoco ? 0 : 1;
       q.p.bracos[braco].rotation.x = -1.5 + fase * 0.6; q.p.cotovelos[braco].rotation.x = -0.2;
       q.p.bracos[1 - braco].rotation.x = -0.9; q.p.cotovelos[1 - braco].rotation.x = -1.6;
+      if (q.p.is3d) q.p.anim.fixar(q.ladoSoco ? 'Punch_Left' : 'Punch_Right');
       if (q.soco <= 0) { q.soco = 0.85; q.ladoSoco = !q.ladoSoco; ctx.ferir(7); som.soco(); ctx.tremer(0.25); }
     }
   }
@@ -229,8 +234,7 @@ export function criarPolicia(cena, ctx) {
     const v = q.dono;
     ctx.expulsar(v);
     pedestres.remover(q);
-    const p = q.p;
-    p.grupo.rotation.set(0, 0, 0);
+    const p = criarPessoa({ simples: true });
     sentar(p, v.tipo === 'moto');
     if (v.tipo === 'moto') p.grupo.position.set(0, 0.27, -0.3);
     else p.grupo.position.set(0.42, 0.12, v.tipo === 'picape' ? 0.25 : -0.1);
@@ -332,7 +336,7 @@ export function criarPolicia(cena, ctx) {
           if (p.grupo.parent !== v.modelo) continue;
           v.modelo.remove(p.grupo);
           const [x, z] = v.ponto(-1.8, 0.2);
-          P.fora.push(pedestres.adicionarAgente(p, x, z, { hostil: true, policial: true, vida: 3, carro: null, velCorre: 6, cerebro: cerebroPolicial, tiro: 1 }));
+          P.fora.push(pedestres.adicionarAgente(policialNovo(Math.random, false), x, z, { hostil: true, policial: true, vida: 3, carro: null, velCorre: 6, cerebro: cerebroPolicial, tiro: 1 }));
         }
         P.dentro = [];
       }

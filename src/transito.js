@@ -21,7 +21,7 @@ export function criarTransito(cena, todos, qtd = 24) {
     const v = new Veiculo(tipo, CORES[Math.floor(r() * CORES.length)], 0, 0, 0);
     v.ia = { seg, total, s: 10 + r() * (total - 20), dir: r() < 0.5 ? 1 : -1, faixa: e.tipo === 'avenida' ? e.w / 4 : e.w / 4 - 0.4, alvo: 9 + r() * 5 };
     // motorista dentro do carro (ou em cima da moto)
-    const npc = criarPessoa({ r });
+    const npc = criarPessoa({ r, simples: true });
     sentar(npc, tipo === 'moto');
     if (tipo === 'moto') npc.grupo.position.set(0, 0.27, -0.3);
     else npc.grupo.position.set(0.42, 0.12, tipo === 'picape' ? 0.25 : -0.1);

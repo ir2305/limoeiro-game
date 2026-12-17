@@ -2,7 +2,10 @@
 import * as THREE from 'three';
 import { chao } from './terreno.js';
 import { bate } from './colisao.js';
-import { criarPessoa, animarPessoa, suavizar, zerarSuave } from './pessoas.js';
+import { criarPessoa, animarPessoa, suavizar, zerarSuave, USAR3D } from './pessoas.js';
+import { M3D, criarPessoa3D, locomocao3D, locomocaoArmada3D } from './pessoas3d.js';
+
+const _qW = new THREE.Quaternion(), _qD = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _s = new THREE.Vector3();
 
 export class Jogador {
   constructor(cena) {
@@ -18,11 +21,39 @@ export class Jogador {
   }
 
   criarModelo() {
-    // camisa verde com faixa amarela, bermuda azul, boné branco
-    this.boneco = criarPessoa({ pele: '#b5794a', camisa: '#1f8a45', faixa: '#f2c230', calca: '#283b73', bermuda: true, estilo: 'bone', bone: '#f4f4f2', sapato: '#f2f2f2', detalhado: true, logo: '#1f8a45', corCabelo: '#1b1410' });
+    // boneco antigo (usado em cima da moto/bicicleta) e o boneco 3D animado (a pé)
+    this.boneco = criarPessoa({ simples: true, pele: '#b5794a', camisa: '#1f8a45', faixa: '#f2c230', calca: '#283b73', bermuda: true, estilo: 'bone', bone: '#f4f4f2', sapato: '#f2f2f2', detalhado: true, logo: '#1f8a45', corCabelo: '#1b1410' });
     this.pernas = this.boneco.pernas; this.bracos = this.boneco.bracos;
     this.tempo = 0;
-    return this.boneco.grupo;
+    const g = new THREE.Group();
+    g.add(this.boneco.grupo);
+    if (M3D.pronto && USAR3D.ligado) {
+      this.boneco3d = criarPessoa3D({ modelo: 'homem_moletom' });
+      g.add(this.boneco3d.grupo);
+      this.boneco.grupo.visible = false;
+      // suporte da arma na mão direita: a cada quadro é apontado para a mira
+      this.suporteMao = new THREE.Object3D();
+      this.boneco3d.mao.add(this.suporteMao);
+      this.suporteArma = new THREE.Group();
+      this.suporteArma.position.y = 0.3; // a coronha fica na palma da mão
+      this.suporteMao.add(this.suporteArma);
+    }
+    return g;
+  }
+
+  // mostra o boneco 3D a pé, ou o antigo em cima da moto
+  usar3d(sim) {
+    if (!this.boneco3d) return;
+    this.boneco3d.grupo.visible = sim;
+    this.boneco.grupo.visible = !sim;
+  }
+
+  // poses especiais do boneco 3D (roubar carro, morrer...)
+  pose3d(nome, dt) {
+    if (!this.boneco3d) return false;
+    this.usar3d(true);
+    this.boneco3d.anim.fixar(nome); this.boneco3d.anim.atualizar(dt, 10);
+    return true;
   }
 
   podeIr(x, z, yAtual) {
@@ -35,6 +66,7 @@ export class Jogador {
 
   // pose sentado na moto ou bicicleta
   montar(v) {
+    this.usar3d(false);
     const [x, z] = v.ponto(0, v.tipo === 'moto' ? -0.3 : -0.3);
     this.modelo.position.set(x, v.pos.y + (v.tipo === 'moto' ? 0.28 : 0.2), z);
     this.modelo.rotation.copy(v.modelo.rotation);
@@ -88,6 +120,7 @@ export class Jogador {
     const ciclo = v > 6 ? 3.1 : 1.8;
     const sentido = this.armado && fLoc < -0.3 ? -1 : 1;
     this.fase += dt * v / ciclo * Math.PI * 2 * sentido;
+    if (this.boneco3d) { this.animar3d(dt, v, fLoc, lLoc, len, fx, fz); return; }
     animarPessoa(this.boneco, this.fase, v, this.noChao, this.tempo);
     const b = this.boneco;
     // inclinação pela aceleração (para a frente ao arrancar, para trás ao frear) e nas curvas
@@ -151,5 +184,46 @@ export class Jogador {
     suavizar(b, dt, 10);
     this.modelo.position.copy(this.pos);
     this.modelo.rotation.set(0, this.giro, 0);
+  }
+
+  animar3d(dt, v, fLoc, lLoc, len, fx, fz) {
+    const p = this.boneco3d;
+    this.usar3d(true);
+    if (this.armado && len <= 0.01) { // parado mirando: vira para onde a câmera olha
+      let d = Math.atan2(fx, fz) - this.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+      this.giro += d * Math.min(1, dt * 14);
+    }
+    if (this.armado && this.noChao) locomocaoArmada3D(p, v, fLoc, lLoc);
+    else locomocao3D(p, v, this.noChao);
+    if (this.golpe > 0) p.anim.fixar(this.armaId === 'taco' ? 'Sword_Slash' : 'Punch_Right');
+    else if (this.recuo > 0.12 && this.armado && v < 0.4) p.anim.fixar('Idle_Gun_Shoot');
+    this.recuo = Math.max(0, (this.recuo || 0) - dt * 4);
+    p.anim.atualizar(dt, 10);
+    // inclinação na arrancada/freada e nas curvas (por cima da animação)
+    const vxAg = len > 0.01 ? Math.sin(this.giro) * v : 0, vzAg = len > 0.01 ? Math.cos(this.giro) * v : 0;
+    const sg = Math.sin(this.giro), cg = Math.cos(this.giro);
+    const ax = (vxAg - (this.vxAnt || 0)) / Math.max(dt, 1e-3), az = (vzAg - (this.vzAnt || 0)) / Math.max(dt, 1e-3);
+    this.vxAnt = vxAg; this.vzAnt = vzAg;
+    const giroVel = (this.giro - (this.giroAnt ?? this.giro)) / Math.max(dt, 1e-3); this.giroAnt = this.giro;
+    const alvoIncl = Math.max(-0.15, Math.min(0.15, Math.atan2(ax * sg + az * cg, 9.8) * 0.3));
+    const alvoRol = Math.max(-0.15, Math.min(0.15, -Math.atan2(v * Math.max(-6, Math.min(6, giroVel)), 9.8) * 0.3));
+    this.incl = (this.incl || 0) + (alvoIncl - (this.incl || 0)) * Math.min(1, dt * 6);
+    this.rol = (this.rol || 0) + (alvoRol - (this.rol || 0)) * Math.min(1, dt * 6);
+    p.grupo.rotation.set(this.noChao ? this.incl : 0, 0, this.noChao ? this.rol : 0);
+    // o peito acompanha a mira para cima e para baixo
+    if (this.armado && p.peito) p.peito.rotation.x -= (this.pitchMira || 0) * 0.7;
+    this.modelo.position.copy(this.pos);
+    this.modelo.rotation.set(0, this.giro, 0);
+    // arma na mão apontando para a mira
+    if (this.suporteMao) {
+      this.modelo.updateMatrixWorld(true);
+      p.mao.getWorldQuaternion(_qW);
+      const mira = this.armado ? (this.pitchMira || 0) : 0.9;
+      _e.set(-Math.PI / 2 + mira, this.giro, 0, 'YXZ');
+      _qD.setFromEuler(_e);
+      this.suporteMao.quaternion.copy(_qW.invert().multiply(_qD));
+      p.mao.getWorldScale(_s);
+      this.suporteMao.scale.set(1 / _s.x, 1 / _s.y, 1 / _s.z);
+    }
   }
 }

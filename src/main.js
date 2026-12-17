@@ -28,6 +28,7 @@ import { LAMPADAS } from './luzes.js';
 import { Veiculo } from './veiculos.js';
 import { criarPessoa, DETALHE } from './pessoas.js';
 import { criarPolicia } from './policia.js';
+import { carregarModelos3D } from './pessoas3d.js';
 import { criarPostesEFios, criarMato, criarMeioFioEFaixas, criarHorizonte } from './detalhes.js';
 
 const $ = (id) => document.getElementById(id);
@@ -93,8 +94,9 @@ async function iniciar(salvo) {
   const veiculos = criarVeiculos(cena);
   const atualizarTransito = criarTransito(cena, veiculos);
   const ciclistas = criarCiclistas(cena, 40);
-  status('Chamando o povo para a rua...'); await pausa();
-  const pedestres = criarPedestres(cena);
+  status('Chamando o povo para a rua (bonecos 3D)...'); await pausa();
+  try { await carregarModelos3D(); } catch (e) { console.warn('bonecos 3D não carregaram, usando os simples', e); }
+  const pedestres = criarPedestres(cena, gfx.qualidade === 'leve' ? 45 : 75);
   const objetos = criarObjetos(cena);
   const particulas = criarParticulas(cena);
   [[-33, -52], [-33, -50.8], [-33, -49.6], [28.5, -30], [28.5, -28.8]].forEach(([x, z], i) => {
@@ -215,7 +217,7 @@ async function iniciar(salvo) {
       const npc = v.npc; v.npc = null;
       const w = new THREE.Vector3(); npc.grupo.getWorldPosition(w); v.modelo.remove(npc.grupo);
       npc.grupo.position.set(0, 0, 0); npc.grupo.rotation.set(0, 0, 0); npc.grupo.visible = true;
-      pedestres.adicionarSolto(npc, w.x, w.y + 1, w.z, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10, 7);
+      pedestres.adicionarSolto(npc.is3d ? npc : criarPessoa(), w.x, w.y + 1, w.z, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10, 7);
     }
     v.ia = null; v.vel = 0; v.vx *= 0.2; v.vz *= 0.2;
     if (v === emVeiculo) sair();
@@ -304,6 +306,7 @@ async function iniciar(salvo) {
     const [cx, cz] = v.ponto(0, 0.2);
     jogador.giro = Math.atan2(cx - jogador.pos.x, cz - jogador.pos.z);
     jogador.modelo.position.copy(jogador.pos); jogador.modelo.rotation.set(0, jogador.giro, 0);
+    jogador.pose3d('Interact', dt);
     const b = jogador.boneco;
     b.bracos.forEach((k) => { k.rotation.x = roubo.puxou ? -0.6 : -1.4; });
     if (!roubo.puxou && roubo.t > (moto ? 0.2 : 0.45) && v.npc) {
@@ -314,7 +317,8 @@ async function iniciar(salvo) {
       npc.grupo.position.set(0, 0, 0); npc.grupo.rotation.set(0, 0, 0); npc.grupo.visible = true;
       const ox = px - cx, oz = pz - cz, L = Math.hypot(ox, oz) || 1;
       const dir = moto ? -1 : 1; // da moto ele cai para o outro lado
-      const q = pedestres.adicionarSolto(npc, w.x, chao(w.x, w.z).h + 0.3, w.z, ox / L * 3.2 * dir, oz / L * 3.2 * dir, 2.5);
+      const fora = npc.is3d ? npc : criarPessoa(); // quem sai do carro vira um boneco 3D animado
+      const q = pedestres.adicionarSolto(fora, w.x, chao(w.x, w.z).h + 0.3, w.z, ox / L * 3.2 * dir, oz / L * 3.2 * dir, 2.5);
       roubo.puxou = true;
       policia.crime(v.pol ? 4 : 1.2);
       // alguns donos não aceitam e vêm pegar o carro de volta
@@ -578,9 +582,12 @@ async function iniciar(salvo) {
 
     if (fim) {
       fim.t -= dt;
-      if (fim.tipo === 'morreu') jogador.modelo.rotation.x += (-Math.PI / 2 - jogador.modelo.rotation.x) * Math.min(1, dt * 5);
-      else jogador.boneco.bracos.forEach((b) => { b.rotation.x = -2.8; });
-      jogador.modelo.position.set(jogador.pos.x, jogador.pos.y + (fim.tipo === 'morreu' ? 0.2 : 0), jogador.pos.z);
+      if (jogador.pose3d(fim.tipo === 'morreu' ? 'Death' : 'Idle_Neutral', dt)) jogador.modelo.position.copy(jogador.pos);
+      else {
+        if (fim.tipo === 'morreu') jogador.modelo.rotation.x += (-Math.PI / 2 - jogador.modelo.rotation.x) * Math.min(1, dt * 5);
+        else jogador.boneco.bracos.forEach((b) => { b.rotation.x = -2.8; });
+        jogador.modelo.position.set(jogador.pos.x, jogador.pos.y + (fim.tipo === 'morreu' ? 0.2 : 0), jogador.pos.z);
+      }
       if (fim.t <= 0) renascer();
     } else if (roubo) atualizarRoubo(dt);
     else if (emVeiculo) {

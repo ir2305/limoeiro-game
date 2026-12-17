@@ -137,6 +137,15 @@ Feito olhando fotos reais da cidade:
 - **Relógio de jogo igual ao GTA**: 1 minuto do jogo = 2 segundos de verdade (um dia inteiro em 48 minutos)
 - O relógio da **Coluna da Hora** agora mostra a hora do jogo (antes mostrava a hora do celular)
 
+## Parte 13 – Bonecos 3D de verdade ✅
+
+- Personagem, povo e polícia agora são **bonecos 3D modelados** (Quaternius, licença CC0 — grátis até para jogo comercial)
+- **Animações de captura**: parado, andar, correr, mirar, atirar, andar de lado e de costas mirando, soco, tacada, cair e levantar, morrer
+- As animações se misturam suavemente (andar → correr → parar sem tranco) e o passo acompanha a velocidade
+- A arma fica na mão do boneco e aponta para a mira
+- 8 roupas de civis (homens e mulheres) e a **polícia de colete tático**
+- Em cima da moto/bicicleta e dentro dos carros ainda aparece o boneco antigo (não há animação de sentado no pacote)
+
 ## Controle de celular 📱
 
 Jogue com o celular **deitado**. Do lado esquerdo tem um joystick (a bolinha que você arrasta) e do lado direito
