@@ -9,7 +9,7 @@ export const M3D = { pronto: false, bases: {}, clipes: {}, escala: 1, vel: { Wal
 
 export async function carregarModelos3D() {
   const loader = new GLTFLoader();
-  const ler = (n) => loader.loadAsync('modelos/' + n + '.glb');
+  const ler = (n) => loader.loadAsync('modelos/' + n + '.json');
   const nomes = [...CIVIS, 'policial'];
   const [anim, ...gs] = await Promise.all([ler('animacoes'), ...nomes.map(ler)]);
   for (const a of anim.animations) M3D.clipes[a.name] = a;
