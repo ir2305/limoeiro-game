@@ -96,6 +96,18 @@ Feito olhando fotos reais da cidade:
 - **Casas**: telhado de barro de duas águas (cumeeira na rua ou oitão), mais paredes brancas e creme
 - **Quarteirões cheios**: casas dos fundos e quintais com árvores no miolo das quadras; o Centro agora tem casas em todas as ruas
 
+## Parte 9 – Polícia e gente brava ✅
+
+- **Estrelas de procurado (1 a 5)**: atirar, bater ou atropelar gente, roubar carro, explodir carro e atacar policial dão estrelas
+- **Viaturas** brancas com faixa azul, giroflex piscando e sirene; seguem você pelas ruas usando o GPS (mais estrelas = mais viaturas)
+- **1-2 estrelas**: os policiais descem e tentam te **prender** (vai para a Delegacia)
+- **3+ estrelas**: os policiais **atiram**; com 4+ atiram até de dentro da viatura
+- Fugir para longe da polícia faz as estrelas sumirem (elas piscam quando você está escapando)
+- Dá para **roubar a viatura** (o parceiro desce bravo)
+- **Vida**: barra verde; se zerar você acorda no Hospital. A vida volta devagar quando ninguém te acerta
+- **Dono bravo**: às vezes quem teve o carro roubado corre atrás, te tira do carro e leva o carro de volta; se você estiver a pé, ele briga
+- No minimapa: polícia piscando vermelho/azul e o dono bravo em laranja
+
 ## Controle de celular 📱
 
 Jogue com o celular **deitado**. Do lado esquerdo tem um joystick (a bolinha que você arrasta) e do lado direito

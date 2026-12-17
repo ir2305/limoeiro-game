@@ -197,9 +197,48 @@ export function criarPedestres(cena, qtd = 75) {
     q.giro += d * Math.min(1, dt * rapido);
   };
 
+  // quem está com raiva (dono do carro roubado, policial) corre atrás deste alvo
+  let alvoFn = null;
+  const ganchos = {};
+  const andarPara = (q, ax, az, vel, dt) => {
+    const L = Math.hypot(ax, az) || 1; ax /= L; az /= L;
+    let nx = q.pos.x + ax * vel * dt, nz = q.pos.z + az * vel * dt;
+    if (bate(nx, nz, 0.35) || !chao(nx, nz).ok) {
+      q.desvio = q.desvio || (Math.random() < 0.5 ? 1 : -1);
+      for (const sd of [q.desvio, -q.desvio]) {
+        const tx = -az * sd * 0.8 + ax * 0.2, tz = ax * sd * 0.8 + az * 0.2;
+        nx = q.pos.x + tx * vel * dt; nz = q.pos.z + tz * vel * dt;
+        if (!bate(nx, nz, 0.35) && chao(nx, nz).ok) { q.desvio = sd; break; }
+        nx = q.pos.x; nz = q.pos.z;
+      }
+    } else if (Math.random() < dt * 0.3) q.desvio = 0;
+    return [nx, nz];
+  };
+
   const atualizar = (dt, tempo, cx = 0, cz = 0) => {
     for (const q of lista) {
       if (q.removido) continue;
+      if (q.estado === 'ataca') {
+        const g = q.p.grupo;
+        const a = alvoFn && q.hostil ? alvoFn(q) : null;
+        if (!a) { q.estado = 'foge'; q.t = 6; q.fx = q.pos.x - Math.sin(q.giro) * 10; q.fz = q.pos.z - Math.cos(q.giro) * 10; continue; }
+        const ax = a.x - q.pos.x, az = a.z - q.pos.z, L = Math.hypot(ax, az);
+        const alc = q.alcance ?? 1.2;
+        let vel = 0;
+        if (L > alc) {
+          vel = L > 6 ? (q.velCorre ?? 5.6) : 3.2;
+          const [nx, nz] = andarPara(q, ax, az, vel, dt);
+          vel = Math.hypot(nx - q.pos.x, nz - q.pos.z) / dt;
+          q.pos.x = nx; q.pos.z = nz;
+        }
+        q.pos.y = chao(q.pos.x, q.pos.z).h;
+        virarPara(q, ax, az, dt, 10);
+        q.fase += dt * vel * 1.3;
+        g.position.copy(q.pos); g.rotation.set(0, q.giro, 0); g.visible = true;
+        animarPessoa(q.p, q.fase, vel > 0.5 ? Math.max(vel, 6.5) : 0, true, tempo);
+        q.cerebro?.(q, dt, L, a);
+        continue;
+      }
       const g = q.p.grupo;
       if (q.estado === 'caido') {
         // voou (batida ou tiro): gravidade e atrito
@@ -217,7 +256,12 @@ export function criarPedestres(cena, qtd = 75) {
         q.p.pernas.forEach((l, i) => { l.rotation.x = 0.3 * (i ? 1 : -1); });
         q.p.joelhos.forEach((j) => { j.rotation.x = 0.2; });
         q.p.bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * 1.2; b.rotation.x = 0; });
-        if (q.t <= 0) { q.estado = 'levanta'; q.t = 0.8; }
+        if (q.t <= 0) {
+          if (q.morto) { // ficou no chão de vez; some depois de um tempo
+            q.t = 0; q.sumir = (q.sumir ?? 25) - dt;
+            if (q.sumir <= 0) { q.removido = true; g.visible = false; cena.remove(g); }
+          } else { q.estado = 'levanta'; q.t = 0.8; }
+        }
         continue;
       }
       if (q.estado === 'levanta') {
@@ -225,6 +269,7 @@ export function criarPedestres(cena, qtd = 75) {
         g.rotation.x *= 1 - Math.min(1, dt * 5);
         q.p.bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * 0.08; });
         g.position.set(q.pos.x, q.pos.y, q.pos.z);
+        if (q.t <= 0 && q.hostil) { g.rotation.x = 0; q.estado = 'ataca'; q.depoisFoge = false; continue; }
         if (q.t <= 0) { g.rotation.x = 0; if (q.depoisFoge || !q.seg) { q.estado = 'foge'; q.t = 6 + r() * 4; } else q.estado = 'volta'; q.depoisFoge = false; }
         continue;
       }
@@ -299,6 +344,8 @@ export function criarPedestres(cena, qtd = 75) {
           if (Math.hypot(q.pos.x - cx, q.pos.z - cz) < cr + 0.3) {
             const lx = q.pos.x - cx, lz = q.pos.z - cz, L = Math.hypot(lx, lz) || 1;
             derrubar(q, (v.vx || 0) * 0.75 + lx / L * 2, (v.vz || 0) * 0.75 + lz / L * 2, 3 + vel * 0.18);
+            if (vel > 9 && q.vida !== undefined) { q.vida -= 1; if (q.vida <= 0) q.morto = true; }
+            ganchos.aoAtropelar?.(q, v);
             q.depoisFoge = true; q.fx = v.pos.x; q.fz = v.pos.z;
             v.vx *= 0.9; v.vz *= 0.9;
             break;
@@ -321,13 +368,15 @@ export function criarPedestres(cena, qtd = 75) {
     return melhor ? { q: melhor, t: tm } : null;
   };
   const atingir = (q, dx, dz) => {
+    if (q.vida !== undefined) { q.vida -= 1; if (q.vida <= 0) q.morto = true; }
+    ganchos.aoAtingir?.(q);
     derrubar(q, dx * 2.5, dz * 2.5, 2.2);
     q.t = 4 + Math.random() * 2; q.depoisFoge = true; q.fx = q.pos.x - dx * 10; q.fz = q.pos.z - dz * 10;
   };
   // todo mundo perto de um tiro corre
   const assustar = (x, z, raio) => {
     for (const q of lista) {
-      if (q.removido || q.estado === 'caido' || q.estado === 'levanta') continue;
+      if (q.removido || q.estado === 'caido' || q.estado === 'levanta' || q.estado === 'ataca') continue;
       if (Math.hypot(q.pos.x - x, q.pos.z - z) < raio) { q.estado = 'foge'; q.t = 5 + Math.random() * 4; q.fx = x; q.fz = z; }
     }
   };
@@ -343,5 +392,19 @@ export function criarPedestres(cena, qtd = 75) {
     lista.push(q);
     return q;
   };
-  return { lista, atualizar, atropelar, acertar, atingir, assustar, adicionarSolto, posicoes: () => lista.map((q) => q.pos) };
+  // policial que desce da viatura: já começa de pé, correndo atrás do alvo
+  const adicionarAgente = (p, x, z, extra) => {
+    p.grupo.traverse((o) => { if (o.isMesh) o.castShadow = o.geometry !== G.olho && o.geometry !== G.nariz && o.geometry !== G.mao; });
+    p.bracos.forEach((b) => { b.rotation.z = 0; });
+    p.grupo.position.set(0, 0, 0); p.grupo.rotation.set(0, 0, 0);
+    cena.add(p.grupo);
+    const q = novo(p, extra);
+    q.pos.set(x, chao(x, z).h, z);
+    q.estado = 'ataca';
+    lista.push(q);
+    return q;
+  };
+  const remover = (q) => { q.removido = true; q.p.grupo.visible = false; cena.remove(q.p.grupo); };
+  return { lista, atualizar, atropelar, acertar, atingir, assustar, adicionarSolto, adicionarAgente, remover, ganchos,
+    definirAlvo: (f) => { alvoFn = f; }, posicoes: () => lista.map((q) => q.pos) };
 }

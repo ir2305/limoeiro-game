@@ -109,7 +109,7 @@ export function criarMinimapa(canvas) {
     g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y - 21 * s, 4.5 * s, 0, 7); g.fill();
   };
 
-  function desenhar(px, pz, yaw, giroJogador, rotaPts, destino) {
+  function desenhar(px, pz, yaw, giroJogador, rotaPts, destino, pontos = null) {
     const s = canvas.width / (metros * ESC);
     ctx.save();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -130,6 +130,16 @@ export function criarMinimapa(canvas) {
       const d = Math.hypot(x, y), lim = R - 20;
       if (d > lim) { x *= lim / d; y *= lim / d; }
       pino(ctx, R + x, R + y + 10, 0.8);
+    }
+    // pontos extras (polícia, gente brava)
+    if (pontos) for (const [wx, wz, cor] of pontos) {
+      const dx = (wx - px) * ESC * s, dz = (wz - pz) * ESC * s;
+      const c = Math.cos(yaw), sn = Math.sin(yaw);
+      let x = dx * c - dz * sn, y = dx * sn + dz * c;
+      const d = Math.hypot(x, y), lim = R - 10;
+      if (d > lim) { x *= lim / d; y *= lim / d; }
+      ctx.fillStyle = cor; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(R + x, R + y, 5.5, 0, 7); ctx.fill(); ctx.stroke();
     }
     // seta do jogador
     ctx.save();

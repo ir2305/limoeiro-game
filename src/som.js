@@ -80,5 +80,25 @@ export class Som {
     src.connect(f); f.connect(g); g.connect(this.saida); src.start(t);
   }
 
+  // sirene da polícia: sobe e desce; volume pela distância da viatura mais perta
+  sirene(volume) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    if (!this.sir) {
+      this.sir = ctx.createOscillator(); this.sir.type = 'sawtooth';
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1800;
+      this.sirG = ctx.createGain(); this.sirG.gain.value = 0;
+      this.sir.connect(f); f.connect(this.sirG); this.sirG.connect(this.saida); this.sir.start();
+    }
+    const fase = (t * 0.55) % 1, sobe = fase < 0.5 ? fase * 2 : 2 - fase * 2;
+    this.sir.frequency.setTargetAtTime(620 + sobe * 620, t, 0.03);
+    this.sirG.gain.setTargetAtTime(this.mudo ? 0 : Math.max(0, Math.min(0.12, volume * 0.12)), t, 0.15);
+  }
+
+  soco() {
+    if (!this.ctx || this.mudo) return;
+    this.batida(5);
+  }
+
   alternarMudo() { this.mudo = !this.mudo; if (this.saida) this.saida.gain.value = this.mudo ? 0 : 0.5; return this.mudo; }
 }

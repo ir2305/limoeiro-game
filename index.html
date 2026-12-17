@@ -52,7 +52,7 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 #ajuda{left:16px;bottom:56px;background:rgba(16,20,15,.72);border-radius:8px;padding:10px 13px;font-size:13px;font-weight:600;line-height:1.7;max-width:300px}
 @media (max-width:700px){#minimapa{width:130px;height:130px}#topo b{font-size:17px}#ajuda{display:none}#bairro{font-size:12px}}
 </style>
-<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 8 · Limoeiro das fotos</small><div id="hora">16:30</div></div>
+<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 9 · Polícia</small><div id="hora">16:30</div></div>
 <div id="armas" class="hud"></div>
 <button id="bt-hora">HORA +1</button>
 <style>
@@ -65,8 +65,25 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 #bt-hora{display:none}
 .toque #bt-hora{display:block;position:fixed;left:14px;top:102px;z-index:6;border:0;border-radius:16px;padding:6px 10px;background:rgba(16,20,15,.6);color:#fff;font:800 10px/1 Nunito,sans-serif}
 .toque #hora{font-size:14px}
+#estrelas{display:flex;gap:2px;font-size:24px;line-height:1;text-shadow:0 2px 0 #000}
+#estrelas i{font-style:normal;color:rgba(255,255,255,.18)}
+#estrelas i.on{color:#ffd23f;text-shadow:0 0 8px rgba(255,200,40,.8),0 2px 0 #000}
+#estrelas.pisca i.on{animation:pisca .5s steps(2) infinite}
+@keyframes pisca{50%{opacity:.25}}
+#vida{width:150px;height:9px;background:rgba(0,0,0,.55);border:2px solid #111;border-radius:5px;overflow:hidden}
+#vida i{display:block;height:100%;width:100%;background:linear-gradient(#5fe07a,#2f9e4f);transition:width .2s}
+#vida.baixa i{background:linear-gradient(#ff6b6b,#c1121f)}
+#dano{position:fixed;inset:0;pointer-events:none;z-index:4;box-shadow:inset 0 0 140px 40px rgba(200,0,0,.75);opacity:0;transition:opacity .25s}
+#fim{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.45);pointer-events:none}
+#fim.ve{display:flex}
+#fim b{font:400 64px/1 Bungee,Impact,sans-serif;color:#ff4d4d;text-shadow:0 4px 0 #000}
+#fim.preso b{color:#5aa0ff}
+#fim small{margin-top:12px;font:800 18px/1.2 Nunito,sans-serif;color:#fff;text-shadow:0 2px 0 #000}
+.toque #estrelas{font-size:17px}.toque #vida{width:110px;height:7px}
 </style>
-<div id="canto" class="hud"><canvas id="minimapa" width="380" height="380" title="Abrir mapa"></canvas><div id="bairro">—</div><div id="destino"><b>DESTINO</b> <span id="destino-txt"></span></div></div>
+<div id="dano"></div>
+<div id="fim"><b></b><small></small></div>
+<div id="canto" class="hud"><div id="estrelas"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></div><div id="vida"><i></i></div><canvas id="minimapa" width="380" height="380" title="Abrir mapa"></canvas><div id="bairro">—</div><div id="destino"><b>DESTINO</b> <span id="destino-txt"></span></div></div>
 <div id="aviso" class="hud"></div>
 
 <style>
