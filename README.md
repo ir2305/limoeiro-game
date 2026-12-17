@@ -85,6 +85,17 @@ O mapa foi refeito olhando o mapa real da cidade (OpenStreetMap), de forma simpl
 - Modo ULTRA com sombras mais nítidas e brilho mais forte
 - **Modo foto**: tecla **P** esconde os botões da tela para tirar print
 
+## Parte 8 – Limoeiro igual às fotos ✅
+
+Feito olhando fotos reais da cidade:
+- **Catedral**: branca com frisos amarelos, duas torres com campanário, coroa de oito lados e agulha, frontão com cruz, 3 portas em arco, vitrais e o cruzeiro na frente
+- **Praça da Matriz**: piso em leque vermelho e branco (como na foto aérea) e palmeiras-imperiais
+- **Coluna da Hora**: torre branca fina com cantos azuis, frestas, relógio nos 4 lados e refletores
+- **Mercado Público**: amarelo, comprido, janelas em arco com folhas azuis e telhado de barro
+- **Rodoviária**: cobertura branca com faixa azul "RODOVIÁRIA DE LIMOEIRO DO NORTE", colunas com base azul e academia ao ar livre
+- **Casas**: telhado de barro de duas águas (cumeeira na rua ou oitão), mais paredes brancas e creme
+- **Quarteirões cheios**: casas dos fundos e quintais com árvores no miolo das quadras; o Centro agora tem casas em todas as ruas
+
 ## Controle de celular 📱
 
 Jogue com o celular **deitado**. Do lado esquerdo tem um joystick (a bolinha que você arrasta) e do lado direito

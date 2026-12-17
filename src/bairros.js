@@ -31,7 +31,7 @@ export function bairroEm(x, z) {
   return 'Limoeiro do Norte';
 }
 
-const PAREDES = ['#f2d16b', '#f4a7b9', '#9fd3e6', '#b9e3a6', '#ffffff', '#f6c28b', '#c9b6e4', '#f7e7b4', '#8ecae6', '#f28482', '#e9f5db', '#ffd166'];
+const PAREDES = ['#f5f1e6', '#efe6d2', '#fbf8f0', '#f2d16b', '#f4a7b9', '#9fd3e6', '#b9e3a6', '#ffffff', '#f6c28b', '#c9b6e4', '#f7e7b4', '#8ecae6', '#f28482', '#e9f5db', '#ffd166'];
 const PORTAS = ['#6b3e26', '#2f6f4f', '#2c4f8a', '#8a2c2c', '#4d4d4d'];
 const LOJAS = ['FARMÁCIA', 'MERCADINHO', 'BICICLETARIA', 'PADARIA', 'ÓTICA', 'LANCHONETE', 'CALÇADOS', 'CONFECÇÕES', 'PAPELARIA',
   'SORVETERIA', 'BARBEARIA', 'AÇAÍ', 'ARMAZÉM', 'MAT. DE CONSTRUÇÃO', 'PIZZARIA', 'ELETRO', 'CELULARES', 'TECIDOS'];
@@ -70,9 +70,19 @@ export function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx, nomeLoj
   const h = desn + (comercio ? 3.6 * andares + 0.4 : sobrado ? 6.6 : 3.4 + r() * 0.8);
   L(PECA.caixa, parede, 0, 0, 0, { sx: w, sy: h, sz: d });
   L(PECA.caixa, escurecer(parede, 0.75), 0, 0, 0, { sx: w + 0.06, sy: desn + 0.7, sz: d + 0.06 });
-  const telhaColonial = !comercio && r() < 0.55;
+  const telhaColonial = !comercio && r() < 0.82;
   if (telhaColonial) {
-    L(PECA.telhado, ['#b5573b', '#a84c33', '#c0663f'][Math.floor(r() * 3)], 0, h, 0, { sx: w + 0.9, sy: 1.5 + r() * 0.6, sz: d + 0.9 });
+    // telhado de barro de duas águas (o mais comum nas fotos aéreas de Limoeiro)
+    const telha = ['#c4673f', '#b5573b', '#cf7447', '#a84c33', '#d08050'][Math.floor(r() * 5)];
+    const rh = 1.5 + r() * 0.7;
+    if (r() < 0.6) { // cumeeira paralela à rua: água caindo para a frente
+      L(PECA.duasAguas, telha, 0, h, 0, { sx: d + 1.0, sy: rh, sz: w + 0.5, ry: Math.PI / 2 });
+      for (const sd of [-1, 1]) L(PECA.duasAguas, parede, sd * (w / 2 - 0.03), h, 0, { sx: d, sy: rh * d / (d + 1), sz: 0.06, ry: Math.PI / 2 });
+    } else { // oitão virado para a rua
+      L(PECA.duasAguas, telha, 0, h, 0, { sx: w + 0.8, sy: rh, sz: d + 0.9 });
+      for (const sd of [-1, 1]) L(PECA.duasAguas, parede, 0, h, sd * (d / 2 - 0.03), { sx: w, sy: rh * w / (w + 0.8), sz: 0.06 });
+    }
+    L(PECA.caixa, '#ffffff', 0, h - 0.25, 0, { sx: w + 0.12, sy: 0.25, sz: d + 0.12 }); // beiral pintado
   } else {
     L(PECA.caixa, parede, 0, h, 0, { sx: w, sy: 0.7, sz: d });
     L(PECA.caixa, '#ffffff', 0, h + 0.55, d / 2 + 0.02, { sx: w, sy: 0.2, sz: 0.1 });
@@ -149,19 +159,47 @@ function casas(cons, cena) {
           const cantos = [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]].map(([a, b]) => [cx + a * cc + b * ss, cz - a * ss + b * cc]);
           const xs = cantos.map((p) => p[0]), zs = cantos.map((p) => p[1]);
           let ok = urbano && chao(cx, cz).ok && r() > 0.06;
-          if (ok) for (const [qx, qz] of cantos) if (!chao(qx, qz).ok || distRua(qx, qz) < 2.3) { ok = false; break; }
+          if (ok) for (const [qx, qz] of cantos) if (!chao(qx, qz).ok || distRua(qx, qz) < 2.2) { ok = false; break; }
           if (ok) {
             const hs = cantos.map(([qx, qz]) => alturaTerreno(qx, qz));
             if (Math.max(...hs) - Math.min(...hs) > 2.2) ok = false;
           }
           if (ok && !livreDeTudo(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), 0.15)) ok = false;
           if (ok) {
-            const comercio = centro || (e.tipo === 'avenida' && r() < 0.4);
+            const comercio = (centro && r() < 0.55) || (e.tipo === 'avenida' && r() < 0.4);
             casa(cons, cx, cz, ry, w, d, r, comercio, cena, comercio && r() < 0.45 ? loja++ : -1);
           }
           t += w + (centro ? 0.1 : r() < 0.25 ? 2.5 + r() * 3 : 0.3);
         }
       }
+    }
+  }
+}
+
+// Miolo dos quarteirões: nas fotos aéreas de Limoeiro quase não há terreno vazio,
+// é tudo telhado de barro e quintal com mangueira. Preenche o meio das quadras.
+function quintais(cons, cena) {
+  const r = rng(909);
+  const urbanos = ['Centro', 'Cidade Alta', 'Bom Nome', 'Luiz Alves'];
+  for (let x = -440; x <= 440; x += 9.5) for (let z = -440; z <= 440; z += 9.5) {
+    const px = x + (r() - 0.5) * 2, pz = z + (r() - 0.5) * 2;
+    if (!urbanos.includes(bairroEm(px, pz))) continue;
+    const dr = distRua(px, pz);
+    if (dr < 15 || dr > 48) continue;
+    if (!chao(px, pz).ok || alturaTerreno(px, pz) < -0.3) continue;
+    const t = r();
+    if (t < 0.62) { // casa dos fundos
+      const w = 6.5 + r() * 2, d = 7 + r() * 2, ry = Math.floor(r() * 4) * Math.PI / 2;
+      const m = Math.max(w, d) / 2 + 0.3;
+      if (!livreDeTudo(px - m, pz - m, px + m, pz + m, 0.1)) continue;
+      let ok = true;
+      for (const [a, b] of [[-m, -m], [m, -m], [-m, m], [m, m]]) if (!chao(px + a, pz + b).ok || distRua(px + a, pz + b) < 3) ok = false;
+      if (ok) casa(cons, px, pz, ry, w, d, r, false, cena, -1);
+    } else if (t < 0.9) { // quintal com árvore grande
+      if (!livreDeTudo(px - 1, pz - 1, px + 1, pz + 1, 0.1)) continue;
+      const h = chao(px, pz).h;
+      cons.add(PECA.caixa, ['#8a8a4e', '#7d8a4a', '#9a8f5c'][Math.floor(r() * 3)], px, h - 0.12, pz, { sx: 8.5, sy: 0.16, sz: 8.5 });
+      arvoreRedonda(cons, px, pz, r, 1.1 + r() * 0.4);
     }
   }
 }
@@ -309,5 +347,6 @@ export function criarBairros(cena, cons) {
   postes(cons);
   placasDeBairro(cena);
   casas(cons, cena);
+  quintais(cons, cena);
   vegetacao(cons);
 }

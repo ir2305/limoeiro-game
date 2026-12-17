@@ -38,14 +38,16 @@ function rodoviaria(cons, cena, r) {
   // prédio do terminal (com lanchonete e guichês)
   const L = local(cons, x, h - 0.1, z + 10, Math.PI); // frente para a plataforma (norte)
   L(PECA.caixa, '#f1efe6', 0, 0, 0, { sx: 40, sy: 5, sz: 12 });
-  L(PECA.caixa, '#2b7a4b', 0, 4.6, 0, { sx: 40.4, sy: 0.6, sz: 12.4 });
+  L(PECA.caixa, '#2c66b8', 0, 4.6, 0, { sx: 40.4, sy: 0.6, sz: 12.4 });
   for (let lx = -16; lx <= 16; lx += 4) L(PECA.caixa, '#26384a', lx, 0.9, 6.03, { sx: 2.6, sy: 2.2, sz: 0.08, mat: 'vidro' });
   addCaixa(x - 20, z + 4, x + 20, z + 16);
   sombraCasa(x, z + 10, 40, 12, 0);
   // cobertura da plataforma, com colunas
-  cons.add(PECA.caixa, '#e8e5dc', x, h + 4.4, z - 2, { sx: 44, sy: 0.4, sz: 12 });
+  cons.add(PECA.caixa, '#f4f3ef', x, h + 4.4, z - 2, { sx: 44, sy: 0.5, sz: 12 });
+  cons.add(PECA.caixa, '#2c66b8', x, h + 4.9, z - 7.9, { sx: 44, sy: 1.3, sz: 0.25 }); // faixa azul na frente
   for (let lx = -20; lx <= 20; lx += 8) for (const lz of [-7, 3]) {
-    cons.add(PECA.cilindro, '#d8d4ca', x + lx, h, z + lz, { sx: 0.3, sy: 4.4, sz: 0.3 });
+    cons.add(PECA.caixa, '#f4f3ef', x + lx, h, z + lz, { sx: 0.5, sy: 4.4, sz: 0.5 });
+    cons.add(PECA.caixa, '#2c66b8', x + lx, h, z + lz, { sx: 0.56, sy: 0.9, sz: 0.56 });
     addCaixa(x + lx - 0.3, z + lz - 0.3, x + lx + 0.3, z + lz + 0.3);
   }
   for (let lx = -18; lx <= 18; lx += 9) { // bancos de espera
@@ -55,7 +57,17 @@ function rodoviaria(cons, cena, r) {
   for (let i = 0; i < 4; i++) cons.add(PECA.caixa, '#f2f2ee', x - 15 + i * 10, h + 0.02, z - 12, { sx: 0.25, sy: 0.05, sz: 12 });
   onibus(cons, x - 10, z - 14, 0, '#1f7a4b');
   onibus(cons, x + 10, z - 14, 0, '#1d4e89');
-  letreiro(cena, ['TERMINAL RODOVIÁRIO', 'LIMOEIRO DO NORTE'], x, h + 5.4, z + 3.75, Math.PI, 14, 1.5, { fundo: '#2b7a4b', cor: '#ffffff' });
+  letreiro(cena, ['TERMINAL RODOVIÁRIO', 'LIMOEIRO DO NORTE'], x, h + 5.4, z + 3.75, Math.PI, 14, 1.5, { fundo: '#2c66b8', cor: '#ffffff' });
+  letreiro(cena, ['RODOVIÁRIA DE LIMOEIRO DO NORTE'], x, h + 5.55, z - 8.06, Math.PI, 20, 1.1, { fundo: '#2c66b8', cor: '#ffffff' });
+  // academia ao ar livre (aparelhos amarelos e azuis) na praça da rodoviária
+  for (let i = 0; i < 4; i++) {
+    const ax = x + 14 + (i % 2) * 4, az = z - 20 + Math.floor(i / 2) * 3.5;
+    cons.add(PECA.cilindroFino, '#2c66b8', ax, h, az, { sx: 0.1, sy: 1.8, sz: 0.1 });
+    cons.add(PECA.cilindroFino, '#2c66b8', ax + 1.4, h, az, { sx: 0.1, sy: 1.8, sz: 0.1 });
+    cons.add(PECA.caixa, '#f2c230', ax + 0.7, h + 1.7, az, { sx: 1.6, sy: 0.12, sz: 0.12 });
+    cons.add(PECA.caixa, '#f2c230', ax + 0.7, h + 0.5, az + 0.4, { sx: 0.6, sy: 0.1, sz: 0.5 });
+    addCaixa(ax - 0.2, az - 0.3, ax + 1.6, az + 0.6);
+  }
   // canteiros com árvores (praças em volta da rodoviária)
   for (const [ax, az] of [[-32, -18], [28, -18], [-32, 18], [28, 18]]) {
     cons.add(PECA.caixa, '#5b8f3e', x + ax, h, z + az, { sx: 9, sy: 0.4, sz: 7 });

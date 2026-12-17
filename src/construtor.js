@@ -9,6 +9,9 @@ const prep = (g) => {
   return n;
 };
 
+// faces retas (sem sombreado arredondado) para peças com poucos lados
+function plano(g) { const n = g.toNonIndexed(); n.computeVertexNormals(); n.deleteAttribute('uv'); return n; }
+
 // Peças-base, todas com o "pé" em y = 0
 export const PECA = {
   caixa: prep(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)),
@@ -19,7 +22,19 @@ export const PECA = {
   bola: prep(new THREE.IcosahedronGeometry(1, 1)),
   pedra: prep(new THREE.DodecahedronGeometry(1, 0)),
   folha: prep(new THREE.ConeGeometry(0.5, 1, 3).translate(0, 0.5, 0)),
+  // telhado de duas águas: triângulo de 1x1 (largura x altura) com 1 de fundo; cumeeira ao longo de z
+  duasAguas: prep(new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-0.5, 0), new THREE.Vector2(0.5, 0), new THREE.Vector2(0, 1)]),
+    { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5)),
+  disco: prep(new THREE.CylinderGeometry(1, 1, 1, 16).translate(0, 0.5, 0)),
+  agulha: plano(new THREE.ConeGeometry(1, 1, 8).rotateY(Math.PI / 8).translate(0, 0.5, 0)),
+  oito: plano(new THREE.CylinderGeometry(1, 1, 1, 8).rotateY(Math.PI / 8).translate(0, 0.5, 0)),
+  quatro: plano(new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0)),
 };
+
+// fatia de pizza (setor de círculo) para pisos em leque
+export function setor(r, a0, da, h = 1) {
+  return prep(new THREE.CylinderGeometry(r, r, h, 4, 1, false, a0, da).translate(0, h / 2, 0));
+}
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
