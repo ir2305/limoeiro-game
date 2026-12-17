@@ -404,7 +404,13 @@ export function criarPedestres(cena, qtd = 75) {
     lista.push(q);
     return q;
   };
+  // esbarrão do jogador: andando, a pessoa dá licença; correndo, cai (sem ser crime)
+  const esbarrar = (q, vx, vz, forte) => {
+    if (q.removido || q.estado === 'caido' || q.estado === 'levanta' || q.estado === 'ataca') return;
+    if (forte) { derrubar(q, vx * 0.7, vz * 0.7, 1.6); q.t = 1.3; q.depoisFoge = false; }
+    else { q.pos.x += vx * 0.05; q.pos.z += vz * 0.05; q.pausa = 0.8; }
+  };
   const remover = (q) => { q.removido = true; q.p.grupo.visible = false; cena.remove(q.p.grupo); };
-  return { lista, atualizar, atropelar, acertar, atingir, assustar, adicionarSolto, adicionarAgente, remover, ganchos,
+  return { lista, atualizar, atropelar, acertar, atingir, assustar, adicionarSolto, adicionarAgente, remover, ganchos, esbarrar,
     definirAlvo: (f) => { alvoFn = f; }, posicoes: () => lista.map((q) => q.pos) };
 }

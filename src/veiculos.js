@@ -171,6 +171,26 @@ export class Veiculo {
     return null;
   }
 
+  // amassa a lataria perto do ponto da batida (coordenadas do mundo)
+  amassar(wx, wz, forca) {
+    if (!this.corpo || !this.corpo.geometry) return;
+    this.amassado = (this.amassado || 0) + forca;
+    if (this.amassado > 1.6) return; // já está todo amassado
+    const P = new THREE.Vector3(wx, this.pos.y + 0.7, wz);
+    this.corpo.worldToLocal(P);
+    const pos = this.corpo.geometry.attributes.position, R = 1.0;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const d = Math.hypot(x - P.x, (y - P.y) * 1.5, z - P.z);
+      if (d > R) continue;
+      const k = forca * (1 - d / R) * (0.7 + Math.random() * 0.6);
+      const cx = -x, cz = -z, L = Math.hypot(cx, cz) || 1; // empurra para o meio do carro
+      pos.setXYZ(i, x + cx / L * k, y - k * 0.35, z + cz / L * k);
+    }
+    pos.needsUpdate = true;
+    this.corpo.geometry.computeVertexNormals();
+  }
+
   livreEm(x, z, ang, outros) { return this.colisao(x, z, ang, outros) === null; }
 
   ajustarAoChao(dt) {
@@ -198,7 +218,8 @@ export class Veiculo {
     if (ent.pular) vf -= Math.sign(vf) * Math.min(Math.abs(vf), sp.freio * 0.5 * dt); // freio de mão
     if (Math.abs(ent.frente) < 0.1) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 1.6 * dt);
     vf -= vf * Math.abs(vf) * sp.atrito * 0.01 * dt;
-    vf = Math.max(-sp.re, Math.min(sp.max, vf));
+    const vmax = sp.max * (this.vida !== undefined && this.vida < 40 ? 0.62 : 1); // motor ruim depois de muita batida
+    vf = Math.max(-sp.re, Math.min(vmax, vf));
     // aderência dos pneus: com freio de mão o carro escorrega
     const aderencia = sp.montado ? 12 : ent.pular ? 1.4 : 6.5;
     vl *= Math.exp(-aderencia * dt);
@@ -217,6 +238,7 @@ export class Veiculo {
       this.pos.x = nx; this.pos.z = nz; this.ang = novoAng; this.vx = nvx; this.vz = nvz;
     } else {
       const impacto = Math.hypot(nvx, nvz);
+      this.ladoBatida = Math.sign(vf) || 1;
       if (bateu !== 'parede') {
         // empurra o outro veículo
         if (!bateu.ia && !bateu.motorista) { bateu.vx += nvx * 0.6; bateu.vz += nvz * 0.6; bateu.w += (Math.random() - 0.5) * impacto * 0.15; bateu.solto = true; }

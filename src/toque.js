@@ -80,7 +80,7 @@ export function criarControleToque(ctl, som) {
   botao('bt-x', 'x');
   botao('bt-quadrado', 'q');
   botao('bt-bola', 'o', () => { if (!ctl.dirigindo) ctl.acoes.add('CameraAtras'); });
-  botao('bt-arma', 'arma', () => ctl.acoes.add('KeyQ'));
+  botao('bt-arma', 'arma', () => ctl.acoes.add('RodaToque'));
   botao('bt-tiro', 'tiro');
   $('bt-buzina').addEventListener('pointerdown', (e) => { e.preventDefault(); som.iniciar(); ctl.acoes.add('KeyH'); });
 

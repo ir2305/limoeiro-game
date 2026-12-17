@@ -7,7 +7,8 @@ export class Controles {
     this.aoInteragir = null;     // chamado no primeiro clique/tecla (para ligar o som)
     this.yaw = Math.PI - 0.3;   // giro da câmera
     this.pitch = 0.38;           // inclinação da câmera
-    this.dist = 9;               // distância da câmera
+    this.dist = 6;               // distância da câmera (mais perto do boneco)
+    this.rodaAberta = false; this.rodaDx = 0; this.rodaDy = 0;
     this.joy = { x: 0, y: 0 };
     this.travado = false;
     this.tela = tela;
@@ -34,11 +35,12 @@ export class Controles {
     });
     addEventListener('mouseup', () => { arrastando = false; this.mouseTiro = false; });
     addEventListener('mousemove', (e) => {
+      if (this.rodaAberta) { if (this.travado) { this.rodaDx += e.movementX || 0; this.rodaDy += e.movementY || 0; } return; }
       if (this.travado) this.girar(e.movementX, e.movementY);
       else if (arrastando) { this.girar(e.clientX - ux, e.clientY - uy); ux = e.clientX; uy = e.clientY; }
     });
     document.addEventListener('pointerlockchange', () => { this.travado = document.pointerLockElement === tela; });
-    tela.addEventListener('wheel', (e) => { this.dist = Math.max(4, Math.min(22, this.dist + e.deltaY * 0.01)); e.preventDefault(); }, { passive: false });
+    tela.addEventListener('wheel', (e) => { this.dist = Math.max(3, Math.min(22, this.dist + e.deltaY * 0.01)); e.preventDefault(); }, { passive: false });
 
     // toque (celular): lado esquerdo = andar, lado direito = girar câmera
     const toques = new Map();
@@ -53,7 +55,7 @@ export class Controles {
         if (q.esq) {
           this.joy.x = Math.max(-1, Math.min(1, (t.clientX - q.x0) / 50));
           this.joy.y = Math.max(-1, Math.min(1, (t.clientY - q.y0) / 50));
-        } else this.girar((t.clientX - q.x) * 1.5, (t.clientY - q.y) * 1.5);
+        } else if (!this.rodaAberta) this.girar((t.clientX - q.x) * 1.5, (t.clientY - q.y) * 1.5);
         q.x = t.clientX; q.y = t.clientY;
       }
       e.preventDefault();

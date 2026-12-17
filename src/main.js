@@ -207,7 +207,9 @@ async function iniciar(salvo) {
   }
   function explodir(v) {
     v.explodiu = true;
-    if (Math.hypot(v.pos.x - jogador.pos.x, v.pos.z - jogador.pos.z) < 60) policia.crime(v.pol ? 5 : 2);
+    const dj = Math.hypot(v.pos.x - jogador.pos.x, v.pos.z - jogador.pos.z);
+    if (dj < 60) policia.crime(v.pol ? 5 : 2);
+    if (dj < 8) setTimeout(() => ferir(45 * (1 - dj / 8)), 0);
     v.modelo.traverse((o) => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(() => matQueimado) : matQueimado; });
     if (v.npc) { // motorista sai voando
       const npc = v.npc; v.npc = null;
@@ -410,7 +412,7 @@ async function iniciar(salvo) {
   const posicionarCamera = (dt) => {
     let alvoDist = ctl.dist;
     if (emVeiculo) {
-      alvoDist = emVeiculo.spec.camDist * (ctl.dist / 9);
+      alvoDist = emVeiculo.spec.camDist * (ctl.dist / 6.6);
       alvoCam.set(emVeiculo.pos.x, emVeiculo.pos.y + emVeiculo.spec.camAlt, emVeiculo.pos.z);
       // câmera volta sozinha para trás do veículo quando você não mexe o mouse
       if (Math.abs(emVeiculo.vel) > 2 && performance.now() - ctl.ultimoMouse > 1200) {
@@ -424,7 +426,7 @@ async function iniciar(salvo) {
       alvoDist = arma.estado.zoom ? 2.4 : 3.6;
       const rx = Math.cos(ctl.yaw) * 0.65, rz = -Math.sin(ctl.yaw) * 0.65;
       alvoCam.set(jogador.pos.x - rx, jogador.pos.y + 1.7, jogador.pos.z - rz);
-    } else alvoCam.set(jogador.pos.x, jogador.pos.y + 1.6, jogador.pos.z);
+    } else alvoCam.set(jogador.pos.x, jogador.pos.y + 1.5, jogador.pos.z);
     const { yaw, pitch } = ctl;
     let dist = alvoDist;
     const ux = Math.sin(yaw) * Math.cos(pitch), uy = Math.sin(pitch), uz = Math.cos(yaw) * Math.cos(pitch);
@@ -447,11 +449,34 @@ async function iniciar(salvo) {
   };
 
   const relogio = new THREE.Clock();
-  let hudNivel = -1, hudVida = -1;
+  let hudNivel = -1, hudVida = -1, tempoMedo = 0;
+  const roda = { aberta: false, sel: -1, tempoQ: 0 };
+  function desenharRoda() {
+    fatias.forEach((el, i) => { el.classList.toggle('sel', i === roda.sel); el.classList.toggle('atual', arma.estado.armado && i === arma.estado.atual); });
+    const a = roda.sel >= 0 ? ARMAS[roda.sel] : null;
+    $('roda-centro').querySelector('b').textContent = a ? a.nome : 'Mãos livres';
+    $('roda-centro').querySelector('small').textContent = a ? (a.pente ? (roda.sel === arma.estado.atual ? arma.estado.balas : a.pente) + ' / ' + a.pente : 'corpo a corpo') : 'guardar arma';
+  }
+  function abrirRoda() {
+    if (emVeiculo || fim || roubo) return;
+    roda.aberta = true; ctl.rodaAberta = true; ctl.rodaDx = ctl.rodaDy = 0;
+    roda.sel = arma.estado.armado ? arma.estado.atual : -1;
+    $('roda').classList.add('ve'); desenharRoda();
+  }
+  function fecharRoda(escolher) {
+    if (!roda.aberta) return;
+    roda.aberta = false; ctl.rodaAberta = false;
+    $('roda').classList.remove('ve');
+    if (!escolher) return;
+    if (roda.sel >= 0) mensagem(arma.escolher(roda.sel));
+    else if (roda.sel === -2) { arma.alternar(false); mensagem('Mãos livres'); }
+  }
   const estrelasEl = [...$('estrelas').children];
   window.claude?.hot?.snapshot?.(() => ({ x: jogador.pos.x, z: jogador.pos.z, yaw: ctl.yaw }));
 
   const quadro = (dt) => {
+    const dtReal = dt;
+    if (roda.aberta) dt *= 0.25; // câmera lenta enquanto escolhe a arma
     ctl.dirigindo = !!emVeiculo;
     const ent = ctl.entrada(dt);
     if (fim) { ctl.acoes.clear(); ent.frente = 0; ent.lado = 0; ent.pular = false; }
@@ -467,8 +492,31 @@ async function iniciar(salvo) {
         }
       }
     }
+    // roda de armas: segure Q (ou toque em ARMA no celular); o tempo fica lento enquanto escolhe
+    ctl.acoes.delete('KeyQ');
+    if (ctl.teclas.has('KeyQ') && !emVeiculo && !roubo && !fim) {
+      roda.tempoQ += dtReal;
+      if (roda.tempoQ > 0.18 && !roda.aberta) abrirRoda();
+    } else if (roda.tempoQ > 0) {
+      if (roda.aberta) fecharRoda(true);
+      else if (!emVeiculo && !roubo && !fim) mensagem(arma.proxima());
+      roda.tempoQ = 0;
+    }
+    if (ctl.acao('RodaToque')) { if (roda.aberta) fecharRoda(false); else abrirRoda(); }
+    if (roda.aberta) {
+      if (emVeiculo || fim) fecharRoda(false);
+      else {
+        const L = Math.hypot(ctl.rodaDx, ctl.rodaDy);
+        if (L > 120) { ctl.rodaDx *= 120 / L; ctl.rodaDy *= 120 / L; }
+        if (L > 28) {
+          const a = Math.atan2(ctl.rodaDy, ctl.rodaDx);
+          const i = ((Math.round((a + Math.PI / 2) / (Math.PI / 4)) % 8) + 8) % 8;
+          if (i !== roda.sel) { roda.sel = i; desenharRoda(); }
+        }
+        if (ctl.mouseTiro && ctl.travado) { ctl.mouseTiro = false; fecharRoda(true); }
+      }
+    }
     if (!emVeiculo && !roubo) {
-      if (ctl.acao('KeyQ')) mensagem(arma.proxima());
       for (let i = 0; i < ARMAS.length; i++) if (ctl.acao('Digit' + (i + 1))) mensagem(arma.escolher(i));
       if (ctl.acao('Digit0') || ctl.acao('Backquote')) { arma.alternar(false); mensagem('Mãos livres'); }
     }
@@ -501,10 +549,32 @@ async function iniciar(salvo) {
       jogador.armado = arma.estado.armado && arma.arma.tipo !== 'corpo';
       jogador.pitchMira = ctl.pitch * 0.9 - 0.08;
       jogador.atualizar(dt, ent, ctl.yaw);
+      // esbarrão: andando a pessoa dá licença, correndo ela cai
+      if (jogador.velAtual > 1.5) for (const q of pedestres.lista) {
+        if (Math.abs(q.pos.x - jogador.pos.x) > 0.8 || Math.abs(q.pos.z - jogador.pos.z) > 0.8) continue;
+        if (Math.hypot(q.pos.x - jogador.pos.x, q.pos.z - jogador.pos.z) < 0.75) {
+          const forte = jogador.velAtual > 7;
+          pedestres.esbarrar(q, Math.sin(jogador.giro) * jogador.velAtual, Math.cos(jogador.giro) * jogador.velAtual, forte);
+          if (forte) som.batida(4);
+        }
+      }
+      // quem vê você com arma na mão sai correndo
+      tempoMedo -= dt;
+      if (jogador.armado && tempoMedo <= 0) { tempoMedo = 0.6; pedestres.assustar(jogador.pos.x, jogador.pos.z, 9); }
     }
     for (const v of veiculos) {
       if (v.fecharEm > 0) { v.fecharEm -= dt; if (v.fecharEm <= 0) v.alvoPorta = 0; }
       if (v.porta && (v.aberta > 0.001 || v.alvoPorta > 0)) v.animarPorta(dt);
+    }
+    // batidas amassam a lataria; batida forte estraga o carro (e pode pegar fogo)
+    for (const v of veiculos) {
+      if (!(v.batida > 4.5) || v.explodiu || v.tipo === 'bicicleta') continue;
+      const [bx, bz] = v.ponto((Math.random() - 0.5) * 1.3, v.spec.meioComp * (v.ladoBatida || 1));
+      if (v.tipo !== 'moto') v.amassar(bx, bz, Math.min(0.3, (v.batida - 4) * 0.028));
+      if (v.batida > 7) danificar(v, (v.batida - 6) * 2.2, null);
+      if (v === emVeiculo && v.batida > 12 && v.spec.montado) { // da moto você cai
+        sair(true); ferir(Math.min(40, (v.batida - 10) * 3));
+      }
     }
     // batidas: faíscas e tremor na câmera
     if (emVeiculo && emVeiculo.batida > 3) {
@@ -563,7 +633,7 @@ async function iniciar(salvo) {
     });
     // tiro (depois da câmera estar no lugar)
     posicionarCamera(dt);
-    const querAtirar = !fim && !emVeiculo && !roubo && (ctl.mouseTiro || ctl.teclas.has('KeyF') || ctl.botoes?.tiro);
+    const querAtirar = !fim && !roda.aberta && !emVeiculo && !roubo && (ctl.mouseTiro || ctl.teclas.has('KeyF') || ctl.botoes?.tiro);
     arma.atualizar(dt, querAtirar, {
       camera, pedestres, ciclistas, veiculos, objetos, particulas, som, distJogador: distCam, danificar,
       aoAtirar: (a) => { tremor = Math.min(1, tremor + (a.tipo === 'longa' ? 0.2 : 0.12)); policia.crime(0.35); },
@@ -664,6 +734,9 @@ async function iniciar(salvo) {
     },
     procurado(n) { policia.definirNivel(n); },
     _pol: () => policia, _ped: () => pedestres,
+    roda(a) { if (a) abrirRoda(); else fecharRoda(true); },
+    amassarPerto() { const v = veiculos.filter((k) => k.tipo === 'carro').sort((a, b) => a.pos.distanceTo(jogador.pos) - b.pos.distanceTo(jogador.pos))[0]; for (let i = 0; i < 4; i++) { const [x, z] = v.ponto(0.4 * (i - 1.5), v.spec.meioComp); v.amassar(x, z, 0.22); } return [v.pos.x, v.pos.z, v.ang]; },
+    rodaMira(dx, dy) { ctl.rodaDx = dx; ctl.rodaDy = dy; },
     ferir(d) { ferir(d); },
     roubar() { const v = maisPerto(); if (v && v.npc) { comecarRoubo(v); return true; } return false; },
     parar() { renderer.setAnimationLoop(null); },
@@ -674,6 +747,33 @@ async function iniciar(salvo) {
   $('bt-hora')?.addEventListener('click', () => ctl.acoes.add('BotaoHora'));
   $('armas').innerHTML = ARMAS.map((a, i) => `<span data-i="${i}"><b>${i + 1}</b>${a.nome}</span>`).join('');
   $('armas').querySelectorAll('span').forEach((el) => el.addEventListener('click', () => mensagem(arma.escolher(+el.dataset.i))));
+  // ---------- roda de armas ----------
+  const ICONES = {
+    soco: '<svg viewBox="0 0 100 40"><rect x="32" y="6" width="36" height="28" rx="9"/><rect x="26" y="14" width="10" height="16" rx="4"/></svg>',
+    taco: '<svg viewBox="0 0 100 40"><path d="M6 31 L88 5 Q96 4 95 11 L12 37 Q5 38 6 31Z"/></svg>',
+    pistola: '<svg viewBox="0 0 100 40"><path d="M22 8h58v11H48l-6 19H29l5-19H22z"/></svg>',
+    revolver: '<svg viewBox="0 0 100 40"><path d="M14 9h66v7H50v6H38l-5 16H21l6-16h-5v-6h-8z"/></svg>',
+    escopeta: '<svg viewBox="0 0 100 40"><path d="M3 11h92v7H42l-11 15H8l9-15H3z"/></svg>',
+    sub: '<svg viewBox="0 0 100 40"><path d="M14 9h64v10H56v15h-8V19H38l-6 15H22l6-15h-14z"/></svg>',
+    fuzil: '<svg viewBox="0 0 100 40"><path d="M2 12h94v6H64l5 15h-8l-6-15H36l-9 13H7l11-13H2z"/></svg>',
+    sniper: '<svg viewBox="0 0 100 40"><path d="M1 15h97v5H36l-10 13H6l11-13H1zM38 5h26v7H38z"/></svg>',
+  };
+  const anelRoda = $('roda-anel');
+  const fatias = ARMAS.map((a, i) => {
+    const el = document.createElement('div');
+    const ang = -Math.PI / 2 + i * Math.PI / 4;
+    el.className = 'fatia';
+    el.style.left = (50 + Math.cos(ang) * 38) + '%'; el.style.top = (50 + Math.sin(ang) * 38) + '%';
+    el.innerHTML = ICONES[a.id] + a.nome + '<small>' + (a.pente ? a.pente + ' tiros' : 'corpo a corpo') + '</small>';
+    el.addEventListener('pointerenter', () => { if (!ctl.travado) { roda.sel = i; desenharRoda(); } });
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); roda.sel = i; fecharRoda(true); });
+    anelRoda.appendChild(el);
+    return el;
+  });
+  $('roda-centro').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); roda.sel = -2; fecharRoda(true); });
+  $('roda').addEventListener('pointerdown', (e) => { if (e.target === $('roda')) fecharRoda(false); });
+  $('roda').style.display = '';
+  setTimeout(() => $('ajuda')?.classList.add('some'), 25000); // a ajuda some depois de um tempo
   $('carregando').classList.add('pronto');
   renderer.setAnimationLoop(() => quadro(Math.min(0.05, relogio.getDelta())));
 }

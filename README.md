@@ -108,6 +108,17 @@ Feito olhando fotos reais da cidade:
 - **Dono bravo**: às vezes quem teve o carro roubado corre atrás, te tira do carro e leva o carro de volta; se você estiver a pé, ele briga
 - No minimapa: polícia piscando vermelho/azul e o dono bravo em laranja
 
+## Parte 10 – Roda de armas e mais física ✅
+
+- **Câmera mais perto** do personagem (a rodinha do mouse ainda afasta/aproxima)
+- **Roda de armas** igual à do GTA: segure **Q** (no celular, toque em ARMA), mexa o mouse para a arma e solte. O tempo fica em câmera lenta enquanto você escolhe. O meio da roda guarda a arma. Toque rápido em Q troca para a próxima
+- **Lataria amassa** nas batidas e o carro muito batido fica fraco, solta fumaça e pode pegar fogo
+- **Cair da moto** em batida forte (e se machucar)
+- **Explosão perto machuca** você
+- **Esbarrão**: andando, as pessoas dão licença; correndo, você derruba quem estiver na frente
+- **Arma na mão assusta**: quem está perto sai correndo quando vê você armado
+- A ajuda da tela some sozinha depois de 25 segundos
+
 ## Controle de celular 📱
 
 Jogue com o celular **deitado**. Do lado esquerdo tem um joystick (a bolinha que você arrasta) e do lado direito
