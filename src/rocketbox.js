@@ -63,6 +63,15 @@ export async function carregarRB(primeiros = 10) {
   for (const [nome, b64] of Object.entries(an.clipes)) {
     const g = await loader.parseAsync(glbDeBase64(b64), '');
     const c = g.animations[0]; c.name = nome;
+    // a captura vem com o corpo avançando (1 a 3 m por ciclo) e voltando ao início a cada volta:
+    // era isso que fazia o boneco ir para a frente e para trás. Guarda a velocidade e tira o avanço.
+    const t = c.tracks.find((k) => k.name === 'Bip01.position');
+    if (t) {
+      const v = t.values; let z0 = Infinity, z1 = -Infinity;
+      for (let i = 0; i < v.length; i += 3) { z0 = Math.min(z0, v[i + 2]); z1 = Math.max(z1, v[i + 2]); v[i] = 0; }
+      for (let i = 0; i < v.length; i += 3) v[i + 2] = 0;
+      c.userData = { vel: (z1 - z0) / Math.max(0.1, c.duration) };
+    }
     for (const s of ['m', 'f']) for (const [k, v] of Object.entries(CLIPES[s])) if (v === nome) RB.clipes[s][k] = c;
   }
   const corpo = async (n) => {
@@ -306,16 +315,17 @@ export function criarPessoaRB(o = {}) {
 export function locomocaoRB(p, vel, noChao = true, armadoTras = false) {
   const A = p.anim, W = p.andar || 'Walk';
   if (!noChao) { A.alvos = { Run: 1 }; A.vels.Run = 0.35; return; }
-  const vw = VEL[W] * (p.ritmo || 1);
+  const vc = (n) => A.clipes[n]?.userData?.vel > 0.3 ? A.clipes[n].userData.vel : VEL[n];
+  const vw = vc(W) * (p.ritmo || 1);
   const corre = Math.max(0, Math.min(1, (vel - (vw + 0.6)) / 1.4));
   const parado = Math.max(0, Math.min(1, 1 - vel / 0.45));
-  const rapido = Math.max(0, Math.min(1, (vel - 4.4) / 1.6));
+  const rapido = Math.max(0, Math.min(1, (vel - 4.0) / 1.6));
   const anda = (1 - corre) * (1 - parado);
   // de vez em quando quem está parado olha em volta (para não ficar todo mundo igual)
   const idle = p.olhaEmVolta ? 'Idle2' : 'Idle';
   A.alvos = { [idle]: parado, [W]: anda, Run: corre * (1 - rapido) * (1 - parado), RunFast: corre * rapido * (1 - parado) };
   const sinal = armadoTras ? -1 : 1;
   A.vels[W] = sinal * Math.max(0.55, Math.min(1.8, vel / vw));
-  A.vels.Run = sinal * Math.max(0.7, Math.min(2.0, vel / VEL.Run));
-  A.vels.RunFast = Math.max(0.7, Math.min(2.0, vel / VEL.RunFast));
+  A.vels.Run = sinal * Math.max(0.7, Math.min(2.0, vel / vc('Run')));
+  A.vels.RunFast = Math.max(0.7, Math.min(2.0, vel / vc('RunFast')));
 }
