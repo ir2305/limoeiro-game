@@ -4,7 +4,7 @@ import { chao } from './terreno.js';
 import { bate } from './colisao.js';
 import { criarPessoa, animarPessoa, suavizar, zerarSuave, USAR3D } from './pessoas.js';
 import { M3D, criarPessoa3D, locomocao3D, locomocaoArmada3D } from './pessoas3d.js';
-import { RB, JOGADOR_RB, criarPessoaRB, locomocaoRB } from './rocketbox.js';
+import { RB, JOGADOR_RB, criarPessoaRB, locomocaoRB, montarRB } from './rocketbox.js';
 
 const _qW = new THREE.Quaternion(), _qD = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _s = new THREE.Vector3();
 
@@ -67,7 +67,18 @@ export class Jogador {
   }
 
   // pose sentado na moto ou bicicleta
-  montar(v) {
+  montar(v, dt = 1 / 60) {
+    if (this.boneco3d?.rb) { // pessoa realista: sentada, mãos no guidão e pés nos pedais
+      this.usar3d(true);
+      this.modelo.position.copy(v.modelo.position); this.modelo.quaternion.copy(v.modelo.quaternion);
+      if (v.tipo === 'bicicleta') this.fase += v.vel * dt * 1.9;
+      if (this.suporteArma) this.suporteArma.visible = false;
+      montarRB(this.boneco3d, v.tipo, -this.fase, dt);
+      this.boneco3d.grupo.rotation.set(0, 0, 0);
+      this.pos.set(v.pos.x, v.pos.y, v.pos.z);
+      this.montado = true;
+      return;
+    }
     this.usar3d(false);
     const [x, z] = v.ponto(0, v.tipo === 'moto' ? -0.3 : -0.3);
     this.modelo.position.set(x, v.pos.y + (v.tipo === 'moto' ? 0.28 : 0.2), z);
@@ -250,6 +261,7 @@ export class Jogador {
   // pessoa realista: animação capturada nas pernas e camadas por cima (quadril, tronco, braços)
   animarRB(dt, v, fLoc, lLoc, len, fx, fz) {
     const p = this.boneco3d;
+    if (this.montado) { this.montado = false; p.grupo.position.set(0, 0, 0); if (this.suporteArma) this.suporteArma.visible = true; }
     const comArma = this.armado && this.tipoArma !== 'corpo';
     if (this.armado && len <= 0.01) { // parado mirando: vira para onde a câmera olha (pé gira o corpo)
       let d = Math.atan2(fx, fz) - this.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;

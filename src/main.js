@@ -436,7 +436,7 @@ async function iniciar(salvo) {
     document.body.classList.toggle('luneta', arma.estado.zoom && camera.fov < 32);
     let alvoDist = ctl.dist, w = 12, wy = 8;
     if (emVeiculo) {
-      alvoDist = emVeiculo.spec.camDist * (ctl.dist / 6.6);
+      alvoDist = emVeiculo.spec.camDist * Math.max(0.6, (ctl.dist + 1.4) / 6.6);
       alvoCam.set(emVeiculo.pos.x, emVeiculo.pos.y + emVeiculo.spec.camAlt, emVeiculo.pos.z);
       w = 9; wy = 6;
       // câmera volta sozinha para trás do veículo quando você não mexe o mouse
@@ -449,7 +449,7 @@ async function iniciar(salvo) {
       ombroK += (0 - ombroK) * Math.min(1, dt * 6);
     } else {
       // a pé: armado a câmera vai para o ombro direito; mirando (botão direito) chega bem perto
-      alvoDist = ads ? (arma.estado.zoom ? 1.3 : 1.75) : comArma ? 3.3 : ctl.dist;
+      alvoDist = ads ? (arma.estado.zoom ? 1.25 : 1.5) : comArma ? Math.min(2.8, ctl.dist) : ctl.dist;
       ombroK += ((ads ? 1 : comArma ? 0.8 : 0) - ombroK) * Math.min(1, dt * 8);
       const lado = 0.62 * ombroK;
       const rx = Math.cos(ctl.yaw) * lado, rz = -Math.sin(ctl.yaw) * lado;
@@ -634,7 +634,7 @@ async function iniciar(salvo) {
     } else if (roubo) atualizarRoubo(dt);
     else if (emVeiculo) {
       emVeiculo.dirigir(dt, ent, veiculos);
-      if (emVeiculo.spec.montado) jogador.montar(emVeiculo); else jogador.pos.copy(emVeiculo.pos);
+      if (emVeiculo.spec.montado) jogador.montar(emVeiculo, dt); else jogador.pos.copy(emVeiculo.pos);
       som.motor(true, emVeiculo.vel, ent.frente > 0.1, emVeiculo.tipo);
     } else {
       jogador.armado = arma.estado.armado && arma.arma.tipo !== 'corpo';
@@ -806,6 +806,7 @@ async function iniciar(salvo) {
     tecla(code, on) { if (on) ctl.teclas.add(code); else ctl.teclas.delete(code); },
     ads(on) { ctl.ads = on; },
     _jog() { return jogador; },
+    _cic() { return ciclistas; },
     _fotoEm(x, y, z, tx, ty, tz) { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); gfx.desenhar(); },
     _foto(dx, dy, dz) { const p = jogador.pos; camera.position.set(p.x + dx, p.y + dy, p.z + dz); camera.lookAt(p.x, p.y + 1.1, p.z); gfx.desenhar(); },
     destino(x, z) { marcarDestino([x, z]); },

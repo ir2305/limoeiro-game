@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { ESTRADAS } from './estradas.js';
 import { chao, alturaTerreno } from './terreno.js';
 import { rng } from './util.js';
+import { RB, criarPessoaRB, montarRB } from './rocketbox.js';
 
 const CAMISAS = ['#e63946', '#f1c40f', '#2a9d8f', '#3a86ff', '#ff7f11', '#ffffff', '#8338ec', '#06d6a0'];
 const PELES = ['#8d5524', '#c68642', '#e0ac69', '#5c3a21', '#a86b3c'];
@@ -126,6 +127,14 @@ export function criarCiclistas(cena, qtd = 34) {
         c.m.rotation.y = Math.atan2(dx, dz);
         c.vx = dx * c.vel; c.vz = dz * c.vel;
         c.fase += dt * c.vel * 1.6;
+        // ciclista realista: troca o boneco de caixinhas por uma pessoa de verdade pedalando
+        const perto = Math.abs(x - (cx ?? 0)) < 70 && Math.abs(z - (cz ?? 0)) < 70;
+        if (RB.pronto && !c.pessoa && perto) {
+          c.pessoa = criarPessoaRB({ r: Math.random });
+          c.m.children.forEach((k, i) => { if (i > 0) k.visible = false; });
+          c.m.add(c.pessoa.grupo);
+        }
+        if (c.pessoa) { if (perto && c.m.visible) montarRB(c.pessoa, 'bicicleta', -c.fase * 1.2, dt); continue; }
         const [p1, p2] = c.m.userData.pernas;
         p1.rotation.x = Math.sin(c.fase) * 0.6 - 0.5;
         p2.rotation.x = -Math.sin(c.fase) * 0.6 - 0.5;

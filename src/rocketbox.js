@@ -142,7 +142,8 @@ class AnimRB {
     this.p = p; this.mixer = new THREE.AnimationMixer(p.modelo);
     this.clipes = RB.clipes[p.sexo];
     this.acoes = {}; this.pesos = {}; this.alvos = { Idle: 1 }; this.vels = {}; this.fixo = null;
-    this.queda = 0; this.vq = 0; this.golpeT = 0; this.mira = 0; this.olhar = 0;
+    this.queda = 0; this.vq = 0; this.golpeT = 0; this.mira = 0; this.olhar = 0; this.giroVel = 0;
+    this.lado = Math.random() < 0.5 ? -1 : 1; this.maos = null; this.tq = 0;
   }
   acao(n) {
     let a = this.acoes[n];
@@ -166,6 +167,15 @@ class AnimRB {
     else if (fx === 'Sit') alvos = { Sit: 1 };
     else if (caindo || armado || fx === 'HitRecieve') alvos = { Idle: 1 };
     if (fx === 'Punch_Right' || fx === 'Punch_Left' || fx === 'Sword_Slash') { if (this.golpeT <= 0) { this.golpeT = 0.42; this.ladoGolpe = fx === 'Punch_Left' ? 1 : 0; } }
+    // girando parado: dá passinhos no lugar (o pé não fica "patinando" enquanto o corpo vira)
+    p.grupo.getWorldQuaternion(_qq); _fr.set(0, 0, 1).applyQuaternion(_qq);
+    const yaw = Math.atan2(_fr.x, _fr.z);
+    let dy = yaw - (this.yawAnt ?? yaw); while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+    this.yawAnt = yaw; this.giroVel += (dy / Math.max(dt, 1e-3) - this.giroVel) * Math.min(1, dt * 10);
+    if (!fx && (alvos.Idle || alvos.Idle2) > 0.6 && Math.abs(this.giroVel) > 1.3) {
+      const kk = Math.min(1, (Math.abs(this.giroVel) - 1.3) / 1.5) * 0.8;
+      alvos = { ...alvos }; for (const n in alvos) alvos[n] *= 1 - kk; alvos.WalkSlow = (alvos.WalkSlow || 0) + kk; this.vels.WalkSlow = 0.95;
+    }
     const f = 1 - Math.exp(-k * dt);
     for (const n of new Set([...Object.keys(this.pesos), ...Object.keys(alvos)])) {
       const a = this.acao(n); if (!a) continue;
@@ -199,6 +209,7 @@ const OSSOS = {
   pelve: 'Bip01_Pelvis', col0: 'Bip01_Spine', col1: 'Bip01_Spine1', col2: 'Bip01_Spine2', pesc: 'Bip01_Neck', cab: 'Bip01_Head',
   omD: 'Bip01_R_UpperArm', cotD: 'Bip01_R_Forearm', maoD: 'Bip01_R_Hand', omE: 'Bip01_L_UpperArm', cotE: 'Bip01_L_Forearm', maoE: 'Bip01_L_Hand',
   claD: 'Bip01_R_Clavicle', claE: 'Bip01_L_Clavicle',
+  coxaD: 'Bip01_R_Thigh', canD: 'Bip01_R_Calf', peD: 'Bip01_R_Foot', coxaE: 'Bip01_L_Thigh', canE: 'Bip01_L_Calf', peE: 'Bip01_L_Foot',
 };
 const _fr = new THREE.Vector3(), _di = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _p = new THREE.Vector3(), _qq = new THREE.Quaternion();
 
@@ -269,18 +280,86 @@ function posCamadas(p, A, dt) {
     const polo2 = om2.clone().addScaledVector(_up, -0.6 * S).addScaledVector(_di, -e * 0.4 * S);
     if (e > 0) ik2(o.omE, o.cotE, o.maoE, guarda, polo2, 1); else ik2(o.omD, o.cotD, o.maoD, guarda, polo2, 1);
   }
-  // queda: o corpo tomba para trás a partir dos pés, braços abrem
+  // queda: o corpo tomba a partir dos pés com mola (cai com peso e quica), os joelhos dobram
+  // no começo, o corpo torce um pouco para um lado e os braços vão "atrasados" (mola própria),
+  // como um boneco solto. Para levantar, passa agachado e apoia as mãos no chão.
   const q = A.queda;
-  p.modelo.rotation.x = -q * Math.PI / 2;
+  if (q > 0.01 || A.tq > 0) A.tq += dt; if (q < 0.01) A.tq = 0;
+  const lado = A.lado;
+  p.modelo.rotation.set(-q * Math.PI / 2, q * 0.25 * lado, q * 0.22 * lado);
   p.modelo.position.y = q * 0.12;
-  p.modelo.position.z = -q * 0.1;
-  if (q > 0.05) {
-    const S = 1;
+  p.modelo.position.z = -q * 0.12;
+  if (q > 0.02) {
+    p.modelo.updateMatrixWorld(true);
+    // joelhos: dobram enquanto cai/levanta (meio do caminho) e um fica dobrado no chão
+    const meio = Math.sin(Math.min(1, q) * Math.PI);
+    const dobra = meio * 0.9;
+    const chao = Math.max(0, q - 0.75) * 4; // já deitado: um joelho fica levantado
+    const jD = lado > 0 ? 0 : 1, jE = lado > 0 ? 1 : 0;
+    girarMundo(o.coxaD, _q.setFromAxisAngle(_di, dobra * 0.55 + chao * 0.7 * jD));
+    girarMundo(o.canD, _q.setFromAxisAngle(_di, -(dobra * 1.1 + chao * 1.4 * jD)));
+    girarMundo(o.coxaE, _q.setFromAxisAngle(_di, dobra * 0.45 + chao * 0.7 * jE));
+    girarMundo(o.canE, _q.setFromAxisAngle(_di, -(dobra * 0.9 + chao * 1.4 * jE)));
+    // cabeça tomba de lado quando está no chão
+    girarMundo(o.cab, _q.setFromAxisAngle(_fr, lado * 0.35 * Math.max(0, q - 0.6) * 2.5));
+    // braços com atraso (mola): sacodem durante a queda e assentam no chão
+    if (!A.maos) A.maos = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    const subindo = A.vq < -0.3;
+    let i = 0;
     for (const [om, cot, mao, sd] of [[o.omD, o.cotD, o.maoD, 1], [o.omE, o.cotE, o.maoE, -1]]) {
       const a = new THREE.Vector3(); om.getWorldPosition(a);
-      const alvo = a.clone().addScaledVector(_di, sd * 0.45 * S).addScaledVector(_up, -0.15 * S).addScaledVector(_fr, 0.25 * S);
-      ik2(om, cot, mao, alvo, a.clone().addScaledVector(_fr, -0.5 * S), Math.min(1, q));
+      const alvo = a.clone();
+      if (subindo) alvo.addScaledVector(_fr, 0.35).addScaledVector(_di, sd * 0.25).addScaledVector(_up, -0.5); // apoia no chão
+      else alvo.addScaledVector(_di, sd * 0.38).addScaledVector(_up, -0.15 + (sd === lado ? 0.12 : 0) + (1 - q) * 0.4).addScaledVector(_fr, 0.3 * q);
+      const pos = A.maos[i], vel = A.maos[i + 2];
+      if (A.tq < dt * 1.5) { mao.getWorldPosition(pos); vel.set(0, 0, 0); }
+      vel.addScaledVector(_t.subVectors(alvo, pos), 90 * dt).multiplyScalar(Math.exp(-9 * dt));
+      pos.addScaledVector(vel, dt);
+      const ch = a.y - 1.4; if (pos.y < ch) pos.y = ch;
+      ik2(om, cot, mao, pos, a.clone().addScaledVector(_fr, -0.5).addScaledVector(_up, -0.3), Math.min(1, q * 1.5));
+      i++;
     }
+  }
+}
+
+// ---------------------------------------------------------------------------------------
+// montado na bicicleta ou na moto: base sentada (captura) + quadril no banco,
+// mãos no guidão e pés nos pedais por IK. "v" são pontos no espaço do veículo.
+const MONTARIA = {
+  bicicleta: { banco: [0, 0.9, -0.3], guidao: [0.22, 0.95, 0.47], pedal: [0, 0.34, 0.02, 0.17, 0.11], curva: 0.62 },
+  moto: { banco: [0, 0.98, -0.3], guidao: [0.3, 1.18, 0.5], pe: [0.19, 0.42, -0.05], curva: 0.42 },
+};
+const _m1 = new THREE.Vector3(), _m2 = new THREE.Vector3(), _mi = new THREE.Matrix4();
+export function montarRB(p, tipo, fase, dt) {
+  const C = MONTARIA[tipo] || MONTARIA.bicicleta, A = p.anim, o = p.ossos;
+  p.miraForca = 0; p.giroQuadril = 0; p.olharPara = null;
+  A.fixar('Sit'); A.atualizar(dt, 10);
+  const pai = p.grupo.parent; if (!pai) return;
+  pai.updateMatrixWorld(true);
+  _mi.copy(pai.matrixWorld).invert();
+  // encaixa o quadril no banco (corrige a posição do corpo inteiro)
+  o.pelve.getWorldPosition(_m1).applyMatrix4(_mi);
+  p.grupo.position.x += C.banco[0] - _m1.x; p.grupo.position.y += C.banco[1] - _m1.y; p.grupo.position.z += C.banco[2] - _m1.z;
+  p.grupo.updateMatrixWorld(true);
+  const mundo = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(pai.matrixWorld);
+  pai.getWorldQuaternion(_qq);
+  const fr = new THREE.Vector3(0, 0, 1).applyQuaternion(_qq), di = new THREE.Vector3(-1, 0, 0).applyQuaternion(_qq), up = new THREE.Vector3(0, 1, 0).applyQuaternion(_qq);
+  // tronco inclinado para a frente até o guidão
+  girarMundo(o.col1, _q.setFromAxisAngle(di, -C.curva * 0.5));
+  girarMundo(o.col2, _q.setFromAxisAngle(di, -C.curva * 0.5));
+  girarMundo(o.cab, _q.setFromAxisAngle(di, C.curva * 0.8)); // olha para a frente
+  const g = C.guidao;
+  for (const [om, cot, mao, sd] of [[o.omD, o.cotD, o.maoD, -1], [o.omE, o.cotE, o.maoE, 1]]) {
+    const a = new THREE.Vector3(); om.getWorldPosition(a);
+    ik2(om, cot, mao, mundo(g[0] * sd, g[1], g[2]), a.clone().addScaledVector(up, -0.5).addScaledVector(di, -sd * 0.6).addScaledVector(fr, -0.3), 1);
+  }
+  // pés: nos pedais girando (bicicleta) ou na pedaleira (moto); joelho aponta para a frente
+  for (const [coxa, can, pe, sd, ph] of [[o.coxaD, o.canD, o.peD, -1, 0], [o.coxaE, o.canE, o.peE, 1, Math.PI]]) {
+    let alvo;
+    if (C.pedal) { const [cy, cz, , r, x] = [C.pedal[1], C.pedal[2], 0, C.pedal[3], C.pedal[4]]; alvo = mundo(x * sd, cy + Math.cos(fase + ph) * r + 0.06, cz + Math.sin(fase + ph) * r); }
+    else alvo = mundo(C.pe[0] * sd, C.pe[1] + 0.05, C.pe[2]);
+    const a = new THREE.Vector3(); coxa.getWorldPosition(a);
+    ik2(coxa, can, pe, alvo, a.clone().addScaledVector(fr, 1).addScaledVector(up, 0.4).addScaledVector(di, -sd * 0.15), 1);
   }
 }
 
@@ -325,7 +404,7 @@ export function locomocaoRB(p, vel, noChao = true, armadoTras = false) {
   const idle = p.olhaEmVolta ? 'Idle2' : 'Idle';
   A.alvos = { [idle]: parado, [W]: anda, Run: corre * (1 - rapido) * (1 - parado), RunFast: corre * rapido * (1 - parado) };
   const sinal = armadoTras ? -1 : 1;
-  A.vels[W] = sinal * Math.max(0.55, Math.min(1.8, vel / vw));
+  A.vels[W] = sinal * Math.max(0.8, Math.min(1.8, vel / vw)); // freando, o passo termina no ritmo (não desliza)
   A.vels.Run = sinal * Math.max(0.7, Math.min(2.0, vel / vc('Run')));
   A.vels.RunFast = Math.max(0.7, Math.min(2.0, vel / vc('RunFast')));
 }

@@ -7,7 +7,7 @@ export class Controles {
     this.aoInteragir = null;     // chamado no primeiro clique/tecla (para ligar o som)
     this.yaw = Math.PI - 0.3;   // giro da câmera
     this.pitch = 0.38;           // inclinação da câmera
-    this.dist = 6;               // distância da câmera (mais perto do boneco)
+    this.dist = 4.6;               // distância da câmera (mais perto do boneco)
     this.rodaAberta = false; this.rodaDx = 0; this.rodaDy = 0;
     this.joy = { x: 0, y: 0 };
     this.travado = false;
@@ -42,7 +42,7 @@ export class Controles {
       else if (arrastando) { this.girar(e.clientX - ux, e.clientY - uy); ux = e.clientX; uy = e.clientY; }
     });
     document.addEventListener('pointerlockchange', () => { this.travado = document.pointerLockElement === tela; });
-    tela.addEventListener('wheel', (e) => { this.dist = Math.max(3, Math.min(22, this.dist + e.deltaY * 0.01)); e.preventDefault(); }, { passive: false });
+    tela.addEventListener('wheel', (e) => { this.dist = Math.max(2.4, Math.min(22, this.dist + e.deltaY * 0.01)); e.preventDefault(); }, { passive: false });
 
     // toque (celular): lado esquerdo = andar, lado direito = girar câmera
     const toques = new Map();
