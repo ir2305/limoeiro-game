@@ -1,0 +1,321 @@
+// Pessoas realistas (Microsoft Rocketbox, licença MIT): 30 corpos diferentes e
+// movimentos capturados de gente de verdade (parado, olhando em volta, andar devagar,
+// normal e apressado, correr). O que não existe em captura (mirar, cair, socar) é feito
+// por cima da animação, osso por osso: tronco gira para a mira e os braços seguram a arma
+// por cinemática inversa (IK), como nos jogos grandes ("camadas" de animação).
+import * as THREE from 'three';
+import { GLTFLoader } from '../lib/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../lib/jsm/libs/meshopt_decoder.module.js';
+import { clone as clonarEsqueleto } from '../lib/jsm/utils/SkeletonUtils.js';
+import { modeloArma } from './arma.js';
+
+export const CIVIS_RB = [
+  'Male_Adult_01', 'Female_Adult_01', 'Male_Adult_02', 'Female_Adult_02', 'Male_Adult_03', 'Female_Adult_03',
+  'Male_Adult_04', 'Female_Adult_04', 'Male_Adult_05', 'Female_Adult_05', 'Male_Adult_06', 'Female_Adult_06',
+  'Male_Adult_07', 'Female_Adult_07', 'Male_Adult_09', 'Female_Adult_08', 'Male_Adult_10', 'Female_Adult_09',
+  'Male_Adult_11', 'Female_Adult_10', 'Male_Adult_12', 'Male_Adult_14', 'Construction_Male_02', 'Delivery_Male_01',
+  'Gardener_Male_01', 'Sports_Male_01', 'Sports_Female_01', 'Medical_Female_01', 'Business_Male_01',
+];
+export const POLICIAS_RB = ['Police_Male_01', 'Police_Male_02', 'Police_Female_01'];
+export const JOGADOR_RB = 'Male_Adult_08';
+const feminino = (n) => /Female/.test(n);
+
+// velocidade (m/s) em que cada passo capturado não patina; medido nos próprios clipes
+const VEL = { WalkSlow: 0.95, Walk: 1.15, WalkFast: 1.45, Run: 2.2, RunFast: 3.2 };
+const CLIPES = {
+  m: { Idle: 'm_idle_neutral_01', Idle2: 'm_idle_look_around_01', WalkSlow: 'm_walk_slow_01', Walk: 'm_walk_neutral_01', WalkFast: 'm_walk_fast_01', Run: 'm_run_neutral_01', RunFast: 'm_run_fast_01', Sit: 'm_sit_chair_idle_neutral_01' },
+  f: { Idle: 'f_idle_neutral_01', Idle2: 'f_idle_look_around_01', WalkSlow: 'f_walk_slow_01', Walk: 'f_walk_neutral_01', WalkFast: 'f_walk_neutral_01', Run: 'f_run_neutral_01', RunFast: 'f_run_neutral_01', Sit: 'm_sit_chair_idle_neutral_01' },
+};
+
+export const RB = { pronto: false, bases: {}, clipes: { m: {}, f: {} }, civis: [], escala: 0.01, vel: VEL, carregando: 0 };
+window.__RB = RB;
+
+function glbDeBase64(b64) {
+  const bin = atob(b64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u.buffer;
+}
+
+function prepararBase(c) {
+  c.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+    const m = o.material;
+    if (m) {
+      if (m.map) { m.map.colorSpace = THREE.SRGBColorSpace; m.map.anisotropy = 4; }
+      m.roughness = 0.82; m.metalness = 0;
+      if (m.alphaTest > 0) { m.side = THREE.DoubleSide; o.castShadow = false; } else m.side = THREE.FrontSide;
+      if (/pistol|machinegun|shotgun/i.test(m.name)) o.visible = /pistol/i.test(m.name); // só a pistola no coldre
+    }
+  });
+  return c;
+}
+
+// baixa primeiro as animações e um punhado de corpos (o jogo já começa), o resto vem depois
+export async function carregarRB(primeiros = 10) {
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  const ler = async (n) => {
+    const r = await fetch('modelos/rb/' + n + '.json');
+    if (!r.ok) throw new Error('modelos/rb/' + n + '.json: ' + r.status);
+    return r.json();
+  };
+  const an = await ler('animacoes');
+  for (const [nome, b64] of Object.entries(an.clipes)) {
+    const g = await loader.parseAsync(glbDeBase64(b64), '');
+    const c = g.animations[0]; c.name = nome;
+    for (const s of ['m', 'f']) for (const [k, v] of Object.entries(CLIPES[s])) if (v === nome) RB.clipes[s][k] = c;
+  }
+  const corpo = async (n) => {
+    const j = await ler(n);
+    const g = await loader.parseAsync(glbDeBase64(j.glb), '');
+    RB.bases[n] = prepararBase(g.scene);
+    return n;
+  };
+  const ordem = [JOGADOR_RB, ...POLICIAS_RB.slice(0, 1), ...CIVIS_RB.slice(0, primeiros)];
+  await Promise.all(ordem.map(corpo));
+  const b0 = RB.bases[CIVIS_RB[0]]; b0.updateMatrixWorld(true);
+  const bx = new THREE.Box3().setFromObject(b0, true);
+  RB.escala = 1.76 / Math.max(0.1, bx.max.y - bx.min.y);
+  RB.civis = CIVIS_RB.filter((n) => RB.bases[n]);
+  RB.pronto = true;
+  // o resto chega aos poucos, sem travar o jogo
+  RB.resto = (async () => {
+    for (const n of [...CIVIS_RB.slice(primeiros), ...POLICIAS_RB.slice(1)]) {
+      try { await corpo(n); if (CIVIS_RB.includes(n)) RB.civis.push(n); } catch (e) { console.warn(e); }
+    }
+  })();
+}
+
+// ---------------------------------------------------------------------------------------
+// utilidades de ossos
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _qp = new THREE.Quaternion();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _t = new THREE.Vector3();
+const _u = new THREE.Vector3(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _e = new THREE.Vector3();
+
+// gira um osso no espaço do mundo (q em coordenadas do mundo)
+function girarMundo(osso, q) {
+  osso.getWorldQuaternion(_q2);
+  osso.parent.getWorldQuaternion(_qp);
+  osso.quaternion.copy(_qp.invert().multiply(_q.copy(q).multiply(_q2)));
+  osso.updateMatrixWorld(true);
+}
+// gira o osso para que a direção (de -> para) passe a apontar para "alvo"
+function apontar(osso, de, para, alvo, peso = 1) {
+  _u.subVectors(para, de).normalize(); _v.subVectors(alvo, de).normalize();
+  const q = new THREE.Quaternion().setFromUnitVectors(_u, _v);
+  if (peso < 1) q.slerp(new THREE.Quaternion(), 1 - peso);
+  girarMundo(osso, q);
+}
+// IK de dois ossos (ombro-cotovelo-mão): calcula onde o cotovelo deve ficar usando o
+// "polo" (para onde o cotovelo aponta) e acerta os dois ossos. Peso mistura com a animação.
+export function ik2(ombro, cotovelo, mao, alvo, polo, peso = 1) {
+  if (peso <= 0.001) return;
+  ombro.getWorldPosition(_a); cotovelo.getWorldPosition(_b); mao.getWorldPosition(_c);
+  const l1 = _a.distanceTo(_b), l2 = _b.distanceTo(_c);
+  _t.copy(alvo);
+  if (peso < 1) _t.lerp(_c, 1 - peso);
+  const d = _e.subVectors(_t, _a); let L = d.length();
+  L = Math.max(Math.abs(l1 - l2) + 1e-3, Math.min(l1 + l2 - 1e-3, L));
+  d.normalize();
+  const cosA = Math.max(-1, Math.min(1, (l1 * l1 + L * L - l2 * l2) / (2 * l1 * L)));
+  _n.subVectors(polo, _a); _n.addScaledVector(d, -_n.dot(d)).normalize();
+  const cot = new THREE.Vector3().copy(_a).addScaledVector(d, l1 * cosA).addScaledVector(_n, l1 * Math.sqrt(1 - cosA * cosA));
+  const alvoFinal = new THREE.Vector3().copy(_a).addScaledVector(d, L);
+  apontar(ombro, _a.clone(), _b.clone(), cot);
+  cotovelo.getWorldPosition(_b); mao.getWorldPosition(_c);
+  apontar(cotovelo, _b.clone(), _c.clone(), alvoFinal);
+}
+
+// ---------------------------------------------------------------------------------------
+// mistura de animações com pesos suaves (igual ao Anim3D, mas com as poses por cima)
+class AnimRB {
+  constructor(p) {
+    this.p = p; this.mixer = new THREE.AnimationMixer(p.modelo);
+    this.clipes = RB.clipes[p.sexo];
+    this.acoes = {}; this.pesos = {}; this.alvos = { Idle: 1 }; this.vels = {}; this.fixo = null;
+    this.queda = 0; this.vq = 0; this.golpeT = 0; this.mira = 0; this.olhar = 0;
+  }
+  acao(n) {
+    let a = this.acoes[n];
+    if (!a) {
+      const c = this.clipes[n]; if (!c) return null;
+      a = this.mixer.clipAction(c); a.play(); a.setEffectiveWeight(0);
+      a.time = Math.random() * c.duration; // cada um num ponto diferente do passo
+      this.acoes[n] = a; this.pesos[n] = 0;
+    }
+    return a;
+  }
+  // poses de um quadro só (vindas do código do jogo, com nomes das animações antigas)
+  fixar(n) { this.fixo = n; }
+  atualizar(dt, k = 8) {
+    const fx = this.fixo; this.fixo = null;
+    const p = this.p;
+    let alvos = this.alvos;
+    const caindo = fx === 'Death';
+    const armado = fx === 'Idle_Gun_Shoot' || fx === 'Idle_Gun_Pointing';
+    if (fx === 'Interact' || fx === 'Idle_Neutral') alvos = { Idle2: 1 };
+    else if (fx === 'Sit') alvos = { Sit: 1 };
+    else if (caindo || armado || fx === 'HitRecieve') alvos = { Idle: 1 };
+    if (fx === 'Punch_Right' || fx === 'Punch_Left' || fx === 'Sword_Slash') { if (this.golpeT <= 0) { this.golpeT = 0.42; this.ladoGolpe = fx === 'Punch_Left' ? 1 : 0; } }
+    const f = 1 - Math.exp(-k * dt);
+    for (const n of new Set([...Object.keys(this.pesos), ...Object.keys(alvos)])) {
+      const a = this.acao(n); if (!a) continue;
+      const alvo = alvos[n] || 0;
+      let w = this.pesos[n] + (alvo - this.pesos[n]) * f;
+      if (w < 0.002 && alvo === 0) w = 0;
+      this.pesos[n] = w; a.setEffectiveWeight(w);
+      a.timeScale = this.vels[n] ?? 1;
+    }
+    this.mixer.update(dt);
+    // ----- camadas por cima da animação capturada -----
+    p.modelo.updateMatrixWorld(true);
+    // queda: mola amortecida (cai com peso, quica um pouco e assenta)
+    const alvoQ = caindo ? 1 : 0;
+    this.vq += ((alvoQ - this.queda) * (caindo ? 60 : 30) - this.vq * (caindo ? 9 : 11)) * dt;
+    this.queda = Math.max(0, Math.min(1.08, this.queda + this.vq * dt));
+    if (fx === 'HitRecieve' && this.queda < 0.05) this.tranco = 0.3;
+    this.tranco = Math.max(0, (this.tranco || 0) - dt);
+    this.mira += ((armado ? 1 : (p.miraForca || 0)) - this.mira) * Math.min(1, dt * 12);
+    // policial saca a pistola do coldre para mirar
+    if (armado && !p.armaMao) {
+      p.armaMao = new THREE.Object3D(); const m = modeloArma('pistola'); m.position.y = 0.27; p.armaMao.add(m); p.ossos.maoD.add(p.armaMao);
+    }
+    if (p.armaMao) { p.armaMao.visible = this.mira > 0.5; p.modelo.traverse((m) => { if (m.isMesh && /pistol/i.test(m.material?.name || '')) m.visible = !p.armaMao.visible; }); }
+    this.golpeT = Math.max(0, this.golpeT - dt);
+    posCamadas(p, this, dt);
+  }
+}
+
+const OSSOS = {
+  pelve: 'Bip01_Pelvis', col0: 'Bip01_Spine', col1: 'Bip01_Spine1', col2: 'Bip01_Spine2', pesc: 'Bip01_Neck', cab: 'Bip01_Head',
+  omD: 'Bip01_R_UpperArm', cotD: 'Bip01_R_Forearm', maoD: 'Bip01_R_Hand', omE: 'Bip01_L_UpperArm', cotE: 'Bip01_L_Forearm', maoE: 'Bip01_L_Hand',
+  claD: 'Bip01_R_Clavicle', claE: 'Bip01_L_Clavicle',
+};
+const _fr = new THREE.Vector3(), _di = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _p = new THREE.Vector3(), _qq = new THREE.Quaternion();
+
+function posCamadas(p, A, dt) {
+  const o = p.ossos; if (!o.col0) return;
+  const g = p.grupo;
+  // frente e direita do corpo no mundo
+  g.getWorldQuaternion(_qq);
+  _fr.set(0, 0, 1).applyQuaternion(_qq); _di.set(-1, 0, 0).applyQuaternion(_qq);
+  // giro do quadril para andar de lado/de costas mirando (pernas vão para um lado, tronco fica)
+  const quad = p.giroQuadril || 0;
+  if (Math.abs(quad) > 0.01) {
+    girarMundo(o.pelve, _q.setFromAxisAngle(_up, quad));
+    girarMundo(o.col1, _q.setFromAxisAngle(_up, -quad)); // coxas ficam presas à Spine: o tronco desgira na Spine1
+  }
+  // tranco ao levar um golpe: tronco joga para trás
+  if (A.tranco > 0) { const k = Math.sin((A.tranco / 0.3) * Math.PI) * 0.35; girarMundo(o.col1, _q.setFromAxisAngle(_di, -k)); }
+  // olhar: a cabeça (e um pouco do tronco) segue um ponto de interesse, com limite natural
+  if (p.olharPara && A.queda < 0.1) {
+    A.olhar += (1 - A.olhar) * Math.min(1, dt * 4);
+    o.cab.getWorldPosition(_a); _v.subVectors(p.olharPara, _a); _v.y *= 0.5;
+    const ang = Math.atan2(_v.dot(_di) * -1, _v.dot(_fr));
+    const lim = Math.max(-1.1, Math.min(1.1, ang)) * A.olhar;
+    if (Math.abs(ang) < 2.2) { girarMundo(o.pesc, _q.setFromAxisAngle(_up, lim * 0.35)); girarMundo(o.cab, _q.setFromAxisAngle(_up, lim * 0.45)); }
+  } else A.olhar *= 1 - Math.min(1, dt * 3);
+  // mira: tronco inclina para cima/baixo em três vértebras, braços pegam a arma por IK
+  if (A.mira > 0.01 && A.queda < 0.1) {
+    const pit = (p.pitch || 0) * A.mira;
+    for (const s of [o.col1, o.col2]) girarMundo(s, _q.setFromAxisAngle(_di, -pit * 0.4));
+    girarMundo(o.cab, _q.setFromAxisAngle(_di, -pit * 0.16));
+    const dir = new THREE.Vector3().copy(_fr).applyAxisAngle(_di, -(p.pitch || 0));
+    const omD = new THREE.Vector3(), omE = new THREE.Vector3(); o.omD.getWorldPosition(omD); o.omE.getWorldPosition(omE);
+    const centro = omD.clone().add(omE).multiplyScalar(0.5); // meio do peito, na altura dos ombros
+    const rec = p.recuo || 0, longa = p.tipoArma === 'longa';
+    // pistola: braços quase esticados, mãos juntas no meio (cotovelos levemente dobrados)
+    // fuzil: coronha no ombro direito, mão direita no gatilho, esquerda lá na frente
+    const maoAlvo = centro.clone();
+    if (longa) maoAlvo.addScaledVector(dir, 0.24 - rec * 0.05).addScaledVector(_di, 0.1).addScaledVector(_up, -0.1);
+    else maoAlvo.addScaledVector(dir, 0.44 - rec * 0.1).addScaledVector(_di, 0.03).addScaledVector(_up, -0.06 + rec * 0.06);
+    const poloD = omD.clone().addScaledVector(_up, -0.7).addScaledVector(_di, longa ? 0.6 : 0.35).addScaledVector(dir, -0.2);
+    ik2(o.omD, o.cotD, o.maoD, maoAlvo, poloD, A.mira);
+    const maoE = longa
+      ? centro.clone().addScaledVector(dir, 0.52 - rec * 0.05).addScaledVector(_di, 0.06).addScaledVector(_up, -0.08)
+      : maoAlvo.clone().addScaledVector(_di, -0.045).addScaledVector(_up, -0.025).addScaledVector(dir, -0.01);
+    const poloE = omE.clone().addScaledVector(_up, -0.7).addScaledVector(_di, -0.45);
+    ik2(o.omE, o.cotE, o.maoE, maoE, poloE, A.mira * (p.umaMao ? 0 : 1));
+  }
+  if (p.armaMao?.visible) { // cano na direção da mira
+    const yaw = Math.atan2(_fr.x, _fr.z);
+    o.maoD.getWorldQuaternion(_q2);
+    _q.setFromEuler(new THREE.Euler(-Math.PI / 2 + (p.pitch || 0), yaw, 0, 'YXZ'));
+    p.armaMao.quaternion.copy(_q2.invert().multiply(_q));
+    o.maoD.getWorldScale(_e); p.armaMao.scale.set(1 / _e.x, 1 / _e.y, 1 / _e.z);
+  }
+  // soco: braço vai à frente por IK e o tronco gira junto
+  if (A.golpeT > 0 && A.queda < 0.1) {
+    const t = 1 - A.golpeT / 0.42; // 0 → 1
+    const ida = t < 0.35 ? t / 0.35 : Math.max(0, 1 - (t - 0.35) / 0.65);
+    const e = A.ladoGolpe ? -1 : 1, S = 1;
+    girarMundo(o.col1, _q.setFromAxisAngle(_up, e * (ida * 0.45 - 0.15)));
+    const om = new THREE.Vector3(); (e > 0 ? o.omD : o.omE).getWorldPosition(om);
+    const alvo = om.clone().addScaledVector(_fr, (0.12 + 0.5 * ida) * S).addScaledVector(_di, -e * 0.12 * S * ida).addScaledVector(_up, -0.05 * S);
+    const polo = om.clone().addScaledVector(_up, -0.5 * S).addScaledVector(_di, e * 0.6 * S);
+    if (e > 0) ik2(o.omD, o.cotD, o.maoD, alvo, polo, 1); else ik2(o.omE, o.cotE, o.maoE, alvo, polo, 1);
+    // a outra mão protege o rosto
+    const om2 = new THREE.Vector3(); (e > 0 ? o.omE : o.omD).getWorldPosition(om2);
+    const guarda = om2.clone().addScaledVector(_fr, 0.25 * S).addScaledVector(_up, 0.05 * S).addScaledVector(_di, e * 0.12 * S);
+    const polo2 = om2.clone().addScaledVector(_up, -0.6 * S).addScaledVector(_di, -e * 0.4 * S);
+    if (e > 0) ik2(o.omE, o.cotE, o.maoE, guarda, polo2, 1); else ik2(o.omD, o.cotD, o.maoD, guarda, polo2, 1);
+  }
+  // queda: o corpo tomba para trás a partir dos pés, braços abrem
+  const q = A.queda;
+  p.modelo.rotation.x = -q * Math.PI / 2;
+  p.modelo.position.y = q * 0.12;
+  p.modelo.position.z = -q * 0.1;
+  if (q > 0.05) {
+    const S = 1;
+    for (const [om, cot, mao, sd] of [[o.omD, o.cotD, o.maoD, 1], [o.omE, o.cotE, o.maoE, -1]]) {
+      const a = new THREE.Vector3(); om.getWorldPosition(a);
+      const alvo = a.clone().addScaledVector(_di, sd * 0.45 * S).addScaledVector(_up, -0.15 * S).addScaledVector(_fr, 0.25 * S);
+      ik2(om, cot, mao, alvo, a.clone().addScaledVector(_fr, -0.5 * S), Math.min(1, q));
+    }
+  }
+}
+
+// cria uma pessoa realista com a mesma "cara" das antigas (para o resto do jogo não mudar)
+export function criarPessoaRB(o = {}) {
+  const r = o.r || Math.random;
+  let nome = o.modeloRB;
+  if (!nome) {
+    if (o.policial) { const ps = POLICIAS_RB.filter((n) => RB.bases[n]); nome = ps[Math.floor(r() * ps.length)]; }
+    else nome = RB.civis[Math.floor(r() * RB.civis.length)];
+  }
+  const modelo = clonarEsqueleto(RB.bases[nome]);
+  modelo.traverse((m) => { if (m.isMesh) m.frustumCulled = false; });
+  const g = new THREE.Group();
+  const escala = RB.escala * (o.altura || (0.94 + r() * 0.12)) * (feminino(nome) ? 0.95 : 1);
+  const raiz = new THREE.Group(); raiz.scale.setScalar(escala); raiz.add(modelo); g.add(raiz);
+  const d = () => new THREE.Object3D();
+  const ossos = {}; for (const [k, v] of Object.entries(OSSOS)) ossos[k] = modelo.getObjectByName(v);
+  const p = {
+    grupo: g, is3d: true, rb: true, modelo, raiz, nome, sexo: feminino(nome) ? 'f' : 'm', ossos,
+    corpo: d(), superior: d(), pernas: [d(), d()], joelhos: [d(), d()], bracos: [d(), d()], cotovelos: [d(), d()], cabeca: d(),
+    mao: ossos.maoD, peito: ossos.col2,
+    // jeito de andar de cada um: devagar, normal ou apressado (com variação no ritmo)
+    andar: r() < 0.3 ? 'WalkSlow' : r() < 0.8 ? 'Walk' : 'WalkFast', ritmo: 0.92 + r() * 0.16,
+  };
+  p.anim = new AnimRB(p);
+  // corpo inteiro numa caixa: modelo fica com o pé no chão e de frente para +Z
+  return p;
+}
+
+// parado / andando / correndo, misturados pela velocidade; o passo acompanha (pé não patina)
+export function locomocaoRB(p, vel, noChao = true, armadoTras = false) {
+  const A = p.anim, W = p.andar || 'Walk';
+  if (!noChao) { A.alvos = { Run: 1 }; A.vels.Run = 0.35; return; }
+  const vw = VEL[W] * (p.ritmo || 1);
+  const corre = Math.max(0, Math.min(1, (vel - (vw + 0.6)) / 1.4));
+  const parado = Math.max(0, Math.min(1, 1 - vel / 0.45));
+  const rapido = Math.max(0, Math.min(1, (vel - 4.4) / 1.6));
+  const anda = (1 - corre) * (1 - parado);
+  // de vez em quando quem está parado olha em volta (para não ficar todo mundo igual)
+  const idle = p.olhaEmVolta ? 'Idle2' : 'Idle';
+  A.alvos = { [idle]: parado, [W]: anda, Run: corre * (1 - rapido) * (1 - parado), RunFast: corre * rapido * (1 - parado) };
+  const sinal = armadoTras ? -1 : 1;
+  A.vels[W] = sinal * Math.max(0.55, Math.min(1.8, vel / vw));
+  A.vels.Run = sinal * Math.max(0.7, Math.min(2.0, vel / VEL.Run));
+  A.vels.RunFast = Math.max(0.7, Math.min(2.0, vel / VEL.RunFast));
+}

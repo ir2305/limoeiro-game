@@ -27,13 +27,15 @@ export class Controles {
     tela.addEventListener('contextmenu', (e) => e.preventDefault());
     tela.addEventListener('mousedown', (e) => {
       if (this.travado && e.button === 0) this.mouseTiro = true;
+      if (e.button === 2) this.ads = true; // botão direito: mira de perto (por cima do ombro)
       arrastando = true; ux = e.clientX; uy = e.clientY;
       this.aoInteragir?.();
       if (!this.travado && tela.requestPointerLock) {
         try { const p = tela.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) { /* sem trava */ }
       }
     });
-    addEventListener('mouseup', () => { arrastando = false; this.mouseTiro = false; });
+    addEventListener('mouseup', (e) => { arrastando = false; if (e.button === 2) this.ads = false; else this.mouseTiro = false; });
+    addEventListener('blur', () => { this.ads = false; });
     addEventListener('mousemove', (e) => {
       if (this.rodaAberta) { if (this.travado) { this.rodaDx += e.movementX || 0; this.rodaDy += e.movementY || 0; } return; }
       if (this.travado) this.girar(e.movementX, e.movementY);
@@ -73,6 +75,7 @@ export class Controles {
   girar(dx, dy) {
     if (Math.abs(dx) + Math.abs(dy) > 0.5) this.ultimoMouse = performance.now();
     dx *= this.atrito ?? 1; dy *= this.atrito ?? 1; // mira "gruda" um pouco em cima do alvo
+    const kAds = this.ads || this.adsToque ? (this.sensAds ?? 0.6) : 1; dx *= kAds; dy *= kAds; // mirando de perto o mouse fica mais fino
     this.yaw -= dx * 0.0035;
     this.pitch = Math.max(-0.1, Math.min(1.25, this.pitch + dy * 0.003));
   }

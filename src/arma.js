@@ -50,6 +50,8 @@ function modelo(id) {
   return g;
 }
 
+export const modeloArma = modelo;
+
 function texturaClarao() {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d');
@@ -99,7 +101,9 @@ export function criarArma(cena, jogador) {
   // um tiro (ou um chumbinho da escopeta): acha o primeiro alvo no caminho
   const disparo = (ctx, a, inicio, iRastro) => {
     Dd.copy(D);
-    if (a.disp) { Dd.x += (Math.random() - 0.5) * a.disp * 2; Dd.y += (Math.random() - 0.5) * a.disp * 2; Dd.z += (Math.random() - 0.5) * a.disp * 2; Dd.normalize(); }
+    // mirando de perto (botão direito) o tiro sai bem mais certeiro; da cintura espalha mais
+    const disp = (a.disp || 0) * (estado.ads ? 0.35 : 1.15) + (a.zoom && !estado.ads ? 0.035 : 0);
+    if (disp) { Dd.x += (Math.random() - 0.5) * disp * 2; Dd.y += (Math.random() - 0.5) * disp * 2; Dd.z += (Math.random() - 0.5) * disp * 2; Dd.normalize(); }
     let tm = a.alcance, alvo = null;
     const p = ctx.pedestres.acertar(O.x, O.y, O.z, Dd.x, Dd.y, Dd.z, tm);
     if (p && p.t > inicio) { tm = p.t; alvo = { tipo: 'pessoa', q: p.q }; }

@@ -12,7 +12,7 @@ export function ehCelular() {
 export function criarControleToque(ctl, som) {
   const $ = (id) => document.getElementById(id);
   document.body.classList.add('toque');
-  ctl.botoes = { x: false, q: false, t: false, o: false, arma: false, tiro: false };
+  ctl.botoes = { x: false, q: false, t: false, o: false, arma: false, tiro: false, mira: false };
 
   // ---------- Joystick ----------
   const zona = $('joy-zona'), base = $('joy-base'), bola = $('joy-bola');
@@ -82,6 +82,7 @@ export function criarControleToque(ctl, som) {
   botao('bt-bola', 'o', () => { if (!ctl.dirigindo) ctl.acoes.add('CameraAtras'); });
   botao('bt-arma', 'arma', () => ctl.acoes.add('RodaToque'));
   botao('bt-tiro', 'tiro');
+  botao('bt-mira', 'mira', () => { ctl.adsToque = !ctl.adsToque; }); // toque: liga/desliga a mira de perto
   $('bt-buzina').addEventListener('pointerdown', (e) => { e.preventDefault(); som.iniciar(); ctl.acoes.add('KeyH'); });
 
   // ---------- Tela cheia + celular deitado ----------

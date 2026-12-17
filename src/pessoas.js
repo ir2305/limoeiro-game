@@ -1,4 +1,5 @@
 import { M3D, criarPessoa3D, locomocao3D } from './pessoas3d.js';
+import { RB, CIVIS_RB, criarPessoaRB, locomocaoRB } from './rocketbox.js';
 // Bonecos: o personagem e as pessoas que andam pelas calçadas
 import * as THREE from 'three';
 import { ESTRADAS } from './estradas.js';
@@ -54,6 +55,7 @@ const CABELOS = ['#1b1410', '#2e1c10', '#4a2c17', '#0d0d0d', '#7a5230', '#cfcfcf
 
 export const USAR3D = { ligado: true };
 export function criarPessoa(o = {}) {
+  if (RB.pronto && USAR3D.ligado && !o.simples && !o.modelo) return criarPessoaRB(o);
   if (M3D.pronto && USAR3D.ligado && !o.simples) return criarPessoa3D(o);
   const r = o.r || Math.random;
   const pele = mat(o.pele || PELES[Math.floor(r() * PELES.length)]);
@@ -137,6 +139,7 @@ export function criarPessoa(o = {}) {
 
 // animação de andar/correr/parado
 export function animarPessoa(p, fase, vel, noChao = true, t = 0) {
+  if (p.rb) { locomocaoRB(p, vel, noChao); return; }
   if (p.is3d) { locomocao3D(p, vel, noChao); return; }
   const correndo = vel > 6;
   const amp = Math.min(1, vel / 5) * (correndo ? 1.15 : 0.75);
@@ -221,9 +224,10 @@ export function criarPedestres(cena, qtd = 75) {
       seg.push({ a: e.pts[k], b: e.pts[k + 1], L, ini: total }); total += L;
     }
     const p = criarPessoa({ r });
-    p.grupo.scale.setScalar(0.9 + r() * 0.15);
+    if (!p.rb) p.grupo.scale.setScalar(0.9 + r() * 0.15);
     cena.add(p.grupo);
-    lista.push(novo(p, { seg, total, s: r() * total, dir: r() < 0.5 ? 1 : -1, lado: (r() < 0.5 ? 1 : -1) * (e.w / 2 + 1.0), vel: 1.1 + r() * 0.6 }));
+    // cada pedestre "quer" um dos 29 corpos; os que ainda não chegaram trocam quando ele estiver longe
+    lista.push(novo(p, { seg, total, s: r() * total, dir: r() < 0.5 ? 1 : -1, lado: (r() < 0.5 ? 1 : -1) * (e.w / 2 + 1.0), vel: 0.95 + r() * 0.65, quer: p.rb ? CIVIS_RB[i % CIVIS_RB.length] : null }));
   }
 
   const alvoRota = (q) => {
@@ -256,6 +260,20 @@ export function criarPedestres(cena, qtd = 75) {
     return [nx, nz];
   };
 
+  const trocarCorpo = (q) => {
+    const n = criarPessoaRB({ modeloRB: q.quer, r });
+    cena.remove(q.p.grupo); n.grupo.visible = false; cena.add(n.grupo); q.p = n;
+  };
+  // jeito de cada um: parado olha em volta; quem é curioso vira a cabeça para o jogador
+  const comportamento = (q, v, dt, cx, cz) => {
+    const p = q.p;
+    q.velFuga = v;
+    if (v < 0.1) { if (q.olhaT === undefined || (q.olhaT -= dt) < 0) { p.olhaEmVolta = Math.random() < 0.45; q.olhaT = 3 + Math.random() * 4; } } else p.olhaEmVolta = false;
+    if (q.curioso === undefined) q.curioso = Math.random() < 0.55;
+    const d = Math.hypot(q.pos.x - cx, q.pos.z - cz);
+    if (q.curioso && d < 6 && d > 0.8) { p.olharPara = p.olharPara || new THREE.Vector3(); p.olharPara.set(cx, q.pos.y + 1.55, cz); } else p.olharPara = null;
+  };
+
   const atualizar = (dt, tempo, cx = 0, cz = 0) => {
     for (const q of lista) {
       if (q.removido) continue;
@@ -276,7 +294,7 @@ export function criarPedestres(cena, qtd = 75) {
         virarPara(q, ax, az, dt, 10);
         q.fase += dt * vel * 1.3;
         g.position.copy(q.pos); g.rotation.set(0, q.giro, 0); g.visible = true;
-        animarPessoa(q.p, q.fase, vel > 0.5 ? Math.max(vel, 6.5) : 0, true, tempo);
+        animarPessoa(q.p, q.fase, q.p.rb ? vel : vel > 0.5 ? Math.max(vel, 6.5) : 0, true, tempo);
         q.cerebro?.(q, dt, L, a);
         suavizar(q.p, dt, 9);
         continue;
@@ -326,7 +344,11 @@ export function criarPedestres(cena, qtd = 75) {
         // corre para longe do perigo
         q.t -= dt;
         let ax = q.pos.x - q.fx, az = q.pos.z - q.fz; const L = Math.hypot(ax, az) || 1; ax /= L; az /= L;
-        const vel = 5.2;
+        // cada um corre num ritmo: arranca, chega no máximo dele e cansa no fim
+        q.fugaMax = q.fugaMax || (3.6 + Math.random() * 2.4);
+        q.velFuga = (q.velFuga || 0) + ((q.t > 2 ? q.fugaMax : q.fugaMax * 0.5) - (q.velFuga || 0)) * Math.min(1, dt * 2.2);
+        q.p.olharPara = null;
+        const vel = q.p.rb ? q.velFuga : 5.2;
         let nx = q.pos.x + ax * vel * dt, nz = q.pos.z + az * vel * dt;
         if (bate(nx, nz, 0.35) || !chao(nx, nz).ok) { // desvia da parede
           const tx = -az, tz = ax; nx = q.pos.x + tx * vel * dt; nz = q.pos.z + tz * vel * dt;
@@ -337,7 +359,7 @@ export function criarPedestres(cena, qtd = 75) {
         q.pos.set(nx, chao(nx, nz).h, nz);
         q.fase += dt * vel * 1.3;
         g.position.copy(q.pos); g.rotation.set(0, q.giro, 0); g.visible = true;
-        animarPessoa(q.p, q.fase, 7, true, tempo);
+        animarPessoa(q.p, q.fase, q.p.rb ? q.velFuga : 7, true, tempo);
         suavizar(q.p, dt, 9);
         if (q.t <= 0) {
           if (q.seg) q.estado = 'volta';
@@ -358,11 +380,12 @@ export function criarPedestres(cena, qtd = 75) {
         const longe = Math.abs(tx - cx) > 110 || Math.abs(tz - cz) > 110;
         g.visible = !longe;
         q.pos.set(tx, longe ? q.pos.y : chao(tx, tz).h, tz);
-        if (longe) continue;
+        if (longe) { if (q.quer && q.p.nome !== q.quer && RB.bases[q.quer]) trocarCorpo(q); continue; }
         virarPara(q, dx, dz, dt);
         q.fase += dt * v * 3.2;
         g.position.copy(q.pos); g.rotation.set(0, q.giro, 0);
-        animarPessoa(q.p, q.fase, v * 2.2, true, tempo + q.fase);
+        if (q.p.rb) comportamento(q, v, dt, cx, cz);
+        animarPessoa(q.p, q.fase, q.p.rb ? v : v * 2.2, true, tempo + q.fase);
         suavizar(q.p, dt, 8);
       } else if (q.estado === 'volta') {
         const [tx, tz] = alvoRota(q);
@@ -373,14 +396,14 @@ export function criarPedestres(cena, qtd = 75) {
         virarPara(q, ax, az, dt);
         q.fase += dt * 2.6 * 2.6;
         g.position.copy(q.pos); g.rotation.set(0, q.giro, 0); g.visible = true;
-        animarPessoa(q.p, q.fase, 3.5, true, tempo);
+        animarPessoa(q.p, q.fase, q.p.rb ? 2.6 : 3.5, true, tempo);
         suavizar(q.p, dt, 8);
       }
     }
   };
 
   const derrubar = (q, vx, vz, vy) => {
-    zerarSuave(q.p);
+    zerarSuave(q.p); q.p.olharPara = null;
     q.estado = 'caido'; q.t = 3 + Math.random() * 1.5;
     q.vx = vx; q.vz = vz; q.vy = vy;
     q.giro = Math.atan2(vx, vz) + Math.PI;

@@ -4,6 +4,7 @@ import { chao } from './terreno.js';
 import { bate } from './colisao.js';
 import { criarPessoa, animarPessoa, suavizar, zerarSuave, USAR3D } from './pessoas.js';
 import { M3D, criarPessoa3D, locomocao3D, locomocaoArmada3D } from './pessoas3d.js';
+import { RB, JOGADOR_RB, criarPessoaRB, locomocaoRB } from './rocketbox.js';
 
 const _qW = new THREE.Quaternion(), _qD = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _s = new THREE.Vector3();
 
@@ -27,15 +28,15 @@ export class Jogador {
     this.tempo = 0;
     const g = new THREE.Group();
     g.add(this.boneco.grupo);
-    if (M3D.pronto && USAR3D.ligado) {
-      this.boneco3d = criarPessoa3D({ modelo: 'homem_moletom' });
+    if ((RB.pronto || M3D.pronto) && USAR3D.ligado) {
+      this.boneco3d = RB.pronto ? criarPessoaRB({ modeloRB: JOGADOR_RB, altura: 1 }) : criarPessoa3D({ modelo: 'homem_moletom' });
       g.add(this.boneco3d.grupo);
       this.boneco.grupo.visible = false;
       // suporte da arma na mão direita: a cada quadro é apontado para a mira
       this.suporteMao = new THREE.Object3D();
       this.boneco3d.mao.add(this.suporteMao);
       this.suporteArma = new THREE.Group();
-      this.suporteArma.position.y = 0.3; // a coronha fica na palma da mão
+      this.suporteArma.position.y = this.boneco3d.rb ? 0.27 : 0.3; // a coronha fica na palma da mão
       this.suporteMao.add(this.suporteArma);
     }
     return g;
@@ -52,6 +53,7 @@ export class Jogador {
   pose3d(nome, dt) {
     if (!this.boneco3d) return false;
     this.usar3d(true);
+    if (this.boneco3d.rb) { this.boneco3d.miraForca = 0; this.boneco3d.giroQuadril = 0; }
     this.boneco3d.anim.fixar(nome); this.boneco3d.anim.atualizar(dt, 10);
     return true;
   }
@@ -86,19 +88,35 @@ export class Jogador {
     let mx = fx * ent.frente + rx * ent.lado, mz = fz * ent.frente + rz * ent.lado;
     const len = Math.hypot(mx, mz);
     const correndo = ent.correr;
-    const alvo = len > 0.01 ? (this.armado ? 4.2 : correndo ? 10 : 5) : 0;
-    this.velAtual += (alvo - this.velAtual) * (1 - Math.exp(-dt * (alvo < this.velAtual ? 9 : 6))); // arranca e para com peso
+    const rb = this.boneco3d?.rb, comArma = this.armado && this.tipoArma !== 'corpo';
+    // velocidades de gente: mirando de perto anda devagar; armado, passo firme; correndo, arrancada
+    const alvo = len > 0.01 ? (rb ? (comArma ? (this.ads ? 1.5 : correndo ? 3.6 : 2.6) : correndo ? 6.6 : 3.4) : (this.armado ? 4.2 : correndo ? 10 : 5)) : 0;
+    // arranca e para com peso: sem tecla ele ainda dá uns passos até parar (nada de parar seco)
+    this.velAtual += (alvo - this.velAtual) * (1 - Math.exp(-dt * (alvo < this.velAtual ? (rb ? 7 : 9) : (rb ? 4.5 : 6))));
     if (len > 0.01) {
       mx /= len; mz /= len;
-      const passo = this.velAtual * dt;
-      const nx = this.pos.x + mx * passo, nz = this.pos.z + mz * passo;
-      if (this.podeIr(nx, this.pos.z, this.pos.y)) this.pos.x = nx;
-      if (this.podeIr(this.pos.x, nz, this.pos.y)) this.pos.z = nz;
-      const alvoGiro = this.armado ? Math.atan2(fx, fz) : Math.atan2(mx, mz);
+      // a direção do passo também tem inércia: mudar de lado faz uma curva curta, não um corte
+      if (rb && this.dmx !== undefined) {
+        const k = 1 - Math.exp(-dt * (comArma ? 14 : this.velAtual > 5 ? 7 : 10));
+        let ax = this.dmx + (mx - this.dmx) * k, az = this.dmz + (mz - this.dmz) * k; const L = Math.hypot(ax, az) || 1;
+        if (mx * this.dmx + mz * this.dmz < -0.6 && this.velAtual > 2.5) { this.velAtual *= Math.exp(-dt * 6); } // inverter na corrida: freia antes
+        this.dmx = ax / L; this.dmz = az / L;
+      } else { this.dmx = mx; this.dmz = mz; }
+      const alvoGiro = (rb ? comArma : this.armado) ? Math.atan2(fx, fz) : Math.atan2(this.dmx, this.dmz);
       let d = alvoGiro - this.giro;
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
-      this.giro += d * (1 - Math.exp(-dt * 11));
+      // virar tem limite de velocidade (corpo tem peso): correndo vira mais aberto
+      const kGiro = rb && !comArma ? (this.velAtual > 5 ? 6 : 9) : 11;
+      this.giro += d * (1 - Math.exp(-dt * kGiro));
+    }
+    if (this.dmx !== undefined && this.velAtual > 0.02) {
+      const passo = this.velAtual * dt;
+      const nx = this.pos.x + this.dmx * passo, nz = this.pos.z + this.dmz * passo;
+      let andou = false;
+      if (this.podeIr(nx, this.pos.z, this.pos.y)) { this.pos.x = nx; andou = true; }
+      if (this.podeIr(this.pos.x, nz, this.pos.y)) { this.pos.z = nz; andou = true; }
+      if (!andou) this.velAtual *= 0.5; // bateu de frente: perde o embalo
     }
     // pulo e gravidade
     const solo = chao(this.pos.x, this.pos.z).h;
@@ -115,7 +133,8 @@ export class Jogador {
     this.tempo += dt;
     // direção do passo em relação ao corpo (para andar de lado e de costas mirando)
     const sg = Math.sin(this.giro), cg = Math.cos(this.giro);
-    const fLoc = len > 0.01 ? mx * sg + mz * cg : 1, lLoc = len > 0.01 ? mx * cg - mz * sg : 0;
+    const ux = rb ? (this.dmx ?? mx) : mx, uz = rb ? (this.dmz ?? mz) : mz, mov = len > 0.01 || (rb && v > 0.15);
+    const fLoc = mov ? ux * sg + uz * cg : 1, lLoc = mov ? ux * cg - uz * sg : 0;
     // passada no tamanho certo para o pé não "patinar": ~1,8 m por ciclo andando, ~3,1 m correndo
     const ciclo = v > 6 ? 3.1 : 1.8;
     const sentido = this.armado && fLoc < -0.3 ? -1 : 1;
@@ -189,6 +208,7 @@ export class Jogador {
   animar3d(dt, v, fLoc, lLoc, len, fx, fz) {
     const p = this.boneco3d;
     this.usar3d(true);
+    if (p.rb) { this.animarRB(dt, v, fLoc, lLoc, len, fx, fz); return; }
     if (this.armado && len <= 0.01) { // parado mirando: vira para onde a câmera olha
       let d = Math.atan2(fx, fz) - this.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
       this.giro += d * Math.min(1, dt * 14);
@@ -219,6 +239,62 @@ export class Jogador {
       this.modelo.updateMatrixWorld(true);
       p.mao.getWorldQuaternion(_qW);
       const mira = this.armado ? (this.pitchMira || 0) : 0.9;
+      _e.set(-Math.PI / 2 + mira, this.giro, 0, 'YXZ');
+      _qD.setFromEuler(_e);
+      this.suporteMao.quaternion.copy(_qW.invert().multiply(_qD));
+      p.mao.getWorldScale(_s);
+      this.suporteMao.scale.set(1 / _s.x, 1 / _s.y, 1 / _s.z);
+    }
+  }
+
+  // pessoa realista: animação capturada nas pernas e camadas por cima (quadril, tronco, braços)
+  animarRB(dt, v, fLoc, lLoc, len, fx, fz) {
+    const p = this.boneco3d;
+    const comArma = this.armado && this.tipoArma !== 'corpo';
+    if (this.armado && len <= 0.01) { // parado mirando: vira para onde a câmera olha (pé gira o corpo)
+      let d = Math.atan2(fx, fz) - this.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+      this.giro += d * Math.min(1, dt * 10);
+    }
+    // andando armado: o tronco fica na mira e o quadril gira para o lado do passo (até ~60°);
+    // para trás, as pernas andam de costas
+    let tras = false, tw = 0;
+    if (comArma && this.noChao && v > 0.3) {
+      const ang = Math.atan2(lLoc, fLoc);
+      tras = Math.abs(ang) > 1.9;
+      tw = tras ? (ang > 0 ? ang - Math.PI : ang + Math.PI) : ang;
+      tw = Math.max(-1.05, Math.min(1.05, tw));
+    }
+    this.quad = (this.quad || 0) + (tw - (this.quad || 0)) * Math.min(1, dt * 7);
+    p.giroQuadril = this.quad;
+    locomocaoRB(p, v, this.noChao, tras);
+    p.miraForca = comArma ? 1 : 0;
+    p.pitch = this.pitchMira || 0; p.tipoArma = this.tipoArma; p.recuo = this.recuo || 0;
+    if (this.golpe > 0) p.anim.fixar('Punch_Right');
+    this.recuo = Math.max(0, (this.recuo || 0) - dt * 4);
+    // inclinação na arrancada/freada e nas curvas (peso do corpo)
+    const sg = Math.sin(this.giro), cg = Math.cos(this.giro);
+    const vxAg = sg * v, vzAg = cg * v;
+    const ax = (vxAg - (this.vxAnt || 0)) / Math.max(dt, 1e-3), az = (vzAg - (this.vzAnt || 0)) / Math.max(dt, 1e-3);
+    this.vxAnt = vxAg; this.vzAnt = vzAg;
+    const giroVel = (this.giro - (this.giroAnt ?? this.giro)) / Math.max(dt, 1e-3); this.giroAnt = this.giro;
+    const alvoIncl = comArma ? 0 : Math.max(-0.12, Math.min(0.14, Math.atan2(ax * sg + az * cg, 9.8) * 0.3 + (v > 5 ? 0.05 : 0)));
+    const alvoRol = Math.max(-0.14, Math.min(0.14, -Math.atan2(v * Math.max(-6, Math.min(6, giroVel)), 9.8) * 0.3));
+    this.incl = (this.incl || 0) + (alvoIncl - (this.incl || 0)) * Math.min(1, dt * 5);
+    this.rol = (this.rol || 0) + (alvoRol - (this.rol || 0)) * Math.min(1, dt * 5);
+    p.grupo.rotation.set(this.noChao ? this.incl : 0, 0, this.noChao ? this.rol : 0);
+    // pouso do pulo: afunda um pouco e volta (mola)
+    if (!this.estavaNoChao && this.noChao) this.pouso = 0.25;
+    this.estavaNoChao = this.noChao;
+    this.pouso = Math.max(0, (this.pouso || 0) - dt);
+    p.grupo.position.y = -Math.sin((this.pouso / 0.25) * Math.PI) * 0.09;
+    this.modelo.position.copy(this.pos);
+    this.modelo.rotation.set(0, this.giro, 0);
+    this.modelo.updateMatrixWorld(true);
+    p.anim.atualizar(dt, 9);
+    if (this.suporteMao) {
+      this.modelo.updateMatrixWorld(true);
+      p.mao.getWorldQuaternion(_qW);
+      const mira = comArma ? (this.pitchMira || 0) : 0.9;
       _e.set(-Math.PI / 2 + mira, this.giro, 0, 'YXZ');
       _qD.setFromEuler(_e);
       this.suporteMao.quaternion.copy(_qW.invert().multiply(_qD));

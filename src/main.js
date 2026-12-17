@@ -29,6 +29,7 @@ import { Veiculo } from './veiculos.js';
 import { criarPessoa, DETALHE } from './pessoas.js';
 import { criarPolicia } from './policia.js';
 import { carregarModelos3D } from './pessoas3d.js';
+import { carregarRB, RB } from './rocketbox.js';
 import { criarPostesEFios, criarMato, criarMeioFioEFaixas, criarHorizonte } from './detalhes.js';
 
 const $ = (id) => document.getElementById(id);
@@ -97,8 +98,11 @@ async function iniciar(salvo) {
   status('Chamando o povo para a rua (bonecos 3D)...'); await pausa();
   let erro3d = null;
   try {
-    await Promise.race([carregarModelos3D(), new Promise((_, rej) => setTimeout(() => rej(new Error('demorou demais')), 40000))]);
+    // pessoas realistas (Rocketbox) e os bonecos antigos (Quaternius) carregam juntos
+    const rb = carregarRB(12).catch((e) => { console.warn('pessoas realistas não carregaram', e); });
+    await Promise.race([Promise.all([carregarModelos3D(), rb]), new Promise((_, rej) => setTimeout(() => rej(new Error('demorou demais')), 45000))]);
   } catch (e) { erro3d = e; console.warn('bonecos 3D não carregaram, usando os simples', e); }
+  if (erro3d && RB.pronto) erro3d = null;
   const pedestres = criarPedestres(cena, gfx.qualidade === 'leve' ? 45 : 75);
   const objetos = criarObjetos(cena);
   const particulas = criarParticulas(cena);
@@ -414,13 +418,27 @@ async function iniciar(salvo) {
   pedestres.ganchos.aoAtropelar = (q, v) => { if (v === emVeiculo) policia.crime(q.policial ? 3 : 1.2); };
 
   // ---------- Câmera ----------
-  const alvoCam = new THREE.Vector3();
-  let distCam = 9, tremor = 0;
+  const alvoCam = new THREE.Vector3(), foco = new THREE.Vector3(), focoV = new THREE.Vector3();
+  let distCam = 9, distV = 0, tremor = 0, ombroK = 0, focoIni = false;
+  // mola criticamente amortecida (a câmera chega no lugar sem tranco e sem passar do ponto)
+  const mola = (atual, alvo, vel, w, dt) => {
+    const x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+    const ch = atual - alvo, tmp = (vel + w * ch) * dt;
+    return [alvo + (ch + tmp) * e, (vel - w * tmp) * e];
+  };
   const posicionarCamera = (dt) => {
-    let alvoDist = ctl.dist;
+    const comArma = !emVeiculo && arma.estado.armado && arma.arma.tipo !== 'corpo';
+    if (!comArma) ctl.adsToque = false;
+    const ads = comArma && !fim && !roda.aberta && (ctl.ads || ctl.adsToque);
+    arma.estado.ads = ads; arma.estado.zoom = ads && !!arma.arma.zoom; jogador.ads = ads;
+    ctl.sensAds = arma.estado.zoom ? 0.3 : 0.6;
+    document.body.classList.toggle('ads', ads);
+    document.body.classList.toggle('luneta', arma.estado.zoom && camera.fov < 32);
+    let alvoDist = ctl.dist, w = 12, wy = 8;
     if (emVeiculo) {
       alvoDist = emVeiculo.spec.camDist * (ctl.dist / 6.6);
       alvoCam.set(emVeiculo.pos.x, emVeiculo.pos.y + emVeiculo.spec.camAlt, emVeiculo.pos.z);
+      w = 9; wy = 6;
       // câmera volta sozinha para trás do veículo quando você não mexe o mouse
       if (Math.abs(emVeiculo.vel) > 2 && performance.now() - ctl.ultimoMouse > 1200) {
         const atras = emVeiculo.ang + (emVeiculo.vel < 0 ? 0 : Math.PI);
@@ -428,31 +446,52 @@ async function iniciar(salvo) {
         ctl.yaw += d * Math.min(1, dt * 2.5);
         ctl.pitch += (0.22 - ctl.pitch) * Math.min(1, dt * 1.5);
       }
-    } else if (arma.estado.armado && arma.arma.tipo !== 'corpo') {
-      // mirando: câmera mais perto, por cima do ombro direito
-      alvoDist = arma.estado.zoom ? 2.4 : 3.6;
-      const rx = Math.cos(ctl.yaw) * 0.65, rz = -Math.sin(ctl.yaw) * 0.65;
-      alvoCam.set(jogador.pos.x - rx, jogador.pos.y + 1.7, jogador.pos.z - rz);
-    } else alvoCam.set(jogador.pos.x, jogador.pos.y + 1.5, jogador.pos.z);
+      ombroK += (0 - ombroK) * Math.min(1, dt * 6);
+    } else {
+      // a pé: armado a câmera vai para o ombro direito; mirando (botão direito) chega bem perto
+      alvoDist = ads ? (arma.estado.zoom ? 1.3 : 1.75) : comArma ? 3.3 : ctl.dist;
+      ombroK += ((ads ? 1 : comArma ? 0.8 : 0) - ombroK) * Math.min(1, dt * 8);
+      const lado = 0.62 * ombroK;
+      const rx = Math.cos(ctl.yaw) * lado, rz = -Math.sin(ctl.yaw) * lado;
+      // olha um pouco à frente de para onde ele está indo (antecipa a curva)
+      const v = jogador.velAtual || 0, ant = comArma ? 0 : Math.min(0.9, v * 0.12);
+      alvoCam.set(jogador.pos.x - rx + (jogador.dmx || 0) * ant, jogador.pos.y + 1.5 + ombroK * 0.15, jogador.pos.z - rz + (jogador.dmz || 0) * ant);
+      w = ads ? 28 : comArma ? 18 : 11; wy = ads ? 20 : 7;
+      // andando sem mexer o mouse, a câmera volta devagar para trás dele
+      if (!comArma && v > 2.5 && performance.now() - ctl.ultimoMouse > 2500) {
+        let d = jogador.giro + Math.PI - ctl.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+        ctl.yaw += d * Math.min(1, dt * 0.7);
+      }
+    }
+    if (!focoIni || dt <= 0) { foco.copy(alvoCam); focoV.set(0, 0, 0); focoIni = true; }
+    else {
+      [foco.x, focoV.x] = mola(foco.x, alvoCam.x, focoV.x, w, dt);
+      [foco.z, focoV.z] = mola(foco.z, alvoCam.z, focoV.z, w, dt);
+      [foco.y, focoV.y] = mola(foco.y, alvoCam.y, focoV.y, wy, dt);
+      // nunca deixa o foco ficar longe demais (carro rápido, teletransporte)
+      if (foco.distanceTo(alvoCam) > 4) { foco.lerp(alvoCam, 1 - 4 / foco.distanceTo(alvoCam)); }
+    }
     const { yaw, pitch } = ctl;
     let dist = alvoDist;
     const ux = Math.sin(yaw) * Math.cos(pitch), uy = Math.sin(pitch), uz = Math.cos(yaw) * Math.cos(pitch);
     for (let d = 1; d <= alvoDist; d += 0.4) {
-      if (uy * d < 9 && bateParede(alvoCam.x + ux * d, alvoCam.z + uz * d)) { dist = Math.max(1.5, d - 0.6); break; }
+      if (uy * d < 9 && bateParede(foco.x + ux * d, foco.z + uz * d)) { dist = Math.max(1.2, d - 0.6); break; }
     }
-    distCam += (dist - distCam) * (dist < distCam ? 1 : Math.min(1, dt * 3));
-    camera.position.set(alvoCam.x + ux * distCam, alvoCam.y + uy * distCam, alvoCam.z + uz * distCam);
+    if (dist < distCam) { distCam = dist; distV = 0; } // parede: encurta na hora
+    else [distCam, distV] = mola(distCam, dist, distV, ads ? 14 : 5, dt);
+    camera.position.set(foco.x + ux * distCam, foco.y + uy * distCam, foco.z + uz * distCam);
     const solo = chao(camera.position.x, camera.position.z).h + 0.6;
     if (camera.position.y < solo) camera.position.y = solo;
-    camera.lookAt(alvoCam);
+    camera.lookAt(foco);
     if (tremor > 0.01) {
       camera.position.x += (Math.random() - 0.5) * tremor * 0.5;
       camera.position.y += (Math.random() - 0.5) * tremor * 0.5;
       tremor *= Math.exp(-dt * 6);
     }
-    // sensação de velocidade
-    const fovAlvo = emVeiculo ? 60 + Math.min(14, Math.abs(emVeiculo.vel) * 0.4) : arma.estado.zoom ? 24 : 60;
-    if (Math.abs(camera.fov - fovAlvo) > 0.05) { camera.fov += (fovAlvo - camera.fov) * Math.min(1, dt * 3); camera.updateProjectionMatrix(); }
+    // sensação de velocidade; mirando de perto o campo de visão fecha (luneta fecha muito)
+    const corre = !emVeiculo && (jogador.velAtual || 0) > 5 ? 5 : 0;
+    const fovAlvo = emVeiculo ? 60 + Math.min(14, Math.abs(emVeiculo.vel) * 0.4) : arma.estado.zoom ? 18 : ads ? 46 : 60 + corre;
+    if (Math.abs(camera.fov - fovAlvo) > 0.05) { camera.fov += (fovAlvo - camera.fov) * Math.min(1, dt * (ads ? 9 : 4)); camera.updateProjectionMatrix(); }
   };
 
   // ---------- ajuda na mira: puxadinha leve para o alvo perto da mira ----------
@@ -669,7 +708,7 @@ async function iniciar(salvo) {
       }
     }
     atualizarDanos(dt);
-    pedestres.atualizar(dt, relogio.elapsedTime, camera.position.x, camera.position.z);
+    { const c = emVeiculo ? emVeiculo.pos : jogador.pos; pedestres.atualizar(dt, relogio.elapsedTime, c.x, c.z); }
     policia.atualizar(dt);
     tempoDano += dt;
     if (tempoDano > 6 && vida < 100 && !fim) vida = Math.min(100, vida + dt * 5);
@@ -761,10 +800,14 @@ async function iniciar(salvo) {
       if (giro !== undefined) { jogador.giro = giro; }
       jogador.pos.set(x, chao(x, z).h, z); if (yaw !== undefined) ctl.yaw = yaw;
       if (pitch !== undefined) ctl.pitch = pitch; if (dist !== undefined) ctl.dist = dist;
-      distCam = ctl.dist; quadro(0.016);
+      distCam = ctl.dist; focoIni = false; quadro(0.016);
     },
     entrar() { const v = maisPerto(); if (v) entrar(v); return !!v; },
     tecla(code, on) { if (on) ctl.teclas.add(code); else ctl.teclas.delete(code); },
+    ads(on) { ctl.ads = on; },
+    _jog() { return jogador; },
+    _fotoEm(x, y, z, tx, ty, tz) { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); gfx.desenhar(); },
+    _foto(dx, dy, dz) { const p = jogador.pos; camera.position.set(p.x + dx, p.y + dy, p.z + dz); camera.lookAt(p.x, p.y + 1.1, p.z); gfx.desenhar(); },
     destino(x, z) { marcarDestino([x, z]); },
     hora(h) { hora = h; },
     derrubarCiclista() {

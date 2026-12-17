@@ -228,3 +228,10 @@ src/placas.js       placas e letreiros
 
 - Parte 3: dinheiro, missões e polícia
 - Dia e noite (postes e faróis acesos de noite)
+
+## Parte 14 · Gente de verdade
+- 29 pessoas realistas diferentes + 3 policiais (Microsoft Rocketbox, licença MIT) com movimentos capturados de gente real (parado, olhando em volta, andar devagar/normal/apressado, correr).
+- Animação em camadas: pernas pela captura; quadril gira para andar de lado mirando; tronco e cabeça seguem a mira; braços seguram a arma por cinemática inversa (IK).
+- Botão direito do mouse (ou MIRA no celular): mira de perto por cima do ombro, tiro mais certeiro; o rifle de precisão só usa a luneta mirando.
+- Câmera com mola amortecida, antecipa a curva e volta sozinha para trás do personagem.
+- Movimento com inércia (arranca, freia e muda de direção com peso). Pedestres com ritmos diferentes, olham em volta e para o jogador; fuga com aceleração e cansaço.

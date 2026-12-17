@@ -52,7 +52,7 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 #ajuda{left:16px;bottom:56px;background:rgba(16,20,15,.72);border-radius:8px;padding:10px 13px;font-size:13px;font-weight:600;line-height:1.7;max-width:300px}
 @media (max-width:700px){#minimapa{width:130px;height:130px}#topo b{font-size:17px}#ajuda{display:none}#bairro{font-size:12px}}
 </style>
-<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 13 · Bonecos 3D</small><div id="hora">16:30</div></div>
+<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 14 · Gente de verdade</small><div id="hora">16:30</div></div>
 <div id="armas" class="hud"></div>
 <button id="bt-hora">HORA +1</button>
 <style>
@@ -128,7 +128,7 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 <div id="ajuda" class="hud">
   <span class="a-pe"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> andar · <kbd>Shift</kbd> correr · <kbd>Espaço</kbd> pular</span>
   <span class="a-dir"><kbd>W</kbd> acelerar · <kbd>S</kbd> frear/ré · <kbd>A</kbd><kbd>D</kbd> virar · <kbd>Espaço</kbd> freio de mão · <kbd>H</kbd> buzina</span><br>
-  <kbd>E</kbd> entrar/roubar veículo ou bicicleta · <kbd>Q</kbd> segure: roda de armas · <kbd>1</kbd>–<kbd>8</kbd> escolher · <kbd>0</kbd> guardar · <kbd>clique</kbd>/<kbd>F</kbd> atirar<br>
+  <kbd>E</kbd> entrar/roubar veículo ou bicicleta · <kbd>Q</kbd> segure: roda de armas · <kbd>1</kbd>–<kbd>8</kbd> escolher · <kbd>0</kbd> guardar · <kbd>clique</kbd>/<kbd>F</kbd> atirar · <kbd>botão direito</kbd> mirar de perto<br>
   <kbd>M</kbd> mapa · <kbd>N</kbd> som · <kbd>G</kbd> gráfico · <kbd>T</kbd> +1 hora · <kbd>P</kbd> modo foto<br>
   Clique e mexa o mouse para olhar · rodinha = zoom · <kbd>Esc</kbd> solta o mouse
   <div id="qualidade"></div>
@@ -193,6 +193,8 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 </div>
 <button id="bt-buzina">BI-BI</button>
 <button id="bt-arma">ARMA</button>
+<button id="bt-mira">MIRA</button>
+<div id="luneta" class="hud"></div>
 <button id="bt-tiro"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="11"/><path d="M20 3v9M20 28v9M3 20h9M28 20h9"/></svg>TIRO</button>
 <div id="mira" class="hud"></div>
 <div id="municao" class="hud"></div>
@@ -205,7 +207,15 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 #municao{right:22px;bottom:22px;display:none;font:400 20px/1 Bungee,Impact,sans-serif;color:#fff;text-shadow:0 2px 0 #000}
 .com-arma #municao{display:block}
 .toque #municao{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:12px;font-size:15px}
-#bt-arma,#bt-tiro{display:none}
+#bt-arma,#bt-tiro,#bt-mira{display:none}
+.toque.com-arma:not(.dirigindo) #bt-mira{display:block;position:fixed;right:max(330px,calc(env(safe-area-inset-right) + 312px));bottom:44px;z-index:6;width:62px;height:62px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(16,20,15,.55);color:#fff;font:400 10px/1 Bungee,Impact,sans-serif;touch-action:none}
+.ads #bt-mira{background:rgba(255,255,255,.35)!important}
+#luneta{inset:0;display:none;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 0 31vmin,#000 31.4vmin);z-index:4}
+#luneta::before,#luneta::after{content:"";position:absolute;background:#000}
+#luneta::before{left:50%;top:19vh;bottom:19vh;width:1.5px;margin-left:-.75px}#luneta::after{top:50%;left:calc(50% - 31vmin);right:calc(50% - 31vmin);height:1.5px;margin-top:-.75px}
+.luneta #luneta{display:block}.luneta #mira{display:none!important}
+#mira{transition:transform .18s ease-out}
+.ads #mira{transform:scale(.55)}
 .toque #bt-arma{display:block;position:fixed;right:max(232px,calc(env(safe-area-inset-right) + 214px));bottom:150px;z-index:6;width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(16,20,15,.55);color:#fff;font:400 10px/1 Bungee,Impact,sans-serif;touch-action:none}
 .toque.dirigindo #bt-arma{display:none}
 .toque.com-arma #bt-arma{border-color:#ff6b6b;background:rgba(120,20,20,.55)}
