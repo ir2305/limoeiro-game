@@ -95,7 +95,10 @@ async function iniciar(salvo) {
   const atualizarTransito = criarTransito(cena, veiculos);
   const ciclistas = criarCiclistas(cena, 40);
   status('Chamando o povo para a rua (bonecos 3D)...'); await pausa();
-  try { await carregarModelos3D(); } catch (e) { console.warn('bonecos 3D não carregaram, usando os simples', e); }
+  let erro3d = null;
+  try {
+    await Promise.race([carregarModelos3D(), new Promise((_, rej) => setTimeout(() => rej(new Error('demorou demais')), 40000))]);
+  } catch (e) { erro3d = e; console.warn('bonecos 3D não carregaram, usando os simples', e); }
   const pedestres = criarPedestres(cena, gfx.qualidade === 'leve' ? 45 : 75);
   const objetos = criarObjetos(cena);
   const particulas = criarParticulas(cena);
@@ -829,6 +832,7 @@ async function iniciar(salvo) {
   $('roda').addEventListener('pointerdown', (e) => { if (e.target === $('roda')) fecharRoda(false); });
   $('roda').style.display = '';
   setTimeout(() => $('ajuda')?.classList.add('some'), 25000); // a ajuda some depois de um tempo
+  if (erro3d) setTimeout(() => mensagem('Bonecos 3D não carregaram (' + erro3d.message + '). Usando os simples.'), 1500);
   $('carregando').classList.add('pronto');
   renderer.setAnimationLoop(() => quadro(Math.min(0.05, relogio.getDelta())));
 }

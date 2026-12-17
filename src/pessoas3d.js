@@ -9,7 +9,27 @@ export const M3D = { pronto: false, bases: {}, clipes: {}, escala: 1, vel: { Wal
 
 export async function carregarModelos3D() {
   const loader = new GLTFLoader();
-  const ler = (n) => loader.loadAsync('modelos/' + n + '.json');
+  // baixa o .json (glTF com os dados em base64), monta um .glb na memória e lê direto,
+  // sem pedir mais nada para a rede (alguns sites bloqueiam endereços "data:")
+  const ler = async (n) => {
+    const r = await fetch('modelos/' + n + '.json');
+    if (!r.ok) throw new Error('modelos/' + n + '.json: ' + r.status);
+    const g = await r.json();
+    const b64 = g.buffers[0].uri.split(',')[1];
+    const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    delete g.buffers[0].uri; g.buffers[0].byteLength = bin.length;
+    let json = new TextEncoder().encode(JSON.stringify(g));
+    const pj = (4 - (json.length % 4)) % 4, pb = (4 - (bin.length % 4)) % 4;
+    const total = 12 + 8 + json.length + pj + 8 + bin.length + pb;
+    const out = new Uint8Array(total), dv = new DataView(out.buffer);
+    dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, total, true);
+    dv.setUint32(12, json.length + pj, true); dv.setUint32(16, 0x4E4F534A, true);
+    out.set(json, 20); out.fill(0x20, 20 + json.length, 20 + json.length + pj);
+    let o = 20 + json.length + pj;
+    dv.setUint32(o, bin.length + pb, true); dv.setUint32(o + 4, 0x004E4942, true);
+    out.set(bin, o + 8);
+    return loader.parseAsync(out.buffer, '');
+  };
   const nomes = [...CIVIS, 'policial'];
   const [anim, ...gs] = await Promise.all([ler('animacoes'), ...nomes.map(ler)]);
   for (const a of anim.animations) M3D.clipes[a.name] = a;
