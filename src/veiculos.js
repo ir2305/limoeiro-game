@@ -17,7 +17,7 @@ export const TIPOS = {
 
 const CORES_CARRO = ['#f4f4f2', '#f4f4f2', '#b9bcc2', '#b9bcc2', '#1d1f24', '#c1121f', '#1d4e89', '#5b6168', '#e9c46a', '#2a9d8f', '#7a1f2b'];
 
-const MAT = {
+export const MAT = {
   vidro: new THREE.MeshPhysicalMaterial({ color: '#16202b', metalness: 0.2, roughness: 0.05, clearcoat: 1, envMapIntensity: 1.6 }),
   borracha: new THREE.MeshStandardMaterial({ color: '#1a1a1a', roughness: 0.92 }),
   roda: new THREE.MeshStandardMaterial({ color: '#c8ccd2', metalness: 1, roughness: 0.28 }),
@@ -28,13 +28,13 @@ const MAT = {
   cromo: new THREE.MeshStandardMaterial({ color: '#dddddd', metalness: 1, roughness: 0.15 }),
 };
 const tintas = new Map();
-function tinta(cor) {
+export function tinta(cor) {
   if (!tintas.has(cor)) tintas.set(cor, new THREE.MeshPhysicalMaterial({ color: cor, metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.06 }));
   return tintas.get(cor);
 }
 
 // perfil lateral (x = comprimento, y = altura) esticado na largura do carro
-function extrudar(pts, largura, bevel = 0.05) {
+export function extrudar(pts, largura, bevel = 0.05) {
   const s = new THREE.Shape();
   s.moveTo(pts[0][0], pts[0][1]);
   for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
@@ -43,10 +43,10 @@ function extrudar(pts, largura, bevel = 0.05) {
   g.rotateY(-Math.PI / 2);
   return g;
 }
-const caixa = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+export const caixa = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 
 // Junta peças com materiais diferentes numa malha só (mais leve)
-function juntar(pecas) {
+export function juntar(pecas) {
   const geos = pecas.map(([g]) => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; });
   const m = new THREE.Mesh(mergeGeometries(geos, true), pecas.map(([, mat]) => mat));
   m.castShadow = true; m.receiveShadow = true;
@@ -55,7 +55,7 @@ function juntar(pecas) {
 
 const geoPneu = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 18).rotateZ(Math.PI / 2);
 const geoAro = new THREE.CylinderGeometry(0.22, 0.22, 0.26, 12).rotateZ(Math.PI / 2);
-function roda(r = 1, larg = 1) {
+export function roda(r = 1, larg = 1) {
   const m = juntar([[geoPneu.clone().scale(larg, r, r), MAT.borracha], [geoAro.clone().scale(larg, r, r), MAT.roda]]);
   return m;
 }

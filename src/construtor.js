@@ -96,5 +96,6 @@ export function local(cons, cx, y0, cz, ry) {
   const f = (peca, cor, lx, ly, lz, o = {}) =>
     cons.add(peca, cor, cx + lx * c + lz * s, y0 + ly, cz - lx * s + lz * c, { ...o, ry: ry + (o.ry || 0) });
   f.pos = (lx, lz) => [cx + lx * c + lz * s, cz - lx * s + lz * c];
+  f.y0 = y0;
   return f;
 }

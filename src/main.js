@@ -63,7 +63,10 @@ async function iniciar(salvo) {
     lampada: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: '#ffe2a8', emissiveIntensity: 0 }),
   };
   materiais.vidro.emissive = new THREE.Color('#ffc978'); materiais.vidro.emissiveIntensity = 0;
-  // textura de reboco nas paredes e telhados, aplicada pela posição no mundo (sem precisar de UV)
+  materiais.azulejo = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0, envMapIntensity: 1.1 });
+  const uTempo = { value: 0 };
+  // paredes: textura de reboco pela posição no mundo (sem precisar de UV), cor desbotada pelo sol
+  // em manchas grandes e reboco descascado aparecendo o cimento em alguns pontos
   materiais.padrao.onBeforeCompile = (sh) => {
     sh.uniforms.tDet = { value: tex.reboco };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
@@ -72,7 +75,40 @@ async function iniciar(salvo) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 bw = abs(normalize(vWN)); bw /= (bw.x + bw.y + bw.z);
         float det = texture2D(tDet, vWP.zy * 0.28).r * bw.x + texture2D(tDet, vWP.xz * 0.28).r * bw.y + texture2D(tDet, vWP.xy * 0.28).r * bw.z;
-        diffuseColor.rgb *= mix(0.8, 1.12, det);`);
+        diffuseColor.rgb *= mix(0.8, 1.12, det);
+        float parede = 1.0 - bw.y;
+        float grande = texture2D(tDet, vWP.xz * 0.013 + vWP.y * 0.004).r;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))) * 1.05 + 0.04, smoothstep(0.55, 0.85, grande) * 0.35 * parede);
+        float casca = texture2D(tDet, (vWP.zy * bw.x + vWP.xy * bw.z) * 0.21 + 0.37).r;
+        float desc = smoothstep(0.945, 0.965, casca) * parede;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.64, 0.61, 0.56) * (0.85 + det * 0.25), desc * 0.75);`);
+  };
+  // azulejo de fachada: rejunte desenhado pela posição (quadradinhos de 15 cm)
+  materiais.azulejo.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 an = abs(normalize(vWN)); vec2 q = (an.x > an.z ? vWP.zy : vWP.xy) / 0.15;
+        vec2 f = abs(fract(q) - 0.5);
+        float rej = smoothstep(0.455, 0.48, max(f.x, f.y));
+        float var = fract(sin(dot(floor(q), vec2(12.9898, 78.233))) * 43758.5453);
+        diffuseColor.rgb = mix(diffuseColor.rgb * (0.93 + var * 0.12), vec3(0.86, 0.85, 0.82), rej);`);
+  };
+  // janelas à noite: cada uma de um jeito (apagada, luz amarela, luz branca, TV piscando)
+  materiais.vidro.onBeforeCompile = (sh) => {
+    sh.uniforms.uTempo = uTempo;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTempo; varying vec3 vWP;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        vec3 cel = floor(vWP / 1.6);
+        float hsh = fract(sin(dot(cel, vec3(12.99, 78.23, 37.71))) * 43758.55);
+        if (hsh < 0.42) totalEmissiveRadiance *= 0.0;
+        else if (hsh < 0.72) totalEmissiveRadiance *= 1.0;
+        else if (hsh < 0.9) totalEmissiveRadiance = vec3(0.85, 0.92, 1.0) * length(totalEmissiveRadiance) * 0.75;
+        else { float tv = 0.45 + 0.35 * sin(uTempo * 7.0 + hsh * 40.0) * sin(uTempo * 2.3 + hsh * 9.0) + 0.2 * step(0.7, fract(uTempo * 0.8 + hsh * 5.0));
+               totalEmissiveRadiance = vec3(0.45, 0.6, 1.0) * length(totalEmissiveRadiance) * tv; }`);
   };
 
   status('Erguendo a Catedral e a Praça da Matriz...'); await pausa();
@@ -773,6 +809,7 @@ async function iniciar(salvo) {
     const a = arma.arma;
     $('municao').textContent = a.tipo === 'corpo' ? a.nome.toUpperCase() : arma.estado.recarga > 0 ? 'RECARREGANDO...' : a.nome.toUpperCase() + ' · ' + arma.estado.balas + '/' + a.pente;
 
+    uTempo.value = relogio.elapsedTime;
     // ---------- dia e noite ----------
     hora = (hora + dt / 120) % 24; // relógio de jogo, igual ao GTA: 1 minuto do jogo = 2 segundos (um dia inteiro em 48 minutos)
     gfx.definirHora(hora);
