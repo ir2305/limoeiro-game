@@ -6,7 +6,7 @@ Jogo de mundo aberto em 3D (estilo low-poly) ambientado em **Limoeiro do Norte �
 
 - **Centro**: Catedral N. Sra. da Conceição, Praça da Matriz (com coreto), Mercado Público e Coluna da Hora (o relógio mostra a hora de verdade)
 - **Cidade Alta**: planalto com ladeira, casas e caixa d'água
-- **Bom Nome** e **Luiz Alves**: bairros residenciais
+- **Roçado** e **Bom Nome**: bairros residenciais a leste do Centro
 - **Sítio Ilha**: do outro lado do rio, com plantações, casas de sítio, cercas e carnaúbas
 - **Rio Jaguaribe** com ponte
 - **Barragem das Pedrinhas**: passagem molhada com queda d'água e pedras no rio

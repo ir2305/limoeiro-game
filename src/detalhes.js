@@ -156,7 +156,7 @@ export function criarMeioFioEFaixas(cena, cons) {
 
 // ---------- Chapada do Apodi e serras no horizonte ----------
 export function criarHorizonte(cena) {
-  const N = 160, aneis = [600, 700, 820, 1000];
+  const N = 160, aneis = [800, 1000, 1180, 1400]; // longe o bastante para não parecer uma parede depois do rio
   const pos = [], cor = [];
   const altura = (a, k) => {
     const leste = Math.max(0, Math.cos(a)); // a chapada fica a leste

@@ -11,23 +11,24 @@ import { registrarLampada } from './luzes.js';
 
 export const BAIRROS = [
   { nome: 'Centro', x: 0, z: -40, cor: '#e9c46a' },
-  { nome: 'Cidade Alta', x: CIDADE_ALTA.x, z: CIDADE_ALTA.z, cor: '#e07a5f' },
-  { nome: 'Bom Nome', x: -105, z: 350, cor: '#8ab17d' },
-  { nome: 'Luiz Alves', x: 120, z: 350, cor: '#6aa6d6' },
-  { nome: 'Sítio Ilha', x: 400, z: 60, cor: '#5c9b45' },
+  { nome: 'Cidade Alta', x: -370, z: 95, cor: '#e07a5f' },
+  { nome: 'Sítio Ilha', x: -320, z: -200, cor: '#5c9b45' },
+  { nome: 'Roçado', x: 262, z: 30, cor: '#6aa6d6' },
+  { nome: 'Bom Nome', x: 262, z: 215, cor: '#8ab17d' },
   { nome: 'Barragem das Pedrinhas', x: BARRAGEM.x, z: BARRAGEM.z, cor: '#3d8fb0' },
 ];
 
 export function bairroEm(x, z) {
   if (Math.hypot(x - BARRAGEM.x, z - BARRAGEM.z) < 70) return 'Barragem das Pedrinhas';
   if (distJaguaribe(x, z) < 30) return 'Rio Jaguaribe';
-  if (x > rioX(z)) return 'Sítio Ilha';
+  if (x > rioX(z)) return 'Beira do Jaguaribe';
   if (distBanabuiu(x, z) < 30) return 'Rio Banabuiú';
-  if (x < -195 && z > -25) return 'Cidade Alta';
-  if (distVarzea(x, z) < 40) return 'Várzea do Banabuiú';
+  if (distVarzea(x, z) < 16) return 'Riacho da Ilha';
+  if (x < -185 && z < -90) return 'Sítio Ilha';
+  if (x < -185) return 'Cidade Alta';
   if (x >= -112 && x <= 182 && z >= -228 && z <= 218) return 'Centro';
-  if (z > 218 && x < -45) return 'Bom Nome';
-  if (z > 218) return 'Luiz Alves';
+  if (x > 182 && z > -100 && z < 130) return 'Roçado';
+  if (x > 182 && z >= 130 && z < 320) return 'Bom Nome';
   return 'Limoeiro do Norte';
 }
 
@@ -154,7 +155,7 @@ function casas(cons, cena) {
           const cx = px + dx * w / 2 + nx * lado * off, cz = pz + dz * w / 2 + nz * lado * off;
           const ry = Math.atan2(-nx * lado, -nz * lado);
           const bc = bairroEm(cx, cz);
-          const urbano = !['Sítio Ilha', 'Rio Jaguaribe', 'Rio Banabuiú', 'Várzea do Banabuiú', 'Barragem das Pedrinhas'].includes(bc) && alturaTerreno(cx, cz) > -0.3;
+          const urbano = !['Sítio Ilha', 'Rio Jaguaribe', 'Rio Banabuiú', 'Riacho da Ilha', 'Beira do Jaguaribe', 'Barragem das Pedrinhas'].includes(bc) && alturaTerreno(cx, cz) > -0.3;
           const cc = Math.cos(ry), ss = Math.sin(ry);
           const cantos = [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]].map(([a, b]) => [cx + a * cc + b * ss, cz - a * ss + b * cc]);
           const xs = cantos.map((p) => p[0]), zs = cantos.map((p) => p[1]);
@@ -180,7 +181,7 @@ function casas(cons, cena) {
 // é tudo telhado de barro e quintal com mangueira. Preenche o meio das quadras.
 function quintais(cons, cena) {
   const r = rng(909);
-  const urbanos = ['Centro', 'Cidade Alta', 'Bom Nome', 'Luiz Alves'];
+  const urbanos = ['Centro', 'Cidade Alta', 'Bom Nome', 'Roçado', 'Limoeiro do Norte'];
   for (let x = -440; x <= 440; x += 9.5) for (let z = -440; z <= 440; z += 9.5) {
     const px = x + (r() - 0.5) * 2, pz = z + (r() - 0.5) * 2;
     if (!urbanos.includes(bairroEm(px, pz))) continue;
@@ -228,8 +229,8 @@ function arbusto(cons, x, z, r) {
 
 function vegetacao(cons) {
   const r = rng(99);
-  for (let i = 0; i < 4200; i++) {
-    const x = (r() - 0.5) * 880, z = (r() - 0.5) * 880;
+  for (let i = 0; i < 5400; i++) {
+    const x = (r() - 0.5) * 1010, z = (r() - 0.5) * 1010;
     const c = chao(x, z);
     if (!c.ok) continue;
     const dr = Math.min(distRios(x, z), distVarzea(x, z) + 20);
@@ -238,13 +239,13 @@ function vegetacao(cons) {
     if (dRua < 3) continue;
     const perto = dr < 70;
     let chance = 0.04;
-    if (b === 'Sítio Ilha') chance = 0.35;
+    if (b === 'Sítio Ilha' || b === 'Beira do Jaguaribe') chance = 0.35;
     else if (perto) chance = 0.4;
     else if (b === 'Limoeiro do Norte') chance = 0.18;
     if (r() > chance) continue;
     if (!livreDeTudo(x - 1.2, z - 1.2, x + 1.2, z + 1.2, 0.5)) continue;
     const t = r();
-    if (b === 'Sítio Ilha' || perto) {
+    if (b === 'Sítio Ilha' || b === 'Beira do Jaguaribe' || perto) {
       if (t < 0.6) carnauba(cons, x, z, r);
       else if (t < 0.8) arvoreRedonda(cons, x, z, r, 0.9);
       else arbusto(cons, x, z, r);
@@ -286,12 +287,12 @@ function caixaDagua(cons) {
   reservar(x - 6, z - 6, x + 6, z + 6);
 }
 
-// Sítio Ilha: plantações, casas de sítio e cercas
+// Sítio Ilha: plantações, casas de sítio e cercas (entre a Cidade Alta e o Banabuiú, depois do riacho)
 function sitio(cons, cena) {
   const r = rng(555);
   const roca = [
-    [390, -360, 30, 70, '#5f8f3a'], [410, -190, 40, 80, '#7aa548'], [400, -60, 50, 90, '#4f8a36'],
-    [405, 120, 50, 70, '#8db55a'], [410, 300, 40, 120, '#5f8f3a'], [330, 300, 30, 100, '#7aa548'], [330, 180, 26, 60, '#6c9a40'],
+    [-255, -150, 50, 50, '#5f8f3a'], [-360, -145, 60, 40, '#7aa548'], [-440, -230, 50, 60, '#4f8a36'],
+    [-250, -245, 50, 70, '#8db55a'], [-350, -235, 60, 50, '#6c9a40'], [-350, -330, 80, 50, '#5f8f3a'],
   ];
   for (const [cx, cz, w, d, cor] of roca) {
     if (!chao(cx, cz).ok) continue;
@@ -301,7 +302,7 @@ function sitio(cons, cena) {
     reservar(cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2);
   }
   // casas de sítio com alpendre
-  for (const [x, z, ry] of [[352, -270, Math.PI / 2], [388, -95, -Math.PI / 2], [352, 160, Math.PI / 2], [390, 240, -Math.PI / 2], [350, -30, Math.PI / 2]]) {
+  for (const [x, z, ry] of [[-286, -130, Math.PI / 2], [-314, -165, -Math.PI / 2], [-286, -215, Math.PI / 2], [-314, -290, -Math.PI / 2], [-400, -202, 0]]) {
     const h = chao(x, z).h - 0.15;
     const L = local(cons, x, h, z, ry);
     L(PECA.caixa, '#f6f3ea', 0, 0, 0, { sx: 11, sy: 3.6, sz: 8 });
@@ -315,12 +316,12 @@ function sitio(cons, cena) {
     sombraCasa(x, z, 11, 8, ry);
     reservar(x - 9, z - 9, x + 9, z + 9);
   }
-  // cerca de madeira ao longo da estrada de terra
-  for (let z = -430; z < 430; z += 3) {
+  // cerca de madeira ao longo da Estrada da Ilha
+  for (let z = -112; z > -300; z -= 3) {
     for (const s of [-1, 1]) {
-      const x = 370 + s * 5;
+      const x = -300 + s * 5;
       const c = chao(x, z);
-      if (!c.ok || Math.abs(z - 40) < 8 || Math.abs(z - 210) < 6 || Math.abs(z + 130) < 6 || Math.abs(z + 300) < 6) continue;
+      if (!c.ok || Math.abs(z + 190) < 6 || Math.abs(z + 270) < 6 || Math.abs(z + 130) < 8 || Math.abs(z + 165) < 8 || Math.abs(z + 215) < 8 || Math.abs(z + 290) < 8) continue;
       cons.add(PECA.caixa, '#7b5b3a', x, c.h, z, { sx: 0.18, sy: 1.3, sz: 0.18 });
       cons.add(PECA.caixa, '#8d6a45', x, c.h + 1, z + 1.5, { sx: 0.08, sy: 0.1, sz: 3 });
     }
@@ -331,14 +332,13 @@ function placasDeBairro(cena) {
   const P = (linhas, x, z, ry, cor) => placa(cena, linhas, x, z, ry, { w: 6.5, h: 1.7, fundo: cor || '#17663a' });
   P(['CENTRO'], -125, 31, Math.PI / 2);
   P(['CENTRO'], -36, -240, 0);
-  P(['CIDADE ALTA', 'Bairro Antônio Holanda'], -205, 31, Math.PI / 2);
-  P(['BOM NOME'], -110, 226, 0);
-  P(['LUIZ ALVES'], 115, 226, 0);
-  P(['SÍTIO ILHA'], rioX(40) + 52, 31, 0);
-  P(['SÍTIO ILHA'], BARRAGEM.x + 55, -309, 0);
-  P(['BARRAGEM DAS PEDRINHAS', '→'], 162, -292, -Math.PI / 2, '#1f5f8b');
+  P(['CIDADE ALTA', 'Bairro Antônio Holanda'], -232, 31, Math.PI / 2);
+  P(['SÍTIO ILHA'], -309, -60, 0);
+  P(['ROÇADO'], 182, 31, -Math.PI / 2);
+  P(['BOM NOME'], 182, 152, -Math.PI / 2);
+  P(['BARRAGEM DAS PEDRINHAS', '↘'], 272, 292, 0, '#1f5f8b');
   P(['LIMOEIRO DO NORTE', 'Bem-vindo!'], -36, -420, 0, '#1f5f8b');
-  P(['LIMOEIRO DO NORTE', 'Bem-vindo!'], -420, 31, Math.PI / 2, '#1f5f8b');
+  P(['LIMOEIRO DO NORTE', 'Bem-vindo!'], -480, 31, Math.PI / 2, '#1f5f8b');
 }
 
 export function criarBairros(cena, cons) {

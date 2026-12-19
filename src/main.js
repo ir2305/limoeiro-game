@@ -170,14 +170,49 @@ async function iniciar(salvo) {
   $('minimapa').addEventListener('click', () => abrirMapa(true));
   $('bt-mapa-fechar').addEventListener('click', () => abrirMapa(false));
   $('bt-mapa-limpar').addEventListener('click', () => { marcarDestino(null); desenharMapaGrande(); });
-  $('mapa-cv').addEventListener('click', (e) => {
-    const r = $('mapa-cv').getBoundingClientRect();
-    const p = minimapa.telaParaMundo(e.clientX - r.left, e.clientY - r.top);
-    if (!p) return;
-    marcarDestino(p);
-    rotaAtual = rota(jogador.pos.x, jogador.pos.z, p[0], p[1]);
+  // mapa grande: rodinha do mouse ou pinça com dois dedos dá zoom; arrastar move; toque rápido marca o destino
+  const cvM = $('mapa-cv'), dedos = new Map();
+  let arrastou = 0, pinca = 0;
+  const rel = (e) => { const r = cvM.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cvM.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = rel(e); minimapa.zoomEm(x, y, Math.exp(-e.deltaY * 0.0015)); desenharMapaGrande(); }, { passive: false });
+  cvM.addEventListener('pointerdown', (e) => { cvM.setPointerCapture(e.pointerId); dedos.set(e.pointerId, rel(e)); if (dedos.size === 1) arrastou = 0; });
+  cvM.addEventListener('pointermove', (e) => {
+    if (!dedos.has(e.pointerId)) return;
+    const ant = dedos.get(e.pointerId), atual = rel(e);
+    if (dedos.size >= 2) {
+      const [a, b] = [...dedos.values()];
+      const d0 = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      dedos.set(e.pointerId, atual);
+      const [c, d] = [...dedos.values()];
+      const d1 = Math.hypot(c[0] - d[0], c[1] - d[1]);
+      if (d0 > 5) minimapa.zoomEm((c[0] + d[0]) / 2, (c[1] + d[1]) / 2, d1 / d0);
+      minimapa.arrastar((atual[0] - ant[0]) / 2, (atual[1] - ant[1]) / 2);
+      arrastou = 99; pinca = performance.now();
+    } else {
+      dedos.set(e.pointerId, atual);
+      arrastou += Math.hypot(atual[0] - ant[0], atual[1] - ant[1]);
+      if (arrastou > 6) minimapa.arrastar(atual[0] - ant[0], atual[1] - ant[1]);
+    }
     desenharMapaGrande();
   });
+  const soltar = (e) => {
+    if (!dedos.has(e.pointerId)) return;
+    const unico = dedos.size === 1;
+    dedos.delete(e.pointerId);
+    if (unico && arrastou <= 6 && performance.now() - pinca > 300) {
+      const [x, y] = rel(e);
+      const p = minimapa.telaParaMundo(x, y);
+      if (!p) return;
+      marcarDestino(p);
+      rotaAtual = rota(jogador.pos.x, jogador.pos.z, p[0], p[1]);
+      desenharMapaGrande();
+    }
+  };
+  cvM.addEventListener('pointerup', soltar);
+  cvM.addEventListener('pointercancel', (e) => dedos.delete(e.pointerId));
+  $('bt-mapa-mais').addEventListener('click', () => { minimapa.zoomEm(cvM.clientWidth / 2, cvM.clientHeight / 2, 1.6); desenharMapaGrande(); });
+  $('bt-mapa-menos').addEventListener('click', () => { minimapa.zoomEm(cvM.clientWidth / 2, cvM.clientHeight / 2, 1 / 1.6); desenharMapaGrande(); });
+  $('bt-mapa-eu').addEventListener('click', () => { minimapa.centrar(jogador.pos.x, jogador.pos.z, Math.max(3, minimapa.zm.zoom)); desenharMapaGrande(); });
 
   // ---------- Entrar e sair dos veículos ----------
   const maisPerto = () => {
@@ -807,6 +842,7 @@ async function iniciar(salvo) {
     ads(on) { ctl.ads = on; },
     _jog() { return jogador; },
     _cic() { return ciclistas; },
+    _vei() { return emVeiculo; },
     _fotoEm(x, y, z, tx, ty, tz) { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); gfx.desenhar(); },
     _foto(dx, dy, dz) { const p = jogador.pos; camera.position.set(p.x + dx, p.y + dy, p.z + dz); camera.lookAt(p.x, p.y + 1.1, p.z); gfx.desenhar(); },
     destino(x, z) { marcarDestino([x, z]); },

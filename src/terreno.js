@@ -1,20 +1,21 @@
-// O chão da cidade, seguindo o mapa real de Limoeiro do Norte (simplificado):
-// Rio Jaguaribe a leste, Rio Banabuiú a noroeste, várzea entre o Centro e a Cidade Alta
+// O chão da cidade, seguindo o mapa real de Limoeiro do Norte (simplificado), de oeste para leste:
+// Cidade Alta, Sítio Ilha (com o riacho), Rio Banabuiú, Centro, Roçado e Bom Nome (embaixo),
+// e bem a leste o Rio Jaguaribe com a Barragem das Pedrinhas.
 import * as THREE from 'three';
 import { sm, hash2 } from './util.js';
 
-export const TAM = 900;            // o mapa vai de -450 a 450 metros
+export const TAM = 1040;           // o mapa vai de -520 a 520 metros
 export const LIMITE = TAM / 2 - 6;
 
 // ---------- Rio Jaguaribe (leste) ----------
 export function rioX(z) {
-  return 262 + 26 * Math.sin(z / 130) + 9 * Math.sin(z / 47);
+  return 425 + 10 * Math.sin(z / 130) + 5 * Math.sin(z / 47);
 }
 
-// ---------- Rio Banabuiú (vem do oeste, passa ao norte da Cidade Alta e sobe para o norte) ----------
-export const BANABUIU = [[-470, -40], [-380, -38], [-280, -30], [-205, -62], [-150, -100], [-95, -230], [-30, -360], [40, -470]];
-// várzea: braço baixo e largo que desce do Banabuiú entre o Centro e a Cidade Alta
-export const VARZEA = [[-150, -100], [-158, 0], [-170, 110], [-215, 280], [-250, 470]];
+// ---------- Rio Banabuiú: passa de norte a sul entre a Cidade Alta e o Centro (ponte grande) ----------
+export const BANABUIU = [[-150, -540], [-158, -300], [-172, -120], [-178, 40], [-190, 200], [-215, 360], [-240, 540]];
+// riacho do Sítio Ilha: sai do Banabuiú para o oeste, entre a Ilha (norte) e a Cidade Alta (ponte pequena)
+export const VARZEA = [[-172, -110], [-230, -96], [-300, -86], [-380, -94], [-540, -80]];
 
 function distLinha(x, z, pts) {
   let m = 1e9;
@@ -43,30 +44,31 @@ function cruzamento(pts, fixo, eixo) {
 }
 
 // ---------- Barragem e pontes ----------
-export const BARRAGEM = { z: -300, larg: 9, topo: 0.25 };
+// passagem molhada: o carro passa por cima e a água corre uns 25 cm por cima do concreto
+export const BARRAGEM = { z: 360, larg: 9, topo: 0.1, lamina: 0.25 };
 BARRAGEM.x = rioX(BARRAGEM.z);
 // ponte da CE-265 sobre o Jaguaribe (a principal)
 export const PONTE = { z: 40, larg: 13, comp: 84, y: 0.7 };
 PONTE.x = rioX(PONTE.z);
 export const PONTES = [
   { nome: 'PONTE DO RIO JAGUARIBE', x: PONTE.x, z: PONTE.z, comp: 84, larg: 13, y: 0.7, eixo: 'x' },
-  { nome: 'PONTE DO RIO BANABUIÚ', x: -45, z: cruzamento(BANABUIU, -45, 'z'), comp: 112, larg: 13, y: 0.7, eixo: 'z' },
-  { nome: 'PONTE DA VÁRZEA', x: cruzamento(VARZEA, 40, 'x'), z: 40, comp: 40, larg: 13, y: 0.5, eixo: 'x' },
+  { nome: 'PONTE DO RIO BANABUIÚ', x: cruzamento(BANABUIU, 40, 'x'), z: 40, comp: 76, larg: 13, y: 0.7, eixo: 'x' },
+  { nome: 'PONTE DA ILHA', x: -300, z: cruzamento(VARZEA, -300, 'z'), comp: 26, larg: 8, y: 0.35, eixo: 'z' },
 ];
 
 // Nível da água
-export const AGUA_ACIMA = -1.0;   // Jaguaribe acima da barragem
+export const AGUA_ACIMA = -0.35;  // Jaguaribe acima da barragem (ao sul: o rio corre para o norte)
 export const AGUA_ABAIXO = -2.7;  // Jaguaribe abaixo da barragem
 export const AGUA_BANABUIU = -1.3;
 export const AGUA_VARZEA = -1.6;
 export function nivelAgua(x, z) {
-  if (distJaguaribe(x, z) < 60) return z < BARRAGEM.z ? AGUA_ACIMA : AGUA_ABAIXO;
+  if (distJaguaribe(x, z) < 60) return z > BARRAGEM.z ? AGUA_ACIMA : AGUA_ABAIXO;
   if (distBanabuiu(x, z) < 45) return AGUA_BANABUIU;
   return AGUA_VARZEA;
 }
 
 // Cidade Alta: terreno mais alto a oeste, depois da várzea
-export const CIDADE_ALTA = { x: -330, z: 115, r: 128, altura: 7 };
+export const CIDADE_ALTA = { x: -360, z: 100, r: 105, altura: 5 };
 
 export function alturaTerreno(x, z) {
   const dc = Math.hypot(x, z);
@@ -76,8 +78,8 @@ export function alturaTerreno(x, z) {
   h += CIDADE_ALTA.altura * (1 - sm(CIDADE_ALTA.r, CIDADE_ALTA.r + 65, d));
   // várzea: chão baixo e largo, com um riachinho no meio
   const dv = distVarzea(x, z);
-  const baixa = 1 - sm(14, 48, dv);
-  h = h * (1 - baixa) + -0.9 * baixa;
+  const baixa = 1 - sm(7, 22, dv);
+  h = h * (1 - baixa) + -0.5 * baixa;
   const riacho = 1 - sm(3, 7, dv);
   h = h * (1 - riacho) + -2.3 * riacho;
   // calha do Banabuiú
@@ -95,7 +97,7 @@ export function chao(x, z) {
     const [ao, at] = p.eixo === 'x' ? [x - p.x, z - p.z] : [z - p.z, x - p.x];
     if (Math.abs(at) < p.larg / 2 && Math.abs(ao) < p.comp / 2) return { h: Math.max(p.y, alturaTerreno(x, z)), ok: true };
   }
-  if (Math.abs(z - BARRAGEM.z) < BARRAGEM.larg / 2 && Math.abs(x - BARRAGEM.x) < 40) {
+  if (Math.abs(z - BARRAGEM.z) < BARRAGEM.larg / 2 && Math.abs(x - BARRAGEM.x) < 43) {
     return { h: Math.max(BARRAGEM.topo, alturaTerreno(x, z)), ok: true };
   }
   const h = alturaTerreno(x, z);
@@ -119,7 +121,8 @@ function corChao(x, z, h, out) {
   const n = hash2(Math.floor(x / 6), Math.floor(z / 6));
   if (h < -2) out.copy(CORES.leito);
   else if (dr < 30) out.copy(CORES.areia);
-  else if (dv < 45) out.copy(CORES.varzea).lerp(CORES.grama, n * 0.5);
+  else if (dv < 25) out.copy(CORES.varzea).lerp(CORES.grama, n * 0.5);
+  else if (x < -190 && z < -80) out.copy(CORES.sitio).lerp(CORES.grama, n * 0.5); // Sítio Ilha: verde
   else if (dr < 55) out.copy(CORES.grama).lerp(CORES.seco, (dr - 30) / 40 * 0.6);
   else if (x > rioX(z)) out.copy(CORES.sitio).lerp(CORES.seco, n * 0.45);
   else if (h > 3) out.copy(CORES.alto).lerp(CORES.grama, n * 0.25);
@@ -128,7 +131,7 @@ function corChao(x, z, h, out) {
 }
 
 export function criarTerreno(cena, tex) {
-  const lado = TAM + 400, seg = 300;
+  const lado = TAM + 700, seg = 400;
   const g = new THREE.PlaneGeometry(lado, lado, seg, seg).rotateX(-Math.PI / 2);
   const pos = g.attributes.position;
   const cores = new Float32Array(pos.count * 3);

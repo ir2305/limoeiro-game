@@ -86,18 +86,19 @@ export function criarRio(cena, cons, tex) {
     transparent: true, opacity: 0.9, envMapIntensity: 1.3,
   });
   const bz = BARRAGEM.z, meia = BARRAGEM.larg / 2;
-  cena.add(faixaAgua(-480, bz - meia + 0.5, AGUA_ACIMA, matRio));
-  cena.add(faixaAgua(bz + meia - 0.5, 480, AGUA_ABAIXO, matRio));
-  cena.add(aguaLinha(BANABUIU, 27, AGUA_BANABUIU, matRio));
-  cena.add(aguaLinha(VARZEA, 6, AGUA_VARZEA, matRio));
+  // o Jaguaribe corre para o norte: acima da barragem (sul) a água fica alta, abaixo (norte) baixa
+  cena.add(faixaAgua(-560, bz - meia + 0.5, AGUA_ABAIXO, matRio));
+  cena.add(faixaAgua(bz + meia - 0.5, 560, AGUA_ACIMA, matRio));
+  cena.add(aguaLinha(BANABUIU, 22, AGUA_BANABUIU, matRio));
+  cena.add(aguaLinha(VARZEA, 4.5, AGUA_VARZEA, matRio));
 
   // ---------- Barragem das Pedrinhas ----------
   const bx = BARRAGEM.x;
   const concreto = '#a8a59c';
   // muro da barragem (por onde passam carros e pessoas)
-  cons.add(PECA.caixa, concreto, bx, -4.8, bz, { sx: 84, sy: 4.8 + BARRAGEM.topo, sz: BARRAGEM.larg });
+  cons.add(PECA.caixa, concreto, bx, -4.8, bz, { sx: 88, sy: 4.8 + BARRAGEM.topo, sz: BARRAGEM.larg });
   // degrau de concreto do lado de baixo, onde a água bate
-  cons.add(PECA.caixa, '#8f8c84', bx, -4.8, bz + meia + 1.5, { sx: 60, sy: 4.8 + AGUA_ABAIXO + 0.4, sz: 3 });
+  cons.add(PECA.caixa, '#8f8c84', bx, -4.8, bz - meia - 1.5, { sx: 60, sy: 4.8 + AGUA_ABAIXO + 0.4, sz: 3 });
   // balizadores brancos e pretos nas bordas (como em passagem molhada)
   for (let i = -38; i <= 38; i += 4) {
     for (const s of [-1, 1]) {
@@ -108,22 +109,28 @@ export function criarRio(cena, cons, tex) {
     }
   }
 
-  // lâmina de água passando por cima da barragem
+  // passagem molhada: a água do rio corre por cima de toda a passagem, uns 25 cm de altura
   const texLamina = texturaAgua(false);
-  texLamina.repeat.set(6, 1);
-  const lamina = new THREE.Mesh(new THREE.PlaneGeometry(46, BARRAGEM.larg).rotateX(-Math.PI / 2),
-    new THREE.MeshPhongMaterial({ map: texLamina, transparent: true, opacity: 0.55, shininess: 100, depthWrite: false }));
-  lamina.position.set(bx, BARRAGEM.topo + 0.08, bz);
+  texLamina.repeat.set(10, 1.5);
+  const matLamina = new THREE.MeshPhongMaterial({ map: texLamina, color: '#bfe3ef', transparent: true, opacity: 0.62, shininess: 120, depthWrite: false, side: THREE.DoubleSide });
+  const yL = BARRAGEM.topo + BARRAGEM.lamina;
+  const lamina = new THREE.Mesh(new THREE.PlaneGeometry(82, BARRAGEM.larg + 0.6).rotateX(-Math.PI / 2), matLamina);
+  lamina.position.set(bx, yL, bz);
+  lamina.renderOrder = 2;
   cena.add(lamina);
+  // borda da água entrando (lado de cima) com a mesma altura
+  const borda = new THREE.Mesh(new THREE.PlaneGeometry(82, yL - AGUA_ACIMA + 0.1), matLamina);
+  borda.position.set(bx, (yL + AGUA_ACIMA) / 2, bz + meia + 0.3);
+  cena.add(borda);
 
   // queda d'água
   const texQueda = texturaAgua(true);
   texQueda.repeat.set(5, 1);
-  const altQueda = BARRAGEM.topo - AGUA_ABAIXO;
-  const queda = new THREE.Mesh(new THREE.PlaneGeometry(46, altQueda + 0.4),
+  const altQueda = BARRAGEM.topo + BARRAGEM.lamina - AGUA_ABAIXO;
+  const queda = new THREE.Mesh(new THREE.PlaneGeometry(80, altQueda + 0.4),
     new THREE.MeshLambertMaterial({ map: texQueda, emissive: '#5a8fa3', emissiveIntensity: 0.5, transparent: true, opacity: 0.96, side: THREE.DoubleSide, depthWrite: false }));
-  queda.position.set(bx, AGUA_ABAIXO + altQueda / 2, bz + meia + 0.8);
-  queda.rotation.x = -0.3;
+  queda.position.set(bx, AGUA_ABAIXO + altQueda / 2, bz - meia - 0.8);
+  queda.rotation.x = 0.3;
   cena.add(queda);
 
   // espuma na base da queda
@@ -131,11 +138,11 @@ export function criarRio(cena, cons, tex) {
   const matEspuma = new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: 0.8 });
   const geoEspuma = new THREE.IcosahedronGeometry(1, 0);
   const r = rng(42);
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < 110; i++) {
     const m = new THREE.Mesh(geoEspuma, matEspuma);
     const s = 0.5 + r() * 1.1;
     m.scale.set(s * 1.6, s * 0.5, s);
-    m.position.set(bx - 22 + r() * 44, AGUA_ABAIXO + 0.05, bz + meia + 2 + r() * 5);
+    m.position.set(bx - 38 + r() * 76, AGUA_ABAIXO + 0.05, bz - meia - 2 - r() * 5);
     m.userData = { fase: r() * 6.28, base: m.position.y };
     cena.add(m);
     espumas.push(m);
@@ -143,14 +150,14 @@ export function criarRio(cena, cons, tex) {
 
   // as "pedrinhas": pedras no rio abaixo da barragem
   for (let i = 0; i < 70; i++) {
-    const z = bz + meia + 6 + r() * 90;
+    const z = bz - meia - 6 - r() * 90;
     const x = rioX(z) + (r() - 0.5) * 40;
     const s = 0.6 + r() * 2.2;
     cons.add(PECA.pedra, r() < 0.5 ? '#6e675d' : '#857c6e', x, AGUA_ABAIXO - 0.2, z, { sx: s * 1.3, sy: s * 0.7, sz: s, ry: r() * 6 });
   }
 
-  placa(cena, ['BARRAGEM DAS PEDRINHAS', 'Rio Jaguaribe'], bx - 48, bz - 9, 0, { w: 9, h: 2.6, fundo: '#7a4a1e' });
-  placa(cena, ['BARRAGEM DAS PEDRINHAS', 'Rio Jaguaribe'], bx + 48, bz + 9, Math.PI, { w: 9, h: 2.6, fundo: '#7a4a1e' });
+  placa(cena, ['BARRAGEM DAS PEDRINHAS', 'Rio Jaguaribe'], bx - 54, bz + 9, 0, { w: 9, h: 2.6, fundo: '#7a4a1e' });
+  placa(cena, ['BARRAGEM DAS PEDRINHAS', 'Rio Jaguaribe'], bx + 54, bz - 9, Math.PI, { w: 9, h: 2.6, fundo: '#7a4a1e' });
 
   // ---------- Pontes ----------
   for (const p of PONTES) {
@@ -176,7 +183,7 @@ export function criarRio(cena, cons, tex) {
   return function atualizar(dt) {
     t += dt;
     texRio.offset.set(Math.sin(t * 0.1) * 0.05, -t * 0.05);
-    texLamina.offset.y = t * 0.6;
+    texLamina.offset.y = -t * 0.9; // correnteza atravessando a passagem (sul → norte)
     texQueda.offset.y = t * 1.4;
     for (const e of espumas) e.position.y = e.userData.base + Math.sin(t * 3 + e.userData.fase) * 0.12;
   };

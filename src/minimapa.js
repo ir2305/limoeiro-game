@@ -87,7 +87,7 @@ export function criarMinimapa(canvas) {
   }
   g.save(); g.translate(m2p(rioX(150) + 4), m2p(150)); g.rotate(Math.PI / 2 + 0.2);
   g.font = 'italic bold 20px sans-serif'; g.fillStyle = '#1d4e7a'; g.fillText('Rio Jaguaribe', 0, 0); g.restore();
-  g.save(); g.translate(m2p(-115), m2p(-175)); g.rotate(1.15);
+  g.save(); g.translate(m2p(-150), m2p(-230)); g.rotate(1.53);
   g.font = 'italic bold 20px sans-serif'; g.fillStyle = '#1d4e7a'; g.fillText('Rio Banabuiú', 0, 0); g.restore();
 
   const ctx = canvas.getContext('2d');
@@ -157,25 +157,36 @@ export function criarMinimapa(canvas) {
     ctx.beginPath(); ctx.arc(R, R, R - 2, 0, 7); ctx.lineWidth = 4; ctx.strokeStyle = '#111'; ctx.stroke();
   }
 
-  // ---------- mapa grande (tela cheia) ----------
+  // ---------- mapa grande (tela cheia), com zoom e arrastar ----------
   let vista = { x: 0, y: 0, lado: 1 };
+  const zm = { zoom: 1, cx: 0, cz: 0, w: 1, h: 1 }; // cx/cz: ponto do mundo no meio da tela
+  const limitar = () => {
+    zm.zoom = Math.max(1, Math.min(8, zm.zoom));
+    const meia = TAM / 2 * (1 - 1 / zm.zoom);
+    zm.cx = Math.max(-meia, Math.min(meia, zm.cx)); zm.cz = Math.max(-meia, Math.min(meia, zm.cz));
+  };
   function desenharGrande(cv, px, pz, giro, rotaPts, destino) {
     const dpr = Math.min(devicePixelRatio, 2);
     const w = cv.clientWidth, h = cv.clientHeight;
+    zm.w = w; zm.h = h;
     if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const g = cv.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.fillStyle = '#c9b58a'; g.fillRect(0, 0, w, h);
-    const lado = Math.min(w, h) * 0.96;
-    vista = { x: (w - lado) / 2, y: (h - lado) / 2, lado };
+    limitar();
+    const lado = Math.min(w, h) * 0.96 * zm.zoom;
+    vista = { x: w / 2 - (zm.cx / TAM + 0.5) * lado, y: h / 2 - (zm.cz / TAM + 0.5) * lado, lado };
     g.save();
     g.translate(vista.x, vista.y);
     g.scale(lado / RES, lado / RES);
+    g.imageSmoothingEnabled = zm.zoom < 3;
     g.drawImage(base, 0, 0);
-    linhaRota(g, rotaPts, 7);
-    if (destino) pino(g, m2p(destino[0]), m2p(destino[1]), 1.6);
+    const k = 1 / Math.sqrt(zm.zoom); // ícones não crescem demais com o zoom
+    linhaRota(g, rotaPts, 7 * k);
+    if (destino) pino(g, m2p(destino[0]), m2p(destino[1]), 1.6 * k);
     g.translate(m2p(px), m2p(pz));
     g.rotate(-giro + Math.PI);
+    g.scale(k, k);
     g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 3;
     g.beginPath(); g.moveTo(0, -20); g.lineTo(14, 14); g.lineTo(0, 7); g.lineTo(-14, 14); g.closePath(); g.fill(); g.stroke();
     g.restore();
@@ -186,6 +197,20 @@ export function criarMinimapa(canvas) {
     if (u < 0 || u > 1 || v < 0 || v > 1) return null;
     return [u * TAM - TAM / 2, v * TAM - TAM / 2];
   }
+  // aproxima/afasta mantendo parado o ponto que está embaixo do dedo/mouse
+  function zoomEm(sx, sy, fator) {
+    const antes = telaParaMundo(sx, sy) || [zm.cx, zm.cz];
+    zm.zoom *= fator; limitar();
+    const lado = Math.min(zm.w, zm.h) * 0.96 * zm.zoom;
+    zm.cx = antes[0] - (sx - zm.w / 2) / lado * TAM;
+    zm.cz = antes[1] - (sy - zm.h / 2) / lado * TAM;
+    limitar();
+  }
+  function arrastar(dx, dy) {
+    const lado = Math.min(zm.w, zm.h) * 0.96 * zm.zoom;
+    zm.cx -= dx / lado * TAM; zm.cz -= dy / lado * TAM; limitar();
+  }
+  function centrar(x, z, zoom) { zm.cx = x; zm.cz = z; if (zoom) zm.zoom = zoom; limitar(); }
 
-  return { desenhar, desenharGrande, telaParaMundo };
+  return { desenhar, desenharGrande, telaParaMundo, zoomEm, arrastar, centrar, zm };
 }
