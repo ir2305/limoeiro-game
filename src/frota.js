@@ -34,6 +34,13 @@ function rodas(g, lista) {
 // separado da lata pela posição de cada pedaço.
 // ======================================================================================
 const sgn = (v) => (v < 0 ? -1 : 1);
+// pintura de carro de rua: pouco brilho (sem cara de carro de vitrine)
+const tintasF = new Map();
+function tintaF(cor) {
+  if (!tintasF.has(cor)) tintasF.set(cor, new THREE.MeshPhysicalMaterial({ color: cor, metalness: 0.08, roughness: 0.48, clearcoat: 0.25, clearcoatRoughness: 0.4, envMapIntensity: 0.7, side: THREE.DoubleSide }));
+  return tintasF.get(cor);
+}
+const vidroF = new THREE.MeshPhysicalMaterial({ color: '#1b252e', metalness: 0.1, roughness: 0.12, clearcoat: 0.6, envMapIntensity: 0.9 });
 const pot = (v, e) => sgn(v) * Math.pow(Math.abs(v), e);
 
 // malha costurada: estacoes = lista de z; secao(z) -> lista de [x, y]; classe(zc, ponto) -> índice de material
@@ -101,7 +108,7 @@ function texturaPlaca(txt) {
 
 // ---------- Sapão: hatch de 5 portas arredondado, verde (o "sapo"), sem marca ----------
 function sapao(cor = '#3f8f3a') {
-  const g = new THREE.Group(), p = tinta(cor);
+  const g = new THREE.Group(), p = tintaF(cor);
   const FR = 1.95, TR = -1.95, ZF = 1.26, ZT = -1.22, RA = 0.4; // eixos e raio do recorte da roda
   // ---- lataria de baixo (até a linha da cintura) ----
   const W = (z) => {
@@ -156,9 +163,8 @@ function sapao(cor = '#3f8f3a') {
     return 0;                                           // teto
   };
   const cab = costurar(estC, secaoCab, classeCab, false);
-  const pD = p.clone(); pD.side = THREE.DoubleSide;
-  const lata = new THREE.Mesh(baixo, pD); lata.castShadow = true; lata.receiveShadow = true; g.add(lata);
-  const cabine = new THREE.Mesh(cab, [p, MAT.vidro]); cabine.castShadow = true; g.add(cabine);
+  const lata = new THREE.Mesh(baixo, p); lata.castShadow = true; lata.receiveShadow = true; g.add(lata);
+  const cabine = new THREE.Mesh(cab, [p, vidroF]); cabine.castShadow = true; g.add(cabine);
   // ---- acabamentos ----
   const P = [];
   const lat = (z, y, f = 0) => { // ponto na lateral da lata (x na superfície)
@@ -220,31 +226,120 @@ function sapao(cor = '#3f8f3a') {
   return { grupo: g, rodas, frente, comp: 3.9, alt: 1.46 };
 }
 
-// ---------- Uninho da Escada: hatch quadradinho com escada no bagageiro ----------
-function escadinha(cor = '#f2f2ee') {
-  const g = new THREE.Group(), p = tinta(cor), P = [];
-  P.push([extrudar([[-1.84, 0.3], [1.84, 0.3], [1.88, 0.55], [1.84, 0.8], [1.1, 0.88], [-1.84, 0.9], [-1.86, 0.6]], 1.58, 0.03), p]);
-  P.push([extrudar([[1.1, 0.88], [0.55, 1.38], [-1.72, 1.4], [-1.84, 1.3], [-1.84, 0.9]], 1.46, 0.03), MAT.vidro]);
-  P.push([caixa(1.44, 0.06, 2.3, 0, 1.44, -0.58), p]); // teto
+// ---------- Uninho da Escada: hatch quadradinho de 4 portas, para-choques pretos, escada laranja no bagageiro ----------
+function escadinha(cor = '#eeeeea') {
+  const g = new THREE.Group(), p = tintaF(cor), preto = mat('#1d1e20', { roughness: 0.75 });
+  const FR = 1.845, TR = -1.845, ZF = 1.17, ZT = -1.18, RA = 0.37, RR = 0.29;
+  const W = (z) => {
+    let w = 0.775;
+    if (z > 1.72) w *= 1 - 0.07 * ((z - 1.72) / 0.125) ** 2;
+    if (z < -1.75) w *= 1 - 0.05 * ((-1.75 - z) / 0.095) ** 2;
+    return w;
+  };
+  // capô quase reto e baixo; cintura alta e reta; traseira em pé
+  const topo = (z) => z >= 1.0 ? 0.87 - 0.11 * ((z - 1.0) / 0.845) : z >= -1.78 ? 0.88 : 0.88 - 0.03 * ((-1.78 - z) / 0.065);
+  const base = (z) => {
+    let y = 0.3;
+    if (z > 1.7) y += 0.06 * ((z - 1.7) / 0.145) ** 2;
+    if (z < -1.7) y += 0.06 * ((-1.7 - z) / 0.145) ** 2;
+    for (const zw of [ZF, ZT]) { const d = z - zw; if (Math.abs(d) < RA) y = Math.max(y, RR + Math.sqrt(RA * RA - d * d)); }
+    return y;
+  };
+  const n = 10, Mseg = 48;
+  const secaoBaixo = (z) => {
+    const w = W(z), y0 = base(z), y1 = topo(z), yc = (y0 + y1) / 2, hy = (y1 - y0) / 2, pts = [];
+    for (let j = 0; j < Mseg; j++) { const a = j / (Mseg - 1) * Math.PI * 2 - Math.PI / 2; pts.push([pot(Math.cos(a), 2 / n) * w, yc + pot(Math.sin(a), 2 / n) * hy]); }
+    return pts;
+  };
+  const est = []; for (let i = 0; i <= 90; i++) est.push(FR + (TR - FR) * i / 90);
+  // a parte de baixo (abaixo de 0.5 m) é o para-choque/saia preta nas pontas
+  const baixo = costurar(est, secaoBaixo, (zc, xc, yc) => (yc < 0.55 && (zc > 1.62 || zc < -1.62)) ? 2 : 0);
+  const ZP = 1.0, ZTr = -1.83;
+  const teto = (z) => z > 0.3 ? 0.87 + 0.55 * Math.pow((ZP - z) / (ZP - 0.3), 0.9) : z > -1.66 ? 1.42 - 0.02 * (0.3 - z) / 1.96 : 1.4 - 0.5 * ((-1.66 - z) / (-1.66 - ZTr));
+  const nc = 9, Mc = 44;
+  const secaoCab = (z) => {
+    const yb = topo(z) - 0.01, H = Math.max(0.004, teto(z) - yb), wb = W(z) - 0.03, wt = wb - 0.11, pts = [];
+    for (let j = 0; j < Mc; j++) {
+      const th = Math.PI * (j / (Mc - 1)), e = pot(Math.sin(th), 2 / nc);
+      pts.push([pot(Math.cos(th), 2 / nc) * (wt + (wb - wt) * (1 - e)), yb + H * e]);
+    }
+    return pts;
+  };
+  const estC = []; for (let i = 0; i <= 120; i++) estC.push(ZP + (ZTr - ZP) * i / 120);
+  const classeCab = (zc, xc, yc, u) => {
+    const lado = Math.abs(Math.cos(Math.PI * u)) > 0.55;
+    const v = (yc - topo(zc)) / Math.max(0.01, teto(zc) - topo(zc));
+    if (lado) {
+      if (v < 0.07 || v > 0.93) return 2;               // borracha/moldura preta das janelas
+      if (zc > 0.93 || zc < -1.68) return 0;
+      if (zc < -0.24 && zc > -0.37) return 2;           // coluna do meio preta
+      if (zc < -1.45) return 0;                          // colunazinha de trás
+      return 1;
+    }
+    if (Math.abs(Math.cos(Math.PI * u)) > 0.42) return 0;
+    if (zc > 0.34 || zc < -1.68) return 1;               // para-brisa e vidro traseiro em pé
+    return 0;
+  };
+  const cab = costurar(estC, secaoCab, classeCab, false);
+  const lata = new THREE.Mesh(baixo, [p, p, preto]); lata.castShadow = true; lata.receiveShadow = true; g.add(lata);
+  const cabine = new THREE.Mesh(cab, [p, vidroF, preto]); cabine.castShadow = true; g.add(cabine);
+  const P = [];
+  const lat = (z, y, f = 0) => {
+    const w = W(z), y0 = base(z), y1 = topo(z), hy = (y1 - y0) / 2, yc = (y0 + y1) / 2;
+    const t = Math.min(1, Math.abs((y - yc) / hy));
+    return w * Math.pow(1 - Math.pow(t, n), 1 / n) + f;
+  };
   for (const s of [-1, 1]) {
-    P.push([caixa(0.05, 0.5, 0.12, s * 0.72, 1.14, -0.35), p]);
-    P.push([caixa(0.05, 0.5, 0.14, s * 0.72, 1.14, -1.76), p]);
-    P.push([caixa(0.4, 0.18, 0.06, s * 0.5, 0.68, 1.9), MAT.farol]);
-    P.push([caixa(0.22, 0.32, 0.06, s * 0.64, 0.72, -1.89), MAT.lanterna]);
-    P.push([caixa(0.06, 0.08, 0.16, s * 0.8, 0.92, 0.95), MAT.plastico]);
-    // bagageiro
-    P.push([caixa(0.05, 0.06, 2.0, s * 0.6, 1.5, -0.55), M.ferro]);
+    for (const zc of [0.95, -0.3, -1.45]) for (let y = 0.46; y < 0.88; y += 0.05) P.push([caixa(0.01, 0.052, 0.012, s * lat(zc, y, 0.002), y, zc), M.grade]);
+    for (let z = 1.0; z > -1.5; z -= 0.1) P.push([caixa(0.02, 0.08, 0.102, s * lat(z, 0.52, 0.006), 0.52, z), preto]); // friso largo preto
+    for (const zc of [0.1, -0.95]) P.push([caixa(0.025, 0.03, 0.13, s * lat(zc, 0.8, 0.01), 0.8, zc), preto]); // maçanetas
+    // retrovisor preto triangular
+    P.push([new THREE.BoxGeometry(0.05, 0.13, 0.16).translate(s * (W(0.92) + 0.02), 0.97, 0.9), preto]);
+    P.push([new THREE.BoxGeometry(0.12, 0.11, 0.06).translate(s * (W(0.92) + 0.09), 1.0, 0.88), preto]);
+    // faróis retangulares + pisca laranja no canto
+    P.push([caixa(0.36, 0.15, 0.04, s * 0.43, 0.67, FR + 0.01), M.lente]);
+    P.push([caixa(0.4, 0.19, 0.03, s * 0.43, 0.65, FR - 0.005), preto]);
+    P.push([caixa(0.1, 0.15, 0.04, s * 0.68, 0.67, FR - 0.02), mat('#f19a2b', { emissive: '#d06a00', emissiveIntensity: 0.25, roughness: 0.3 })]);
+    // lanternas em pé (vermelho em cima, laranja e branco embaixo)
+    P.push([caixa(0.15, 0.2, 0.04, s * 0.62, 0.82, TR - 0.005), MAT.lanterna]);
+    P.push([caixa(0.15, 0.07, 0.04, s * 0.62, 0.685, TR - 0.005), mat('#f19a2b', { emissive: '#d06a00', emissiveIntensity: 0.2 })]);
+    P.push([caixa(0.15, 0.06, 0.04, s * 0.62, 0.62, TR - 0.005), M.lente]);
+    // pés do bagageiro
+    for (const zc of [0.25, -1.3]) P.push([caixa(0.06, 0.08, 0.1, s * 0.56, 1.45, zc), preto]);
+    P.push([caixa(0.04, 0.03, 1.65, s * 0.56, 1.5, -0.52), preto]);
+    // limpador
+    P.push([new THREE.BoxGeometry(0.5, 0.015, 0.02).rotateZ(s * 0.06).translate(s * 0.25, 0.9, 0.97), M.grade]);
   }
-  P.push([caixa(0.5, 0.12, 0.06, 0, 0.68, 1.9), MAT.grade]);
-  P.push([caixa(1.62, 0.2, 0.12, 0, 0.42, 1.88), MAT.plastico]);
-  P.push([caixa(1.62, 0.2, 0.12, 0, 0.42, -1.88), MAT.plastico]);
-  for (const z of [0.3, -1.4]) P.push([caixa(1.25, 0.05, 0.06, 0, 1.53, z), M.ferro]);
-  // a escada: maior que o carro, sobrando na frente e atrás, amarrada no bagageiro
-  for (const s of [-1, 1]) P.push([caixa(0.06, 0.05, 4.6, s * 0.22, 1.6, -0.3), M.aluminio]);
-  for (let z = -2.5; z <= 1.9; z += 0.3) P.push([caixa(0.44, 0.035, 0.04, 0, 1.6, z), M.aluminio]);
-  for (const z of [0.3, -1.4]) P.push([caixa(0.5, 0.11, 0.02, 0, 1.6, z), mat('#d22')]); // corda vermelha
+  // grade preta larga com frisos entre os faróis e para-choque preto grosso
+  P.push([caixa(0.52, 0.17, 0.03, 0, 0.66, FR + 0.005), preto]);
+  for (let y = 0.6; y < 0.74; y += 0.035) P.push([caixa(0.5, 0.012, 0.02, 0, y, FR + 0.02), mat('#5b5f63', { metalness: 0.5, roughness: 0.4 })]);
+  P.push([caixa(1.6, 0.22, 0.14, 0, 0.45, FR + 0.04), preto]);
+  P.push([caixa(0.7, 0.06, 0.02, 0, 0.42, FR + 0.115), M.grade]);
+  P.push([caixa(1.6, 0.22, 0.14, 0, 0.46, TR - 0.04), preto]);
+  P.push([caixa(0.9, 0.008, 0.02, 0, 0.88, TR - 0.01), M.grade]); // vinco da tampa
+  P.push([new THREE.CylinderGeometry(0.025, 0.025, 0.12, 10).rotateX(Math.PI / 2).translate(-0.4, 0.3, TR - 0.05), MAT.cromo]);
+  for (const zc of [0.25, -1.3]) P.push([caixa(1.2, 0.035, 0.05, 0, 1.53, zc), preto]); // travessas do bagageiro
+  // escada laranja de fibra, mais comprida que o carro, amarrada no bagageiro
+  const laranja = mat('#e8631c', { roughness: 0.6 });
+  for (const s of [-1, 1]) P.push([caixa(0.06, 0.12, 4.3, s * 0.25, 1.58, -0.35), laranja]);
+  for (let z = -2.45; z <= 1.75; z += 0.3) P.push([caixa(0.44, 0.035, 0.05, 0, 1.66, z), mat('#e9e9e4', { metalness: 0.4, roughness: 0.4 })]);
+  for (const zc of [0.25, -1.3]) for (const s of [-1, 1]) P.push([caixa(0.02, 0.14, 0.025, s * 0.3, 1.58, zc), mat('#202020')]); // amarração
   g.add(juntar(P));
-  return { grupo: g, ...rodas(g, [[0.7, 1.2, 0.95], [0.7, -1.18, 0.95]]), comp: 3.7, alt: 1.6 };
+  const tp = texturaPlaca('UNO 1D95');
+  for (const [z, ry, y] of [[FR + 0.115, 0, 0.47], [TR - 0.115, Math.PI, 0.6]]) {
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.13), new THREE.MeshStandardMaterial({ map: tp, roughness: 0.5 }));
+    pl.position.set(0, y, z); pl.rotation.y = ry; g.add(pl);
+  }
+  const rodas = [], frente = [];
+  for (const [x, z] of [[0.66, ZF], [-0.66, ZF], [0.66, ZT], [-0.66, ZT]]) {
+    const piv = new THREE.Group(); piv.position.set(x, RR, z);
+    const rd = rodaDetalhada(x > 0 ? 1 : -1); rd.scale.setScalar(0.92); piv.add(rd); g.add(piv); rodas.push(rd); if (z > 0) frente.push(piv);
+  }
+  for (const zw of [ZF, ZT]) {
+    const arco = new THREE.Mesh(new THREE.CylinderGeometry(RA - 0.01, RA - 0.01, 1.4, 24, 1, true, Math.PI / 2 - 1.3, 2.6).rotateZ(Math.PI / 2), mat('#141414', { side: THREE.BackSide }));
+    arco.position.set(0, RR, zw); g.add(arco);
+  }
+  return { grupo: g, rodas, frente, comp: 3.7, alt: 1.65 };
 }
 
 // cabine de caminhão "cara chata" (motor embaixo): usada no Bob Esponja e no Caçambão
