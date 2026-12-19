@@ -52,26 +52,40 @@ function janela(L, lx, ly, fz, w, h, grade = false, r = Math.random, parede = '#
   // (as peças têm o "pé" embaixo: ly é a base da janela)
   L(PECA.caixa, escurecer(parede, 0.42), lx, ly, fz + 0.035, { sx: w, sy: h, sz: 0.04 }); // vão (fundo escuro)
   L(PECA.caixa, '#26384a', lx, ly + 0.04, fz + 0.06, { sx: w - 0.12, sy: h - 0.08, sz: 0.02, mat: 'vidro' });
-  L(PECA.caixa, '#d9d4c8', lx, ly - 0.1, fz + 0.08, { sx: w + 0.34, sy: 0.08, sz: 0.2 }); // peitoril
+  L(PECA.caixa, '#d9d4c8', lx, ly - 0.1, fz + 0.16, { sx: w + 0.34, sy: 0.08, sz: 0.24 }); // peitoril
   // batentes saltados (sombra de verdade em volta do vão)
-  for (const sd of [-1, 1]) L(PECA.caixa, '#f7f4ec', lx + sd * (w / 2 + 0.06), ly - 0.02, fz + 0.06, { sx: 0.12, sy: h + 0.14, sz: 0.14 });
-  L(PECA.caixa, '#f7f4ec', lx, ly + h, fz + 0.06, { sx: w + 0.24, sy: 0.12, sz: 0.16 });
+  for (const sd of [-1, 1]) L(PECA.caixa, '#f7f4ec', lx + sd * (w / 2 + 0.06), ly - 0.02, fz + 0.18, { sx: 0.12, sy: h + 0.14, sz: 0.1 });
+  L(PECA.caixa, '#f7f4ec', lx, ly + h, fz + 0.18, { sx: w + 0.24, sy: 0.12, sz: 0.1 });
   if (grade) { // grade de ferro na janela
-    for (let k = -2; k <= 2; k++) L(PECA.caixa, '#2b2b2b', lx + k * w / 5, ly, fz + 0.13, { sx: 0.03, sy: h, sz: 0.03, mat: 'metal', det: true });
-    for (const y of [0.05, h - 0.06]) L(PECA.caixa, '#2b2b2b', lx, ly + y, fz + 0.13, { sx: w, sy: 0.03, sz: 0.03, mat: 'metal', det: true });
+    for (let k = -2; k <= 2; k++) L(PECA.caixa, '#2b2b2b', lx + k * w / 5, ly, fz + 0.15, { sx: 0.03, sy: h, sz: 0.03, mat: 'metal', det: true });
+    for (const y of [0.05, h - 0.06]) L(PECA.caixa, '#2b2b2b', lx, ly + y, fz + 0.15, { sx: w, sy: 0.03, sz: 0.03, mat: 'metal', det: true });
   } else if (r() < 0.75) { // veneziana de madeira: uma folha fechada e a outra aberta encostada na parede
     const cor = VENEZ[Math.floor(r() * VENEZ.length)];
     const ripas = Math.max(5, Math.floor(h / 0.12));
     const aberta = r() < 0.6;
     L(PECA.caixa, escurecer(cor, 0.75), lx - w / 4, ly, fz + 0.075, { sx: w / 2 - 0.02, sy: h, sz: 0.012, det: true });
-    if (aberta) L(PECA.caixa, escurecer(cor, 0.75), lx + w * 0.75 + 0.1, ly, fz + 0.035, { sx: w / 2 - 0.02, sy: h, sz: 0.012, det: true });
+    if (aberta) L(PECA.caixa, escurecer(cor, 0.75), lx + w * 0.75 + 0.14, ly, fz + 0.19, { sx: w / 2 - 0.02, sy: h, sz: 0.012, det: true });
     else L(PECA.caixa, escurecer(cor, 0.75), lx + w / 4, ly, fz + 0.075, { sx: w / 2 - 0.02, sy: h, sz: 0.012, det: true });
     for (let k = 0; k < ripas; k++) {
       const y = ly + 0.03 + k * (h - 0.06) / ripas;
       L(PECA.caixa, cor, lx - w / 4, y, fz + 0.09, { sx: w / 2 - 0.03, sy: 0.07, sz: 0.025, rx: -0.4, det: true });
-      L(PECA.caixa, cor, aberta ? lx + w * 0.75 + 0.1 : lx + w / 4, y, aberta ? fz + 0.05 : fz + 0.09, { sx: w / 2 - 0.03, sy: 0.07, sz: 0.025, rx: -0.4, det: true });
+      L(PECA.caixa, cor, aberta ? lx + w * 0.75 + 0.14 : lx + w / 4, y, aberta ? fz + 0.205 : fz + 0.09, { sx: w / 2 - 0.03, sy: 0.07, sz: 0.025, rx: -0.4, det: true });
     }
   }
+}
+
+// pano de fachada (espessura) recortado em volta dos vãos [x0, x1, y0, y1]
+function fachadaComVaos(L, w, y0, y1, z, vaos, parede) {
+  const v = vaos.map(([a, b, c, d]) => [Math.max(-w / 2, a), Math.min(w / 2, b), c, d]).sort((p, q) => p[0] - q[0]);
+  let x = -w / 2;
+  const peca = (xa, xb, ya, yb) => { if (xb - xa > 0.02 && yb - ya > 0.02) L(PECA.caixa, parede, (xa + xb) / 2, ya, z, { sx: xb - xa, sy: yb - ya, sz: 0.14 }); };
+  for (const [a, b, c, d] of v) {
+    peca(x, a, y0, y1);         // faixa inteira até o vão
+    peca(a, b, y0, c);          // embaixo do vão (peitoril)
+    peca(a, b, d, y1);          // em cima do vão (verga)
+    x = b;
+  }
+  peca(x, w / 2, y0, y1);
 }
 
 // beira do telhado de telha canal: as pontas das telhas aparecendo (só perto)
@@ -171,7 +185,13 @@ export function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx, nomeLoj
   const sobrado = !comercio && r() < 0.2; // casa de dois andares com varanda
   const andares = comercio ? 1 + Math.floor(r() * 3) : sobrado ? 2 : 1;
   const h = desn + (comercio ? 3.6 * andares + 0.4 : sobrado ? 6.6 : 3.4 + r() * 0.8);
-  L(PECA.caixa, parede, 0, 0, 0, { sx: w, sy: h, sz: d });
+  if (comercio) { // loja: corpo recuado 1,2 m e a fachada é um pano com o vão grande da porta de aço
+    L(PECA.caixa, parede, 0, 0, -0.6, { sx: w, sy: h, sz: d - 1.2 });
+    const lp2 = w * 0.75;
+    fachadaComVaos(L, w, 0, h, d / 2 - 0.07, [[-lp2 / 2, lp2 / 2, desn, desn + 2.85]], parede);
+    for (const sd of [-1, 1]) L(PECA.caixa, parede, sd * (w / 2 - 0.07), 0, d / 2 - 0.6, { sx: 0.14, sy: h, sz: 1.2 });
+    L(PECA.caixa, escurecer(parede, 0.6), 0, desn + 2.85, d / 2 - 0.6, { sx: w, sy: 0.15, sz: 1.1 }); // forro
+  } else L(PECA.caixa, parede, 0, 0, 0, { sx: w, sy: h, sz: d });
   L(PECA.caixa, escurecer(parede, 0.75), 0, 0, 0, { sx: w + 0.06, sy: desn + 0.7, sz: d + 0.06 });
   // tipos: platibanda (fachada reta que esconde o telhado), alpendre (varanda coberta na frente) ou telhado comum
   const tipoCasa = comercio || sobrado ? 'comum' : r() < 0.34 ? 'platibanda' : r() < 0.3 ? 'alpendre' : 'comum';
@@ -203,8 +223,22 @@ export function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx, nomeLoj
   }
   const fz = d / 2 + 0.04, base = desn;
   if (comercio) {
-    L(PECA.caixa, '#8c9096', 0, base + 0.05, fz, { sx: w * 0.75, sy: 2.8, sz: 0.08, mat: 'metal' }); // porta de enrolar
-    L(PECA.caixa, ['#d62828', '#2a9d8f', '#e76f51', '#457b9d', '#f4a261'][Math.floor(r() * 5)], 0, base + 3, fz + 0.8, { sx: w * 0.9, sy: 0.15, sz: 1.6, rx: -0.15 });
+    // porta de enrolar de aço ondulado, aberta até o meio, com a loja aparecendo lá dentro
+    const lp2 = w * 0.75, aberta = r() < 0.7 ? 1.1 + r() * 0.9 : 0;
+    L(PECA.caixa, '#2a2520', 0, base + 0.05, fz - 1.2, { sx: lp2, sy: 2.75, sz: 0.06 });            // fundo escuro da loja
+    L(PECA.caixa, '#d8d2c2', 0, base - 0.05, fz - 0.6, { sx: w - 0.3, sy: 0.12, sz: 1.2 });          // piso
+    if (aberta) for (let k = 0; k < 5; k++) {                                                        // prateleira com mercadoria
+      L(PECA.caixa, ['#d62828', '#f4a261', '#2a9d8f', '#e9c46a', '#457b9d'][k % 5], -lp2 / 2 + 0.4 + k * (lp2 - 0.8) / 4, base + 0.05 + (k % 2) * 0.5, fz - 0.45, { sx: 0.5, sy: 0.45, sz: 0.25, det: true });
+      L(PECA.caixa, '#6b4a2f', -lp2 / 2 + 0.4 + k * (lp2 - 0.8) / 4, base + 0.05, fz - 0.95, { sx: 0.6, sy: 1.9, sz: 0.35, det: true }); // estante
+    }
+    L(PECA.caixa, '#8c9096', 0, base + 0.05 + aberta, fz - 0.12, { sx: lp2, sy: 2.75 - aberta, sz: 0.06, mat: 'metal' });
+    for (let y = base + 0.15 + aberta; y < base + 2.8; y += 0.11) L(PECA.caixa, '#a4a9ae', 0, y, fz - 0.085, { sx: lp2, sy: 0.035, sz: 0.03, mat: 'metal', det: true });
+    L(PECA.caixa, '#5e6368', 0, base + 2.8, fz + 0.12, { sx: lp2 + 0.2, sy: 0.35, sz: 0.3, mat: 'metal' }); // caixa do rolo
+    // toldo listrado de lona
+    const corT = ['#d62828', '#2a9d8f', '#e76f51', '#457b9d', '#f4a261', '#2a7d4f'][Math.floor(r() * 6)], nl = Math.max(6, Math.round(w * 0.9 / 0.45));
+    L(PECA.caixa, corT, 0, base + 3, fz + 0.8, { sx: w * 0.9, sy: 0.07, sz: 1.6, rx: -0.32 });
+    for (let k = 1; k < nl; k += 2) L(PECA.caixa, '#f4f1ea', -w * 0.45 + (k + 0.5) * w * 0.9 / nl, base + 3.005, fz + 0.8, { sx: w * 0.9 / nl + 0.005, sy: 0.08, sz: 1.61, rx: -0.32, det: true });
+    for (let k = 0; k < nl; k++) L(PECA.caixa, k % 2 ? '#f4f1ea' : corT, -w * 0.45 + (k + 0.5) * w * 0.9 / nl, base + 2.62, fz + 1.55, { sx: w * 0.9 / nl + 0.005, sy: 0.25, sz: 0.03, det: true }); // franja
     for (let a = 1; a < andares; a++)
       for (const lx of [-w * 0.25, w * 0.25]) janela(L, lx, base + 3.6 * a + 1, fz, 1.4, 1.5, false, r, parede);
     if (lojaIdx >= 0 || nomeLoja) {
@@ -217,14 +251,18 @@ export function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx, nomeLoj
     const corPorta = PORTAS[Math.floor(r() * PORTAS.length)];
     L(PECA.caixa, escurecer(parede, 0.42), lp, base + 0.05, fz + 0.01, { sx: 1.1, sy: 2.25, sz: 0.04 });
     L(PECA.caixa, corPorta, lp, base + 0.05, fz + 0.05, { sx: 1.0, sy: 2.18, sz: 0.05 });
-    for (const sd of [-1, 1]) L(PECA.caixa, '#f7f4ec', lp + sd * 0.6, base + 0.05, fz + 0.06, { sx: 0.1, sy: 2.32, sz: 0.14, det: true });
-    L(PECA.caixa, '#f7f4ec', lp, base + 2.32, fz + 0.06, { sx: 1.3, sy: 0.1, sz: 0.16, det: true });
+    for (const sd of [-1, 1]) L(PECA.caixa, '#f7f4ec', lp + sd * 0.6, base + 0.05, fz + 0.2, { sx: 0.1, sy: 2.32, sz: 0.1 });
+    L(PECA.caixa, '#f7f4ec', lp, base + 2.32, fz + 0.2, { sx: 1.3, sy: 0.1, sz: 0.12 });
     for (const py of [0.45, 1.3]) L(PECA.caixa, escurecer(corPorta, 0.78), lp, base + py, fz + 0.085, { sx: 0.7, sy: 0.6, sz: 0.02, det: true }); // almofadas
     L(PECA.caixa, '#d4b45a', lp + 0.36, base + 1.05, fz + 0.1, { sx: 0.05, sy: 0.12, sz: 0.04, mat: 'metal', det: true }); // maçaneta
-    L(PECA.caixa, '#cfc8b8', lp, base - 0.05, fz + 0.35, { sx: 1.4, sy: 0.15, sz: 0.6 }); // degrau
+    L(PECA.caixa, '#cfc8b8', lp, base - 0.05, fz + 0.45, { sx: 1.4, sy: 0.15, sz: 0.6 }); // degrau
     const temGrade = r() < 0.55;
     janela(L, -lp * 1.4, base + 1.1, fz, 1.4, 1.2, temGrade, r, parede);
     if (w > 8) janela(L, -lp * 0.3, base + 1.1, fz, 1.2, 1.2, temGrade, r, parede);
+    // pano da fachada com 14 cm de espessura em volta dos vãos: porta e janelas ficam "afundadas"
+    const vaos = [[lp - 0.55, lp + 0.55, base, base + 2.3], [-lp * 1.4 - 0.7, -lp * 1.4 + 0.7, base + 1.1, base + 2.3]];
+    if (w > 8) vaos.push([-lp * 0.3 - 0.6, -lp * 0.3 + 0.6, base + 1.1, base + 2.3]);
+    fachadaComVaos(L, w, base, (sobrado ? base + 3.3 : h) - 0.02, fz + 0.03, vaos, parede);
     if (sobrado) { // andar de cima: janelas, porta da varanda, sacada com grade
       janela(L, -lp * 1.4, base + 4.3, fz, 1.4, 1.2, false, r, parede);
       L(PECA.caixa, '#26384a', lp, base + 3.5, fz + 0.03, { sx: 1.2, sy: 2.1, sz: 0.08, mat: 'vidro' });
@@ -233,7 +271,7 @@ export function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx, nomeLoj
       L(PECA.caixa, '#2b2b2b', lp, base + 4.35, fz + 1.28, { sx: 2.6, sy: 0.05, sz: 0.05, mat: 'metal' });
       for (let k = -4; k <= 4; k++) L(PECA.caixa, '#2b2b2b', lp + k * 0.3, base + 3.43, fz + 1.28, { sx: 0.03, sy: 0.92, sz: 0.03, mat: 'metal' });
     }
-    detalhesCasa(L, w, d, h, base, fz, lp, parede, tipoCasa, r, cx, cz, ry);
+    detalhesCasa(L, w, d, h, base, comercio ? fz : fz + 0.14, lp, parede, tipoCasa, r, cx, cz, ry);
     if (r() < 0.3) { // ar-condicionado na parede
       L(PECA.caixa, '#f2f2f0', -lp * 1.4, base + 2.25, fz + 0.2, { sx: 0.8, sy: 0.45, sz: 0.35, det: true });
       L(PECA.caixa, '#9aa0a6', -lp * 1.4, base + 2.3, fz + 0.38, { sx: 0.6, sy: 0.25, sz: 0.02, mat: 'metal', det: true });

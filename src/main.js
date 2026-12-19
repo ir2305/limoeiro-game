@@ -82,6 +82,19 @@ async function iniciar(salvo) {
         float k = (abs(vWN.y) > 0.35 && abs(vWN.y) < 0.995) ? 1.0 : 0.0;
         diffuseColor.rgb *= mix(1.0, sombraOnda * (1.0 - emenda) * mix(0.82, 1.06, suj) * mix(0.93, 1.03, capa), k);`);
   };
+  // folhagem: manchas de folhas claras e escuras (a copa deixa de parecer uma bola lisa)
+  materiais.folha = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, envMapIntensity: 0.4 });
+  materiais.folha.onBeforeCompile = (sh) => {
+    sh.uniforms.tDet = { value: tex.reboco };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tDet; varying vec3 vWP;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float f1 = texture2D(tDet, vWP.xy * 1.7 + vWP.z * 0.9).r, f2 = texture2D(tDet, vWP.zy * 3.1 - vWP.x * 0.7).r;
+        float folhas = smoothstep(0.35, 0.75, f1 * 0.6 + f2 * 0.5);
+        diffuseColor.rgb *= mix(0.55, 1.2, folhas);
+        diffuseColor.rgb += vec3(0.04, 0.06, 0.0) * step(0.82, f2);`);
+  };
   materiais.azulejo = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0, envMapIntensity: 1.1 });
   const uTempo = { value: 0 };
   // paredes: textura de reboco pela posição no mundo (sem precisar de UV), cor desbotada pelo sol
@@ -833,19 +846,22 @@ async function iniciar(salvo) {
 
     uTempo.value = relogio.elapsedTime;
     // moradores sentados nas cadeiras da calçada (só perto do jogador, para não pesar)
-    if (RB.pronto && USAR3D.ligado) {
+    if (RB.pronto && USAR3D.ligado && !window.__semSent) {
       if ((sentT -= dt) <= 0) {
-        sentT = 1.0;
+        sentT = 0.5;
         const px = jogador.pos.x, pz = jogador.pos.z;
-        const perto = ASSENTOS.map((a, i) => [i, (a.x - px) ** 2 + (a.z - pz) ** 2]).filter(([, d]) => d < 55 * 55).sort((a, b) => a[1] - b[1]).slice(0, 6).map(([i]) => i);
+        const perto = ASSENTOS.map((a, i) => [i, (a.x - px) ** 2 + (a.z - pz) ** 2]).filter(([, d]) => d < 55 * 55).sort((a, b) => a[1] - b[1]).slice(0, 4).map(([i]) => i);
         for (const s of sentados) if (!perto.includes(s.i)) { cena.remove(s.p.grupo); s.fora = true; }
         for (let k = sentados.length - 1; k >= 0; k--) if (sentados[k].fora) sentados.splice(k, 1);
-        for (const i of perto) if (!sentados.some((s) => s.i === i) && (i * 7919) % 3 !== 0) {
-          const a = ASSENTOS[i], p = criarPessoaRB({ r: Math.random });
-          p.grupo.position.set(a.x, a.y, a.z); p.grupo.rotation.y = a.ry; cena.add(p.grupo); sentados.push({ i, p });
+        // cria no máximo um por vez (espalha o custo, sem engasgo)
+        const novo = perto.find((i) => !sentados.some((s) => s.i === i) && (i * 7919) % 3 !== 0);
+        if (novo !== undefined) {
+          const a = ASSENTOS[novo], p = criarPessoaRB({ r: Math.random });
+          p.grupo.position.set(a.x, a.y, a.z); p.grupo.rotation.y = a.ry; p.grupo.traverse((m) => { if (m.isMesh) m.castShadow = false; }); cena.add(p.grupo); sentados.push({ i: novo, p, acc: 1 });
         }
       }
-      for (const s of sentados) { s.p.anim.fixar('Sit'); s.p.anim.atualizar(dt, 6); }
+      // sentado quase não se mexe: a pose é atualizada só 4 vezes por segundo
+      for (const s of sentados) { s.acc += dt; if (s.acc > 0.25) { s.p.anim.fixar('Sit'); s.p.anim.atualizar(Math.min(s.acc, 0.5), 6); s.acc = 0; } }
     }
     // distância: os detalhes pequenos (janelas, grades, cadeiras, telhas da beira) só aparecem perto
     if ((lodT -= dt) <= 0) {
@@ -854,7 +870,7 @@ async function iniciar(salvo) {
       const cx = camera.position.x, cz = camera.position.z;
       for (const m of detalhes) {
         const c = m.userData.centro, d2 = (c.x - cx) ** 2 + (c.z - cz) ** 2;
-        m.visible = d2 < r2; m.castShadow = d2 < rs;
+        m.visible = d2 < r2 && !window.__semDet; m.castShadow = d2 < rs;
       }
     }
     // ---------- dia e noite ----------
@@ -926,6 +942,7 @@ async function iniciar(salvo) {
     ads(on) { ctl.ads = on; },
     _jog() { return jogador; },
     _cic() { return ciclistas; },
+    _info() { const i = renderer.info.render; return { tri: i.triangles, calls: i.calls, det: detalhes.filter((m) => m.visible).length, detTot: detalhes.length, malhas: malhasCidade.length }; },
     _casas() { return CASAS; },
     _verCasa(i, dist = 7, alt = 1.7, lado = 0.35) { const c = CASAS[i]; const fx = Math.sin(c.ry), fz = Math.cos(c.ry); const px = c.cx + fx * (c.d / 2 + dist) + Math.cos(c.ry) * lado * dist, pz = c.cz + fz * (c.d / 2 + dist) - Math.sin(c.ry) * lado * dist; jogador.pos.set(px, c.y0 + 0.2, pz); for (let k = 0; k < 6; k++) quadro(1 / 30); camera.position.set(px, c.y0 + alt, pz); camera.lookAt(c.cx + fx * c.d / 2, c.y0 + 2.2, c.cz + fz * c.d / 2); gfx.desenhar(); return [c.cx, c.cz, c.comercio]; },
     _vei() { return emVeiculo; },

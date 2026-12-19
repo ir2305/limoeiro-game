@@ -39,7 +39,8 @@ function glbDeBase64(b64) {
 function prepararBase(c) {
   c.traverse((o) => {
     if (!o.isMesh) return;
-    o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+    o.castShadow = true; o.receiveShadow = true; o.frustumCulled = true;
+    if (o.geometry) { o.geometry.computeBoundingSphere(); o.geometry.boundingSphere.radius *= 1.6; } // folga para braços e quedas
     const m = o.material;
     if (m) {
       if (m.map) { m.map.colorSpace = THREE.SRGBColorSpace; m.map.anisotropy = 4; }
@@ -372,7 +373,7 @@ export function criarPessoaRB(o = {}) {
     else nome = RB.civis[Math.floor(r() * RB.civis.length)];
   }
   const modelo = clonarEsqueleto(RB.bases[nome]);
-  modelo.traverse((m) => { if (m.isMesh) m.frustumCulled = false; });
+  modelo.traverse((m) => { if (m.isMesh) m.frustumCulled = true; });
   const g = new THREE.Group();
   const escala = RB.escala * (o.altura || (0.94 + r() * 0.12)) * (feminino(nome) ? 0.95 : 1);
   const raiz = new THREE.Group(); raiz.scale.setScalar(escala); raiz.add(modelo); g.add(raiz);

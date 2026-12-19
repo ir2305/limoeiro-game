@@ -31,12 +31,19 @@ export function arvoreRedonda(cons, x, z, r, s = 1, h0) {
   const raio = (2.2 + r() * 1.4) * s;
   const cy = h + tronco + raio * 0.6;
   // copa feita de vários "tufos": escuro embaixo, claro em cima (onde bate sol)
-  cons.add(PECA.bola, esc, x, cy - raio * 0.15, z, { sx: raio * 1.05, sy: raio * 0.7, sz: raio * 1.05, ry: r() * 6 });
+  cons.add(PECA.bola, esc, x, cy - raio * 0.15, z, { sx: raio * 1.05, sy: raio * 0.7, sz: raio * 1.05, ry: r() * 6, mat: 'folha' });
   for (let i = 0; i < 4; i++) {
     const a = i / 4 * Math.PI * 2 + r(), d = raio * (0.45 + r() * 0.2), k = raio * (0.55 + r() * 0.2);
-    cons.add(PECA.bola, med, x + Math.cos(a) * d, cy + raio * 0.1 + r() * raio * 0.2, z + Math.sin(a) * d, { sx: k, sy: k * 0.8, sz: k, ry: r() * 6 });
+    cons.add(PECA.bola, med, x + Math.cos(a) * d, cy + raio * 0.1 + r() * raio * 0.2, z + Math.sin(a) * d, { sx: k, sy: k * 0.8, sz: k, ry: r() * 6, mat: 'folha' });
   }
-  cons.add(PECA.bola, cla, x - raio * 0.15, cy + raio * 0.45, z + raio * 0.1, { sx: raio * 0.6, sy: raio * 0.5, sz: raio * 0.6, ry: r() * 6 });
+  cons.add(PECA.bola, cla, x - raio * 0.15, cy + raio * 0.45, z + raio * 0.1, { sx: raio * 0.6, sy: raio * 0.5, sz: raio * 0.6, ry: r() * 6, mat: 'folha' });
+  // galhos saindo do tronco e tufos pequenos na borda da copa (quebram o formato de "bola")
+  for (let i = 0; i < 3; i++) { const a = i * 2.1 + r(); cons.add(PECA.cilindroFino, '#5e4029', x, h + tronco * 0.8, z, { sx: 0.1 * s, sy: raio * 0.8, sz: 0.1 * s, rx: Math.sin(a) * 0.9, rz: Math.cos(a) * 0.9, det: true }); }
+  for (let i = 0; i < 14; i++) {
+    const a = r() * Math.PI * 2, el = (r() - 0.35) * 1.3, k = raio * (0.22 + r() * 0.16);
+    const cor = [esc, med, med, cla][Math.floor(r() * 4)];
+    cons.add(PECA.tufo, cor, x + Math.cos(a) * Math.cos(el) * raio * 0.95, cy + Math.sin(el) * raio * 0.62, z + Math.sin(a) * Math.cos(el) * raio * 0.95, { sx: k, sy: k * 0.8, sz: k, ry: r() * 6, rx: r() * 6, mat: 'folha', det: true });
+  }
   addCaixa(x - 0.4 * s, z - 0.4 * s, x + 0.4 * s, z + 0.4 * s);
   sombraRedonda(x, z, raio * 1.1);
 }

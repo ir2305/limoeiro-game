@@ -10,7 +10,7 @@ import { FROTA } from './frota.js';
 
 // Jeito de cada veículo (velocidades em metros por segundo)
 export const TIPOS = {
-  viatura: { nome: 'Viatura', max: 35, acel: 9, freio: 21, re: 8, giro: 1.75, atrito: 0.22, meioComp: 2.15, meioLarg: 0.92, camDist: 9.5, camAlt: 1.22 },
+  viatura: { nome: 'Viatura', max: 35, acel: 9.5, freio: 21, re: 8, giro: 1.8, atrito: 0.22, meioComp: 1.9, meioLarg: 0.82, camDist: 9.5, camAlt: 1.22 },
   popular: { nome: 'Uninho', max: 31, acel: 7.8, freio: 18, re: 7, giro: 1.8, atrito: 0.22, meioComp: 1.9, meioLarg: 0.82, camDist: 9.5, camAlt: 1.22 },
   carro: { nome: 'Carro', max: 33, acel: 8.5, freio: 20, re: 8, giro: 1.7, atrito: 0.22, meioComp: 2.15, meioLarg: 0.92, camDist: 9.5, camAlt: 1.22 },
   picape: { nome: 'Picape', max: 30, acel: 7.5, freio: 18, re: 7, giro: 1.5, atrito: 0.24, meioComp: 2.4, meioLarg: 0.95, camDist: 9.5, camAlt: 1.22 },
@@ -143,7 +143,7 @@ export class Veiculo {
   constructor(tipo, cor, x, z, ang) {
     this.tipo = tipo;
     this.spec = TIPOS[tipo];
-    const m = FROTA[tipo] ? FROTA[tipo].modelo(['sapao', 'escadinha', 'popular'].includes(tipo) ? cor : undefined) : tipo === 'viatura' ? modeloCarro(cor, false) : tipo === 'moto' ? modeloMoto(cor) : tipo === 'bicicleta' ? { grupo: criarBicicleta(cor), rodas: [], frente: [] } : modeloCarro(cor, tipo === 'picape');
+    const m = FROTA[tipo] ? FROTA[tipo].modelo(['sapao', 'escadinha', 'popular'].includes(tipo) ? cor : undefined) : tipo === 'viatura' ? FROTA.popular.modelo(cor) : tipo === 'moto' ? modeloMoto(cor) : tipo === 'bicicleta' ? { grupo: criarBicicleta(cor), rodas: [], frente: [] } : modeloCarro(cor, tipo === 'picape');
     this.modelo = new THREE.Group();
     this.modelo.add(m.grupo);
     this.rodas = m.rodas; this.frente = m.frente; this.corpo = m.corpo || null; this.porta = m.porta || null; this.aberta = 0; this.alvoPorta = 0;

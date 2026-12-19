@@ -16,6 +16,7 @@ function plano(g) { const n = g.toNonIndexed(); n.computeVertexNormals(); n.dele
 export const PECA = {
   caixa: prep(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)),
   cilindro: prep(new THREE.CylinderGeometry(1, 1, 1, 8).translate(0, 0.5, 0)),
+  tufo: prep(new THREE.IcosahedronGeometry(1, 0)), // bolinha de poucas faces (tufos de folhas)
   cilindroFino: prep(new THREE.CylinderGeometry(1, 1, 1, 5).translate(0, 0.5, 0)),
   // meia-cana (telha canal) deitada ao longo de z, 1 de largura e 1 de comprimento
   meiaCana: prep(new THREE.CylinderGeometry(0.5, 0.5, 1, 6, 1, true, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(0, 0, 0)),

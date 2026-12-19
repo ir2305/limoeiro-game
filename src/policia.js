@@ -27,20 +27,21 @@ export function policialNovo(r = Math.random, sentado = true) {
 
 // viatura: carro branco com faixa azul, capô preto e giroflex no teto
 function criarViatura(x, z, ang) {
+  // carro popular branco (mesmo modelo detalhado do trânsito) com faixa azul e giroflex
   const v = new Veiculo('viatura', '#f4f4f2', x, z, ang);
-  const alvo = v.corpo || v.modelo;
+  const alvo = v.modelo;
   for (const sd of [-1, 1]) {
-    const f = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 3.9), matFaixa);
-    f.position.set(sd * 0.915, 0.66, 0); alvo.add(f);
+    const f = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.14, 3.2), matFaixa);
+    f.position.set(sd * 0.785, 0.7, -0.05); alvo.add(f);
+    const f2 = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.05, 3.2), matPreto);
+    f2.position.set(sd * 0.785, 0.6, -0.05); alvo.add(f2);
   }
-  const capo = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.03, 1.0), matPreto);
-  capo.position.set(0, 0.93, 1.55); capo.rotation.x = 0.06; alvo.add(capo);
-  const base = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.1, 0.3), matPreto);
-  base.position.set(0, 1.5, -0.1); alvo.add(base);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.08, 0.32), matPreto);
+  base.position.set(0, 1.47, -0.3); alvo.add(base);
   const luzes = [];
   for (const sd of [-1, 1]) {
-    const l = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.12, 0.26), matSireneApagada);
-    l.position.set(sd * 0.27, 1.6, -0.1); alvo.add(l); luzes.push(l);
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.28), matSireneApagada);
+    l.position.set(sd * 0.28, 1.56, -0.3); alvo.add(l); luzes.push(l);
   }
   v.giroflex = luzes;
   return v;
@@ -85,7 +86,7 @@ export function criarPolicia(cena, ctx) {
 
   const sentarNaViatura = (v, p, motorista) => {
     sentar(p);
-    p.grupo.position.set(motorista ? 0.42 : -0.42, 0.12, -0.1);
+    p.grupo.position.set(motorista ? 0.36 : -0.36, -0.02, 0.05); p.grupo.scale.setScalar(0.92);
     p.grupo.rotation.set(0, 0, 0); p.grupo.visible = true;
     v.modelo.add(p.grupo);
   };
