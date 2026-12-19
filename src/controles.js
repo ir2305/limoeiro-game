@@ -74,13 +74,7 @@ export class Controles {
 
   girar(dx, dy) {
     if (Math.abs(dx) + Math.abs(dy) > 0.5) this.ultimoMouse = performance.now();
-    // com o alvo travado, arrastar para o lado troca de alvo (a câmera fica presa no alvo)
-    if (this.travaAtiva) {
-      this.trocaAcc = (this.trocaAcc || 0) + dx;
-      if (Math.abs(this.trocaAcc) > 60) { this.acoes.add(this.trocaAcc > 0 ? 'TrocaDir' : 'TrocaEsq'); this.trocaAcc = 0; }
-      return;
-    }
-    this.trocaAcc = 0;
+    if (Math.abs(dx) + Math.abs(dy) > 1.5) this.mexeuCam = performance.now(); // a ajuda da mira dá espaço quando a pessoa mira
     dx *= this.atrito ?? 1; dy *= this.atrito ?? 1; // mira "gruda" um pouco em cima do alvo
     const kAds = this.ads || this.adsToque ? (this.sensAds ?? 0.6) : 1; dx *= kAds; dy *= kAds; // mirando de perto o mouse fica mais fino
     this.yaw -= dx * 0.0035;
@@ -97,6 +91,9 @@ export class Controles {
     if (t.has('ArrowLeft')) { this.yaw += dt * 2; this.ultimoMouse = performance.now(); }
     if (t.has('ArrowRight')) { this.yaw -= dt * 2; this.ultimoMouse = performance.now(); }
     frente -= this.joy.y; lado += this.joy.x;
+    // força do joystick: um pouquinho = caminhando devagar; todo = corridinha (o ✕ é o pique)
+    const forcaJoy = Math.min(1, Math.hypot(this.joy.x, this.joy.y));
+    const analogico = forcaJoy > 0.05;
     const b = this.botoes || {};
     // celular (igual ao San Andreas): o joystick só anda; tocar várias vezes no ✕ corre.
     // cada toque dá um "embalo"; segurando, o embalo cai devagar; soltando, ele volta a andar
@@ -113,6 +110,6 @@ export class Controles {
     } else {
       if (b.q) pular = true;
     }
-    return { frente: Math.max(-1, Math.min(1, frente)), lado: Math.max(-1, Math.min(1, lado)), correr, sprint, pular };
+    return { frente: Math.max(-1, Math.min(1, frente)), lado: Math.max(-1, Math.min(1, lado)), correr, sprint, pular, forca: analogico ? forcaJoy : 1, analogico };
   }
 }

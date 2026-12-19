@@ -605,7 +605,8 @@ async function iniciar(salvo) {
   };
 
   // ---------- trava de mira (igual ao San Andreas) ----------
-  // celular: botão MIRA trava no mais perto à frente (de novo solta); arrastar o dedo para o lado troca de alvo.
+  // celular: botão MIRA trava no mais perto à frente (de novo solta). A trava é macia: só dá uma puxadinha,
+  // quem mira é a pessoa; se ela levar a mira para outra pessoa, a trava passa para essa.
   // PC: segurar o botão direito com soco/taco/facão trava (com arma de fogo continua sendo a mira livre).
   const trava = { alvo: null, pc: false, el: $('trava') };
   let tiroT = 0;
@@ -649,8 +650,15 @@ async function iniciar(salvo) {
     if (corpo && ctl.ads && !trava.alvo && !trava.pc) { trava.pc = true; trava.alvo = buscarAlvo(); }
     if (trava.pc && (!ctl.ads || !corpo)) soltarTrava();
     if (!trava.alvo) { ctl.travaAtiva = false; jogador.alvoTrava = null; trava.el.classList.remove('ve'); return; }
-    if (ctl.acao('TrocaDir')) trava.alvo = buscarAlvo(1) || trava.alvo;
-    if (ctl.acao('TrocaEsq')) trava.alvo = buscarAlvo(-1) || trava.alvo;
+    // a pessoa mexeu a mira: se ela ficou mais perto de outro alvo, a trava passa para ele;
+    // se levou a mira para longe de todo mundo, solta
+    const mexendo = performance.now() - (ctl.mexeuCam || 0) < 250;
+    const angMira = (t) => { posAlvo(t, _pv); let d = Math.atan2(-(_pv.x - jogador.pos.x), -(_pv.z - jogador.pos.z)) - ctl.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return Math.abs(d); };
+    if (mexendo && alvoValido(trava.alvo)) {
+      const aAtual = angMira(trava.alvo), novo = buscarAlvo();
+      if (novo && novo.o !== trava.alvo.o && angMira(novo) < aAtual * 0.6) trava.alvo = novo;
+      else if (aAtual > 0.75) { soltarTrava(); return; }
+    }
     // alvo caiu, morreu ou ficou longe: passa para o próximo (ou solta)
     if (!alvoValido(trava.alvo) || posAlvo(trava.alvo, _pa).distanceTo(jogador.pos) > alcanceTrava() + 8) {
       const t = buscarAlvo(); if (t) trava.alvo = t; else { soltarTrava(); return; }
@@ -658,10 +666,10 @@ async function iniciar(salvo) {
     ctl.travaAtiva = true;
     posAlvo(trava.alvo, _pa);
     jogador.alvoTrava = jogador.alvoTrava || new THREE.Vector3(); jogador.alvoTrava.copy(_pa);
-    // a câmera vira sozinha para o alvo (com arma de fogo mira no peito; no corpo a corpo só acompanha)
+    // puxadinha: a câmera chega devagar perto do alvo, e para de puxar enquanto a pessoa mexe a mira
     const c = camera.position, dx = _pa.x - c.x, dy = _pa.y - c.y, dz = _pa.z - c.z, H = Math.hypot(dx, dz);
     let dYaw = Math.atan2(-dx, -dz) - ctl.yaw; while (dYaw > Math.PI) dYaw -= Math.PI * 2; while (dYaw < -Math.PI) dYaw += Math.PI * 2;
-    const k = Math.min(1, dt * (corpo ? 6 : 10));
+    const k = mexendo ? 0 : Math.min(1, dt * (corpo ? 2.5 : 3)) * (Math.abs(dYaw) < 0.6 ? 1 : 0.4);
     ctl.yaw += dYaw * k;
     const pAlvo = corpo ? 0.3 : -Math.atan2(dy, H);
     ctl.pitch = Math.max(-0.1, Math.min(1.25, ctl.pitch + (pAlvo - ctl.pitch) * k));

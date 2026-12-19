@@ -105,7 +105,7 @@ export class Jogador {
     const rb = this.boneco3d?.rb, comArma = this.armado && this.tipoArma !== 'corpo' && this.mirando !== false;
     const trava = this.alvoTrava && !comArma; // travado num alvo com soco/facão: anda de lado olhando para ele
     // velocidades de gente: mirando de perto anda devagar; armado, passo firme; correndo, arrancada
-    const alvo = len > 0.01 ? (rb ? (comArma ? (this.ads ? 1.5 : correndo ? 3.6 : 2.6) : trava && !correndo ? 2.4 : correndo ? 4.8 + 2.8 * Math.min(1, ent.sprint ?? 0.65) : 3.4) : (this.armado ? 4.2 : correndo ? 10 : 5)) : 0;
+    const alvo = len > 0.01 ? (rb ? (comArma ? (this.ads ? 1.5 : correndo ? 3.6 : 2.6) : trava && !correndo ? 2.4 : correndo ? (ent.analogico ? 5.8 + 1.8 * Math.min(1, ent.sprint) : 4.8 + 2.8 * Math.min(1, ent.sprint ?? 0.65)) : ent.analogico ? (ent.forca < 0.8 ? 1.0 + 1.4 * ent.forca / 0.8 : 4.3) : 3.4) : (this.armado ? 4.2 : correndo ? 10 : 5)) : 0;
     // arranca e para com peso: sem tecla ele ainda dá uns passos até parar (nada de parar seco)
     this.velAtual += (alvo - this.velAtual) * (1 - Math.exp(-dt * (alvo < this.velAtual ? (rb ? 7 : 9) : (rb ? 4.5 : 6))));
     if (len > 0.01) {
