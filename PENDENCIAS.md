@@ -24,6 +24,16 @@ Só mexer no jogo quando ele mandar ("pode fazer").
 - [ ] Centro: caminho da ponte até a Rodoviária maior, com mais espaço.
 - [ ] Rua principal: lojas de moto (Honda, Yamaha, Shineray) sem nomes/marcas, nos lugares parecidos com os reais.
 
+### Respostas do Isaac (15:41)
+- Caixa d'água: indo da Cidade Alta para o Centro, fica do LADO ESQUERDO, atrás de um prédio que era o "Bar do Genival" (apartamento); do lado direito da avenida tinha uns mercantis.
+- Matadouro: logo depois da curva suave, antes da ponte, ainda na Cidade Alta.
+- Cidade Alta → Ilha: estrada de terra (não é passagem molhada). Ilha → Centro: pontezinha pequena sem guarda-corpo.
+- Centro: duas avenidas (Av. Dom Aureliano Matos e outra "Coronel ...", uma de ida e outra de volta). Não precisa mão única no jogo.
+- Roçado/Bom Nome: conferir no mapa.
+
+## Trânsito
+- [ ] Depois de batida/confusão, ao dar uma volta e retornar, o tráfego já está normal de novo (como nos jogos: limpar carros batidos/pessoas caídas longe da vista após alguns segundos).
+
 ## Veículos
 - [ ] Zerinho: som de pneu cantando (hoje só sai fumaça; o motor faz barulho de aceleração alta).
 - [ ] Som de aceleração e troca de marcha em carro e moto (marchas de verdade).
