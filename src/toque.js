@@ -1,7 +1,7 @@
 // Controle de celular estilo videogame:
 // esquerda = joystick (bolinha que arrasta) · direita = △ ✕ □ ○
 //
-// A pé:      ✕ pular · □ correr (segurar) · △ entrar no veículo · ○ câmera para trás
+// A pé:      ✕ correr (tocar várias vezes, como no San Andreas) · □ pular · △ entrar no veículo · ○ câmera para trás
 // Dirigindo: ✕ acelerar · □ frear/ré · ○ freio de mão · △ sair · botão pequeno = buzina
 // ARMA saca/guarda a pistola · TIRO atira no centro da mira
 
@@ -77,12 +77,12 @@ export function criarControleToque(ctl, som) {
     el.addEventListener('lostpointercapture', solta);
   };
   botao('bt-triangulo', 't', () => ctl.acoes.add('KeyE'));
-  botao('bt-x', 'x');
+  botao('bt-x', 'x', () => { if (!ctl.dirigindo) ctl.sprint = Math.min(1, (ctl.sprint || 0) + 0.3); });
   botao('bt-quadrado', 'q');
   botao('bt-bola', 'o', () => { if (!ctl.dirigindo) ctl.acoes.add('CameraAtras'); });
   botao('bt-arma', 'arma', () => ctl.acoes.add('RodaToque'));
   botao('bt-tiro', 'tiro');
-  botao('bt-mira', 'mira', () => { ctl.adsToque = !ctl.adsToque; }); // toque: liga/desliga a mira de perto
+  botao('bt-mira', 'mira', () => ctl.acoes.add('Trava')); // toque: trava no alvo (sem ninguém perto, mira de perto)
   $('bt-buzina').addEventListener('pointerdown', (e) => { e.preventDefault(); som.iniciar(); ctl.acoes.add('KeyH'); });
 
   // ---------- Tela cheia + celular deitado ----------

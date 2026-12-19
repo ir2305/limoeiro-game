@@ -310,20 +310,24 @@ export function criarGraficos(renderer, cena, camera) {
   let qualidade = 'alta';
   const celular = matchMedia('(pointer: coarse)').matches;
   qualidade = celular ? 'leve' : 'alta';
-  try { qualidade = localStorage.getItem('limoeiro-qualidade') || qualidade; } catch (e) { /* sem armazenamento */ }
+  // chave nova: celulares que tinham salvo "alto" voltam para o leve depois do visual novo
+  try { qualidade = localStorage.getItem('limoeiro-qualidade2') || qualidade; } catch (e) { /* sem armazenamento */ }
 
   const NIVEIS = ['leve', 'alta', 'ultra'];
+  let escala = 1; // escala dinâmica da resolução (cai quando o quadro demora)
   if (!NIVEIS.includes(qualidade)) qualidade = 'alta';
   const aplicar = () => {
     const alta = qualidade !== 'leve', ultra = qualidade === 'ultra';
-    renderer.setPixelRatio(ultra ? Math.min(devicePixelRatio, 2) : alta ? Math.min(devicePixelRatio, 1.5) : 1);
+    // celular no leve: resolução um pouco menor (a escala dinâmica ajusta sozinha se travar)
+    const baseR = ultra ? Math.min(devicePixelRatio, 2) : alta ? Math.min(devicePixelRatio, 1.5) : celular ? Math.min(devicePixelRatio, 0.85) : 1;
+    renderer.setPixelRatio(baseR * escala);
     ao.enabled = ultra;
     renderer.setSize(innerWidth, innerHeight);
     composer.setPixelRatio(renderer.getPixelRatio());
     composer.setSize(innerWidth, innerHeight);
-    const tam = ultra ? 4096 : alta ? 2048 : 1024;
+    const tam = ultra ? 4096 : alta ? 2048 : celular ? 512 : 1024;
     sol.shadow.mapSize.set(tam, tam);
-    const caixa = ultra ? 70 : 90; // no ultra a sombra fica mais nítida perto do jogador
+    const caixa = ultra ? 70 : celular && !alta ? 45 : 90; // no ultra a sombra fica mais nítida perto do jogador
     Object.assign(sol.shadow.camera, { left: -caixa, right: caixa, top: caixa, bottom: -caixa });
     sol.shadow.camera.updateProjectionMatrix();
     bloom.strength = ultra ? 0.45 : 0.35;
@@ -337,11 +341,26 @@ export function criarGraficos(renderer, cena, camera) {
     get qualidade() { return qualidade; },
     trocarQualidade() {
       qualidade = NIVEIS[(NIVEIS.indexOf(qualidade) + 1) % NIVEIS.length];
-      try { localStorage.setItem('limoeiro-qualidade', qualidade); } catch (e) { /* ok */ }
-      aplicar();
+      try { localStorage.setItem('limoeiro-qualidade2', qualidade); } catch (e) { /* ok */ }
+      escala = 1; aplicar();
       return qualidade;
     },
     redimensionar() { aplicar(); },
+    get celular() { return celular; },
+    // chamado 1x por segundo com o tempo médio do quadro: baixa ou sobe a resolução aos poucos
+    ajustarEscala(ms) {
+      const min = qualidade === 'leve' ? 0.6 : 0.75;
+      let nova = escala;
+      if (ms > 38) nova = Math.max(min, escala - 0.1);
+      else if (ms < 24 && escala < 1) nova = Math.min(1, escala + 0.05);
+      if (Math.abs(nova - escala) > 0.001) {
+        escala = nova;
+        const baseR = qualidade === 'ultra' ? Math.min(devicePixelRatio, 2) : qualidade === 'alta' ? Math.min(devicePixelRatio, 1.5) : celular ? Math.min(devicePixelRatio, 0.85) : 1;
+        renderer.setPixelRatio(baseR * escala); renderer.setSize(innerWidth, innerHeight);
+        composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
+      }
+      return escala;
+    },
     atualizar(dt) { U.tempo.value += dt; },
     definirHora,
     get hora() { return estadoHora; },

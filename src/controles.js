@@ -74,6 +74,13 @@ export class Controles {
 
   girar(dx, dy) {
     if (Math.abs(dx) + Math.abs(dy) > 0.5) this.ultimoMouse = performance.now();
+    // com o alvo travado, arrastar para o lado troca de alvo (a câmera fica presa no alvo)
+    if (this.travaAtiva) {
+      this.trocaAcc = (this.trocaAcc || 0) + dx;
+      if (Math.abs(this.trocaAcc) > 60) { this.acoes.add(this.trocaAcc > 0 ? 'TrocaDir' : 'TrocaEsq'); this.trocaAcc = 0; }
+      return;
+    }
+    this.trocaAcc = 0;
     dx *= this.atrito ?? 1; dy *= this.atrito ?? 1; // mira "gruda" um pouco em cima do alvo
     const kAds = this.ads || this.adsToque ? (this.sensAds ?? 0.6) : 1; dx *= kAds; dy *= kAds; // mirando de perto o mouse fica mais fino
     this.yaw -= dx * 0.0035;
@@ -90,9 +97,13 @@ export class Controles {
     if (t.has('ArrowLeft')) { this.yaw += dt * 2; this.ultimoMouse = performance.now(); }
     if (t.has('ArrowRight')) { this.yaw -= dt * 2; this.ultimoMouse = performance.now(); }
     frente -= this.joy.y; lado += this.joy.x;
-    const forte = Math.hypot(this.joy.x, this.joy.y) > 0.92;
     const b = this.botoes || {};
-    let correr = t.has('ShiftLeft') || t.has('ShiftRight') || forte;
+    // celular (igual ao San Andreas): o joystick só anda; tocar várias vezes no ✕ corre.
+    // cada toque dá um "embalo"; segurando, o embalo cai devagar; soltando, ele volta a andar
+    this.sprint = Math.max(0, (this.sprint || 0) - dt * (b.x ? 0.22 : 0.75));
+    const teclaCorre = t.has('ShiftLeft') || t.has('ShiftRight');
+    let sprint = teclaCorre ? 0.65 : this.sprint;
+    let correr = teclaCorre || sprint > 0.08;
     let pular = t.has('Space');
     if (this.dirigindo) {
       // controle de videogame: ✕ acelera, □ freia/ré, ○ freio de mão
@@ -100,9 +111,8 @@ export class Controles {
       if (b.q) frente = -1;
       if (b.o) pular = true;
     } else {
-      if (b.x) pular = true;
-      if (b.q) correr = true;
+      if (b.q) pular = true;
     }
-    return { frente: Math.max(-1, Math.min(1, frente)), lado: Math.max(-1, Math.min(1, lado)), correr, pular };
+    return { frente: Math.max(-1, Math.min(1, frente)), lado: Math.max(-1, Math.min(1, lado)), correr, sprint, pular };
   }
 }

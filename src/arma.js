@@ -6,6 +6,7 @@ import { bate } from './colisao.js';
 export const ARMAS = [
   { id: 'soco', nome: 'Soco', tipo: 'corpo', alcance: 1.5, cad: 0.45, dano: 5 },
   { id: 'taco', nome: 'Taco de beisebol', tipo: 'corpo', alcance: 2.3, cad: 0.6, dano: 12 },
+  { id: 'facao', nome: 'Facão', tipo: 'corpo', alcance: 2.0, cad: 0.42, dano: 16 },
   { id: 'pistola', nome: 'Pistola', tipo: 'curta', pente: 12, cad: 0.24, recarga: 1.3, disp: 0.006, alcance: 140, dano: 10, som: 'pistola' },
   { id: 'revolver', nome: 'Revólver', tipo: 'curta', pente: 6, cad: 0.5, recarga: 1.9, disp: 0.003, alcance: 160, dano: 25, som: 'revolver' },
   { id: 'escopeta', nome: 'Escopeta', tipo: 'longa', pente: 6, cad: 0.85, recarga: 2.3, disp: 0.06, balas: 8, alcance: 45, dano: 7, som: 'escopeta' },
@@ -44,6 +45,12 @@ function modelo(id) {
     box(0.045, 0.36, 0.11, 0, 0.02, 0.03, M.cabo); ponta = -1.22;
   }
   if (id === 'taco') { cil(0.045, 0.022, 0.85, 0, -0.62, 0.02, M.taco); ponta = -1.0; }
+  if (id === 'facao') { // cabo de madeira, guarda pequena e lâmina comprida, mais larga perto da ponta
+    cil(0.017, 0.019, 0.13, 0, -0.06, 0, M.cabo); box(0.022, 0.015, 0.05, 0, -0.135, 0, M.aco);
+    box(0.006, 0.36, 0.045, 0, -0.32, 0.004, M.aco); box(0.006, 0.14, 0.058, 0, -0.55, 0.01, M.aco);
+    box(0.006, 0.06, 0.04, 0, -0.645, 0.002, M.aco).rotation.x = 0.5;
+    ponta = -0.66;
+  }
   const p = new THREE.Object3D(); p.position.set(0, ponta, 0.06); g.add(p);
   g.userData.ponta = p;
   g.visible = false;
@@ -75,7 +82,7 @@ export function criarArma(cena, jogador) {
   rastro.frustumCulled = false; rastro.visible = false; cena.add(rastro);
 
   const balas = ARMAS.map((a) => a.pente || 0);
-  const estado = { armado: false, atual: 2, balas: balas[2], recarga: 0, espera: 0, efeito: 0, golpe: 0, zoom: false };
+  const estado = { armado: false, atual: 3, balas: balas[3], recarga: 0, espera: 0, efeito: 0, golpe: 0, zoom: false };
   const arma = () => ARMAS[estado.atual];
   const O = new THREE.Vector3(), D = new THREE.Vector3(), P = new THREE.Vector3(), boca = new THREE.Vector3(), Dd = new THREE.Vector3();
 
@@ -86,6 +93,8 @@ export function criarArma(cena, jogador) {
     estado.zoom = estado.armado && !!a.zoom;
     document.body.classList.toggle('armado', estado.armado && a.tipo !== 'corpo');
     document.body.classList.toggle('com-arma', estado.armado);
+    const bt = document.getElementById('bt-tiro'); // no celular o botão vira GOLPE com soco/taco/facão
+    if (bt && bt.lastChild?.nodeType === 3) bt.lastChild.textContent = estado.armado && a.tipo === 'corpo' ? 'GOLPE' : 'TIRO';
     document.querySelectorAll('#armas span').forEach((el, i) => el.classList.toggle('sel', estado.armado && i === estado.atual));
   };
 
@@ -142,14 +151,20 @@ export function criarArma(cena, jogador) {
     } else if (alvo) ctx.particulas.poeira(P.x, P.y - 0.2, P.z, 0.5);
   };
 
-  // soco ou taco: acerta quem está bem na frente
-  const golpe = (ctx, a) => {
+  // soco, taco ou facão: acerta quem está bem na frente (ou o alvo travado, se estiver no alcance).
+  // n = golpe do combo (0, 1, 2): os dois primeiros fazem cambalear, o terceiro derruba
+  const golpe = (ctx, a, n) => {
     const fx = Math.sin(jogador.giro), fz = Math.cos(jogador.giro);
     const cx = jogador.pos.x + fx * a.alcance * 0.6, cz = jogador.pos.z + fz * a.alcance * 0.6;
+    const forte = n === 2, dano = a.id === 'facao' ? 2 : 1;
+    const emp = (a.id === 'taco' ? 1.6 : a.id === 'facao' ? 1.2 : 0.8) * (forte ? 1.4 : 1);
     let acertou = false;
+    const trava = ctx.alvoTrava;
     for (const q of ctx.pedestres.lista) {
       if (q.removido || q.estado === 'caido') continue;
-      if (Math.hypot(q.pos.x - cx, q.pos.z - cz) < a.alcance * 0.7) { ctx.pedestres.atingir(q, fx * (a.id === 'taco' ? 1.6 : 0.8), fz * (a.id === 'taco' ? 1.6 : 0.8)); acertou = true; }
+      const perto = Math.hypot(q.pos.x - cx, q.pos.z - cz) < a.alcance * 0.7;
+      const travado = q === trava && Math.hypot(q.pos.x - jogador.pos.x, q.pos.z - jogador.pos.z) < a.alcance + 0.8;
+      if (perto || travado) { ctx.pedestres.atingir(q, fx * emp, fz * emp, !forte, dano); acertou = true; }
     }
     for (const c of ctx.ciclistas.lista) {
       if (!c.m.visible || c.caiu) continue;
@@ -160,7 +175,7 @@ export function criarArma(cena, jogador) {
       for (const [vx, vz, vr] of v.circulos()) if (Math.hypot(vx - cx, vz - cz) < vr + 0.4) { ctx.danificar(v, a.dano * 0.4, new THREE.Vector3(cx, v.pos.y + 0.8, cz)); acertou = true; break; }
     }
     ctx.objetos.empurrar(cx, cz, fx * 6, fz * 6, a.alcance * 0.6, 1.2);
-    if (acertou) ctx.som.batida(a.id === 'taco' ? 10 : 6);
+    if (acertou) ctx.som.batida(a.id === 'taco' ? 10 : forte ? 8 : 6);
     ctx.pedestres.assustar(jogador.pos.x, jogador.pos.z, acertou ? 15 : 0);
   };
 
@@ -184,7 +199,7 @@ export function criarArma(cena, jogador) {
     },
     escolher(i) {
       balas[estado.atual] = estado.balas;
-      estado.atual = i; estado.armado = true; estado.balas = balas[i]; estado.recarga = 0;
+      estado.atual = i; estado.armado = true; estado.balas = balas[i]; estado.recarga = 0; estado.combo = -1; estado.desdeGolpe = 9; estado.golpe = 0; estado.impacto = 0;
       mostrar();
       return arma().nome;
     },
@@ -192,7 +207,10 @@ export function criarArma(cena, jogador) {
     atualizar(dt, atirar, ctx) {
       estado.espera -= dt;
       if (estado.golpe > 0) estado.golpe -= dt;
-      jogador.golpe = estado.golpe;
+      estado.desdeGolpe = (estado.desdeGolpe ?? 9) + dt;
+      // o acerto acontece no meio do movimento (depois de "armar" o braço), não no aperto do botão
+      if (estado.impacto > 0) { estado.impacto -= dt; if (estado.impacto <= 0) golpe(ctx, arma(), estado.combo); }
+      jogador.golpe = estado.golpe; jogador.golpeN = estado.combo; jogador.golpeDur = estado.golpeDur || 0.4;
       if (estado.efeito > 0) {
         estado.efeito -= dt;
         if (estado.efeito <= 0) { clarao.visible = false; rastro.visible = false; luz.intensity = 0; }
@@ -206,7 +224,17 @@ export function criarArma(cena, jogador) {
       if (!estado.armado || !atirar || estado.espera > 0) return;
       const a = arma();
       estado.espera = a.cad;
-      if (a.tipo === 'corpo') { estado.golpe = 0.3; golpe(ctx, a); return; }
+      if (a.tipo === 'corpo') {
+        // combo de 3: apertando de novo logo depois, emenda o próximo golpe; o 3º é mais forte e demorado
+        estado.combo = estado.desdeGolpe < (estado.golpeDur || 0.4) + 0.55 ? ((estado.combo ?? -1) + 1) % 3 : 0;
+        const base = a.id === 'soco' ? 0.36 : a.id === 'facao' ? 0.44 : 0.56;
+        estado.golpeDur = base * (estado.combo === 2 ? 1.3 : 1);
+        estado.golpe = estado.golpeDur; estado.impacto = estado.golpeDur * 0.42; estado.desdeGolpe = 0;
+        estado.espera = estado.golpeDur * 0.72;
+        jogador.guarda = 3.5; // depois de bater, fica em guarda uns segundos
+        ctx.som.vento?.();
+        return;
+      }
       estado.balas--; balas[estado.atual] = estado.balas;
       jogador.recuo = a.id === 'sniper' ? 0.45 : a.id === 'revolver' ? 0.35 : a.id === 'escopeta' ? 0.4 : a.tipo === 'longa' ? 0.16 : 0.2; // coice
       if (estado.balas <= 0) estado.recarga = a.recarga;

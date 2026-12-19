@@ -443,9 +443,15 @@ export function criarPedestres(cena, qtd = 75) {
     }
     return melhor ? { q: melhor, t: tm } : null;
   };
-  const atingir = (q, dx, dz) => {
-    if (q.vida !== undefined) { q.vida -= 1; if (q.vida <= 0) q.morto = true; }
+  // leve = soco/facão do meio do combo: a pessoa só cambaleia (sem cair), até a resistência acabar
+  const atingir = (q, dx, dz, leve = false, dano = 1) => {
+    if (q.vida !== undefined) { q.vida -= dano; if (q.vida <= 0) q.morto = true; }
     ganchos.aoAtingir?.(q);
+    if (leve && !q.morto) {
+      q.resist = (q.resist ?? 3) - dano;
+      if (q.resist > 0) { q.estado = 'levanta'; q.t = 0.5; q.depoisFoge = true; q.fx = q.pos.x - dx * 10; q.fz = q.pos.z - dz * 10; return; }
+    }
+    q.resist = 3;
     derrubar(q, dx * 2.5, dz * 2.5, 2.2);
     q.t = 4 + Math.random() * 2; q.depoisFoge = true; q.fx = q.pos.x - dx * 10; q.fz = q.pos.z - dz * 10;
   };

@@ -265,8 +265,9 @@ function posCamadas(p, A, dt) {
     p.armaMao.quaternion.copy(_q2.invert().multiply(_q));
     o.maoD.getWorldScale(_e); p.armaMao.scale.set(1 / _e.x, 1 / _e.y, 1 / _e.z);
   }
-  // soco: braço vai à frente por IK e o tronco gira junto
-  if (A.golpeT > 0 && A.queda < 0.1) {
+  posLuta(p, A, dt);
+  // soco antigo (NPC): braço vai à frente por IK e o tronco gira junto
+  if (!p.golpeInfo && A.golpeT > 0 && A.queda < 0.1) {
     const t = 1 - A.golpeT / 0.42; // 0 → 1
     const ida = t < 0.35 ? t / 0.35 : Math.max(0, 1 - (t - 0.35) / 0.65);
     const e = A.ladoGolpe ? -1 : 1, S = 1;
@@ -320,6 +321,80 @@ function posCamadas(p, A, dt) {
       ik2(om, cot, mao, pos, a.clone().addScaledVector(_fr, -0.5).addScaledVector(_up, -0.3), Math.min(1, q * 1.5));
       i++;
     }
+  }
+}
+
+// ---------------------------------------------------------------------------------------
+// luta e porte de arma (jogador): arma baixa andando, guarda de briga e golpes em combo.
+// Posições em relação ao ombro: f = frente, u = cima, d = para fora do lado do braço.
+const _g1 = new THREE.Vector3(), _g2 = new THREE.Vector3(), _g3 = new THREE.Vector3();
+const relOmbro = (out, om, f, u, d, s) => { om.getWorldPosition(out); return out.addScaledVector(_fr, f).addScaledVector(_up, u).addScaledVector(_di, d * s); };
+const GUARDA = {
+  soco: { D: [0.26, 0.2, -0.12], E: [0.32, 0.22, -0.1] },
+  facao: { D: [0.33, 0.02, -0.02], E: [0.3, 0.2, -0.1] },
+  taco: { D: [0.12, 0.12, 0.02], E: [0.22, 0.05, -0.3] },
+};
+// [lado (1 = direito), começo, fim, giro do tronco no começo, giro no fim, polo do cotovelo]
+const GOLPES = {
+  soco: [
+    [1, [0.18, 0.18, -0.08], [0.58, 0.17, -0.2], -0.2, 0.45, [-0.1, -0.55, 0.4]], // direita reta
+    [-1, [0.2, 0.12, 0.18], [0.42, 0.2, -0.32], -0.3, 0.55, [0, -0.1, 0.6]], // gancho de esquerda
+    [1, [0.0, 0.3, 0.15], [0.6, 0.08, -0.18], -0.45, 0.7, [-0.1, -0.5, 0.45]], // direita forte, por cima
+  ],
+  facao: [
+    [1, [0.0, 0.42, 0.15], [0.48, -0.35, -0.22], -0.3, 0.45, [-0.1, -0.4, 0.5]], // de cima para baixo
+    [1, [0.25, 0.12, -0.45], [0.42, 0.0, 0.42], 0.45, -0.4, [0.2, -0.4, 0.3]], // de lado, de volta
+    [1, [-0.15, 0.5, 0.32], [0.55, -0.42, -0.3], -0.55, 0.65, [-0.1, -0.4, 0.55]], // forte, de cima
+  ],
+};
+GOLPES.taco = GOLPES.facao;
+const ease = (x) => x * x * (3 - 2 * x), saida = (x) => 1 - (1 - x) * (1 - x);
+const mistura = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+function posLuta(p, A, dt) {
+  const o = p.ossos;
+  if (A.queda >= 0.1) { A.portaW = 0; A.guardaW = 0; return; }
+  // 1) arma baixa andando (sem mirar): pistola ao lado da perna, arma longa atravessada no peito
+  if (p.porta) A.portaTipo = p.porta;
+  A.portaW = (A.portaW || 0) + ((p.porta && A.mira < 0.5 ? 1 : 0) - (A.portaW || 0)) * Math.min(1, dt * 8);
+  if (A.portaW > 0.01) {
+    const w = A.portaW;
+    if (A.portaTipo === 'longa') {
+      ik2(o.omD, o.cotD, o.maoD, relOmbro(_g1, o.omD, 0.16, -0.36, -0.02, 1), relOmbro(_g2, o.omD, -0.3, -0.6, 0.4, 1), w);
+      ik2(o.omE, o.cotE, o.maoE, relOmbro(_g1, o.omE, 0.3, -0.12, -0.2, -1), relOmbro(_g2, o.omE, -0.2, -0.6, 0.5, -1), w);
+    } else ik2(o.omD, o.cotD, o.maoD, relOmbro(_g1, o.omD, 0.1, -0.5, 0.06, 1), relOmbro(_g2, o.omD, -0.3, -0.4, 0.3, 1), w * 0.9);
+  }
+  // 2) guarda: punhos na altura do rosto, cotovelos dobrados, corpo meio de lado, balançando
+  const tipo = GUARDA[p.armaCorpo] ? p.armaCorpo : 'soco';
+  const quer = p.guarda ? 1 : 0;
+  A.guardaW = (A.guardaW || 0) + (quer - (A.guardaW || 0)) * Math.min(1, dt * (quer ? 9 : 2.2)); // baixa a guarda devagar
+  const G = GUARDA[tipo];
+  if (A.guardaW > 0.01) {
+    const w = A.guardaW, T = performance.now() / 1000, bob = Math.sin(T * 5.5) * 0.014;
+    girarMundo(o.col1, _q.setFromAxisAngle(_up, -0.25 * w + Math.sin(T * 2.7) * 0.03 * w));
+    girarMundo(o.col0, _q.setFromAxisAngle(_di, 0.1 * w));
+    ik2(o.omD, o.cotD, o.maoD, relOmbro(_g1, o.omD, G.D[0], G.D[1] + bob, G.D[2], 1), relOmbro(_g2, o.omD, 0.05, -0.55, 0.35, 1), w);
+    ik2(o.omE, o.cotE, o.maoE, relOmbro(_g1, o.omE, G.E[0], G.E[1] + bob, G.E[2], -1), relOmbro(_g2, o.omE, 0.05, -0.55, 0.35, -1), w);
+  }
+  // 3) golpe do combo: arma o braço (antecipa), bate rápido, segura um instante e volta para a guarda
+  const gi = p.golpeInfo;
+  if (!gi) return;
+  const L = (GOLPES[gi.tipo] || GOLPES.soco)[gi.n] || GOLPES.soco[0];
+  const [lado, S, E, tw0, tw1, pl] = L, t = Math.max(0, Math.min(1, gi.t));
+  const g = lado > 0 ? G.D : G.E;
+  let pos, tw, k = 1;
+  if (t < 0.3) { const x = ease(t / 0.3); pos = mistura(g, S, x); tw = tw0 * x; }
+  else if (t < 0.55) { const x = saida((t - 0.3) / 0.25); pos = mistura(S, E, x); tw = tw0 + (tw1 - tw0) * x; }
+  else if (t < 0.65) { pos = E; tw = tw1; }
+  else { const x = ease((t - 0.65) / 0.35); pos = mistura(E, g, x); tw = tw1 * (1 - x); k = 1 - x * (1 - (A.guardaW || 0)); }
+  const forte = gi.n === 2 ? 1.3 : 1;
+  girarMundo(o.col1, _q.setFromAxisAngle(_up, tw * lado * forte * k));
+  if (gi.n === 2) girarMundo(o.col0, _q.setFromAxisAngle(_di, 0.14 * Math.sin(Math.min(1, t / 0.6) * Math.PI)));
+  const [om, cot, mao] = lado > 0 ? [o.omD, o.cotD, o.maoD] : [o.omE, o.cotE, o.maoE];
+  relOmbro(_g1, om, pos[0], pos[1], pos[2], lado);
+  ik2(om, cot, mao, _g1, relOmbro(_g2, om, pl[0], pl[1], pl[2], lado), k);
+  if (gi.tipo === 'taco') { // taco: a mão esquerda segura logo abaixo da direita
+    o.maoD.getWorldPosition(_g3); _g3.addScaledVector(_up, -0.1).addScaledVector(_di, -0.04);
+    ik2(o.omE, o.cotE, o.maoE, _g3, relOmbro(_g2, o.omE, 0, -0.6, 0.4, -1), k);
   }
 }
 

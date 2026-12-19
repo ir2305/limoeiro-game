@@ -157,7 +157,8 @@ async function iniciar(salvo) {
   const detalhes = malhasCidade.filter((m) => m.userData.det);
   criarSombras(cena);
   status('Plantando o mato e levantando a Chapada do Apodi...'); await pausa();
-  criarMato(cena, gfx.qualidade === 'alta' ? 9000 : 4500);
+  const celLeve = gfx.celular && gfx.qualidade === 'leve'; // celular no leve: corta o que mais pesa
+  criarMato(cena, gfx.qualidade === 'alta' ? 9000 : celLeve ? 2500 : 4500);
   criarHorizonte(cena);
 
   status('Estacionando carros, motos e bicicletas...'); await pausa();
@@ -173,7 +174,7 @@ async function iniciar(salvo) {
     await Promise.race([Promise.all([carregarModelos3D(), rb]), new Promise((_, rej) => setTimeout(() => rej(new Error('demorou demais')), 45000))]);
   } catch (e) { erro3d = e; console.warn('bonecos 3D não carregaram, usando os simples', e); }
   if (erro3d && RB.pronto) erro3d = null;
-  const pedestres = criarPedestres(cena, gfx.qualidade === 'leve' ? 45 : 75);
+  const pedestres = criarPedestres(cena, celLeve ? 30 : gfx.qualidade === 'leve' ? 45 : 75);
   const objetos = criarObjetos(cena);
   const particulas = criarParticulas(cena);
   [[-33, -52], [-33, -50.8], [-33, -49.6], [28.5, -30], [28.5, -28.8]].forEach(([x, z], i) => {
@@ -373,7 +374,7 @@ async function iniciar(salvo) {
   // ---------- luzes da noite: postes perto acendem de verdade, farol no carro ----------
   let hora = 16.5;
   const relogioTxt = () => { const h = Math.floor(hora), m = Math.floor((hora - h) * 60); return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); };
-  const NLUZ = gfx.qualidade === 'leve' ? 3 : 8;
+  const NLUZ = celLeve ? 2 : gfx.qualidade === 'leve' ? 3 : 8;
   const luzesPoste = [];
   for (let i = 0; i < NLUZ; i++) { const l = new THREE.PointLight('#ffcf8a', 0, 26, 1.6); cena.add(l); luzesPoste.push(l); }
   const farolCarro = new THREE.SpotLight('#fff4dc', 0, 55, 0.55, 0.45, 1.2);
@@ -532,9 +533,13 @@ async function iniciar(salvo) {
     return [alvo + (ch + tmp) * e, (vel - w * tmp) * e];
   };
   const posicionarCamera = (dt) => {
-    const comArma = !emVeiculo && arma.estado.armado && arma.arma.tipo !== 'corpo';
-    if (!comArma) ctl.adsToque = false;
-    const ads = comArma && !fim && !roda.aberta && (ctl.ads || ctl.adsToque);
+    const armaFogo = !emVeiculo && arma.estado.armado && arma.arma.tipo !== 'corpo';
+    if (!armaFogo) ctl.adsToque = false;
+    const ads = armaFogo && !fim && !roda.aberta && (ctl.ads || ctl.adsToque);
+    // igual ao San Andreas: a câmera só vai para o ombro quando está mirando (botão de mira, alvo travado ou atirando)
+    const comArma = armaFogo && (ads || !!trava.alvo || tiroT > 0);
+    jogador.mirando = comArma;
+    document.body.classList.toggle('mirando', comArma);
     arma.estado.ads = ads; arma.estado.zoom = ads && !!arma.arma.zoom; jogador.ads = ads;
     ctl.sensAds = arma.estado.zoom ? 0.3 : 0.6;
     document.body.classList.toggle('ads', ads);
@@ -563,7 +568,7 @@ async function iniciar(salvo) {
       alvoCam.set(jogador.pos.x - rx + (jogador.dmx || 0) * ant, jogador.pos.y + 1.5 + ombroK * 0.15, jogador.pos.z - rz + (jogador.dmz || 0) * ant);
       w = ads ? 28 : comArma ? 18 : 11; wy = ads ? 20 : 7;
       // andando sem mexer o mouse, a câmera volta devagar para trás dele
-      if (!comArma && v > 2.5 && performance.now() - ctl.ultimoMouse > 2500) {
+      if (!comArma && !trava.alvo && v > 2.5 && performance.now() - ctl.ultimoMouse > 2500) {
         let d = jogador.giro + Math.PI - ctl.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
         ctl.yaw += d * Math.min(1, dt * 0.7);
       }
@@ -599,11 +604,84 @@ async function iniciar(salvo) {
     if (Math.abs(camera.fov - fovAlvo) > 0.05) { camera.fov += (fovAlvo - camera.fov) * Math.min(1, dt * (ads ? 9 : 4)); camera.updateProjectionMatrix(); }
   };
 
+  // ---------- trava de mira (igual ao San Andreas) ----------
+  // celular: botão MIRA trava no mais perto à frente (de novo solta); arrastar o dedo para o lado troca de alvo.
+  // PC: segurar o botão direito com soco/taco/facão trava (com arma de fogo continua sendo a mira livre).
+  const trava = { alvo: null, pc: false, el: $('trava') };
+  let tiroT = 0;
+  const _pa = new THREE.Vector3(), _pv = new THREE.Vector3();
+  const alvoValido = (t) => t && (t.tipo === 'p' ? !t.o.removido && !t.o.morto && t.o.estado !== 'caido' && t.o.p.grupo.visible : !t.o.caiu && t.o.m.visible);
+  const posAlvo = (t, out) => t.tipo === 'p' ? out.set(t.o.pos.x, t.o.pos.y + 1.25, t.o.pos.z) : out.set(t.o.m.position.x, t.o.m.position.y + 1.4, t.o.m.position.z);
+  const alcanceTrava = () => arma.arma.tipo === 'corpo' ? 9 : Math.min(arma.arma.alcance, 45);
+  function buscarAlvo(lado = 0) {
+    const alc = alcanceTrava(), px = jogador.pos.x, pz = jogador.pos.z;
+    const fx = -Math.sin(ctl.yaw), fz = -Math.cos(ctl.yaw), rx = -fz, rz = fx; // frente e direita da câmera
+    let angRef = 0;
+    if (lado && trava.alvo) { posAlvo(trava.alvo, _pa); const dx = _pa.x - px, dz = _pa.z - pz; angRef = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz); }
+    let melhor = null, nota = 1e9;
+    const testar = (t) => {
+      if (!alvoValido(t) || (lado && trava.alvo && t.o === trava.alvo.o)) return;
+      posAlvo(t, _pa); const dx = _pa.x - px, dz = _pa.z - pz, d = Math.hypot(dx, dz);
+      if (d < 0.8 || d > alc) return;
+      const ang = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz);
+      let n;
+      if (lado) { const da = (ang - angRef) * lado; if (da < 0.03 || Math.abs(ang) > 2) return; n = da + d * 0.01; }
+      else { if (Math.abs(ang) > 1.2) return; n = d * (1 + 2.5 * Math.abs(ang) / 1.2); }
+      if (n >= nota) return;
+      for (let k = 2; k < d - 0.8; k += 2) { const f = k / d; if (bateParede(px + dx * f, pz + dz * f)) return; } // parede no meio
+      nota = n; melhor = t;
+    };
+    for (const q of pedestres.lista) testar({ tipo: 'p', o: q });
+    for (const c of ciclistas.lista) testar({ tipo: 'c', o: c });
+    return melhor;
+  }
+  function soltarTrava() { trava.alvo = null; trava.pc = false; ctl.travaAtiva = false; jogador.alvoTrava = null; trava.el.classList.remove('ve'); }
+  function atualizarTrava(dt) {
+    tiroT = Math.max(0, tiroT - dt);
+    const pode = !emVeiculo && !fim && !roubo && !roda.aberta && arma.estado.armado;
+    if (!pode) { if (trava.alvo) soltarTrava(); ctl.acoes.delete('Trava'); ctl.acoes.delete('TrocaDir'); ctl.acoes.delete('TrocaEsq'); return; }
+    const corpo = arma.arma.tipo === 'corpo';
+    if (ctl.acao('Trava')) {
+      if (trava.alvo || ctl.adsToque) { soltarTrava(); ctl.adsToque = false; }
+      else { const t = buscarAlvo(); if (t) trava.alvo = t; else if (!corpo) ctl.adsToque = true; else mensagem('Ninguém perto para travar'); }
+    }
+    // PC: botão direito segurado com arma de corpo a corpo
+    if (corpo && ctl.ads && !trava.alvo && !trava.pc) { trava.pc = true; trava.alvo = buscarAlvo(); }
+    if (trava.pc && (!ctl.ads || !corpo)) soltarTrava();
+    if (!trava.alvo) { ctl.travaAtiva = false; jogador.alvoTrava = null; trava.el.classList.remove('ve'); return; }
+    if (ctl.acao('TrocaDir')) trava.alvo = buscarAlvo(1) || trava.alvo;
+    if (ctl.acao('TrocaEsq')) trava.alvo = buscarAlvo(-1) || trava.alvo;
+    // alvo caiu, morreu ou ficou longe: passa para o próximo (ou solta)
+    if (!alvoValido(trava.alvo) || posAlvo(trava.alvo, _pa).distanceTo(jogador.pos) > alcanceTrava() + 8) {
+      const t = buscarAlvo(); if (t) trava.alvo = t; else { soltarTrava(); return; }
+    }
+    ctl.travaAtiva = true;
+    posAlvo(trava.alvo, _pa);
+    jogador.alvoTrava = jogador.alvoTrava || new THREE.Vector3(); jogador.alvoTrava.copy(_pa);
+    // a câmera vira sozinha para o alvo (com arma de fogo mira no peito; no corpo a corpo só acompanha)
+    const c = camera.position, dx = _pa.x - c.x, dy = _pa.y - c.y, dz = _pa.z - c.z, H = Math.hypot(dx, dz);
+    let dYaw = Math.atan2(-dx, -dz) - ctl.yaw; while (dYaw > Math.PI) dYaw -= Math.PI * 2; while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+    const k = Math.min(1, dt * (corpo ? 6 : 10));
+    ctl.yaw += dYaw * k;
+    const pAlvo = corpo ? 0.3 : -Math.atan2(dy, H);
+    ctl.pitch = Math.max(-0.1, Math.min(1.25, ctl.pitch + (pAlvo - ctl.pitch) * k));
+    // círculo em cima do alvo: verde, amarelo ou vermelho conforme a vida
+    const q = trava.alvo.o;
+    const vida = trava.alvo.tipo !== 'p' ? 1 : q.vida !== undefined ? Math.max(0, q.vida) / (q.vidaMax ??= Math.max(1, q.vida)) : Math.max(0, q.resist ?? 3) / 3;
+    _pv.copy(_pa).project(camera);
+    const vis = _pv.z < 1 && Math.abs(_pv.x) < 1.1 && Math.abs(_pv.y) < 1.1;
+    trava.el.classList.toggle('ve', vis);
+    if (vis) {
+      trava.el.style.transform = `translate(${(_pv.x * 0.5 + 0.5) * innerWidth}px, ${(-_pv.y * 0.5 + 0.5) * innerHeight}px)`;
+      trava.el.style.borderColor = trava.el.style.color = vida > 0.6 ? '#4ade80' : vida > 0.3 ? '#facc15' : '#ef4444';
+    }
+  }
+
   // ---------- ajuda na mira: puxadinha leve para o alvo perto da mira ----------
   const ajudaMira = (dt) => {
     ctl.atrito = 1;
     const a = arma.arma;
-    const mirando = !emVeiculo && !fim && !roda.aberta && arma.estado.armado && a.tipo !== 'corpo';
+    const mirando = !emVeiculo && !fim && !roda.aberta && arma.estado.armado && a.tipo !== 'corpo' && !trava.alvo && jogador.mirando;
     $('mira').classList.toggle('alvo', false);
     if (!mirando) return;
     const c = camera.position, cp = Math.cos(ctl.pitch);
@@ -704,7 +782,7 @@ async function iniciar(salvo) {
         if (L > 120) { ctl.rodaDx *= 120 / L; ctl.rodaDy *= 120 / L; }
         if (L > 28) {
           const a = Math.atan2(ctl.rodaDy, ctl.rodaDx);
-          const i = ((Math.round((a + Math.PI / 2) / (Math.PI / 4)) % 8) + 8) % 8;
+          const N = ARMAS.length, i = ((Math.round((a + Math.PI / 2) / (Math.PI * 2 / N)) % N) + N) % N;
           if (i !== roda.sel) { roda.sel = i; desenharRoda(); }
         }
         if (ctl.mouseTiro && ctl.travado) { ctl.mouseTiro = false; fecharRoda(true); }
@@ -828,12 +906,15 @@ async function iniciar(salvo) {
       const d = Math.hypot(v.pos.x - jogador.pos.x, v.pos.z - jogador.pos.z);
       if (d < 25) som.buzina(v.tipo === 'moto' ? 'moto' : 'carro');
     });
+    atualizarTrava(dt);
     ajudaMira(dt);
     // tiro (depois da câmera estar no lugar)
     posicionarCamera(dt);
     const querAtirar = !fim && !roda.aberta && !emVeiculo && !roubo && (ctl.mouseTiro || ctl.teclas.has('KeyF') || ctl.botoes?.tiro);
+    if (querAtirar && arma.estado.armado && arma.arma.tipo !== 'corpo') tiroT = 1.6; // atirou: levanta a arma e fica mirando um pouco
     arma.atualizar(dt, querAtirar, {
       camera, pedestres, ciclistas, veiculos, objetos, particulas, som, distJogador: distCam, danificar,
+      alvoTrava: trava.alvo?.tipo === 'p' ? trava.alvo.o : null,
       aoAtirar: (a) => {
         tremor = Math.min(1, tremor + (a.tipo === 'longa' ? 0.2 : 0.12)); policia.crime(0.35);
         // coice na câmera: a mira sobe um pouquinho
@@ -846,7 +927,7 @@ async function iniciar(salvo) {
 
     uTempo.value = relogio.elapsedTime;
     // moradores sentados nas cadeiras da calçada (só perto do jogador, para não pesar)
-    if (RB.pronto && USAR3D.ligado && !window.__semSent) {
+    if (RB.pronto && USAR3D.ligado && !window.__semSent && !(gfx.celular && gfx.qualidade === 'leve')) {
       if ((sentT -= dt) <= 0) {
         sentT = 0.5;
         const px = jogador.pos.x, pz = jogador.pos.z;
@@ -866,7 +947,7 @@ async function iniciar(salvo) {
     // distância: os detalhes pequenos (janelas, grades, cadeiras, telhas da beira) só aparecem perto
     if ((lodT -= dt) <= 0) {
       lodT = 0.2;
-      const raio = gfx.qualidade === 'leve' ? 85 : gfx.qualidade === 'ultra' ? 210 : 150, r2 = raio * raio, rs = 70 * 70;
+      const raio = gfx.qualidade === 'leve' ? (gfx.celular ? 65 : 85) : gfx.qualidade === 'ultra' ? 210 : 150, r2 = raio * raio, rs = 70 * 70;
       const cx = camera.position.x, cz = camera.position.z;
       for (const m of detalhes) {
         const c = m.userData.centro, d2 = (c.x - cx) ** 2 + (c.z - cz) ** 2;
@@ -992,6 +1073,7 @@ async function iniciar(salvo) {
   const ICONES = {
     soco: '<svg viewBox="0 0 100 40"><rect x="32" y="6" width="36" height="28" rx="9"/><rect x="26" y="14" width="10" height="16" rx="4"/></svg>',
     taco: '<svg viewBox="0 0 100 40"><path d="M6 31 L88 5 Q96 4 95 11 L12 37 Q5 38 6 31Z"/></svg>',
+    facao: '<svg viewBox="0 0 100 40"><path d="M4 24h22v-5h4v12h-4v-4H4zM30 18 Q62 12 96 8 Q93 24 60 27 L30 28z"/></svg>',
     pistola: '<svg viewBox="0 0 100 40"><path d="M22 8h58v11H48l-6 19H29l5-19H22z"/></svg>',
     revolver: '<svg viewBox="0 0 100 40"><path d="M14 9h66v7H50v6H38l-5 16H21l6-16h-5v-6h-8z"/></svg>',
     escopeta: '<svg viewBox="0 0 100 40"><path d="M3 11h92v7H42l-11 15H8l9-15H3z"/></svg>',
@@ -1002,7 +1084,7 @@ async function iniciar(salvo) {
   const anelRoda = $('roda-anel');
   const fatias = ARMAS.map((a, i) => {
     const el = document.createElement('div');
-    const ang = -Math.PI / 2 + i * Math.PI / 4;
+    const ang = -Math.PI / 2 + i * Math.PI * 2 / ARMAS.length;
     el.className = 'fatia';
     el.style.left = (50 + Math.cos(ang) * 38) + '%'; el.style.top = (50 + Math.sin(ang) * 38) + '%';
     el.innerHTML = ICONES[a.id] + a.nome + '<small>' + (a.pente ? a.pente + ' tiros' : 'corpo a corpo') + '</small>';
@@ -1017,7 +1099,13 @@ async function iniciar(salvo) {
   setTimeout(() => $('ajuda')?.classList.add('some'), 25000); // a ajuda some depois de um tempo
   if (erro3d) setTimeout(() => mensagem('Bonecos 3D não carregaram (' + erro3d.message + '). Usando os simples.'), 1500);
   $('carregando').classList.add('pronto');
-  renderer.setAnimationLoop(() => quadro(Math.min(0.05, relogio.getDelta())));
+  // escala dinâmica: mede o tempo real do quadro e baixa a resolução se estiver travando
+  let medT = 0, medN = 0, medAnt = performance.now();
+  renderer.setAnimationLoop(() => {
+    const agora = performance.now(); medT += agora - medAnt; medAnt = agora; medN++;
+    if (medT > 1000) { if (!document.hidden) gfx.ajustarEscala(medT / medN); medT = 0; medN = 0; }
+    quadro(Math.min(0.05, relogio.getDelta()));
+  });
 }
 
 const comecar = (dados) => iniciar(dados || {}).catch((e) => {

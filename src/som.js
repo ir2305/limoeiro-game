@@ -51,6 +51,22 @@ export class Som {
     src.connect(f); f.connect(g); g.connect(this.saida); src.start(t);
   }
 
+  // golpe no ar (soco, taco, facão): chiado curto que sobe e desce
+  vento() {
+    if (!this.ctx || this.mudo) return;
+    const ctx = this.ctx, t = ctx.currentTime, dur = 0.18;
+    if (!this.bufVento) {
+      this.bufVento = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+      const d = this.bufVento.getChannelData(0);
+      for (let i = 0; i < d.length; i++) { const x = i / d.length; d[i] = (Math.random() * 2 - 1) * Math.sin(x * Math.PI); }
+    }
+    const src = ctx.createBufferSource(); src.buffer = this.bufVento;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2;
+    f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(2400, t + dur * 0.6); f.frequency.linearRampToValueAtTime(900, t + dur);
+    const g = ctx.createGain(); g.gain.value = 0.25;
+    src.connect(f); f.connect(g); g.connect(this.saida); src.start(t);
+  }
+
   tiro(tipo = 'pistola') {
     if (!this.ctx || this.mudo) return;
     const ctx = this.ctx, t = ctx.currentTime;
