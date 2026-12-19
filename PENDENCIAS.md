@@ -38,6 +38,13 @@ Só mexer no jogo quando ele mandar ("pode fazer").
 - bairros_satelite.jpg: vermelho = Cidade Alta; amarelo = Centro; verde = Bom Nome; azul = Roçado;
   rosa = Barragem das Pedrinhas e o caminho até ela saindo do lado do Bom Nome/Centro; Rio Jaguaribe no alto.
 
+### Sítio Ilha visto no satélite (19/12, norte para cima) — referencias/ilha_satelite.jpg
+- O bairro ILHA fica colado no lado oeste do Centro, ao norte da CE-265 (mais perto do Centro do que da Cidade Alta).
+- A "Estrada da Várzea" (terra) sai da Ilha para o oeste, pelo meio das roças, em direção ao lado da Cidade Alta.
+- O Banabuiú vem do lado da Cidade Alta e ENCONTRA o Jaguaribe a noroeste da Ilha ("Encontro dos Rios"); o Jaguaribe segue para o norte.
+- Entre a Ilha e a CE-265 há uma faixa de mata (provável riacho) — conferir se a pontezinha é nele.
+- Isaac: a Ilha fica "mais para a esquerda ainda", quase do lado da Cidade Alta e perto do Centro; estrada de chão entre ela e a Cidade Alta e outra estradinha entre ela e o Centro.
+
 ## Trânsito
 - [ ] Depois de batida/confusão, ao dar uma volta e retornar, o tráfego já está normal de novo (como nos jogos: limpar carros batidos/pessoas caídas longe da vista após alguns segundos).
 
