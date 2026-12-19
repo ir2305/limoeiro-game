@@ -30,7 +30,10 @@ export function placa(cena, linhas, x, z, ry, o = {}) {
   g.position.set(x, o.y ?? chao(x, z).h, z);
   g.rotation.y = ry;
   cena.add(g);
-  if (!o.semPostes) addCaixa(x - 0.3, z - 0.3, x + 0.3, z + 0.3);
+  if (!o.semPostes) for (const s of [-1, 1]) { // colisão só nos dois postes (antes era no meio, onde não tem nada)
+    const px = x + Math.cos(ry) * s * w * 0.38, pz = z - Math.sin(ry) * s * w * 0.38;
+    addCaixa(px - 0.15, pz - 0.15, px + 0.15, pz + 0.15);
+  }
   return g;
 }
 

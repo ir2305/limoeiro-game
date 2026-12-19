@@ -2,7 +2,8 @@ import { M3D, criarPessoa3D, locomocao3D } from './pessoas3d.js';
 import { RB, CIVIS_RB, criarPessoaRB, locomocaoRB } from './rocketbox.js';
 // Bonecos: o personagem e as pessoas que andam pelas calçadas
 import * as THREE from 'three';
-import { ESTRADAS } from './estradas.js';
+import { ESTRADAS, sortearPontoDeRua } from './estradas.js';
+import { bairroEm } from './bairros.js';
 import { chao } from './terreno.js';
 import { bate } from './colisao.js';
 import { rng } from './util.js';
@@ -281,21 +282,20 @@ export function criarPedestres(cena, qtd = 75) {
     for (let n = 0; n < lista.length; n++) {
       const q = lista[(iRecicla = (iRecicla + 1) % lista.length)];
       if (q.removido || q.estado !== 'anda' || !q.seg || q.hostil || Math.hypot(q.pos.x - cx, q.pos.z - cz) < 230) continue;
-      for (let tent = 0; tent < 10; tent++) {
-        const e = rotas[Math.floor(r() * rotas.length)];
-        for (let k = 0; k < e.pts.length - 1; k++) {
-          const [ax, az] = e.pts[k], [bx, bz] = e.pts[k + 1], L = Math.hypot(bx - ax, bz - az);
-          const f = r(), px = ax + (bx - ax) * f, pz = az + (bz - az) * f, d = Math.hypot(px - cx, pz - cz);
-          if (d < 70 || d > 150 || L < 8) continue;
-          const seg = []; let total = 0, sAlvo = 0;
-          for (let j = 0; j < e.pts.length - 1; j++) {
-            const Lj = Math.hypot(e.pts[j + 1][0] - e.pts[j][0], e.pts[j + 1][1] - e.pts[j][1]);
-            if (j === k) sAlvo = total + Lj * f;
-            seg.push({ a: e.pts[j], b: e.pts[j + 1], L: Lj, ini: total }); total += Lj;
-          }
-          q.vida = q.vidaMax || 100; q.seg = seg; q.total = total; q.s = Math.max(1.2, Math.min(total - 1.2, sAlvo)); q.lado = (r() < 0.5 ? 1 : -1) * (e.w / 2 + 1.0);
-          return;
+      // ponto de calçada a 70–150 m (pela grade das ruas: o mapa é grande); no campo quase ninguém anda
+      for (let tent = 0; tent < 6; tent++) {
+        const p = sortearPontoDeRua(cx, cz, 70, 150, (e) => e.tipo === 'rua' || e.tipo === 'avenida', r);
+        if (!p) break;
+        if (bairroEm(p.x, p.z) === 'Zona Rural' && r() > 0.15) continue;
+        const e = p.e, k = p.i, f = p.f;
+        const seg = []; let total = 0, sAlvo = 0;
+        for (let j = 0; j < e.pts.length - 1; j++) {
+          const Lj = Math.hypot(e.pts[j + 1][0] - e.pts[j][0], e.pts[j + 1][1] - e.pts[j][1]);
+          if (j === k) sAlvo = total + Lj * f;
+          seg.push({ a: e.pts[j], b: e.pts[j + 1], L: Lj, ini: total }); total += Lj;
         }
+        q.vida = q.vidaMax || 100; q.seg = seg; q.total = total; q.s = Math.max(1.2, Math.min(total - 1.2, sAlvo)); q.lado = (r() < 0.5 ? 1 : -1) * (e.w / 2 + 1.0);
+        return;
       }
       return;
     }

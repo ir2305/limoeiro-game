@@ -1,7 +1,7 @@
 // Objetos soltos na rua que voam quando você bate: cones, lixeiras, cadeiras e mesas de plástico, caixas
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/jsm/BufferGeometryUtils.js';
-import { ESTRADAS, TRECHOS } from './estradas.js';
+import { ESTRADAS, pertoDeOutra } from './estradas.js';
 import { chao } from './terreno.js';
 import { bate, livreDeTudo } from './colisao.js';
 import { bairroEm } from './bairros.js';
@@ -44,15 +44,7 @@ const MODELOS = {
   caixas: () => ({ malha: juntar([[caixa(0.6, 0.45, 0.45, 0, 0.225, 0), MAT.papelao], [caixa(0.45, 0.35, 0.4, 0.05, 0.625, 0.02), MAT.papelao]]), r: 0.35, massa: 0.8 }),
 };
 
-function perto_de_cruzamento(x, z, e) {
-  for (const tr of TRECHOS) {
-    if (tr.e === e) continue;
-    const qx = tr.bx - tr.ax, qz = tr.bz - tr.az, QL = qx * qx + qz * qz;
-    const u = Math.max(0, Math.min(1, ((x - tr.ax) * qx + (z - tr.az) * qz) / QL));
-    if (Math.hypot(x - (tr.ax + u * qx), z - (tr.az + u * qz)) < tr.w / 2 + 3) return true;
-  }
-  return false;
-}
+const perto_de_cruzamento = (x, z, e) => pertoDeOutra(x, z, e, 3); // grade espacial das ruas
 
 export function criarObjetos(cena) {
   const r = rng(2468);
@@ -79,7 +71,9 @@ export function criarObjetos(cena) {
         const x = ax + dx * t - dz * off * lado, z = az + dz * t + dx * off * lado;
         if (perto_de_cruzamento(x, z, e) || !livreDeTudo(x - 0.6, z - 0.6, x + 0.6, z + 0.6, 0.2)) continue;
         const ry = Math.atan2(dx, dz);
-        const centro = bairroEm(x, z) === 'Centro';
+        const bairro = bairroEm(x, z);
+        if (bairro === 'Zona Rural' || bairro.startsWith('Rio') || bairro === 'Saindo de Limoeiro') continue; // só na cidade
+        const centro = bairro === 'Centro';
         const q = r();
         if (centro && q < 0.35) {
           // mesinha de lanchonete com cadeiras

@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/jsm/BufferGeometryUtils.js';
 import { chao } from './terreno.js';
-import { ESTRADAS, TRECHOS } from './estradas.js';
+import { ESTRADAS, pertoDeOutra } from './estradas.js';
+import { bairroEm, URBANOS } from './bairros.js';
 import { bate } from './colisao.js';
 import { criarBicicleta } from './npc.js';
 import { rng } from './util.js';
@@ -188,11 +189,13 @@ export class Veiculo {
   // devolve null se está livre, 'parede' se bateu em algo fixo, ou o veículo em que bateu
   colisao(x, z, ang, outros) {
     const s = Math.sin(ang), c = Math.cos(ang), L = this.spec.meioComp, W = this.spec.meioLarg;
-    const h0 = chao(this.pos.x, this.pos.z).h;
+    const h0 = chao(this.pos.x, this.pos.z).h, s0 = Math.sin(this.ang), c0 = Math.cos(this.ang);
     for (const [a, b] of [[W, L], [-W, L], [W, -L], [-W, -L], [0, L], [0, -L], [W, 0], [-W, 0]]) {
       const px = x + a * c + b * s, pz = z - a * s + b * c;
       const ch = chao(px, pz);
-      if (!ch.ok || ch.h - h0 > 1.1 || bate(px, pz, 0.05)) return 'parede';
+      // degrau: compara o mesmo canto agora e no próximo passo (barranco liso não vira "parede")
+      const qx = this.pos.x + a * c0 + b * s0, qz = this.pos.z - a * s0 + b * c0;
+      if (!ch.ok || ch.h - Math.max(h0, chao(qx, qz).h) > 0.6 || bate(px, pz, 0.05)) return 'parede';
     }
     const eu = { pos: { x, z }, ang, spec: this.spec };
     const meus = Veiculo.prototype.circulos.call(eu);
@@ -412,19 +415,13 @@ export function criarVeiculos(cena) {
       const [ax, az] = e.pts[i], [bx, bz] = e.pts[i + 1];
       const L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L;
       for (let t = 14 + r() * 30; t < L - 14; t += 35 + r() * 55) {
-        if (lista.length > 60) break;
+        if (lista.length > 72) break;
         const lado = r() < 0.5 ? 1 : -1;
         const off = e.w / 2 - 0.6;
         const x = ax + dx * t - dz * off * lado, z = az + dz * t + dx * off * lado;
         // não estacionar em cruzamento
-        let cruz = false;
-        for (const tr of TRECHOS) {
-          if (tr.e === e) continue;
-          const qx = tr.bx - tr.ax, qz = tr.bz - tr.az, QL = qx * qx + qz * qz;
-          const u = Math.max(0, Math.min(1, ((x - tr.ax) * qx + (z - tr.az) * qz) / QL));
-          if (Math.hypot(x - (tr.ax + u * qx), z - (tr.az + u * qz)) < tr.w / 2 + 4) { cruz = true; break; }
-        }
-        if (cruz || !chao(x, z).ok) continue;
+        if (!URBANOS.includes(bairroEm(x, z))) continue; // só estaciona onde tem casa
+        if (pertoDeOutra(x, z, e, 4) || !chao(x, z).ok) continue;
         if (lista.some((v) => Math.hypot(v.pos.x - x, v.pos.z - z) < 7)) continue;
         const ang = Math.atan2(dx * lado, dz * lado); // segue a mão da rua
         const q = r();

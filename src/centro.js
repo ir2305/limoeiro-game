@@ -32,6 +32,9 @@ for (let i = 1; i <= 4; i++) {
   PLATAFORMAS.push({ x0: ADRO.x0 - PISO * i, x1: ADRO.x0 - PISO * (i - 1), z0: ESC_FRENTE.z0, z1: ESC_FRENTE.z1, y });
   PLATAFORMAS.push({ x0: ESC_LADO.x0, x1: ESC_LADO.x1, z0: ADRO.z0 - PISO * i, z1: ADRO.z0 - PISO * (i - 1), y });
 }
+// o piso da praça (pedra portuguesa e o leque) é ~20 cm mais alto que o chão: quem anda pisa em cima dele
+// (antes a perna das pessoas ficava "enterrada" no leque)
+PLATAFORMAS.push({ x0: PRACA.x0, x1: PRACA.x1, z0: PRACA.z0, z1: PRACA.z1, y: H_PRACA + 0.2 });
 export const MERCADO = { x: -2, z: -183 };
 export const COLUNA = { x: -2, z: -131 };
 export const PRACA_COLUNA = { x0: -34, x1: 30, z0: -146, z1: -116 };
@@ -220,7 +223,7 @@ function palmeira(cons, x, z, r, h0) {
 
 function praca(cons, r) {
   const { x0, x1, z0, z1 } = PRACA;
-  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, h = chao(cx, cz).h;
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, h = H_PRACA; // chão de terra (o piso da praça fica 20 cm acima)
   reservar(x0, z0, x1, z1);
   cons.add(PECA.caixa, '#ddd3c0', cx, h - 0.2, cz, { sx: x1 - x0, sy: 0.38, sz: z1 - z0 });
   // leque de pedra portuguesa: sai do semicírculo do Santo Cruzeiro e abre para a praça (longe da igreja)

@@ -1,22 +1,15 @@
 // Detalhes que deixam a cidade mais real: postes com fios, mato, meio-fio,
 // faixa de pedestre e a Chapada do Apodi no horizonte
 import * as THREE from 'three';
-import { ESTRADAS, TRECHOS, distRua } from './estradas.js';
-import { chao, alturaTerreno, rioX, TAM, distRios, distVarzea } from './terreno.js';
+import { ESTRADAS, distRua, pertoDeOutra } from './estradas.js';
+import { chao, alturaTerreno, rioX, MUNDO, distRios, distVarzea } from './terreno.js';
 import { PECA } from './construtor.js';
 import { addCaixa, livreDeTudo, bate } from './colisao.js';
 import { rng } from './util.js';
 import { letreiro } from './placas.js';
 
-function pertoDeCruzamento(x, z, e, folga = 4) {
-  for (const tr of TRECHOS) {
-    if (tr.e === e) continue;
-    const qx = tr.bx - tr.ax, qz = tr.bz - tr.az, QL = qx * qx + qz * qz;
-    const u = Math.max(0, Math.min(1, ((x - tr.ax) * qx + (z - tr.az) * qz) / QL));
-    if (Math.hypot(x - (tr.ax + u * qx), z - (tr.az + u * qz)) < tr.w / 2 + folga) return true;
-  }
-  return false;
-}
+// (usa a grade espacial das ruas: o mapa grande tem muitos trechos)
+const pertoDeCruzamento = (x, z, e, folga = 4) => pertoDeOutra(x, z, e, folga);
 
 // ---------- Postes de energia com fios ----------
 export function criarPostesEFios(cena, cons) {
@@ -97,7 +90,7 @@ export function criarPlacasDeRua(cena, cons) {
         const nx = -dir[1], nz = dir[0], lado = r() < 0.5 ? 1 : -1;
         const x = px + nx * (e.w / 2 + 1.4) * lado + dir[0] * 6, z = pz + nz * (e.w / 2 + 1.4) * lado + dir[1] * 6;
         const c = chao(x, z);
-        if (!c.ok || !livreDeTudo(x - 0.2, z - 0.2, x + 0.2, z + 0.2, 0)) continue;
+        if (!c.ok || distRua(x, z) < 0.6 || !livreDeTudo(x - 0.2, z - 0.2, x + 0.2, z + 0.2, 0)) continue;
         cons.add(PECA.cilindroFino, '#3a3c40', x, c.h, z, { sx: 0.05, sy: 2.9, sz: 0.05, mat: 'metal' });
         const ry = Math.atan2(dir[0], dir[1]) + Math.PI / 2;
         if (!modelos.has(e.nome)) { const m0 = letreiro(cena, [e.nome.toUpperCase()], 0, -50, 0, 0, 1.5, 0.36, { fundo: '#1f4e9b', cor: '#ffffff', borda: true }); m0.material.side = THREE.DoubleSide; cena.remove(m0); modelos.set(e.nome, m0); }
@@ -109,7 +102,7 @@ export function criarPlacasDeRua(cena, cons) {
   }
   // orelhões azuis no Centro
   for (const [x, z] of [[-40, 30], [33, -40], [-40, -160], [46, 100], [-90, 160], [110, -40]]) {
-    const c = chao(x, z); if (!c.ok) continue;
+    const c = chao(x, z); if (!c.ok || distRua(x, z) < 0.8) continue; // orelhão nunca no meio da pista
     cons.add(PECA.cilindroFino, '#3a3c40', x, c.h, z, { sx: 0.06, sy: 2.2, sz: 0.06, mat: 'metal' });
     cons.add(PECA.bola, '#2a6fb5', x, c.h + 2.25, z + 0.1, { sx: 0.55, sy: 0.7, sz: 0.55 });
     cons.add(PECA.caixa, '#e0e0e0', x, c.h + 1.35, z + 0.15, { sx: 0.3, sy: 0.45, sz: 0.15, det: true });
@@ -148,11 +141,15 @@ export function criarMato(cena, qtd = 9000) {
   const im = new THREE.InstancedMesh(geo, mat, qtd);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), cor = new THREE.Color();
   let n = 0;
-  for (let i = 0; i < qtd * 4 && n < qtd; i++) {
-    const x = (r() - 0.5) * (TAM - 20), z = (r() - 0.5) * (TAM - 20);
+  const W = MUNDO.x1 - MUNDO.x0 - 20, H = MUNDO.z1 - MUNDO.z0 - 20;
+  for (let i = 0; i < qtd * 8 && n < qtd; i++) {
+    const x = MUNDO.x0 + 10 + r() * W, z = MUNDO.z0 + 10 + r() * H;
     const c = chao(x, z);
     if (!c.ok) continue;
+    // o mapa ficou 4x maior: o capim fica onde o povo anda (perto das ruas e dos rios), senão some no campo
+    const dRua0 = distRua(x, z);
     const dr = Math.min(distRios(x, z), distVarzea(x, z) + 15);
+    if (dRua0 > 45 && dr > 60) continue;
     const rural = x > rioX(z) || dr < 70 || Math.hypot(x, z) > 330;
     if (!rural && r() > 0.25) continue;
     if (distRua(x, z) < 0.8 || bate(x, z, 0.4)) continue;
@@ -209,15 +206,17 @@ export function criarMeioFioEFaixas(cena, cons) {
 }
 
 // ---------- Chapada do Apodi e serras no horizonte ----------
+// Os anéis acompanham a câmera (nunca se chega neles) e ficam sempre depois do fim do chão detalhado.
+// A névoa neles é limitada, para a silhueta da serra aparecer de longe.
 export function criarHorizonte(cena) {
-  const N = 160, aneis = [800, 1000, 1180, 1400]; // longe o bastante para não parecer uma parede depois do rio
+  const N = 160, aneis = [1080, 1220, 1360, 1520];
   const pos = [], cor = [];
   const altura = (a, k) => {
     const leste = Math.max(0, Math.cos(a)); // a chapada fica a leste
     const mesa = Math.pow(Math.min(1, leste * 1.6), 3);
-    const serra = 14 + 10 * Math.sin(a * 5) + 7 * Math.sin(a * 11 + 1) + 4 * Math.sin(a * 23);
-    const h = mesa * 75 + (1 - mesa) * serra;
-    return k === 0 ? -3 : k === 1 ? h * 0.75 : h;
+    const serra = 16 + 11 * Math.sin(a * 5) + 7 * Math.sin(a * 11 + 1) + 4 * Math.sin(a * 23);
+    const h = mesa * 85 + (1 - mesa) * serra;
+    return k === 0 ? -4 : k === 1 ? h * 0.7 : k === 2 ? h : h * 0.85;
   };
   const cTopo = new THREE.Color('#7f8a5a'), cBase = new THREE.Color('#9c8a62'), cMesa = new THREE.Color('#8c7d5a'), c = new THREE.Color();
   const vert = (a, k) => {
@@ -238,6 +237,17 @@ export function criarHorizonte(cena) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide, envMapIntensity: 0.4 }));
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide, envMapIntensity: 0.4 });
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', `#ifdef USE_FOG
+      float fogFactor = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, min(fogFactor, 0.8));
+    #endif`);
+  };
+  const m = new THREE.Mesh(g, mat);
+  m.frustumCulled = false;
+  m.renderOrder = -1;
   cena.add(m);
+  // chamar todo quadro: a serra vai junto com a câmera
+  return (cam) => { m.position.set(cam.position.x, 0, cam.position.z); };
 }

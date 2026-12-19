@@ -59,20 +59,27 @@ export function rota(x0, z0, x1, z1) {
   const ini = projetar(x0, z0), fim = projetar(x1, z1);
   if (!ini || !fim) return [[x0, z0], [x1, z1]];
   if (ini.ar === fim.ar) return [[x0, z0], [ini.x, ini.z], [fim.x, fim.z], [x1, z1]];
-  // Dijkstra
+  // Dijkstra com fila de prioridade (o mapa grande tem muitos cruzamentos)
   const dist = new Map(), ant = new Map(), feito = new Set();
+  const fila = []; // heap binário de [dist, chave]
+  const por = (d, k) => { fila.push([d, k]); let i = fila.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (fila[p][0] <= fila[i][0]) break; [fila[p], fila[i]] = [fila[i], fila[p]]; i = p; } };
+  const tirar = () => {
+    const topo = fila[0], ult = fila.pop();
+    if (fila.length) { fila[0] = ult; let i = 0; for (;;) { const a = 2 * i + 1, b = a + 1; let m = i; if (a < fila.length && fila[a][0] < fila[m][0]) m = a; if (b < fila.length && fila[b][0] < fila[m][0]) m = b; if (m === i) break; [fila[m], fila[i]] = [fila[i], fila[m]]; i = m; } }
+    return topo;
+  };
   const comecos = [[ini.ar.A, Math.hypot(ini.x - ini.ar.A.x, ini.z - ini.ar.A.z)], [ini.ar.B, Math.hypot(ini.x - ini.ar.B.x, ini.z - ini.ar.B.z)]];
-  for (const [n, d] of comecos) { dist.set(n.k, d); ant.set(n.k, null); }
+  for (const [n, d] of comecos) { if (!dist.has(n.k) || d < dist.get(n.k)) { dist.set(n.k, d); ant.set(n.k, null); por(d, n.k); } }
   const fins = new Map([[fim.ar.A.k, Math.hypot(fim.x - fim.ar.A.x, fim.z - fim.ar.A.z)], [fim.ar.B.k, Math.hypot(fim.x - fim.ar.B.x, fim.z - fim.ar.B.z)]]);
   let melhorFim = null, melhorTotal = 1e9;
-  while (true) {
-    let k = null, dk = 1e9;
-    for (const [kk, d] of dist) if (!feito.has(kk) && d < dk) { dk = d; k = kk; }
-    if (k === null || dk > melhorTotal) break;
+  while (fila.length) {
+    const [dk, k] = tirar();
+    if (feito.has(k) || dk > dist.get(k)) continue;
+    if (dk > melhorTotal) break;
     feito.add(k);
     if (fins.has(k) && dk + fins.get(k) < melhorTotal) { melhorTotal = dk + fins.get(k); melhorFim = k; }
     for (const [v, w] of rede.nos.get(k).viz) {
-      if (!dist.has(v) || dk + w < dist.get(v)) { dist.set(v, dk + w); ant.set(v, k); }
+      if (!dist.has(v) || dk + w < dist.get(v)) { dist.set(v, dk + w); ant.set(v, k); por(dk + w, v); }
     }
   }
   if (!melhorFim) return [[x0, z0], [x1, z1]];

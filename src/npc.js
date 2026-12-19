@@ -1,6 +1,6 @@
 // Ciclistas andando pela cidade (Limoeiro é a terra das bicicletas!)
 import * as THREE from 'three';
-import { ESTRADAS } from './estradas.js';
+import { ESTRADAS, sortearPontoDeRua } from './estradas.js';
 import { chao, alturaTerreno } from './terreno.js';
 import { rng } from './util.js';
 import { RB, criarPessoaRB, montarRB } from './rocketbox.js';
@@ -73,7 +73,7 @@ export function criarCiclistas(cena, qtd = 34) {
     lista.push({ m, seg, total, s: r() * total, dir: r() < 0.5 ? 1 : -1, vel: 3.5 + r() * 2.5, lado: e.w / 2 - 1.3, fase: r() * 6 });
   }
   // aoDerrubar(c, x, y, z, ang, vx, vz): o jogo cria a bicicleta caída e a pessoa que caiu
-  let aoDerrubar = null;
+  let aoDerrubar = null, tRec = 0, iRec = 0;
   return {
     lista,
     definirAoDerrubar(f) { aoDerrubar = f; },
@@ -104,6 +104,23 @@ export function criarCiclistas(cena, qtd = 34) {
       for (const c of lista) if (!c.caiu && Math.hypot(c.m.position.x - x, c.m.position.z - z) < raio) c.medo = 5;
     },
     atualizar(dt, cx, cz) {
+      // mapa grande: ciclista muito longe (fora da vista) volta numa rua a 90–170 m de você
+      if (cx !== undefined && (tRec += dt) > 0.6) {
+        tRec = 0;
+        const c = lista[(iRec = (iRec + 1) % lista.length)];
+        if (!c.caiu && Math.hypot(c.m.position.x - cx, c.m.position.z - cz) > 300) {
+          const p = sortearPontoDeRua(cx, cz, 90, 170, (e) => e.tipo !== 'calcamento' && !e.anel);
+          if (p) {
+            const e = p.e, seg = []; let total = 0, s0 = 0;
+            for (let k = 0; k < e.pts.length - 1; k++) {
+              const L = Math.hypot(e.pts[k + 1][0] - e.pts[k][0], e.pts[k + 1][1] - e.pts[k][1]);
+              if (k === p.i) s0 = total + L * p.f;
+              seg.push({ a: e.pts[k], b: e.pts[k + 1], L, ini: total }); total += L;
+            }
+            c.seg = seg; c.total = total; c.s = Math.max(1, Math.min(total - 1, s0)); c.lado = e.w / 2 - 1.3;
+          }
+        }
+      }
       for (const c of lista) {
         if (c.caiu) {
           // depois de um tempo, aparece outro ciclista em outro ponto da rua

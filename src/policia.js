@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { Veiculo } from './veiculos.js';
 import { criarPessoa, sentar } from './pessoas.js';
-import { ESTRADAS } from './estradas.js';
+import { ESTRADAS, sortearPontoDeRua } from './estradas.js';
 import { chao } from './terreno.js';
 import { rota } from './gps.js';
 import { bateParede } from './colisao.js';
@@ -67,12 +67,12 @@ export function criarPolicia(cena, ctx) {
   // ponto numa rua longe da vista, para a viatura aparecer
   const lugarSpawn = (px, pz) => {
     for (let k = 0; k < 40; k++) {
-      const e = rotasSpawn[Math.floor(Math.random() * rotasSpawn.length)];
-      const i = Math.floor(Math.random() * (e.pts.length - 1));
+      // ponto de rua a 85–150 m (pela grade das ruas: no mapa grande sortear no mapa todo quase nunca acerta)
+      const p = sortearPontoDeRua(px, pz, 85, 150, (e) => rotasSpawn.includes(e) && !e.anel);
+      if (!p) return null;
+      const e = p.e, i = p.i, x = p.x, z = p.z;
       const [ax, az] = e.pts[i], [bx, bz] = e.pts[i + 1];
-      const t = Math.random(), x = ax + (bx - ax) * t, z = az + (bz - az) * t;
-      const d = Math.hypot(x - px, z - pz);
-      if (d < 85 || d > 150 || !chao(x, z).ok) continue;
+      if (!chao(x, z).ok) continue;
       let ang = Math.atan2(bx - ax, bz - az);
       if ((px - x) * Math.sin(ang) + (pz - z) * Math.cos(ang) < 0) ang += Math.PI; // de frente para você
       if (veiculos.some((o) => Math.hypot(o.pos.x - x, o.pos.z - z) < 7)) continue;

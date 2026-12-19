@@ -1,69 +1,125 @@
-// Ruas, avenidas e estradas de terra
+// Ruas, avenidas e estradas de terra do mapa grande
 import * as THREE from 'three';
-import { chao, alturaTerreno, BARRAGEM } from './terreno.js';
+import { chao, alturaTerreno, BARRAGEM, CE265, ROTATORIA, zCE265, rioX, MUNDO } from './terreno.js';
 
 const RB = BARRAGEM.x; // x da barragem
+const R = ROTATORIA;
+const naRot = (ang) => [R.x + Math.cos(ang) * R.r, R.z + Math.sin(ang) * R.r]; // ponto na borda da rotatória
+const bj = (z, d = 95) => [Math.round(rioX(z) + d), z]; // margem leste do Jaguaribe
 
-// Ruas inspiradas no mapa real de Limoeiro do Norte (simplificado, em grade).
-// tipo: avenida (asfalto com faixa), rua (asfalto com calçada), terra, calcamento
+// Cidade Alta: ruas paralelas à CE-265 (deslocadas para o norte/sul) e travessas
+const CA_X = [-1270, -1006, -805, -725];
+const paralela = (off, x0 = -1270, x1 = -725) => {
+  const xs = [x0, ...CA_X.filter((x) => x > x0 && x < x1), x1];
+  return xs.map((x) => [x, Math.round(zCE265(x) + off)]);
+};
+const travessa = (x, de, ate) => [[x, Math.round(zCE265(x) + de)], [x, Math.round(zCE265(x) + ate)]];
+
+// tipo: avenida (asfalto com faixa), rua (asfalto com calçada), terra, calcamento.
+// principal: true = caminho que o povo mais usa (traçado vermelho dos prints do Isaac): mais largo e bem acabado
 export const ESTRADAS = [
-  // CE-265: a principal, vem reto da Cidade Alta, cruza o Banabuiú (ponte grande), passa no Centro e no Roçado
-  // e segue até a ponte do Jaguaribe
-  { nome: 'CE-265', tipo: 'avenida', w: 12, pts: [[-515, 40], [515, 40]] },
-  // CE-358 (Av. Dom Aureliano Matos / Rua Cel. Antônio Joaquim): norte-sul pelo Centro
-  { nome: 'CE-358', tipo: 'avenida', w: 12, pts: [[-45, -515], [-45, 515]] },
-  // CE-377 (Av. Evaldo Holanda Maia): separa o Centro do Roçado e do Bom Nome
-  { nome: 'CE-377', tipo: 'avenida', w: 12, pts: [[170, -300], [170, 330]] },
-  // Avenida dos Expedicionários (diagonal para o nordeste)
-  { nome: 'Av. dos Expedicionários', tipo: 'avenida', w: 11, pts: [[40, -150], [170, -300]] },
-  // Estrada da Barragem das Pedrinhas: sai do Bom Nome descendo para o sudeste, atravessa a passagem molhada
-  { nome: 'Estrada das Pedrinhas', tipo: 'rua', w: 9, pts: [[280, 300], [330, 330], [RB - 52, 360]] },
-  { tipo: 'calcamento', w: 8, pts: [[RB - 52, 360], [RB + 52, 360]] },
-  // do outro lado do Jaguaribe: estrada de terra pela margem até a ponte da CE-265 (dá para voltar por ela)
-  { tipo: 'terra', w: 7, pts: [[RB + 52, 360], [495, 360], [495, 40]] },
-  { tipo: 'terra', w: 7, pts: [[495, 40], [495, -480]] },
-  // Centro
-  // como no mapa real: a Rua Cel. Serafim Chaves passa ao lado da Catedral (lado da balaustrada);
-  // na frente da igreja não passa rua, é tudo praça até o Cruzeiro
+  // ---------- CE-265: vem da Cidade Alta, desce a curva suave, ponte do Banabuiú, ponte do riacho e rotatória ----------
+  { nome: 'CE-265', tipo: 'avenida', w: 12, principal: true, pts: CE265 },
+  // rotatória na entrada do Centro
+  { nome: 'Rotatória', tipo: 'avenida', w: 9, anel: { x: R.x, z: R.z, r: R.r } },
+  // ---------- as duas avenidas do Centro (ida e volta) ----------
+  { nome: 'Av. Dom Aureliano Matos', tipo: 'avenida', w: 12, principal: true, pts: [naRot(-Math.PI / 2), [-45, 215], [-45, -215], [-45, -600], [-45, -750]] },
+  { nome: 'Rua Cel. Antônio Joaquim', tipo: 'avenida', w: 11, principal: true, pts: [[-95, 410], [-95, -150]] },
+  // ---------- CE-377: sai da rotatória para o sul ----------
+  { nome: 'CE-377', tipo: 'avenida', w: 12, pts: [naRot(Math.PI / 2), [-40, 650], [-20, 950]] },
+  // ---------- Av. do Contorno: contorna o Centro pelo leste e pelo norte ----------
+  { nome: 'Av. do Contorno', tipo: 'avenida', w: 11, principal: true,
+    pts: [naRot(0), [100, 525], [270, 470], [405, 300], [452, 60], [435, -200], [335, -450], [150, -590], [-45, -600]] },
+  // ---------- leste: avenida até a ponte do Jaguaribe ----------
+  { nome: 'Estrada do Jaguaribe', tipo: 'avenida', w: 12, principal: true, pts: [[-95, 40], [452, 40], [MUNDO.x1, 40]] },
+  // Estrada da Barragem das Pedrinhas: sai da Av. do Contorno e desce até a passagem molhada
+  { nome: 'Estrada das Pedrinhas', tipo: 'rua', w: 9, principal: true, pts: [[448, 100], [560, 160], [600, 300], [565, 440], [RB - 52, BARRAGEM.z]] },
+  { tipo: 'calcamento', w: 8, pts: [[RB - 52, BARRAGEM.z], [RB + 52, BARRAGEM.z]] },
+  // do outro lado do Jaguaribe: estrada de terra pela margem até a ponte (dá para voltar por ela)
+  { tipo: 'terra', w: 7, pts: [[RB + 52, BARRAGEM.z], bj(450), bj(300), bj(150), bj(40)] },
+  { tipo: 'terra', w: 7, pts: [bj(40), bj(-300), bj(-700)] },
+
+  // ---------- Centro (a grade antiga; na frente da igreja não passa rua, é tudo praça até o Cruzeiro) ----------
   { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 8, pts: [[-45, 27], [40, 27]] },
   { nome: 'Rua Cônego Bessa', tipo: 'rua', w: 8, pts: [[40, -150], [40, 215]] },
   { tipo: 'rua', w: 8, pts: [[105, -150], [105, 215]] },
-  { tipo: 'rua', w: 8, pts: [[-95, -120], [-95, 215]] },
   { nome: 'Rua Padre Custódio', tipo: 'rua', w: 8, pts: [[-80, -150], [170, -150]] },
   { nome: 'Rua Cel. José Nunes', tipo: 'rua', w: 8, pts: [[-95, 95], [170, 95]] },
   { nome: 'Rua João Maria de Freitas', tipo: 'rua', w: 8, pts: [[-95, 150], [170, 150]] },
-  { tipo: 'rua', w: 8, pts: [[-120, 215], [340, 215]] },
+  { tipo: 'rua', w: 8, pts: [[-160, 215], [452, 215]] },
   { tipo: 'rua', w: 8, pts: [[-45, -215], [170, -215]] },
   { tipo: 'rua', w: 7, pts: [[105, -215], [105, -150]] },
   { tipo: 'rua', w: 8, pts: [[40, -40], [170, -40]] },
-  // sul do Centro
-  { tipo: 'rua', w: 8, pts: [[-120, 280], [170, 280]] },
-  { tipo: 'rua', w: 8, pts: [[-130, 345], [170, 345]] },
-  { tipo: 'rua', w: 8, pts: [[-140, 410], [160, 410]] },
-  { tipo: 'rua', w: 8, pts: [[-100, 215], [-100, 420]] },
-  { tipo: 'rua', w: 8, pts: [[40, 215], [40, 420]] },
-  { tipo: 'rua', w: 8, pts: [[105, 215], [105, 420]] },
-  // Cidade Alta (bairro Antônio Holanda): grade ao longo da CE-265
-  { tipo: 'rua', w: 8, pts: [[-500, 12], [-225, 12]] },
-  { nome: 'Rua Maria José Chaves de Almeida', tipo: 'rua', w: 8, pts: [[-500, 75], [-225, 75]] },
-  { nome: 'Rua Rosa Tereza de Jesus', tipo: 'rua', w: 8, pts: [[-500, 110], [-230, 110]] },
-  { nome: 'Rua Raimundo Nonato da Silva', tipo: 'rua', w: 8, pts: [[-500, 145], [-240, 145]] },
-  ...[-460, -420, -380, -340, -260].map((x) => ({ tipo: 'rua', w: 8, pts: [[x, 12], [x, 180]] })),
-  // Sítio Ilha: estrada de terra que sai da Cidade Alta, passa a ponte pequena do riacho e entra nos sítios
-  { nome: 'Estrada da Ilha', tipo: 'terra', w: 7, pts: [[-300, 12], [-300, -300]] },
-  { tipo: 'terra', w: 6, pts: [[-440, -190], [-215, -190]] },
-  { tipo: 'terra', w: 6, pts: [[-400, -270], [-300, -270]] },
-  // Roçado (logo depois do Centro, na CE-265)
-  { nome: 'Rua do Roçado', tipo: 'rua', w: 8, pts: [[170, -40], [345, -40]] },
-  { tipo: 'rua', w: 8, pts: [[170, 95], [345, 95]] },
-  { tipo: 'rua', w: 8, pts: [[225, -80], [225, 300]] },
-  { tipo: 'rua', w: 8, pts: [[280, -80], [280, 300]] },
-  { tipo: 'rua', w: 8, pts: [[340, -80], [340, 260]] },
-  { tipo: 'rua', w: 8, pts: [[170, -80], [340, -80]] },
-  // Bom Nome (embaixo do Roçado)
-  { tipo: 'rua', w: 8, pts: [[170, 160], [340, 160]] },
-  { tipo: 'rua', w: 8, pts: [[170, 260], [340, 260]] },
-  { tipo: 'rua', w: 8, pts: [[170, 300], [280, 300]] },
+  // Rua Inácio Mendes: sai da avenida a noroeste da Matriz e vai até a pontezinha da Ilha
+  { nome: 'Rua Inácio Mendes', tipo: 'rua', w: 7, pts: [[-45, -108], [-227, -108]] },
+  // oeste do Centro, entre a Rua Cel. Antônio Joaquim e o riacho
+  { tipo: 'rua', w: 7, pts: [[-165, -40], [-165, 215]] },
+  { tipo: 'rua', w: 7, pts: [[-210, 40], [-95, 40]] },
+  { tipo: 'rua', w: 7, pts: [[-215, 150], [-95, 150]] },
+  // sul do Centro (caminho da rotatória até a Rodoviária, com mais espaço)
+  { nome: 'Rua Sindulfo Chaves', tipo: 'rua', w: 9, principal: true, pts: [[-150, 280], [170, 280]] },
+  { tipo: 'rua', w: 8, pts: [[-120, 345], [170, 345]] },
+  { tipo: 'rua', w: 8, pts: [[-95, 410], [160, 410]] },
+  { tipo: 'rua', w: 8, pts: [[40, 215], [40, 410]] },
+  { tipo: 'rua', w: 8, pts: [[105, 215], [105, 410]] },
+  { nome: 'Av. Evaldo Holanda Maia', tipo: 'avenida', w: 12, pts: [[170, -300], [170, 410]] },
+  { nome: 'Av. dos Expedicionários', tipo: 'avenida', w: 11, pts: [[40, -150], [170, -300], [335, -450]] },
+
+  // ---------- Pitombeira (leste do Centro, dentro do Contorno) ----------
+  { tipo: 'rua', w: 8, pts: [[170, -40], [444, -40]] },
+  { tipo: 'rua', w: 8, pts: [[170, 95], [442, 95]] },
+  { tipo: 'rua', w: 8, pts: [[170, 155], [432, 155]] },
+  { tipo: 'rua', w: 8, pts: [[170, 290], [395, 290]] },
+  { tipo: 'rua', w: 8, pts: [[170, 360], [345, 360]] },
+  { tipo: 'rua', w: 8, pts: [[235, -100], [235, 440]] },
+  { tipo: 'rua', w: 8, pts: [[300, -100], [300, 420]] },
+  { tipo: 'rua', w: 8, pts: [[370, -100], [370, 330]] },
+  // ---------- Bom Nome (nordeste, dentro do Contorno) ----------
+  { tipo: 'rua', w: 8, pts: [[170, -100], [441, -100]] },
+  { nome: 'Rua do Bom Nome', tipo: 'rua', w: 8, pts: [[170, -165], [437, -165]] },
+  { tipo: 'rua', w: 8, pts: [[170, -230], [420, -230]] },
+  { tipo: 'rua', w: 8, pts: [[170, -290], [395, -290]] },
+  { tipo: 'rua', w: 8, pts: [[225, -350], [372, -350]] },
+  { tipo: 'rua', w: 8, pts: [[370, -100], [370, -360]] },
+  // ---------- Roçado (norte, ao longo da avenida) ----------
+  { tipo: 'rua', w: 8, pts: [[-140, -280], [95, -280]] },
+  { nome: 'Rua do Roçado', tipo: 'rua', w: 8, pts: [[-140, -340], [95, -340]] },
+  { tipo: 'rua', w: 8, pts: [[-140, -400], [95, -400]] },
+  { tipo: 'rua', w: 8, pts: [[-140, -460], [95, -460]] },
+  { tipo: 'rua', w: 8, pts: [[-120, -520], [95, -520]] },
+  { tipo: 'rua', w: 8, pts: [[-110, -250], [-110, -560]] },
+  { tipo: 'rua', w: 8, pts: [[25, -230], [25, -592]] },
+  { tipo: 'rua', w: 8, pts: [[95, -215], [95, -575]] },
+
+  // ---------- Cidade Alta (bairro Antônio Holanda): quadras dos dois lados da CE-265 ----------
+  { tipo: 'rua', w: 8, pts: paralela(-55, -1250, -880) },
+  { tipo: 'rua', w: 8, pts: paralela(-110, -1180, -940) },
+  { nome: 'Rua Maria José Chaves de Almeida', tipo: 'rua', w: 8, pts: paralela(45) },
+  { nome: 'Rua Rosa Tereza de Jesus', tipo: 'rua', w: 8, pts: paralela(90) },
+  { nome: 'Rua Raimundo Nonato da Silva', tipo: 'rua', w: 8, pts: paralela(135, -1230, -760) },
+  ...[-1180, -1110, -1040].map((x) => ({ tipo: 'rua', w: 8, pts: travessa(x, -110, 135) })),
+  { tipo: 'rua', w: 8, pts: travessa(-1250, -55, 135) },
+  ...[-940].map((x) => ({ tipo: 'rua', w: 8, pts: travessa(x, -110, 135) })),
+  ...[-880, -820, -760].map((x) => ({ tipo: 'rua', w: 8, pts: travessa(x, -55, 135) })),
+  // estradas de terra saindo da Cidade Alta para as roças
+  { tipo: 'terra', w: 6, pts: [[-1180, Math.round(zCE265(-1180) - 110)], [-1220, -100]] },
+  { tipo: 'terra', w: 6, pts: [[-940, Math.round(zCE265(-940) + 135)], [-900, 330], [-820, 520]] },
+
+  // ---------- Sítio Ilha: estrada de terra que sai da CE-265 logo depois da ponte (lado esquerdo) ----------
+  { nome: 'Estrada da Ilha', tipo: 'terra', w: 7, principal: true,
+    pts: [[-492, Math.round(zCE265(-492))], [-470, 90], [-420, 0], [-340, -60], [-275, -105], [-249, -108]] },
+  { tipo: 'terra', w: 6, pts: [[-420, 0], [-560, -40]] },
+  { tipo: 'terra', w: 6, pts: [[-340, -60], [-330, 120], [-420, 165]] },
+];
+
+// Continuação das estradas para fora da área jogável (só desenho: ninguém dirige lá)
+export const ESTRADAS_FORA = [
+  { tipo: 'avenida', w: 12, pts: [[-1450, 97], [-1650, 105], [-1830, 125]] },
+  { tipo: 'avenida', w: 12, pts: [[-45, -750], [-55, -950], [-80, -1130]] },
+  { tipo: 'avenida', w: 12, pts: [[-20, 950], [0, 1150], [30, 1330]] },
+  { tipo: 'avenida', w: 12, pts: [[MUNDO.x1, 40], [1300, 45], [1480, 60]] },
+  { tipo: 'terra', w: 7, pts: [bj(-700), bj(-900), bj(-1130)] },
+  { tipo: 'terra', w: 6, pts: [[-820, 520], [-760, 760], [-700, 1000], [-690, 1320]] },
 ];
 
 // Transforma o anel em pontos
@@ -75,6 +131,8 @@ for (const e of ESTRADAS) {
       e.pts.push([e.anel.x + Math.cos(a) * e.anel.r, e.anel.z + Math.sin(a) * e.anel.r]);
     }
   }
+  // os caminhos principais ficam um pouco mais largos
+  if (e.principal && e.tipo !== 'terra') e.w += 1;
 }
 
 // Lista de trechos, para saber a distância até a rua mais próxima
@@ -82,21 +140,78 @@ export const TRECHOS = [];
 for (const e of ESTRADAS) {
   for (let i = 0; i < e.pts.length - 1; i++) {
     const [ax, az] = e.pts[i], [bx, bz] = e.pts[i + 1];
-    TRECHOS.push({ ax, az, bx, bz, w: e.w, e });
+    const dx = bx - ax, dz = bz - az;
+    TRECHOS.push({ ax, az, bx, bz, w: e.w, e, i, dx, dz, L2: dx * dx + dz * dz || 1 });
   }
 }
 
+// ---------- grade espacial (o mapa cresceu: nada de varrer todos os trechos a cada quadro) ----------
+const CEL = 20, MARGEM = 52;   // cada célula guarda os trechos a até ~50 m dela
+const grade = new Map();
+for (const t of TRECHOS) {
+  const x0 = Math.floor((Math.min(t.ax, t.bx) - MARGEM) / CEL), x1 = Math.floor((Math.max(t.ax, t.bx) + MARGEM) / CEL);
+  const z0 = Math.floor((Math.min(t.az, t.bz) - MARGEM) / CEL), z1 = Math.floor((Math.max(t.az, t.bz) + MARGEM) / CEL);
+  for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) {
+    // só guarda se o trecho passa mesmo perto da célula
+    const cx = (i + 0.5) * CEL, cz = (j + 0.5) * CEL;
+    const u = Math.max(0, Math.min(1, ((cx - t.ax) * t.dx + (cz - t.az) * t.dz) / t.L2));
+    if (Math.hypot(cx - t.ax - t.dx * u, cz - t.az - t.dz * u) > MARGEM + CEL * 0.71) continue;
+    const k = i * 100003 + j;
+    let l = grade.get(k); if (!l) grade.set(k, (l = [])); l.push(t);
+  }
+}
+const VAZIO = [];
+// trechos que passam a até ~50 m de (x, z)
+export function trechosPerto(x, z) { return grade.get(Math.floor(x / CEL) * 100003 + Math.floor(z / CEL)) || VAZIO; }
+
+// distância até a beira da rua mais próxima (999 = nenhuma rua a menos de ~50 m)
 export function distRua(x, z) {
-  let melhor = 1e9;
-  for (const t of TRECHOS) {
-    const dx = t.bx - t.ax, dz = t.bz - t.az;
-    const L = dx * dx + dz * dz;
-    let u = ((x - t.ax) * dx + (z - t.az) * dz) / L;
-    u = Math.max(0, Math.min(1, u));
-    const d = Math.hypot(x - (t.ax + u * dx), z - (t.az + u * dz)) - t.w / 2;
+  let melhor = 999;
+  for (const t of trechosPerto(x, z)) {
+    const u = Math.max(0, Math.min(1, ((x - t.ax) * t.dx + (z - t.az) * t.dz) / t.L2));
+    const d = Math.hypot(x - (t.ax + u * t.dx), z - (t.az + u * t.dz)) - t.w / 2;
     if (d < melhor) melhor = d;
   }
   return melhor;
+}
+
+// algum trecho de outra estrada a menos de (w/2 + folga) deste ponto? (cruzamentos)
+export function pertoDeOutra(x, z, e, folga = 4) {
+  for (const t of trechosPerto(x, z)) {
+    if (t.e === e) continue;
+    const u = Math.max(0, Math.min(1, ((x - t.ax) * t.dx + (z - t.az) * t.dz) / t.L2));
+    if (Math.hypot(x - (t.ax + u * t.dx), z - (t.az + u * t.dz)) < t.w / 2 + folga) return true;
+  }
+  return false;
+}
+
+// grade grossa (100 m) para sortear um ponto de rua a uma certa distância (trânsito, pedestres e polícia)
+const CG = 100, gradeG = new Map();
+for (const t of TRECHOS) {
+  const n = Math.max(1, Math.ceil(Math.sqrt(t.L2) / 25));
+  const vistos = new Set();
+  for (let k = 0; k <= n; k++) {
+    const x = t.ax + t.dx * k / n, z = t.az + t.dz * k / n, key = Math.floor(x / CG) * 100003 + Math.floor(z / CG);
+    if (vistos.has(key)) continue; vistos.add(key);
+    let l = gradeG.get(key); if (!l) gradeG.set(key, (l = [])); l.push(t);
+  }
+}
+// sorteia um ponto numa rua (filtro(e) decide quais servem) entre dmin e dmax de (cx, cz)
+export function sortearPontoDeRua(cx, cz, dmin, dmax, filtro = null, rnd = Math.random, tentativas = 24) {
+  const lista = [];
+  const i0 = Math.floor((cx - dmax) / CG), i1 = Math.floor((cx + dmax) / CG);
+  const j0 = Math.floor((cz - dmax) / CG), j1 = Math.floor((cz + dmax) / CG);
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+    const l = gradeG.get(i * 100003 + j);
+    if (l) for (const t of l) if (!filtro || filtro(t.e)) lista.push(t);
+  }
+  if (!lista.length) return null;
+  for (let k = 0; k < tentativas; k++) {
+    const t = lista[Math.floor(rnd() * lista.length)], f = rnd();
+    const x = t.ax + t.dx * f, z = t.az + t.dz * f, d = Math.hypot(x - cx, z - cz);
+    if (d >= dmin && d <= dmax) return { e: t.e, i: t.i, f, x, z };
+  }
+  return null;
 }
 
 function alturaRua(x, z) {
@@ -117,17 +232,23 @@ function fita(pts, w, dy, cor, posArr, corArr, uvArr, tracejado = false) {
   const c = new THREE.Color(cor);
   let dist = 0;
   const lu = w / 4;
+  // normal de cada amostra (média dos dois lados: as curvas ficam sem rachadura)
+  const nrm = amostras.map((p, i) => {
+    const a = amostras[Math.max(0, i - 1)], b = amostras[Math.min(amostras.length - 1, i + 1)];
+    const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+    return [-dz / L * w / 2, dx / L * w / 2];
+  });
+  const alt = amostras.map((p) => alturaRua(p[0], p[1]) + dy);
   for (let i = 0; i < amostras.length - 1; i++) {
     const a = amostras[i], b = amostras[i + 1];
-    const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     if (tracejado && Math.floor(i / 2) % 2 === 1) { dist += L; continue; }
-    const nx = -dz / L * w / 2, nz = dx / L * w / 2;
-    const ya = alturaRua(a[0], a[1]) + dy, yb = alturaRua(b[0], b[1]) + dy;
-    const v = [
-      a[0] + nx, ya, a[1] + nz, b[0] + nx, yb, b[1] + nz, a[0] - nx, ya, a[1] - nz,
-      a[0] - nx, ya, a[1] - nz, b[0] + nx, yb, b[1] + nz, b[0] - nx, yb, b[1] - nz,
-    ];
-    posArr.push(...v);
+    const [nax, naz] = nrm[i], [nbx, nbz] = nrm[i + 1];
+    const ya = alt[i], yb = alt[i + 1];
+    posArr.push(
+      a[0] + nax, ya, a[1] + naz, b[0] + nbx, yb, b[1] + nbz, a[0] - nax, ya, a[1] - naz,
+      a[0] - nax, ya, a[1] - naz, b[0] + nbx, yb, b[1] + nbz, b[0] - nbx, yb, b[1] - nbz,
+    );
     for (let k = 0; k < 6; k++) corArr.push(c.r, c.g, c.b);
     const va = dist / 4, vb = (dist + L) / 4;
     uvArr.push(0, va, 0, vb, lu, va, lu, va, 0, vb, lu, vb);
@@ -152,17 +273,29 @@ function malha(pos, cor, uv, offset, mapa, rugosidade = 0.9) {
 export function criarEstradas(cena, tex) {
   const nova = () => ({ p: [], c: [], u: [] });
   const calc = nova(), terra = nova(), asf = nova(), faixa = nova();
-  for (const e of ESTRADAS) {
+  for (const e of [...ESTRADAS, ...ESTRADAS_FORA]) {
     if (e.tipo === 'terra') fita(e.pts, e.w, 0.05, '#b98f5e', terra.p, terra.c, terra.u);
     else if (e.tipo === 'calcamento') fita(e.pts, e.w, 0.06, '#9c9a92', asf.p, asf.c, asf.u);
     else {
-      fita(e.pts, e.w + 4, 0.05, '#d9d2c2', calc.p, calc.c, calc.u); // calçada
-      fita(e.pts, e.w, 0.07, '#5d5e63', asf.p, asf.c, asf.u);
-      if (e.tipo === 'avenida') fita(e.pts, 0.35, 0.09, '#f2c230', faixa.p, faixa.c, faixa.u, true);
+      // asfalto novo nos caminhos principais (mais escuro); calçada só nas ruas com casa
+      if (!e.anel) fita(e.pts, e.w + 4, 0.05, '#d9d2c2', calc.p, calc.c, calc.u); // calçada
+      fita(e.pts, e.w, 0.07, e.principal ? '#4f5055' : '#5d5e63', asf.p, asf.c, asf.u);
+      if (e.tipo === 'avenida' && !e.anel) fita(e.pts, 0.35, 0.09, '#f2c230', faixa.p, faixa.c, faixa.u, true);
+      if (e.principal && e.tipo === 'avenida') { // faixas brancas da beira nos caminhos principais
+        for (const s of [-1, 1]) fita(deslocar(e.pts, s * (e.w / 2 - 0.6)), 0.22, 0.09, '#eeeeea', faixa.p, faixa.c, faixa.u);
+      }
     }
   }
   cena.add(malha(calc.p, calc.c, calc.u, 1, tex.calcada, 0.85));
   cena.add(malha(terra.p, terra.c, terra.u, 2, tex.terra, 1));
   cena.add(malha(asf.p, asf.c, asf.u, 3, tex.asfalto, 0.75));
   cena.add(malha(faixa.p, faixa.c, faixa.u, 4, null, 0.6));
+}
+
+function deslocar(pts, d) {
+  return pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+    return [p[0] - dz / L * d, p[1] + dx / L * d];
+  });
 }

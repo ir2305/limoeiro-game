@@ -1,5 +1,5 @@
 // Trânsito: carros andando sozinhos pelas avenidas e ruas
-import { ESTRADAS } from './estradas.js';
+import { ESTRADAS, sortearPontoDeRua } from './estradas.js';
 import { Veiculo } from './veiculos.js';
 import { rng } from './util.js';
 import { criarPessoa, sentar } from './pessoas.js';
@@ -8,8 +8,9 @@ const CORES = ['#f4f4f2', '#b9bcc2', '#1d1f24', '#c1121f', '#1d4e89', '#5b6168',
 
 export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3) {
   const r = rng(4242);
-  const rotas = ESTRADAS.filter((e) => e.tipo === 'avenida' || (e.tipo === 'rua' && e.pts.length === 2 && r() < 0.6));
+  const rotas = ESTRADAS.filter((e) => !e.anel && (e.tipo === 'avenida' || (e.tipo === 'rua' && e.pts.length === 2 && r() < 0.6)));
   const carros = [];
+  const rotaSet = new Set(rotas);
   for (let i = 0; i < qtd; i++) {
     const e = rotas[i % rotas.length];
     const seg = []; let total = 0;
@@ -45,21 +46,20 @@ export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3) {
     for (let n = 0; n < carros.length; n++) {
       const v = carros[(iRec = (iRec + 1) % carros.length)];
       if (!v.ia || !v.npc || v.motorista || v.explodiu || Math.hypot(v.pos.x - cx, v.pos.z - cz) < 280) continue;
-      for (let tent = 0; tent < 12; tent++) {
-        const e = rotas[Math.floor(r() * rotas.length)];
+      for (let tent = 0; tent < 6; tent++) {
         const pesado = v.spec.caminhao;
-        if (pesado && e.tipo !== 'avenida') continue;
-        const seg = []; let total = 0;
+        // ponto de rua a 100–200 m (pela grade das ruas, que o mapa é grande)
+        const p = sortearPontoDeRua(cx, cz, 100, 200, (e) => rotaSet.has(e) && (!pesado || e.tipo === 'avenida'), r);
+        if (!p) return;
+        const e = p.e;
+        const seg = []; let total = 0, s0 = 0;
         for (let k = 0; k < e.pts.length - 1; k++) {
           const L = Math.hypot(e.pts[k + 1][0] - e.pts[k][0], e.pts[k + 1][1] - e.pts[k][1]);
+          if (k === p.i) s0 = total + L * p.f;
           seg.push({ a: e.pts[k], b: e.pts[k + 1], L, ini: total }); total += L;
         }
-        if (total < 40) continue;
-        const s0 = 10 + r() * (total - 20);
-        const sg = seg.find((q) => s0 >= q.ini && s0 <= q.ini + q.L) || seg[0];
-        const u = (s0 - sg.ini) / sg.L, px = sg.a[0] + (sg.b[0] - sg.a[0]) * u, pz = sg.a[1] + (sg.b[1] - sg.a[1]) * u;
-        const d = Math.hypot(px - cx, pz - cz);
-        if (d < 100 || d > 200) continue;
+        if (total < 40 || s0 < 10 || s0 > total - 10) continue;
+        const sg = seg[p.i], px = p.x, pz = p.z;
         const ia = v.ia; ia.seg = seg; ia.total = total; ia.s = s0; ia.dir = r() < 0.5 ? 1 : -1;
         ia.faixa = e.tipo === 'avenida' ? e.w / 4 : e.w / 4 - 0.4;
         const dx = (sg.b[0] - sg.a[0]) / sg.L * ia.dir, dz = (sg.b[1] - sg.a[1]) / sg.L * ia.dir;

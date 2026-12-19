@@ -23,7 +23,8 @@ function textura(redonda) {
   return t;
 }
 
-function malha(lista, redonda) {
+const MATS = new Map();
+function malha(lista, redonda, tex) {
   const pos = [], uv = [];
   for (const [x, z, w, d, ry] of lista) {
     const c = Math.cos(ry), s = Math.sin(ry);
@@ -36,16 +37,31 @@ function malha(lista, redonda) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({
-    map: textura(redonda), transparent: true, depthWrite: false, color: '#000000',
-    polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12,
-  }));
-  m.material.map.colorSpace = THREE.NoColorSpace;
+  if (!MATS.has(redonda)) {
+    const mt = new THREE.MeshBasicMaterial({
+      map: tex, transparent: true, depthWrite: false, color: '#000000',
+      polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12,
+    });
+    mt.map.colorSpace = THREE.NoColorSpace;
+    MATS.set(redonda, mt);
+  }
+  const m = new THREE.Mesh(g, MATS.get(redonda));
   m.renderOrder = 1;
   return m;
 }
 
+// separa por pedaços de 400 m: o mapa é grande e assim o que está fora da tela nem é desenhado
+function porCelula(lista) {
+  const m = new Map();
+  for (const it of lista) {
+    const k = Math.floor(it[0] / 400) + ',' + Math.floor(it[1] / 400);
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(it);
+  }
+  return [...m.values()];
+}
 export function criarSombras(cena) {
-  if (RET.length) cena.add(malha(RET, false));
-  if (RED.length) cena.add(malha(RED, true));
+  const texR = textura(false), texC = textura(true);
+  for (const l of porCelula(RET)) { const m = malha(l, false, texR); m.geometry.computeBoundingSphere(); cena.add(m); }
+  for (const l of porCelula(RED)) { const m = malha(l, true, texC); m.geometry.computeBoundingSphere(); cena.add(m); }
 }

@@ -1,6 +1,6 @@
 // Rio Jaguaribe, a ponte e a Barragem das Pedrinhas (passagem molhada com queda d'água)
 import * as THREE from 'three';
-import { rioX, BARRAGEM, PONTES, AGUA_ACIMA, AGUA_ABAIXO, AGUA_BANABUIU, AGUA_VARZEA, BANABUIU, VARZEA, alturaTerreno } from './terreno.js';
+import { rioX, BARRAGEM, PONTES, alturaPonte, AGUA_ACIMA, AGUA_ABAIXO, AGUA_BANABUIU, AGUA_VARZEA, BANABUIU, BRACO, RIACHO, alturaTerreno } from './terreno.js';
 import { PECA } from './construtor.js';
 import { rng } from './util.js';
 import { placa } from './placas.js';
@@ -87,10 +87,12 @@ export function criarRio(cena, cons, tex) {
   });
   const bz = BARRAGEM.z, meia = BARRAGEM.larg / 2;
   // o Jaguaribe corre para o norte: acima da barragem (sul) a água fica alta, abaixo (norte) baixa
-  cena.add(faixaAgua(-560, bz - meia + 0.5, AGUA_ABAIXO, matRio));
-  cena.add(faixaAgua(bz + meia - 0.5, 560, AGUA_ACIMA, matRio));
-  cena.add(aguaLinha(BANABUIU, 22, AGUA_BANABUIU, matRio));
-  cena.add(aguaLinha(VARZEA, 4.5, AGUA_VARZEA, matRio));
+  // (os rios continuam para fora da área jogável, até onde a vista alcança)
+  cena.add(faixaAgua(-1150, bz - meia + 0.5, AGUA_ABAIXO, matRio));
+  cena.add(faixaAgua(bz + meia - 0.5, 1340, AGUA_ACIMA, matRio));
+  cena.add(aguaLinha(BANABUIU, 25.5, AGUA_BANABUIU, matRio));
+  cena.add(aguaLinha(BRACO, 25.5, AGUA_BANABUIU, matRio));
+  cena.add(aguaLinha(RIACHO, 4.5, AGUA_VARZEA, matRio));
 
   // ---------- Barragem das Pedrinhas ----------
   const bx = BARRAGEM.x;
@@ -160,23 +162,43 @@ export function criarRio(cena, cons, tex) {
   placa(cena, ['BARRAGEM DAS PEDRINHAS', 'Rio Jaguaribe'], bx + 54, bz - 9, Math.PI, { w: 9, h: 2.6, fundo: '#7a4a1e' });
 
   // ---------- Pontes ----------
+  // dir = direção do comprimento; o piso faz um arco (sem degrau nas cabeceiras), montado em pedaços inclinados.
+  // A pontezinha da Ilha é estreita e não tem guarda-corpo (só um meio-fio baixo)
   for (const p of PONTES) {
-    const em = (ao, at) => (p.eixo === 'x' ? [p.x + ao, p.z + at] : [p.x + at, p.z + ao]);
-    const ry = p.eixo === 'x' ? 0 : Math.PI / 2;
-    cons.add(PECA.caixa, '#b9b5ab', p.x, p.y - 1.2, p.z, { sx: p.comp, sy: 1.2, sz: p.larg, ry });
-    for (const s of [-1, 1]) {
-      const [gx, gz] = em(0, s * (p.larg / 2 - 0.3));
-      cons.add(PECA.caixa, '#d8d4ca', gx, p.y, gz, { sx: p.comp, sy: 1.1, sz: 0.4, ry });
-      const [ax, az] = em(-p.comp / 2, s * (p.larg / 2 - 0.3)), [bx, bz] = em(p.comp / 2, s * (p.larg / 2 - 0.3));
-      addCaixa(Math.min(ax, bx) - 0.25, Math.min(az, bz) - 0.25, Math.max(ax, bx) + 0.25, Math.max(az, bz) + 0.25);
+    const [ux, uz] = p.dir;
+    const em = (ao, at) => [p.x + ux * ao - uz * at, p.z + uz * ao + ux * at];
+    const ry = Math.atan2(-uz, ux); // peças com o comprimento (sx) ao longo de dir
+    const esp = p.semGuarda ? 0.45 : 1.2;
+    const N = Math.max(6, Math.round(p.comp / 6)), passo = p.comp / N;
+    for (let i = 0; i < N; i++) {
+      const a0 = -p.comp / 2 + i * passo, a1 = a0 + passo, y0 = alturaPonte(p, a0), y1 = alturaPonte(p, a1);
+      const [cx, cz] = em((a0 + a1) / 2, 0), incl = Math.atan2(y1 - y0, passo), ym = (y0 + y1) / 2;
+      const L = Math.hypot(passo, y1 - y0) + 0.05;
+      cons.add(PECA.caixa, p.semGuarda ? '#a9a49a' : '#b9b5ab', cx, ym - esp, cz, { sx: L, sy: esp, sz: p.larg, ry, rz: incl });
+      for (const s of [-1, 1]) {
+        const [gx, gz] = em((a0 + a1) / 2, s * (p.larg / 2 - (p.semGuarda ? 0.12 : 0.3)));
+        if (p.semGuarda) cons.add(PECA.caixa, '#cfcabd', gx, ym - 0.02, gz, { sx: L, sy: 0.14, sz: 0.24, ry, rz: incl });
+        else cons.add(PECA.caixa, '#d8d4ca', gx, ym - 0.05, gz, { sx: L, sy: 1.15, sz: 0.4, ry, rz: incl });
+      }
     }
-    for (let i = -p.comp / 2 + 12; i <= p.comp / 2 - 12; i += 15) {
+    if (!p.semGuarda) for (const s of [-1, 1]) { // parede de colisão do guarda-corpo
+      if (Math.abs(ux) > 0.999 || Math.abs(uz) > 0.999) {
+        const [ax, az] = em(-p.comp / 2, s * (p.larg / 2 - 0.3)), [bx, bz] = em(p.comp / 2, s * (p.larg / 2 - 0.3));
+        addCaixa(Math.min(ax, bx) - 0.25, Math.min(az, bz) - 0.25, Math.max(ax, bx) + 0.25, Math.max(az, bz) + 0.25);
+      } else for (let a = -p.comp / 2; a < p.comp / 2; a += 0.6) { // ponte diagonal: pedacinhos
+        const [cx, cz] = em(a + 0.3, s * (p.larg / 2 - 0.25));
+        addCaixa(cx - 0.3, cz - 0.3, cx + 0.3, cz + 0.3);
+      }
+    }
+    for (let i = -p.comp / 2 + 12; i <= p.comp / 2 - 12; i += 15) { // pilares
       const [cx, cz] = em(i, 0);
-      const h = alturaTerreno(cx, cz);
-      if (h < p.y - 1.5) cons.add(PECA.cilindro, '#9c988f', cx, h - 1, cz, { sx: 1.3, sy: p.y - h, sz: 1.3 });
+      const h = alturaTerreno(cx, cz), y = alturaPonte(p, i) - esp;
+      if (h < y - 0.5) cons.add(PECA.cilindro, '#9c988f', cx, h - 1, cz, { sx: p.semGuarda ? 0.4 : 1.3, sy: y - h + 1, sz: p.semGuarda ? 0.4 : 1.3 });
     }
-    const [sx, sz] = em(-p.comp / 2 - 8, -p.larg / 2 - 4);
-    placa(cena, [p.nome], sx, sz, ry, { w: 8, h: 1.4 });
+    if (p.nome) {
+      const [sx, sz] = em(-p.comp / 2 - 8, -p.larg / 2 - 4);
+      placa(cena, [p.nome], sx, sz, ry, { w: 8, h: 1.4 });
+    }
   }
 
   let t = 0;

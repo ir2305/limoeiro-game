@@ -16,18 +16,27 @@ export function addCaixa(x0, z0, x1, z1) {
   return c;
 }
 
-// Caixa girada: guarda o retângulo que envolve
+// Caixa girada: o retângulo que envolve serve para a grade e para não pôr casa em cima de casa,
+// mas a batida usa a caixa girada de verdade (antes os cantos do retângulo invadiam a rua: "bater no nada")
 export function addCaixaGirada(x, z, w, d, ry) {
   const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry));
   const hw = (w * c + d * s) / 2, hd = (w * s + d * c) / 2;
-  return addCaixa(x - hw, z - hd, x + hw, z + hd);
+  const cx = addCaixa(x - hw, z - hd, x + hw, z + hd);
+  if (Math.min(c, s) > 0.01) { cx.obb = { x, z, c: Math.cos(ry), s: Math.sin(ry), hw: w / 2, hd: d / 2 }; cx.grande = w * d > 8; }
+  return cx;
+}
+function toca(c, x, z, r) {
+  if (!(x + r > c.x0 && x - r < c.x1 && z + r > c.z0 && z - r < c.z1)) return false;
+  const o = c.obb; if (!o) return true;
+  const dx = x - o.x, dz = z - o.z; // volta para o espaço da casa (inverso de local())
+  return Math.abs(dx * o.c - dz * o.s) < o.hw + r && Math.abs(dx * o.s + dz * o.c) < o.hd + r;
 }
 
 export function bate(x, z, r = 0.45) {
   const k = Math.floor(x / CEL) + ',' + Math.floor(z / CEL);
   const l = grade.get(k);
   if (!l) return false;
-  for (const c of l) if (x + r > c.x0 && x - r < c.x1 && z + r > c.z0 && z - r < c.z1) return true;
+  for (const c of l) if (toca(c, x, z, r)) return true;
   return false;
 }
 
@@ -56,6 +65,6 @@ export function livreDeTudo(x0, z0, x1, z1, folga = 1) {
 export function bateParede(x, z) {
   const l = grade.get(Math.floor(x / CEL) + ',' + Math.floor(z / CEL));
   if (!l) return false;
-  for (const c of l) if (c.grande && x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1) return true;
+  for (const c of l) if (c.grande && toca(c, x, z, 0)) return true;
   return false;
 }

@@ -1,9 +1,9 @@
 // Limoeiro do Norte — Parte 1 (mapa) + Parte 2 (veículos e gráficos novos)
 import * as THREE from 'three';
-import { criarTerreno, chao } from './terreno.js';
+import { criarTerreno, chao, foraDoMundo, MUNDO } from './terreno.js';
 import { criarEstradas } from './estradas.js';
 import { Construtor } from './construtor.js';
-import { bateParede } from './colisao.js';
+import { bateParede, CAIXAS } from './colisao.js';
 import { criarRio } from './rio.js';
 import { criarCentro } from './centro.js';
 import { CASAS, ASSENTOS, criarBairros, bairroEm } from './bairros.js';
@@ -45,7 +45,7 @@ async function iniciar(salvo) {
   renderer.toneMappingExposure = 0.62;
 
   const cena = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 1500);
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 1700);
   const gfx = criarGraficos(renderer, cena, camera);
   const { sol, dirSol, ceu } = gfx;
 
@@ -155,11 +155,12 @@ async function iniciar(salvo) {
   criarMeioFioEFaixas(cena, cons);
   const malhasCidade = cons.montar(cena, materiais);
   const detalhes = malhasCidade.filter((m) => m.userData.det);
+  const inteiras = malhasCidade.filter((m) => !m.userData.det);
   criarSombras(cena);
   status('Plantando o mato e levantando a Chapada do Apodi...'); await pausa();
   const celLeve = gfx.celular && gfx.qualidade === 'leve'; // celular no leve: corta o que mais pesa
   criarMato(cena, gfx.qualidade === 'alta' ? 9000 : celLeve ? 2500 : 4500);
-  criarHorizonte(cena);
+  const seguirHorizonte = criarHorizonte(cena);
 
   status('Estacionando carros, motos e bicicletas...'); await pausa();
   DETALHE.ligado = gfx.qualidade !== 'leve';
@@ -190,7 +191,7 @@ async function iniciar(salvo) {
   const arma = criarArma(cena, jogador);
   const som = new Som();
   ctl.aoInteragir = () => som.iniciar();
-  if (salvo && typeof salvo.x === 'number') {
+  if (salvo && typeof salvo.x === 'number' && chao(salvo.x, salvo.z).ok && !foraDoMundo(salvo.x, salvo.z)) {
     jogador.pos.set(salvo.x, chao(salvo.x, salvo.z).h, salvo.z);
     ctl.yaw = salvo.yaw ?? ctl.yaw;
   }
@@ -203,7 +204,7 @@ async function iniciar(salvo) {
   });
 
   // ---------- HUD ----------
-  let bairroAtual = '', tempoAviso = 0, tempoMsg = 0;
+  let bairroAtual = '', tempoAviso = 0, tempoMsg = 0, avisoFora = false;
   const mostrarBairro = (nome) => {
     $('bairro').textContent = nome;
     $('aviso').textContent = nome;
@@ -399,7 +400,7 @@ async function iniciar(salvo) {
     if (tempoLuz <= 0) {
       tempoLuz = 0.5;
       const cx = camera.position.x, cz = camera.position.z;
-      const perto = LAMPADAS.map((p) => [p, (p[0] - cx) ** 2 + (p[2] - cz) ** 2]).sort((a, b) => a[1] - b[1]).slice(0, NLUZ);
+      const perto = LAMPADAS.map((p) => [p, (p[0] - cx) ** 2 + (p[2] - cz) ** 2]).filter((a) => a[1] < 250 * 250).sort((a, b) => a[1] - b[1]).slice(0, NLUZ);
       luzesPoste.forEach((l, i) => { const p = perto[i]; if (p) l.position.set(p[0][0], p[0][1], p[0][2]); });
     }
     for (const l of luzesPoste) l.intensity = noite * 140;
@@ -639,6 +640,8 @@ async function iniciar(salvo) {
   const alvoCam = new THREE.Vector3(), foco = new THREE.Vector3(), focoV = new THREE.Vector3();
   let distCam = 9, distV = 0, tremor = 0, ombroK = 0, focoIni = false;
   let tInterior = 1;
+  let verCaixas = false, linhasCol = null, tCol = 0;
+  const MAT_COL = new THREE.LineBasicMaterial({ color: '#ff2020', depthTest: false });
   // mola criticamente amortecida (a câmera chega no lugar sem tranco e sem passar do ponto)
   const mola = (atual, alvo, vel, w, dt) => {
     const x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
@@ -924,6 +927,20 @@ async function iniciar(salvo) {
     if (ctl.acao('KeyN')) mensagem(som.alternarMudo() ? 'Som desligado' : 'Som ligado');
     if (ctl.acao('KeyM') || ctl.acao('Tab')) abrirMapa(!mapaAberto);
     if (mapaAberto) { ctl.acoes.clear(); desenharMapaGrande(); return; }
+    // tecla B: mostra as caixas de colisão perto de você em vermelho (para achar onde "bate no nada")
+    if (ctl.acao('KeyB')) { verCaixas = !verCaixas; mensagem(verCaixas ? 'Colisões visíveis (B para esconder)' : 'Colisões escondidas'); if (!verCaixas && linhasCol) { cena.remove(linhasCol); linhasCol.geometry.dispose(); linhasCol = null; } }
+    if (verCaixas && (tCol -= dt) <= 0) {
+      tCol = 0.5; if (linhasCol) { cena.remove(linhasCol); linhasCol.geometry.dispose(); }
+      const P = [], px = jogador.pos.x, pz = jogador.pos.z;
+      for (const c of CAIXAS) {
+        if (c.x1 < px - 50 || c.x0 > px + 50 || c.z1 < pz - 50 || c.z0 > pz + 50) continue;
+        const o = c.obb, k = o ? [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b2]) => [o.x + a * o.hw * o.c + b2 * o.hd * o.s, o.z - a * o.hw * o.s + b2 * o.hd * o.c])
+          : [[c.x0, c.z0], [c.x1, c.z0], [c.x1, c.z1], [c.x0, c.z1]];
+        for (let i = 0; i < 4; i++) { const [ax, az] = k[i], [bx, bz] = k[(i + 1) % 4]; for (const y of [0.1, 1.5]) P.push(ax, chao(ax, az).h + y, az, bx, chao(bx, bz).h + y, bz); }
+      }
+      linhasCol = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(P, 3)), MAT_COL);
+      linhasCol.renderOrder = 999; linhasCol.frustumCulled = false; cena.add(linhasCol);
+    }
     if (ctl.acao('KeyG')) {
       const q = gfx.trocarQualidade();
       $('qualidade').textContent = 'Gráfico: ' + NOMES_Q[q];
@@ -963,6 +980,27 @@ async function iniciar(salvo) {
       // quem vê você com arma na mão sai correndo
       tempoMedo -= dt;
       if (jogador.armado && tempoMedo <= 0) { tempoMedo = 0.6; pedestres.assustar(jogador.pos.x, jogador.pos.z, 9); }
+    }
+    // fim do mapa sem parede: passando do limite aparece o aviso (o nome do lugar vira "Saindo de Limoeiro")
+    // e o carro vai freando sozinho enquanto estiver indo para fora; voltando, anda normal
+    {
+      const p = emVeiculo ? emVeiculo.pos : jogador.pos, f = foraDoMundo(p.x, p.z);
+      if (f > 0) {
+        if (!avisoFora) { avisoFora = true; mensagem('Saindo de Limoeiro do Norte... dê a volta!'); }
+        if (emVeiculo) {
+          const qx = Math.min(MUNDO.x1, Math.max(MUNDO.x0, p.x)), qz = Math.min(MUNDO.z1, Math.max(MUNDO.z0, p.z));
+          const ox = (p.x - qx) / f, oz = (p.z - qz) / f;
+          const saindo = Math.sin(emVeiculo.ang) * Math.sign(emVeiculo.vel) * ox + Math.cos(emVeiculo.ang) * Math.sign(emVeiculo.vel) * oz;
+          if (saindo > 0) { // velocidade máxima para fora cai até zero uns 60 m depois do limite
+            const vmax = Math.max(0, 24 * (1 - f / 60)), v0 = Math.hypot(emVeiculo.vx, emVeiculo.vz);
+            if (v0 > vmax) {
+              const k = Math.max(vmax, v0 * (1 - Math.min(1, dt * 3))) / v0;
+              emVeiculo.vx *= k; emVeiculo.vz *= k; emVeiculo.vel *= k;
+            }
+            if (f > 60) { emVeiculo.pos.x -= ox * dt * 3; emVeiculo.pos.z -= oz * dt * 3; } // não deixa passar daí
+          }
+        }
+      } else if (f === 0 && avisoFora) avisoFora = false;
     }
     for (const v of veiculos) {
       if (v.fecharEm > 0) { v.fecharEm -= dt; if (v.fecharEm <= 0) v.alvoPorta = 0; }
@@ -1095,6 +1133,13 @@ async function iniciar(salvo) {
         const c = m.userData.centro, d2 = (c.x - cx) ** 2 + (c.z - cz) ** 2;
         m.visible = d2 < r2 && !window.__semDet; m.castShadow = d2 < rs;
       }
+      // mapa grande: o que está longe já está quase sumido na névoa, então nem desenha (células de 150 m)
+      const longe = window.__raioLonge || (gfx.qualidade === 'leve' ? 620 : gfx.qualidade === 'ultra' ? 1000 : 800);
+      const rl = (window.__semCorte ? 1e5 : longe) ** 2;
+      for (const m of inteiras) {
+        const c = m.userData.centro;
+        m.visible = (c.x - cx) ** 2 + (c.z - cz) ** 2 < rl;
+      }
     }
     // ---------- dia e noite ----------
     hora = (hora + dt / 120) % 24; // relógio de jogo, igual ao GTA: 1 minuto do jogo = 2 segundos (um dia inteiro em 48 minutos)
@@ -1105,6 +1150,7 @@ async function iniciar(salvo) {
     sol.position.copy(alvoCam).addScaledVector(dirSol, 220);
     sol.target.position.copy(alvoCam);
     ceu.position.copy(camera.position);
+    seguirHorizonte(camera);
     atualizarRio(dt);
     ciclistas.atualizar(dt, camera.position.x, camera.position.z);
     atualizarRelogio(dt, hora);
@@ -1168,12 +1214,16 @@ async function iniciar(salvo) {
     ads(on) { ctl.ads = on; },
     _jog() { return jogador; },
     _cic() { return ciclistas; },
-    _info() { const i = renderer.info.render; return { tri: i.triangles, calls: i.calls, det: detalhes.filter((m) => m.visible).length, detTot: detalhes.length, malhas: malhasCidade.length }; },
+    _info() { const i = renderer.info.render; return { progs: renderer.info.programs?.length, geos: renderer.info.memory.geometries, texs: renderer.info.memory.textures, tri: i.triangles, calls: i.calls, det: detalhes.filter((m) => m.visible).length, detTot: detalhes.length, malhas: malhasCidade.length }; },
     _casas() { return CASAS; },
     _verCasa(i, dist = 7, alt = 1.7, lado = 0.35) { const c = CASAS[i]; const fx = Math.sin(c.ry), fz = Math.cos(c.ry); const px = c.cx + fx * (c.d / 2 + dist) + Math.cos(c.ry) * lado * dist, pz = c.cz + fz * (c.d / 2 + dist) - Math.sin(c.ry) * lado * dist; jogador.pos.set(px, c.y0 + 0.2, pz); for (let k = 0; k < 6; k++) quadro(1 / 30); camera.position.set(px, c.y0 + alt, pz); camera.lookAt(c.cx + fx * c.d / 2, c.y0 + 2.2, c.cz + fz * c.d / 2); gfx.desenhar(); return [c.cx, c.cz, c.comercio]; },
     _vei() { return emVeiculo; },
     _veics() { return veiculos; }, _entrada: () => entrada, _voadora: () => voadora, _alvoVoa: () => alvoVoadora(),
+    _sync() { const gl = renderer.getContext(), px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return px[0]; }, // (teste) espera a placa de vídeo terminar
     _fotoEm(x, y, z, tx, ty, tz) { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); gfx.desenhar(); },
+    // (teste) névoa mais fraca para as fotos aéreas e sem cortar o que está longe
+    _aereo(lig = true) { cena.fog.density = lig ? 0.0004 : 0.0019; window.__semCorte = lig; lodT = 0; quadro(0.016); },
+    _tris() { let t = 0, n = 0; cena.traverse((o) => { if (o.isMesh && o.visible) { n++; const g = o.geometry; t += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); } }); return { tri: Math.round(t), malhas: n }; },
     _foto(dx, dy, dz) { const p = jogador.pos; camera.position.set(p.x + dx, p.y + dy, p.z + dz); camera.lookAt(p.x, p.y + 1.1, p.z); gfx.desenhar(); },
     destino(x, z) { marcarDestino([x, z]); },
     hora(h) { hora = h; },

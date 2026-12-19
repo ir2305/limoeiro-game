@@ -1,60 +1,105 @@
-// O chão da cidade, seguindo o mapa real de Limoeiro do Norte (simplificado), de oeste para leste:
-// Cidade Alta, Sítio Ilha (com o riacho), Rio Banabuiú, Centro, Roçado e Bom Nome (embaixo),
-// e bem a leste o Rio Jaguaribe com a Barragem das Pedrinhas.
+// O chão de Limoeiro do Norte (mapa grande, "vai se abrindo"). Escala: ~1 m do jogo = 5 m reais entre lugares.
+// De oeste para leste: Cidade Alta (comprida, ao longo da CE-265), a ponte sobre o braço do Banabuiú,
+// o Sítio Ilha (entre o braço, o Banabuiú e o riacho), o Centro (Matriz perto da origem), o Roçado (norte),
+// Bom Nome e Pitombeira (leste, dentro da Av. do Contorno) e, longe, o Rio Jaguaribe com a Barragem das Pedrinhas.
+// +x = leste, +z = sul.
 import * as THREE from 'three';
 import { sm, hash2 } from './util.js';
 
-export const TAM = 1040;           // o mapa vai de -520 a 520 metros
-export const LIMITE = TAM / 2 - 6;
+// Área jogável (retângulo). Fora dela ainda tem chão de verdade (roças, carnaúbas, estradas que continuam)
+// e depois o chão vai liso até o horizonte: não tem "parede".
+export const MUNDO = { x0: -1450, x1: 1100, z0: -750, z1: 950 };
+export const BORDA = 380;        // faixa de terreno detalhado em volta da área jogável
+export const LIMITE_DURO = 140;  // passando disto (fora do MUNDO) não dá mais para andar
+export const TAM = Math.max(MUNDO.x1 - MUNDO.x0, MUNDO.z1 - MUNDO.z0); // (compatibilidade)
+export const foraDoMundo = (x, z) => Math.max(MUNDO.x0 - x, x - MUNDO.x1, MUNDO.z0 - z, z - MUNDO.z1, 0);
 
-// ---------- Rio Jaguaribe (leste) ----------
-export function rioX(z) {
-  return 425 + 10 * Math.sin(z / 130) + 5 * Math.sin(z / 47);
-}
-
-// ---------- Rio Banabuiú: passa de norte a sul entre a Cidade Alta e o Centro (ponte grande) ----------
-export const BANABUIU = [[-150, -540], [-158, -300], [-172, -120], [-178, 40], [-190, 200], [-215, 360], [-240, 540]];
-// riacho do Sítio Ilha: sai do Banabuiú para o oeste, entre a Ilha (norte) e a Cidade Alta (ponte pequena)
-export const VARZEA = [[-172, -110], [-230, -96], [-300, -86], [-380, -94], [-540, -80]];
-
-function distLinha(x, z, pts) {
-  let m = 1e9;
+// ---------- linhas (rios e a estrada principal) ----------
+// cada linha vira uma lista de trechos com caixa envolvente, para medir distância rápido
+const CORTE = 120; // longe mais que isto = "longe" (ninguém precisa do valor exato)
+function prepLinha(pts) {
+  const segs = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
-    const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz;
-    const u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L));
-    const d = Math.hypot(x - ax - dx * u, z - az - dz * u);
+    const dx = bx - ax, dz = bz - az;
+    segs.push({ ax, az, dx, dz, L: dx * dx + dz * dz,
+      x0: Math.min(ax, bx) - CORTE, x1: Math.max(ax, bx) + CORTE, z0: Math.min(az, bz) - CORTE, z1: Math.max(az, bz) + CORTE });
+  }
+  return segs;
+}
+function distSegs(x, z, segs) {
+  let m = 1e4;
+  for (const s of segs) {
+    if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) continue;
+    const u = Math.max(0, Math.min(1, ((x - s.ax) * s.dx + (z - s.az) * s.dz) / s.L));
+    const d = Math.hypot(x - s.ax - s.dx * u, z - s.az - s.dz * u);
     if (d < m) m = d;
   }
   return m;
 }
-export const distBanabuiu = (x, z) => distLinha(x, z, BANABUIU);
-export const distVarzea = (x, z) => distLinha(x, z, VARZEA);
+export function distLinha(x, z, pts) { return distSegs(x, z, pts._segs || (pts._segs = prepLinha(pts))); }
+
+// ---------- Rio Banabuiú ----------
+// vem do oeste correndo ao lado (norte) da Cidade Alta; no fim dela se divide: o braço desce para o sul
+// (é ele que a CE-265 cruza na ponte) e o rio segue para o leste e depois sobe para o norte, colado no Centro e no Roçado.
+export const BANABUIU = [[-1900, -195], [-1450, -170], [-1250, -150], [-1050, -125], [-850, -130], [-650, -75],
+  [-480, -125], [-330, -138], [-240, -152], [-200, -205], [-188, -330], [-198, -520], [-215, -750], [-240, -1150]];
+export const BRACO = [[-650, -75], [-585, -25], [-550, 40], [-558, 100], [-575, 145], [-596, 190], [-605, 260], [-585, 350],
+  [-590, 450], [-620, 620], [-650, 950], [-670, 1350]];
+// riacho da Ilha: sai do Banabuiú e desce para o sul entre a Ilha e o Centro (a pontezinha da Rua Inácio Mendes passa nele)
+export const RIACHO = [[-240, -150], [-238, -60], [-244, 60], [-254, 180], [-262, 300], [-272, 420], [-295, 620], [-320, 950], [-345, 1350]];
+export const VARZEA = RIACHO; // (nome antigo)
+
+// ---------- Rio Jaguaribe (bem a leste, descendo de nordeste para sudoeste; a água corre para o norte) ----------
+export function rioX(z) {
+  return 760 - 0.3 * z + 12 * Math.sin(z / 130) + 6 * Math.sin(z / 47);
+}
+
+export const distBanabuiu = (x, z) => Math.min(distLinha(x, z, BANABUIU), distLinha(x, z, BRACO));
+export const distVarzea = (x, z) => distLinha(x, z, RIACHO);
 export const distJaguaribe = (x, z) => Math.abs(x - rioX(z));
 export const distRios = (x, z) => Math.min(distJaguaribe(x, z), distBanabuiu(x, z));
 
-// onde uma linha reta cruza um rio (para pôr a ponte)
-function cruzamento(pts, fixo, eixo) {
-  let melhor = null, dm = 1e9;
-  for (let v = -450; v <= 450; v += 0.5) {
-    const d = eixo === 'x' ? distLinha(v, fixo, pts) : distLinha(fixo, v, pts);
-    if (d < dm) { dm = d; melhor = v; }
+// ---------- CE-265: a estrada principal, da Cidade Alta até a rotatória do Centro ----------
+// (fica aqui porque o terreno e os bairros precisam dela)
+export const ROTATORIA = { x: -45, z: 480, r: 16 };
+export const CE265 = [[-1450, 97], [-1270, 95], [-1006, 66], [-805, 80], [-700, 86], [-640, 114], [-575, 145], [-510, 176],
+  [-460, 195], [-340, 255], [-262, 300], [-180, 385], [-110, 450], [ROTATORIA.x - ROTATORIA.r, ROTATORIA.z]];
+// z da CE-265 num x (a estrada só anda para o leste)
+export function zCE265(x) {
+  if (x <= CE265[0][0]) return CE265[0][1];
+  for (let i = 0; i < CE265.length - 1; i++) {
+    const [ax, az] = CE265[i], [bx, bz] = CE265[i + 1];
+    if (x <= bx) return az + (bz - az) * (x - ax) / (bx - ax);
   }
-  return melhor;
+  return CE265[CE265.length - 1][1];
 }
 
 // ---------- Barragem e pontes ----------
 // passagem molhada: o carro passa por cima e a água corre uns 25 cm por cima do concreto
-export const BARRAGEM = { z: 360, larg: 9, topo: 0.1, lamina: 0.25 };
+export const BARRAGEM = { z: 560, larg: 9, topo: 0.1, lamina: 0.25 };
 BARRAGEM.x = rioX(BARRAGEM.z);
-// ponte da CE-265 sobre o Jaguaribe (a principal)
-export const PONTE = { z: 40, larg: 13, comp: 84, y: 0.7 };
+const dirDe = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; };
+// dir = direção do comprimento da ponte; semGuarda = sem guarda-corpo (pontezinha)
+export const PONTE = { z: 40, larg: 13, comp: 110, y: 0.7 };
 PONTE.x = rioX(PONTE.z);
 export const PONTES = [
-  { nome: 'PONTE DO RIO JAGUARIBE', x: PONTE.x, z: PONTE.z, comp: 84, larg: 13, y: 0.7, eixo: 'x' },
-  { nome: 'PONTE DO RIO BANABUIÚ', x: cruzamento(BANABUIU, 40, 'x'), z: 40, comp: 76, larg: 13, y: 0.7, eixo: 'x' },
-  { nome: 'PONTE DA ILHA', x: -300, z: cruzamento(VARZEA, -300, 'z'), comp: 26, larg: 8, y: 0.35, eixo: 'z' },
+  { nome: 'PONTE DO RIO JAGUARIBE', x: PONTE.x, z: PONTE.z, comp: 110, larg: 15, arco: 1.3, dir: [1, 0] },
+  { nome: 'PONTE DO RIO BANABUIÚ', x: -575, z: 145, comp: 78, larg: 15, arco: 1.4, dir: dirDe([-640, 114], [-510, 176]) },
+  { nome: 'PONTE DO RIACHO', x: -262, z: 300, comp: 30, larg: 15, arco: 0.9, dir: dirDe([-340, 255], [-180, 385]) },
+  { nome: null, x: -238.5, z: -108, comp: 22, larg: 4.2, arco: 0.7, dir: [1, 0], semGuarda: true }, // pontezinha da Ilha
 ];
+for (const p of PONTES) p.ang = Math.atan2(p.dir[0], p.dir[1]);
+// altura do piso da ponte: começa e termina na altura do chão (sem degrau) e faz um arco por cima da água
+// ao = distância ao longo da ponte, a partir do meio
+export function alturaPonte(p, ao) {
+  if (p.hA === undefined) {
+    const [ux, uz] = p.dir, m = p.comp / 2;
+    p.hA = alturaTerreno(p.x - ux * m, p.z - uz * m); p.hB = alturaTerreno(p.x + ux * m, p.z + uz * m);
+  }
+  const t = Math.max(0, Math.min(1, ao / p.comp + 0.5));
+  return p.hA + (p.hB - p.hA) * t + p.arco * (1 - (2 * t - 1) ** 2);
+}
 
 // Nível da água
 export const AGUA_ACIMA = -0.35;  // Jaguaribe acima da barragem (ao sul: o rio corre para o norte)
@@ -62,51 +107,64 @@ export const AGUA_ABAIXO = -2.7;  // Jaguaribe abaixo da barragem
 export const AGUA_BANABUIU = -1.3;
 export const AGUA_VARZEA = -1.6;
 export function nivelAgua(x, z) {
-  if (distJaguaribe(x, z) < 60) return z > BARRAGEM.z ? AGUA_ACIMA : AGUA_ABAIXO;
-  if (distBanabuiu(x, z) < 45) return AGUA_BANABUIU;
-  return AGUA_VARZEA;
+  if (distJaguaribe(x, z) < 46) return z > BARRAGEM.z ? AGUA_ACIMA : AGUA_ABAIXO;
+  if (distBanabuiu(x, z) < 30) return AGUA_BANABUIU;
+  if (distVarzea(x, z) < 30) return AGUA_VARZEA;
+  return -99; // longe dos rios não tem água (as baixadas do campo não viram "parede invisível")
 }
 
-// Cidade Alta: terreno mais alto a oeste, depois da várzea
-export const CIDADE_ALTA = { x: -360, z: 100, r: 105, altura: 5 };
+// Cidade Alta: terreno mais alto, comprido ao longo da CE-265, descendo antes da ponte
+export const CIDADE_ALTA = { x0: -1270, x1: -700, z: 100, altura: 5 };
 
 export function alturaTerreno(x, z) {
   const dc = Math.hypot(x, z);
   let h = 0.7 * Math.sin(x / 55) * Math.cos(z / 70) * sm(160, 260, dc);
-  // Cidade Alta
-  const d = Math.hypot(x - CIDADE_ALTA.x, z - CIDADE_ALTA.z);
-  h += CIDADE_ALTA.altura * (1 - sm(CIDADE_ALTA.r, CIDADE_ALTA.r + 65, d));
-  // várzea: chão baixo e largo, com um riachinho no meio
+  // ondulação larga do sertão (bem suave) fora da cidade
+  h += 0.9 * Math.sin(x / 210 + 1.3) * Math.sin(z / 170) * sm(500, 900, dc);
+  // Cidade Alta: platô que desce antes da ponte
+  const fx = 1 - sm(-770, -660, x), fz = 1 - sm(150, 230, Math.abs(z - CIDADE_ALTA.z));
+  h += CIDADE_ALTA.altura * fx * fz;
+  // riacho da Ilha: chão baixo e largo, com o filete d'água no meio
   const dv = distVarzea(x, z);
-  const baixa = 1 - sm(7, 22, dv);
-  h = h * (1 - baixa) + -0.5 * baixa;
-  const riacho = 1 - sm(3, 7, dv);
-  h = h * (1 - riacho) + -2.3 * riacho;
-  // calha do Banabuiú
-  const mb = sm(14, 30, distBanabuiu(x, z));
-  h = h * mb + -4.2 * (1 - mb);
+  if (dv < 22) {
+    const baixa = 1 - sm(7, 22, dv);
+    h = h * (1 - baixa) + -0.5 * baixa;
+    const riacho = 1 - sm(3, 7, dv);
+    h = h * (1 - riacho) + -2.3 * riacho;
+  }
+  // calha do Banabuiú (rio e braço)
+  const db = distBanabuiu(x, z);
+  if (db < 30) { const mb = sm(14, 30, db); h = h * mb + -4.2 * (1 - mb); }
   // calha do Jaguaribe
-  const mj = sm(17, 36, distJaguaribe(x, z));
-  h = h * mj + -4.6 * (1 - mj);
+  const dj = distJaguaribe(x, z);
+  if (dj < 36) { const mj = sm(17, 36, dj); h = h * mj + -4.6 * (1 - mj); }
   return h;
 }
 
-// Onde o jogador pisa (inclui pontes e barragem). ok=false: água funda ou fora do mapa
+// Onde o jogador pisa (inclui pontes e barragem). ok=false: água funda ou longe demais
 // pisos elevados feitos à mão (adro da Matriz, degraus): retângulos com altura absoluta
 export const PLATAFORMAS = [];
+let _ao = 0;
+export function naPonte(x, z, folga = 0) {
+  for (const p of PONTES) {
+    const dx = x - p.x, dz = z - p.z;
+    if (Math.abs(dx) > p.comp || Math.abs(dz) > p.comp) continue;
+    const ao = dx * p.dir[0] + dz * p.dir[1], at = -dx * p.dir[1] + dz * p.dir[0];
+    if (Math.abs(at) < p.larg / 2 + folga && Math.abs(ao) < p.comp / 2 + folga) { _ao = ao; return p; }
+  }
+  return null;
+}
 export function chao(x, z) {
   for (const p of PLATAFORMAS) {
     if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) return { h: Math.max(p.y, alturaTerreno(x, z)), ok: true };
   }
-  for (const p of PONTES) {
-    const [ao, at] = p.eixo === 'x' ? [x - p.x, z - p.z] : [z - p.z, x - p.x];
-    if (Math.abs(at) < p.larg / 2 && Math.abs(ao) < p.comp / 2) return { h: Math.max(p.y, alturaTerreno(x, z)), ok: true };
-  }
+  const p = naPonte(x, z);
+  if (p) return { h: Math.max(alturaPonte(p, _ao), alturaTerreno(x, z)), ok: true };
   if (Math.abs(z - BARRAGEM.z) < BARRAGEM.larg / 2 && Math.abs(x - BARRAGEM.x) < 43) {
     return { h: Math.max(BARRAGEM.topo, alturaTerreno(x, z)), ok: true };
   }
   const h = alturaTerreno(x, z);
-  if (Math.abs(x) > LIMITE || Math.abs(z) > LIMITE) return { h, ok: false };
+  if (foraDoMundo(x, z) > LIMITE_DURO) return { h, ok: false };
   if (h < nivelAgua(x, z) + 0.35) return { h, ok: false };
   return { h, ok: true };
 }
@@ -119,7 +177,25 @@ const CORES = {
   sitio: new THREE.Color('#a6b85c'),
   seco: new THREE.Color('#d6bf8b'),
   alto: new THREE.Color('#cdb07a'),
+  roca: new THREE.Color('#6f9a3e'),
+  arado: new THREE.Color('#a07a4e'),
+  palha: new THREE.Color('#c9b06a'),
 };
+
+// roças: retângulos de plantação espalhados na zona rural (de longe parecem colcha de retalhos)
+function roca(x, z) {
+  const cx = Math.floor((x + 13) / 70), cz = Math.floor((z + 41) / 55);
+  const n = hash2(cx * 1.7 + 3, cz * 2.3 - 1);
+  if (n > 0.55) return null;
+  return n < 0.22 ? CORES.roca : n < 0.38 ? CORES.arado : CORES.palha;
+}
+
+// zona urbana aproximada (para não pintar roça embaixo das casas)
+function urbano(x, z) {
+  if (x > -1290 && x < -690 && z > -40 && z < 240) return true;            // Cidade Alta
+  if (x > -235 && x < 450 && z > -620 && z < 440) return true;             // Centro, Roçado, Bom Nome, Pitombeira
+  return false;
+}
 
 function corChao(x, z, h, out) {
   const dr = distRios(x, z), dv = distVarzea(x, z);
@@ -127,32 +203,59 @@ function corChao(x, z, h, out) {
   if (h < -2) out.copy(CORES.leito);
   else if (dr < 30) out.copy(CORES.areia);
   else if (dv < 25) out.copy(CORES.varzea).lerp(CORES.grama, n * 0.5);
-  else if (x < -190 && z < -80) out.copy(CORES.sitio).lerp(CORES.grama, n * 0.5); // Sítio Ilha: verde
   else if (dr < 55) out.copy(CORES.grama).lerp(CORES.seco, (dr - 30) / 40 * 0.6);
+  else if (x > -620 && x < -245 && z > -140 && z < zCE265(x) - 10) out.copy(CORES.sitio).lerp(CORES.grama, n * 0.5); // Sítio Ilha: verde
+  else if (!urbano(x, z) && roca(x, z)) out.copy(roca(x, z)).lerp(CORES.seco, n * 0.25);
   else if (x > rioX(z)) out.copy(CORES.sitio).lerp(CORES.seco, n * 0.45);
   else if (h > 3) out.copy(CORES.alto).lerp(CORES.grama, n * 0.25);
   else out.copy(CORES.seco).lerp(CORES.grama, n * 0.3);
   out.multiplyScalar(0.94 + n * 0.1);
 }
 
+// coordenadas da malha: fina dentro do mundo, grossa na borda e uma última linha bem longe (chão até o horizonte)
+function eixo(a0, a1, fino, grosso) {
+  const v = [a0 - 3200];
+  for (let a = a0 - BORDA; a < a0; a += grosso) v.push(a);
+  const n = Math.round((a1 - a0) / fino);
+  for (let i = 0; i <= n; i++) v.push(a0 + (a1 - a0) * i / n);
+  for (let a = a1 + grosso; a <= a1 + BORDA + 0.1; a += grosso) v.push(a);
+  if (v[v.length - 1] < a1 + BORDA) v.push(a1 + BORDA);
+  v.push(a1 + 3200);
+  return v;
+}
+
 export function criarTerreno(cena, tex) {
-  const lado = TAM + 700, seg = 400;
-  const g = new THREE.PlaneGeometry(lado, lado, seg, seg).rotateX(-Math.PI / 2);
-  const pos = g.attributes.position;
-  const cores = new Float32Array(pos.count * 3);
+  // ~5,5 m entre vértices dentro do mundo (o mapa antigo tinha 4,35 m em uma área 4x menor)
+  const xs = eixo(MUNDO.x0, MUNDO.x1, 5.6, 19), zs = eixo(MUNDO.z0, MUNDO.z1, 5.6, 19);
+  const nx = xs.length, nz = zs.length;
+  const pos = new Float32Array(nx * nz * 3), cores = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2);
   const c = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i);
-    const h = alturaTerreno(x, z);
-    pos.setY(i, h);
-    corChao(x, z, h, c);
-    cores.set([c.r, c.g, c.b], i * 3);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const x = xs[i], z = zs[j], k = j * nx + i;
+    const longe = i === 0 || j === 0 || i === nx - 1 || j === nz - 1;
+    const h = longe ? 0 : alturaTerreno(x, z);
+    pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = z;
+    if (longe) c.copy(CORES.seco).lerp(CORES.grama, 0.35);
+    else corChao(x, z, h, c);
+    cores[k * 3] = c.r; cores[k * 3 + 1] = c.g; cores[k * 3 + 2] = c.b;
+    uv[k * 2] = x / 9; uv[k * 2 + 1] = -z / 9;
   }
+  const idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
+  let q = 0;
+  for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const a = j * nx + i, b = a + 1, d = a + nx, e = d + 1;
+    idx[q++] = a; idx[q++] = d; idx[q++] = b; idx[q++] = b; idx[q++] = d; idx[q++] = e;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(cores, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.computeVertexNormals();
-  tex.chao.repeat.set(lado / 9, lado / 9);
+  tex.chao.repeat.set(1, 1);
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, map: tex.chao, roughness: 1, metalness: 0, envMapIntensity: 0.5 }));
   m.receiveShadow = true;
+  m.frustumCulled = false;
   cena.add(m);
   return m;
 }

@@ -1,74 +1,88 @@
-// Minimapa no canto da tela (gira junto com a câmera, estilo GTA)
-import { TAM, alturaTerreno, nivelAgua, rioX, PONTES } from './terreno.js';
-import { RODOVIARIA, HAMBURGUERIAS, CAMPO, PRACA_CA, IFCE, ARENINHA } from './marcos.js';
-import { PRACA_COLUNA } from './centro.js';
-import { ESTRADAS } from './estradas.js';
-import { BAIRROS, bairroEm } from './bairros.js';
+// Minimapa no canto da tela (gira junto com a câmera, estilo GTA) e o mapa grande
+import { MUNDO, alturaTerreno, nivelAgua, rioX, PONTES, BARRAGEM, BANABUIU, BRACO } from './terreno.js';
+import { RODOVIARIA, HAMBURGUERIAS, CAMPO, PRACA_CA, IFCE, ARENINHA, IGREJA_CA, ABATEDOURO, LOJAS_MOTO } from './marcos.js';
+import { ESTRADAS, ESTRADAS_FORA } from './estradas.js';
+import { BAIRROS, bairroEm, CAIXA_DAGUA } from './bairros.js';
 import { CAIXAS } from './colisao.js';
-import { CATEDRAL, MERCADO, COLUNA, PRACA } from './centro.js';
-import { BARRAGEM } from './terreno.js';
+import { CATEDRAL, MERCADO, COLUNA, PRACA, PRACA_COLUNA } from './centro.js';
 
-const RES = 1024, ESC = RES / TAM; // pixels por metro
-const m2p = (v) => (v + TAM / 2) * ESC;
+// o desenho é um quadrado que cobre o mundo todo (que é retangular) e um pouco da borda
+const MARGEM = 140;
+const TAM = Math.max(MUNDO.x1 - MUNDO.x0, MUNDO.z1 - MUNDO.z0) + 2 * MARGEM;
+const CX = (MUNDO.x0 + MUNDO.x1) / 2, CZ = (MUNDO.z0 + MUNDO.z1) / 2;
+const RES = 2048, ESC = RES / TAM; // pixels por metro
+const m2p = (v) => (v - CX + TAM / 2) * ESC;  // x do mundo -> pixel
+const m2q = (v) => (v - CZ + TAM / 2) * ESC;  // z do mundo -> pixel
 
 const CORES_BAIRRO = Object.fromEntries(BAIRROS.map((b) => [b.nome, b.cor]));
 
 export function criarMinimapa(canvas) {
-  // desenha o mapa inteiro uma vez
+  // desenha o mapa inteiro uma vez (o chão numa imagem menor, depois ampliada)
   const base = document.createElement('canvas');
   base.width = base.height = RES;
   const g = base.getContext('2d');
-  const img = g.createImageData(RES, RES);
+  const P = 2, RP = RES / P;
+  const chaoCv = document.createElement('canvas'); chaoCv.width = chaoCv.height = RP;
+  const gc = chaoCv.getContext('2d');
+  const img = gc.createImageData(RP, RP);
   const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const cache = {};
-  for (let j = 0; j < RES; j += 2) for (let i = 0; i < RES; i += 2) {
-    const x = i / ESC - TAM / 2, z = j / ESC - TAM / 2;
+  for (let j = 0; j < RP; j++) for (let i = 0; i < RP; i++) {
+    const x = (i + 0.5) * P / ESC + CX - TAM / 2, z = (j + 0.5) * P / ESC + CZ - TAM / 2;
     let cor;
     if (alturaTerreno(x, z) < nivelAgua(x, z) + 0.2) cor = [70, 150, 200];
     else {
       const b = bairroEm(x, z);
       const c = cache[b] || (cache[b] = hex(CORES_BAIRRO[b] || '#c9b58a'));
-      const k = b === 'Limoeiro do Norte' || b === 'Rio Jaguaribe' ? 0.0 : 0.35;
+      const k = CORES_BAIRRO[b] && b !== 'Barragem das Pedrinhas' ? 0.35 : 0.0;
       cor = [c[0] * k + 214 * (1 - k), c[1] * k + 196 * (1 - k), c[2] * k + 150 * (1 - k)];
+      if (b === 'Saindo de Limoeiro') cor = cor.map((v) => v * 0.86);
     }
-    for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-      const p = ((j + b) * RES + i + a) * 4;
-      img.data[p] = cor[0]; img.data[p + 1] = cor[1]; img.data[p + 2] = cor[2]; img.data[p + 3] = 255;
-    }
+    const p = (j * RP + i) * 4;
+    img.data[p] = cor[0]; img.data[p + 1] = cor[1]; img.data[p + 2] = cor[2]; img.data[p + 3] = 255;
   }
-  g.putImageData(img, 0, 0);
+  gc.putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = true;
+  g.drawImage(chaoCv, 0, 0, RES, RES);
+  // limite da área jogável (tracejado)
+  g.setLineDash([18, 12]); g.strokeStyle = 'rgba(80,60,40,0.55)'; g.lineWidth = 4;
+  g.strokeRect(m2p(MUNDO.x0), m2q(MUNDO.z0), (MUNDO.x1 - MUNDO.x0) * ESC, (MUNDO.z1 - MUNDO.z0) * ESC);
+  g.setLineDash([]);
   // prédios
   g.fillStyle = 'rgba(90,70,60,0.35)';
-  for (const c of CAIXAS) if ((c.x1 - c.x0) * (c.z1 - c.z0) > 20) g.fillRect(m2p(c.x0), m2p(c.z0), (c.x1 - c.x0) * ESC, (c.z1 - c.z0) * ESC);
-  // ruas
+  for (const c of CAIXAS) if ((c.x1 - c.x0) * (c.z1 - c.z0) > 20) g.fillRect(m2p(c.x0), m2q(c.z0), (c.x1 - c.x0) * ESC, (c.z1 - c.z0) * ESC);
+  // ruas (os caminhos principais com borda, mais fortes)
   g.lineCap = 'round'; g.lineJoin = 'round';
-  for (const e of ESTRADAS) {
-    g.strokeStyle = e.tipo === 'terra' ? '#a77d4e' : e.tipo === 'avenida' ? '#ffffff' : '#f2efe8';
-    g.lineWidth = e.w * ESC * (e.tipo === 'avenida' ? 1.2 : 1);
-    g.beginPath();
-    e.pts.forEach(([x, z], i) => (i ? g.lineTo(m2p(x), m2p(z)) : g.moveTo(m2p(x), m2p(z))));
-    g.stroke();
+  const linha = (e) => { g.beginPath(); e.pts.forEach(([x, z], i) => (i ? g.lineTo(m2p(x), m2q(z)) : g.moveTo(m2p(x), m2q(z)))); g.stroke(); };
+  for (const e of [...ESTRADAS, ...ESTRADAS_FORA]) if (e.principal || e.tipo === 'avenida') {
+    g.strokeStyle = '#8a7a5c'; g.lineWidth = e.w * ESC * 1.2 + 4; linha(e);
   }
-  // ponte e barragem
-  g.fillStyle = '#9a9a9a';
+  for (const e of [...ESTRADAS, ...ESTRADAS_FORA]) {
+    g.strokeStyle = e.tipo === 'terra' ? '#a77d4e' : e.principal ? '#fff6d8' : e.tipo === 'avenida' ? '#ffffff' : '#f2efe8';
+    g.lineWidth = Math.max(3, e.w * ESC * (e.tipo === 'avenida' || e.principal ? 1.2 : 1));
+    linha(e);
+  }
+  // pontes e barragem
   for (const p of PONTES) {
-    const [w, h] = p.eixo === 'x' ? [p.comp, p.larg] : [p.larg, p.comp];
-    g.fillRect(m2p(p.x - w / 2), m2p(p.z - h / 2), w * ESC, h * ESC);
+    g.save(); g.translate(m2p(p.x), m2q(p.z)); g.rotate(Math.atan2(p.dir[1], p.dir[0]));
+    g.fillStyle = p.semGuarda ? '#b9a27a' : '#9a9a9a';
+    g.fillRect(-p.comp / 2 * ESC, -p.larg / 2 * ESC, p.comp * ESC, p.larg * ESC);
+    g.restore();
   }
   g.fillStyle = '#6f6f6f';
-  g.fillRect(m2p(BARRAGEM.x - 42), m2p(BARRAGEM.z - 4.5), 84 * ESC, 9 * ESC);
+  g.fillRect(m2p(BARRAGEM.x - 42), m2q(BARRAGEM.z - 4.5), 84 * ESC, 9 * ESC);
   g.fillStyle = '#7fbf5a';
-  for (const q of [PRACA, PRACA_COLUNA]) g.fillRect(m2p(q.x0), m2p(q.z0), (q.x1 - q.x0) * ESC, (q.z1 - q.z0) * ESC);
-  g.fillRect(m2p(PRACA_CA.x - 14), m2p(PRACA_CA.z - 8.5), 28 * ESC, 17 * ESC);
+  for (const q of [PRACA, PRACA_COLUNA]) g.fillRect(m2p(q.x0), m2q(q.z0), (q.x1 - q.x0) * ESC, (q.z1 - q.z0) * ESC);
+  g.fillRect(m2p(PRACA_CA.x - 15), m2q(PRACA_CA.z - 12), 30 * ESC, 24 * ESC);
   g.fillStyle = '#4fae5a';
-  g.fillRect(m2p(CAMPO.x - 23), m2p(CAMPO.z - 16), 46 * ESC, 32 * ESC);
-  g.fillRect(m2p(ARENINHA.x - 14), m2p(ARENINHA.z - 8), 28 * ESC, 16 * ESC);
+  g.fillRect(m2p(CAMPO.x - 23), m2q(CAMPO.z - 16), 46 * ESC, 32 * ESC);
+  g.fillRect(m2p(ARENINHA.x - 14), m2q(ARENINHA.z - 8), 28 * ESC, 16 * ESC);
   // ícones
-  const icone = (x, z, cor, letra) => {
-    g.fillStyle = cor; g.beginPath(); g.arc(m2p(x), m2p(z), 13, 0, 7); g.fill();
+  const icone = (x, z, cor, letra, r = 13) => {
+    g.fillStyle = cor; g.beginPath(); g.arc(m2p(x), m2q(z), r, 0, 7); g.fill();
     g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
-    g.fillStyle = '#fff'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(letra, m2p(x), m2p(z) + 1);
+    g.fillStyle = '#fff'; g.font = `bold ${Math.round(r * 1.15)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(letra, m2p(x), m2q(z) + 1);
   };
   icone(CATEDRAL.x, CATEDRAL.z, '#3d6fb4', '✝');
   icone(MERCADO.x, MERCADO.z, '#c0662b', 'M');
@@ -76,19 +90,28 @@ export function criarMinimapa(canvas) {
   icone(BARRAGEM.x, BARRAGEM.z - 22, '#1f5f8b', '≈');
   icone(RODOVIARIA.x, RODOVIARIA.z, '#2b7a4b', 'R');
   icone(IFCE.x, IFCE.z, '#1f8a45', 'IF');
-  for (const h of HAMBURGUERIAS) icone(h.x, h.z, '#c1121f', 'H');
+  icone(IGREJA_CA.x, IGREJA_CA.z, '#3d6fb4', '✝', 11);
+  icone(CAIXA_DAGUA.x, CAIXA_DAGUA.z, '#6c757d', '▣', 11);
+  icone(ABATEDOURO.x, ABATEDOURO.z, '#8a2c2c', 'A', 11);
+  for (const l of LOJAS_MOTO) icone(l.x, l.z, '#d1495b', 'MO', 10);
+  for (const h of HAMBURGUERIAS) icone(h.x, h.z, '#c1121f', 'H', 10);
   // nomes dos bairros
-  g.font = 'bold 26px sans-serif'; g.textAlign = 'center';
+  g.font = 'bold 24px sans-serif'; g.textAlign = 'center';
   for (const b of BAIRROS) {
     if (b.nome === 'Barragem das Pedrinhas') continue;
     g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.fillStyle = '#2b2b2b';
     const y = b.nome === 'Centro' ? -125 : 0;
-    g.strokeText(b.nome.toUpperCase(), m2p(b.x), m2p(b.z + y)); g.fillText(b.nome.toUpperCase(), m2p(b.x), m2p(b.z + y));
+    g.strokeText(b.nome.toUpperCase(), m2p(b.x), m2q(b.z + y)); g.fillText(b.nome.toUpperCase(), m2p(b.x), m2q(b.z + y));
   }
-  g.save(); g.translate(m2p(rioX(150) + 4), m2p(150)); g.rotate(Math.PI / 2 + 0.2);
-  g.font = 'italic bold 20px sans-serif'; g.fillStyle = '#1d4e7a'; g.fillText('Rio Jaguaribe', 0, 0); g.restore();
-  g.save(); g.translate(m2p(-150), m2p(-230)); g.rotate(1.53);
-  g.font = 'italic bold 20px sans-serif'; g.fillStyle = '#1d4e7a'; g.fillText('Rio Banabuiú', 0, 0); g.restore();
+  const rotulo = (txt, x, z, ang) => {
+    g.save(); g.translate(m2p(x), m2q(z)); g.rotate(ang);
+    g.font = 'italic bold 18px sans-serif'; g.fillStyle = '#1d4e7a'; g.textAlign = 'center'; g.fillText(txt, 0, 0); g.restore();
+  };
+  rotulo('Rio Jaguaribe', rioX(-250) + 40, -250, Math.atan2(1, -0.3));
+  rotulo('Rio Banabuiú', -1000, -165, -0.05);
+  rotulo('Rio Banabuiú', -240, -420, Math.PI / 2 + 0.05);
+  rotulo('braço do Banabuiú', BRACO[5][0] + 35, BRACO[5][1] + 40, Math.PI / 2 - 0.1);
+  void BANABUIU;
 
   const ctx = canvas.getContext('2d');
   const R = canvas.width / 2;
@@ -98,7 +121,7 @@ export function criarMinimapa(canvas) {
     if (!rotaPts || rotaPts.length < 2) return;
     g.lineJoin = 'round'; g.lineCap = 'round';
     g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = largura + 3;
-    g.beginPath(); rotaPts.forEach(([x, z], i) => (i ? g.lineTo(m2p(x), m2p(z)) : g.moveTo(m2p(x), m2p(z)))); g.stroke();
+    g.beginPath(); rotaPts.forEach(([x, z], i) => (i ? g.lineTo(m2p(x), m2q(z)) : g.moveTo(m2p(x), m2q(z)))); g.stroke();
     g.strokeStyle = '#c86bff'; g.lineWidth = largura;
     g.stroke();
   };
@@ -118,7 +141,7 @@ export function criarMinimapa(canvas) {
     ctx.translate(R, R);
     ctx.rotate(yaw);
     ctx.scale(s, s);
-    ctx.translate(-m2p(px), -m2p(pz));
+    ctx.translate(-m2p(px), -m2q(pz));
     ctx.drawImage(base, 0, 0);
     linhaRota(ctx, rotaPts, 7 / s * 0.9);
     ctx.restore();
@@ -159,11 +182,11 @@ export function criarMinimapa(canvas) {
 
   // ---------- mapa grande (tela cheia), com zoom e arrastar ----------
   let vista = { x: 0, y: 0, lado: 1 };
-  const zm = { zoom: 1, cx: 0, cz: 0, w: 1, h: 1 }; // cx/cz: ponto do mundo no meio da tela
+  const zm = { zoom: 1, cx: CX, cz: CZ, w: 1, h: 1 }; // cx/cz: ponto do mundo no meio da tela
   const limitar = () => {
     zm.zoom = Math.max(1, Math.min(8, zm.zoom));
     const meia = TAM / 2 * (1 - 1 / zm.zoom);
-    zm.cx = Math.max(-meia, Math.min(meia, zm.cx)); zm.cz = Math.max(-meia, Math.min(meia, zm.cz));
+    zm.cx = Math.max(CX - meia, Math.min(CX + meia, zm.cx)); zm.cz = Math.max(CZ - meia, Math.min(CZ + meia, zm.cz));
   };
   function desenharGrande(cv, px, pz, giro, rotaPts, destino) {
     const dpr = Math.min(devicePixelRatio, 2);
@@ -175,7 +198,7 @@ export function criarMinimapa(canvas) {
     g.fillStyle = '#c9b58a'; g.fillRect(0, 0, w, h);
     limitar();
     const lado = Math.min(w, h) * 0.96 * zm.zoom;
-    vista = { x: w / 2 - (zm.cx / TAM + 0.5) * lado, y: h / 2 - (zm.cz / TAM + 0.5) * lado, lado };
+    vista = { x: w / 2 - ((zm.cx - CX) / TAM + 0.5) * lado, y: h / 2 - ((zm.cz - CZ) / TAM + 0.5) * lado, lado };
     g.save();
     g.translate(vista.x, vista.y);
     g.scale(lado / RES, lado / RES);
@@ -183,8 +206,8 @@ export function criarMinimapa(canvas) {
     g.drawImage(base, 0, 0);
     const k = 1 / Math.sqrt(zm.zoom); // ícones não crescem demais com o zoom
     linhaRota(g, rotaPts, 7 * k);
-    if (destino) pino(g, m2p(destino[0]), m2p(destino[1]), 1.6 * k);
-    g.translate(m2p(px), m2p(pz));
+    if (destino) pino(g, m2p(destino[0]), m2q(destino[1]), 1.6 * k);
+    g.translate(m2p(px), m2q(pz));
     g.rotate(-giro + Math.PI);
     g.scale(k, k);
     g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 3;
@@ -195,7 +218,7 @@ export function criarMinimapa(canvas) {
   function telaParaMundo(cx, cy) {
     const u = (cx - vista.x) / vista.lado, v = (cy - vista.y) / vista.lado;
     if (u < 0 || u > 1 || v < 0 || v > 1) return null;
-    return [u * TAM - TAM / 2, v * TAM - TAM / 2];
+    return [u * TAM - TAM / 2 + CX, v * TAM - TAM / 2 + CZ];
   }
   // aproxima/afasta mantendo parado o ponto que está embaixo do dedo/mouse
   function zoomEm(sx, sy, fator) {
