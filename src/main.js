@@ -314,11 +314,18 @@ async function iniciar(salvo) {
   const matQueimado = new THREE.MeshStandardMaterial({ color: '#1c1a18', roughness: 0.95 });
   const flash = new THREE.PointLight('#ff8a30', 0, 60, 2); cena.add(flash);
   const queimando = [];
+  // vida do veículo (como no San Andreas): aguenta várias batidas; fumaça branca < 60, preta < 35,
+  // pega fogo com 15 ou menos e explode alguns segundos depois (dá tempo de pular fora)
+  const vidaMaxV = (v) => (v.spec.caminhao ? 160 : v.tipo === 'moto' ? 60 : 100);
   function danificar(v, dano, P) {
     if (v.explodiu || v.tipo === 'bicicleta') return;
-    v.vida = (v.vida ?? (v.tipo === 'moto' ? 50 : 100)) - dano;
+    v.vida = (v.vida ?? vidaMaxV(v)) - dano;
     if (v.pol && v.pol.ativo && P) policia.crime(0.6);
-    if (v.vida <= 0) explodir(v);
+    if (v.vida <= -45) explodir(v); // pancada enorme (explosão do lado, muito tiro): vai na hora
+    else if (v.vida <= 15 && !v.fogo) {
+      v.fogo = 4.5 + Math.random() * 2; // segundos até explodir
+      if (v === emVeiculo) mensagem(v.spec.montado ? 'A moto está pegando fogo! Pula fora!' : 'O carro está pegando fogo! Sai dele!');
+    }
   }
   function explodir(v) {
     v.explodiu = true;
@@ -359,9 +366,15 @@ async function iniciar(salvo) {
   const atualizarDanos = (dt) => {
     if (flash.intensity > 0) flash.intensity = Math.max(0, flash.intensity - dt * 900);
     for (const v of veiculos) {
-      if (!v.explodiu && v.vida !== undefined && v.vida < 40 && Math.random() < 0.35) {
-        const [x, z] = v.ponto(0, v.spec.meioComp * 0.6); particulas.fumacaPreta(x, v.pos.y + 1, z);
-      }
+      if (v.explodiu || v.vida === undefined || v.vida >= 60) continue;
+      const [x, z] = v.ponto(0, v.spec.meioComp * 0.6);
+      if (v.fogo) { // capô pegando fogo: conta os segundos até explodir
+        v.fogo -= dt;
+        if (Math.random() < 0.6) particulas.fogo(x, v.pos.y + 1, z, 0.55);
+        if (Math.random() < 0.4) particulas.fumacaPreta(x, v.pos.y + 1.3, z);
+        if (v.fogo <= 0) explodir(v);
+      } else if (v.vida < 35) { if (Math.random() < 0.35) particulas.fumacaPreta(x, v.pos.y + 1, z); }
+      else if (Math.random() < 0.18) particulas.fumaca(x, v.pos.y + 0.85, z); // motor fumaçando (branco)
     }
     for (let i = queimando.length - 1; i >= 0; i--) {
       const q = queimando[i]; q.t -= dt;
@@ -955,25 +968,35 @@ async function iniciar(salvo) {
       if (v.fecharEm > 0) { v.fecharEm -= dt; if (v.fecharEm <= 0) v.alvoPorta = 0; }
       if (v.porta && (v.aberta > 0.001 || v.alvoPorta > 0)) v.animarPorta(dt);
     }
-    // batidas amassam a lataria; batida forte estraga o carro (e pode pegar fogo)
-    for (const v of veiculos) {
-      if (!(v.batida > 4.5) || v.explodiu || v.tipo === 'bicicleta') continue;
-      const [bx, bz] = v.ponto((Math.random() - 0.5) * 1.3, v.spec.meioComp * (v.ladoBatida || 1));
-      if (v.tipo !== 'moto') v.amassar(bx, bz, Math.min(0.3, (v.batida - 4) * 0.028));
-      if (v.batida > 7) danificar(v, (v.batida - 6) * 2.2, null);
-      if (v === emVeiculo && v.batida > 12 && v.spec.montado) { // da moto você cai
-        sair(true); ferir(Math.min(40, (v.batida - 10) * 3));
-      }
-    }
     // batidas: faíscas e tremor na câmera
     if (emVeiculo && emVeiculo.batida > 3) {
       const [fx, fz] = emVeiculo.ponto(0, emVeiculo.spec.meioComp * Math.sign(emVeiculo.vel || 1));
       particulas.faiscas(fx, emVeiculo.pos.y + 0.6, fz, emVeiculo.batida);
-      tremor = Math.min(1, tremor + emVeiculo.batida / 18);
+      tremor = Math.min(1, tremor + emVeiculo.batida / 22);
       if (emVeiculo.batida > 6) som.batida?.(emVeiculo.batida);
     }
+    // batidas amassam a lataria; o dano cresce muito com a força (encostar quase não estraga)
+    // força = velocidade perdida no choque (m/s): ~8 = esbarrão, ~20 = batida feia, ~40 = de frente a toda
+    for (const v of veiculos) {
+      const b = v.batida; v.batida = 0; // cada pancada conta uma vez só
+      if (v === emVeiculo && v.caiuEmpinando) { // empinou demais: a moto cai para trás
+        v.caiuEmpinando = false; v.emp = 0; v.vemp = 0; v.vx *= 0.5; v.vz *= 0.5;
+        sair(true); ferir(8); v.tombada = true; v.solto = true; som.batida?.(7);
+        mensagem('Empinou demais e caiu!');
+        continue;
+      }
+      if (!(b > 5) || v.explodiu || v.tipo === 'bicicleta') continue;
+      const [bx, bz] = v.ponto((Math.random() - 0.5) * 1.3, v.spec.meioComp * (v.ladoBatida || 1));
+      if (v.tipo !== 'moto') v.amassar(bx, bz, Math.min(0.3, (b - 5) * 0.02));
+      const x = b - 5;
+      danificar(v, (0.025 * x * x + 0.25 * x) * (v.spec.caminhao ? 0.6 : 1), null);
+      if (v === emVeiculo && b > 14 && v.spec.montado) { // da moto você cai
+        v.emp = 0; v.vemp = 0;
+        sair(true); ferir(Math.min(40, (b - 12) * 3));
+      }
+    }
     // fumaça de pneu na derrapagem e poeira fora do asfalto
-    if (emVeiculo && !emVeiculo.spec.montado && Math.abs(emVeiculo.deriva) > 2.5 && Math.abs(emVeiculo.vel) > 3) {
+    if (emVeiculo && !emVeiculo.spec.montado && ((Math.abs(emVeiculo.deriva) > 2.5 && Math.abs(emVeiculo.vel) > 3) || (emVeiculo.patina > 0.25 && Math.random() < 0.25 + emVeiculo.patina * 0.6))) {
       for (const lx of [-0.8, 0.8]) { const [x, z] = emVeiculo.ponto(lx, -emVeiculo.spec.meioComp * 0.6); particulas.fumaca(x, emVeiculo.pos.y, z); }
     }
     if (emVeiculo && Math.abs(emVeiculo.vel) > 5 && distRua(emVeiculo.pos.x, emVeiculo.pos.z) > 0.5 && Math.random() < 0.7) {

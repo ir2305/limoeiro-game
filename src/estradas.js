@@ -23,8 +23,9 @@ export const ESTRADAS = [
   { tipo: 'terra', w: 7, pts: [[RB + 52, 360], [495, 360], [495, 40]] },
   { tipo: 'terra', w: 7, pts: [[495, 40], [495, -480]] },
   // Centro
-  // rua que contorna a Catedral pelo leste e pelo norte (o "retorno" da Matriz)
-  { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 8, pts: [[-45, -27], [24, -27], [24, 40]] },
+  // como no mapa real: a Rua Cel. Serafim Chaves passa ao lado da Catedral (lado da balaustrada);
+  // na frente da igreja não passa rua, é tudo praça até o Cruzeiro
+  { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 8, pts: [[-45, 27], [40, 27]] },
   { nome: 'Rua Cônego Bessa', tipo: 'rua', w: 8, pts: [[40, -150], [40, 215]] },
   { tipo: 'rua', w: 8, pts: [[105, -150], [105, 215]] },
   { tipo: 'rua', w: 8, pts: [[-95, -120], [-95, 215]] },

@@ -110,6 +110,8 @@ export class Controles {
     } else {
       if (b.q) pular = true;
     }
-    return { frente: Math.max(-1, Math.min(1, frente)), lado: Math.max(-1, Math.min(1, lado)), correr, sprint, pular, forca: analogico ? forcaJoy : 1, analogico };
+    // empinar a moto: Shift no PC (Ctrl+W fecha a aba do navegador) · celular: segurar ✕ e puxar o joystick para trás
+    const empinar = this.dirigindo && (teclaCorre || (!!b.x && this.joy.y > 0.45));
+    return { frente: Math.max(-1, Math.min(1, frente)), lado: Math.max(-1, Math.min(1, lado)), correr, sprint, pular, empinar, forca: analogico ? forcaJoy : 1, analogico };
   }
 }

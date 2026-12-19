@@ -92,7 +92,12 @@ export function alturaTerreno(x, z) {
 }
 
 // Onde o jogador pisa (inclui pontes e barragem). ok=false: água funda ou fora do mapa
+// pisos elevados feitos à mão (adro da Matriz, degraus): retângulos com altura absoluta
+export const PLATAFORMAS = [];
 export function chao(x, z) {
+  for (const p of PLATAFORMAS) {
+    if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) return { h: Math.max(p.y, alturaTerreno(x, z)), ok: true };
+  }
   for (const p of PONTES) {
     const [ao, at] = p.eixo === 'x' ? [x - p.x, z - p.z] : [z - p.z, x - p.x];
     if (Math.abs(at) < p.larg / 2 && Math.abs(ao) < p.comp / 2) return { h: Math.max(p.y, alturaTerreno(x, z)), ok: true };

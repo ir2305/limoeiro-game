@@ -1,9 +1,9 @@
 // Centro: Catedral, Praça da Matriz, Mercado Público e Coluna da Hora
 import * as THREE from 'three';
 import { PECA, local, setor } from './construtor.js';
-import { chao } from './terreno.js';
+import { chao, PLATAFORMAS } from './terreno.js';
 import { addCaixa, reservar } from './colisao.js';
-import { casa } from './bairros.js';
+import { casa, ASSENTOS } from './bairros.js';
 import { letreiro } from './placas.js';
 import { rng } from './util.js';
 import { sombraCasa, sombraRedonda } from './sombras.js';
@@ -14,8 +14,24 @@ import { registrarLampada } from './luzes.js';
 // com a Av. Dom Aureliano Matos (CE-358) a oeste e a Rua Cônego Bessa a leste
 // como no mapa real: Catedral, a rua que contorna a igreja, a Praça da Matriz ao norte, depois um
 // quarteirão de lojas e casas com um corredorzinho que leva até a Praça da Coluna da Hora
-export const PRACA = { x0: -34, x1: 30, z0: -66, z1: -32 };
-export const CATEDRAL = { x: -2, z: 6 };
+// Praça Cel. José Osterne: a Catedral fica no canto sudeste, com a frente virada para o oeste,
+// para o Santo Cruzeiro e o leque branco e vermelho; a Rua Cel. Serafim Chaves passa no lado sul
+// (o lado da balaustrada), e não passa rua na frente da igreja
+export const PRACA = { x0: -34, x1: 30, z0: -66, z1: 21 };
+export const CATEDRAL = { x: 12, z: 4 };
+export const CRUZEIRO = { x: -17, z: 4 };
+// adro: patamar uns 90 cm acima da praça (5 degraus), em volta da igreja
+export const ADRO = { x0: -9, x1: 29, z0: -10, z1: 19 };
+const H_PRACA = chao(-2, -22).h;
+const H_ADRO = H_PRACA + 0.9, DEGRAU = 0.18, PISO = 0.34;
+PLATAFORMAS.push({ ...ADRO, y: H_ADRO });
+// escadaria da frente (oeste) e a do lado esquerdo (norte): 4 degraus + o adro = 5 subidas de 18 cm
+const ESC_FRENTE = { z0: -6, z1: 15 }, ESC_LADO = { x0: 0, x1: 24 };
+for (let i = 1; i <= 4; i++) {
+  const y = H_ADRO - DEGRAU * i;
+  PLATAFORMAS.push({ x0: ADRO.x0 - PISO * i, x1: ADRO.x0 - PISO * (i - 1), z0: ESC_FRENTE.z0, z1: ESC_FRENTE.z1, y });
+  PLATAFORMAS.push({ x0: ESC_LADO.x0, x1: ESC_LADO.x1, z0: ADRO.z0 - PISO * i, z1: ADRO.z0 - PISO * (i - 1), y });
+}
 export const MERCADO = { x: -2, z: -183 };
 export const COLUNA = { x: -2, z: -131 };
 export const PRACA_COLUNA = { x0: -34, x1: 30, z0: -146, z1: -116 };
@@ -58,9 +74,9 @@ function arco(L, cor, lx, ly, lz, w, h, esp = 0.2, mat) {
 // pilastras amarelo-ouro, duas torres com campanário, coroa de oito lados e agulha
 function catedral(cons, cena) {
   const { x, z } = CATEDRAL;
-  const h0 = chao(x, z).h - 0.2;
-  const ry = Math.PI;
-  const L = local(cons, x, h0, z, ry); // frente olhando para o norte, para a Praça da Matriz
+  const h0 = H_ADRO - 0.2;
+  const ry = -Math.PI / 2;
+  const L = local(cons, x, h0, z, ry); // frente olhando para o oeste, para o Cruzeiro
   const branco = '#f5f2ea', ocre = '#e2ad3f', telha = '#b4583c', escuro = '#2a2630', madeira = '#5b3320';
   // nave comprida com telhado de duas águas
   L(PECA.caixa, branco, 0, 0, -2, { sx: 18, sy: 12, sz: 26 });
@@ -121,20 +137,69 @@ function catedral(cons, cena) {
     L(PECA.caixa, '#3a3a3a', tx, 35.9, tz, { sx: 0.16, sy: 2.2, sz: 0.16, mat: 'metal' });
     L(PECA.caixa, '#3a3a3a', tx, 37.3, tz, { sx: 1, sy: 0.16, sz: 0.16, mat: 'metal' });
   }
-  // escadaria
-  for (let i = 0; i < 3; i++) L(PECA.caixa, '#d6d0c2', 0, 0, 14.4 + i * 1.1, { sx: 18 - i * 2, sy: 0.8 - i * 0.25, sz: 1.2 });
-  addCaixa(x - 11, z - 15, x + 11, z + 15);
-  sombraCasa(x, z, 22, 30, 0);
-  reservar(x - 13, z - 24, x + 13, z + 16);
-  // cruzeiro na frente da igreja
-  const [cx, cz] = L.pos(-12, 21);
-  const ch = chao(cx, cz).h;
-  cons.add(PECA.caixa, '#d8d0bf', cx, ch - 0.1, cz, { sx: 2.4, sy: 0.9, sz: 2.4 });
-  cons.add(PECA.caixa, '#3b3430', cx, ch + 0.8, cz, { sx: 0.4, sy: 8, sz: 0.4 });
-  cons.add(PECA.caixa, '#3b3430', cx, ch + 6.4, cz, { sx: 0.4, sy: 0.4, sz: 3.6, ry: 0 });
-  addCaixa(cx - 1.2, cz - 1.2, cx + 1.2, cz + 1.2);
+  addCaixa(x - 14.6, z - 11, x + 15, z + 11);
+  sombraCasa(x, z, 30, 22, 0);
+  adro(cons);
+  cruzeiro(cons);
   const [lx, lz] = L.pos(0, 13.45);
   letreiro(cena, ['CATEDRAL', 'N. Sra. da Conceição'], lx, h0 + 6.25, lz, ry, 3.6, 0.85, { fundo: '#f5f2ea', cor: '#7a5a1a' });
+}
+
+// adro da Matriz: patamar de pedra, escadarias (frente e lado esquerdo) e a balaustrada de
+// balaústres brancos e pilares amarelos, onde o povo senta olhando a Rua Cel. Serafim Chaves
+function adro(cons) {
+  const { x0, x1, z0, z1 } = ADRO, h = H_PRACA, pedra = '#e4dccb', borda = '#cfc6b2';
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  cons.add(PECA.caixa, borda, cx, h - 0.2, cz, { sx: x1 - x0, sy: 1.1, sz: z1 - z0 });
+  cons.add(PECA.caixa, pedra, cx, h + 0.86, cz, { sx: x1 - x0 - 0.1, sy: 0.06, sz: z1 - z0 - 0.1 });
+  // degraus
+  for (let i = 1; i <= 4; i++) {
+    const top = 0.9 - DEGRAU * i, cor = i % 2 ? '#ddd5c4' : '#d3cab7';
+    cons.add(PECA.caixa, cor, x0 - PISO * (i - 0.5), h - 0.2, (ESC_FRENTE.z0 + ESC_FRENTE.z1) / 2, { sx: PISO, sy: top + 0.2, sz: ESC_FRENTE.z1 - ESC_FRENTE.z0 });
+    cons.add(PECA.caixa, cor, (ESC_LADO.x0 + ESC_LADO.x1) / 2, h - 0.2, z0 - PISO * (i - 0.5), { sx: ESC_LADO.x1 - ESC_LADO.x0, sy: top + 0.2, sz: PISO });
+  }
+  // balaustrada: base, balaústres, pilares a cada ~3 m e capa larga em cima (dá para sentar)
+  const yb = h + 0.9, ALT = 0.62, branco = '#f3efe6', amarelo = '#e2ad3f';
+  const trecho = (ax, az, bx, bz, sentar) => {
+    const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, ry = Math.atan2(ux, uz);
+    const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+    cons.add(PECA.caixa, branco, mx, yb, mz, { sx: 0.32, sy: 0.12, sz: L, ry });
+    cons.add(PECA.caixa, branco, mx, yb + ALT - 0.1, mz, { sx: 0.36, sy: 0.1, sz: L + 0.1, ry });
+    const nP = Math.max(1, Math.round(L / 3));
+    for (let k = 0; k <= nP; k++) { const f = k / nP; cons.add(PECA.caixa, amarelo, ax + (bx - ax) * f, yb, az + (bz - az) * f, { sx: 0.42, sy: ALT + 0.04, sz: 0.42 }); }
+    for (let d = 0.3; d < L - 0.2; d += 0.28) cons.add(PECA.cilindroFino, branco, ax + ux * d, yb + 0.12, az + uz * d, { sx: 0.06, sy: ALT - 0.22, sz: 0.06, det: true });
+    addCaixa(Math.min(ax, bx) - 0.2, Math.min(az, bz) - 0.2, Math.max(ax, bx) + 0.2, Math.max(az, bz) + 0.2);
+    // lugares para sentar em cima da capa, com as pernas para fora (olhando a rua / a praça)
+    if (sentar) for (let d = 1.2; d < L - 1; d += 2.4) ASSENTOS.push({ x: ax + ux * d, z: az + uz * d, y: yb + ALT - 0.47, ry: sentar });
+  };
+  trecho(x0, z1, x1, z1, 1e-6);                 // lado direito (sul), na Rua Cel. Serafim Chaves
+  trecho(x0, ESC_FRENTE.z1, x0, z1, -Math.PI / 2); // cantos da frente
+  trecho(x0, z0, x0, ESC_FRENTE.z0, -Math.PI / 2);
+  trecho(x0, z0, ESC_LADO.x0, z0, Math.PI);      // lado esquerdo (norte), fora da escada
+  trecho(ESC_LADO.x1, z0, x1, z0, 0);
+  // fundo (leste): muro baixo
+  cons.add(PECA.caixa, borda, x1, h - 0.2, cz, { sx: 0.4, sy: 1.6, sz: z1 - z0 });
+  addCaixa(x1 - 0.3, z0, x1 + 0.3, z1);
+}
+
+// Santo Cruzeiro: cruz grande escura sobre base branca de oito lados com cúpula baixa e grade de ferro
+function cruzeiro(cons) {
+  const { x, z } = CRUZEIRO, h = H_PRACA + 0.2;
+  cons.add(PECA.oito, '#f1ece0', x, h, z, { sx: 1.9, sy: 1.1, sz: 1.9 });
+  cons.add(PECA.oito, '#e2ad3f', x, h + 1.1, z, { sx: 2.0, sy: 0.18, sz: 2.0 });
+  cons.add(PECA.bola, '#f1ece0', x, h + 1.25, z, { sx: 1.6, sy: 0.55, sz: 1.6 });
+  cons.add(PECA.caixa, '#2f2824', x, h + 1.3, z, { sx: 0.45, sy: 8.5, sz: 0.45 });
+  cons.add(PECA.caixa, '#2f2824', x, h + 6.6, z, { sx: 0.4, sy: 0.4, sz: 3.8 });
+  for (let i = 0; i < 20; i++) { // grade de ferro em volta
+    const a = i / 20 * Math.PI * 2;
+    cons.add(PECA.cilindroFino, '#1e1e1e', x + Math.cos(a) * 2.7, h, z + Math.sin(a) * 2.7, { sx: 0.035, sy: 1.0, sz: 0.035, mat: 'metal', det: true });
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i + 0.5) / 8 * Math.PI * 2;
+    cons.add(PECA.caixa, '#1e1e1e', x + Math.cos(a) * 2.6, h + 0.95, z + Math.sin(a) * 2.6, { sx: 0.05, sy: 0.05, sz: 2.1, ry: -a, mat: 'metal' });
+  }
+  addCaixa(x - 2.8, z - 2.8, x + 2.8, z + 2.8);
+  sombraRedonda(x, z, 2.8);
 }
 
 // palmeira-imperial: tronco cinza alto e liso, a das praças antigas do Ceará
@@ -158,38 +223,40 @@ function praca(cons, r) {
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, h = chao(cx, cz).h;
   reservar(x0, z0, x1, z1);
   cons.add(PECA.caixa, '#ddd3c0', cx, h - 0.2, cz, { sx: x1 - x0, sy: 0.38, sz: z1 - z0 });
-  // pátio de pedra entre a praça e a escadaria da Catedral
-
-  // piso em leque (raios vermelhos e brancos), como na foto aérea da Praça da Matriz
-  const N = 32;
-  for (let i = 0; i < N; i++) {
-    cons.addPronta(setor(17, i / N * Math.PI * 2, Math.PI * 2 / N, 0.2).translate(cx, h + 0.0, cz), i % 2 ? '#b8553e' : '#efe6d4', cx, cz);
-  }
-  cons.add(PECA.disco, '#e9dfcb', cx, h, cz, { sx: 17.4, sy: 0.17, sz: 17.4 });
-  // centro: canteiro redondo com flores e fonte
-  cons.add(PECA.disco, '#e6e0d2', cx, h, cz, { sx: 3.6, sy: 0.7, sz: 3.6 });
-  cons.add(PECA.disco, '#5b8f3e', cx, h, cz, { sx: 3.2, sy: 0.75, sz: 3.2 });
-  for (let i = 0; i < 10; i++) {
-    const a = i / 10 * Math.PI * 2;
-    cons.add(PECA.bola, ['#d24a6a', '#f2c230', '#e86e2c'][i % 3], cx + Math.cos(a) * 2.4, h + 0.9, cz + Math.sin(a) * 2.4, { sx: 0.55, sy: 0.4, sz: 0.55 });
-  }
-  palmeira(cons, cx, cz, r, h + 0.7);
-  // canteiros nos cantos com árvores e bancos
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const qx = cx + sx * 24, qz = cz + sz * 13.5;
+  // leque de pedra portuguesa: sai do semicírculo do Santo Cruzeiro e abre para a praça (longe da igreja)
+  const { x: kx, z: kz } = CRUZEIRO, N = 26, R = 21, abre = -2.356 - Math.PI / 2;
+  for (let i = 0; i < N; i++) cons.addPronta(setor(R, abre + i / N * Math.PI, Math.PI / N, 0.2).translate(kx, h, kz), i % 2 ? '#b8553e' : '#efe6d4', kx, kz);
+  cons.add(PECA.disco, '#b8553e', kx, h, kz, { sx: 4.8, sy: 0.22, sz: 4.8 });
+  cons.add(PECA.disco, '#efe6d4', kx, h, kz, { sx: 4.3, sy: 0.23, sz: 4.3 });
+  // canteiros com árvores e bancos na parte norte da praça
+  for (const [qx, qz, sz] of [[-21, -54, -1], [17, -54, -1], [17, -32, 1], [-21, -32, 1]]) {
     cons.add(PECA.caixa, '#e6e0d2', qx, h, qz, { sx: 15.6, sy: 0.45, sz: 10.6 });
     cons.add(PECA.caixa, '#5b8f3e', qx, h, qz, { sx: 15, sy: 0.5, sz: 10 });
     for (let i = 0; i < 4; i++) cons.add(PECA.bola, ['#d24a6a', '#f2c230', '#e86e2c'][i % 3], qx - 6 + i * 4, h + 0.6, qz + sz * 3.8, { sx: 0.7, sy: 0.5, sz: 0.7 });
-    arvoreRedonda(cons, qx + sx * 4, qz, r, 1.1, h + 0.4);
-    flamboyant(cons, qx - sx * 4, qz - sz * 1, r, h + 0.4);
+    arvoreRedonda(cons, qx + 4, qz, r, 1.1, h + 0.4);
+    flamboyant(cons, qx - 4, qz - sz * 1, r, h + 0.4);
     for (const bx of [-4, 3]) {
       const bz = qz - sz * 5.9;
       cons.add(PECA.caixa, '#f0ede6', qx + bx, h, bz, { sx: 2.4, sy: 0.45, sz: 0.7 });
       cons.add(PECA.caixa, '#3a6fa0', qx + bx, h + 0.45, bz, { sx: 2.4, sy: 0.12, sz: 0.7 });
     }
   }
-  // palmeiras-imperiais em volta do leque
-  for (const [px, pz] of [[-13, -12], [13, -12], [-13, 12], [13, 12], [-19, 0], [19, 0]]) palmeira(cons, cx + px, cz + pz, r, h);
+  // árvores e palmeiras-imperiais na borda (fora do leque)
+  for (const [px, pz] of [[-31, -16], [-31, -4], [-6, -46], [6, -46], [27, -14], [27, -42]]) palmeira(cons, px, pz, r, h);
+  for (const [px, pz] of [[-30, 14], [24, -22], [-3, -62]]) arvoreRedonda(cons, px, pz, r, 1.2, h);
+  // poste-torre alto da praça (iluminação de estádio)
+  const [tx, tz] = [-27, -26];
+  cons.add(PECA.cilindro, '#c9ccd1', tx, h, tz, { sx: 0.35, sy: 18, sz: 0.35, mat: 'metal' });
+  cons.add(PECA.disco, '#9aa0a8', tx, h + 18, tz, { sx: 1.4, sy: 0.25, sz: 1.4, mat: 'metal' });
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; cons.add(PECA.bola, '#fff4cf', tx + Math.cos(a) * 1.1, h + 17.8, tz + Math.sin(a) * 1.1, { sx: 0.3, sy: 0.2, sz: 0.3, mat: 'lampada' }); }
+  registrarLampada(tx, h + 17, tz);
+  addCaixa(tx - 0.4, tz - 0.4, tx + 0.4, tz + 0.4);
+  // quiosque
+  const [qx, qz] = [-8, -36];
+  cons.add(PECA.caixa, '#f3efe6', qx, h, qz, { sx: 3.2, sy: 2.6, sz: 2.4 });
+  cons.add(PECA.caixa, '#c0392b', qx, h + 2.6, qz, { sx: 3.8, sy: 0.25, sz: 3.0 });
+  cons.add(PECA.caixa, '#3b2b20', qx, h + 0.9, qz - 1.21, { sx: 2.4, sy: 1.1, sz: 0.04 });
+  addCaixa(qx - 1.6, qz - 1.2, qx + 1.6, qz + 1.2);
   // postes antigos
   for (const [px, pz] of [[x0 + 1, z0 + 1], [x1 - 1, z0 + 1], [x0 + 1, z1 - 1], [x1 - 1, z1 - 1], [cx - 7, z1 - 1], [cx + 7, z1 - 1], [cx - 7, z0 + 1], [cx + 7, z0 + 1]]) {
     cons.add(PECA.cilindroFino, '#2c2c2c', px, h, pz, { sx: 0.12, sy: 4, sz: 0.12 });

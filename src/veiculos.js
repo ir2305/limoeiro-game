@@ -172,6 +172,9 @@ export class Veiculo {
     this.vx = 0; this.vz = 0; this.w = 0; this.deriva = 0; this.solto = false;
     this.susp = { p: 0, vp: 0, r: 0, vr: 0 }; this.velAnt = 0;
     this.motorista = null;
+    this.batida = 0; this.tBat = 0;          // força da última batida (só conta uma vez por pancada)
+    this.patina = 0;                         // 0..1: pneu traseiro patinando (zerinho / cavalo de pau)
+    this.emp = 0; this.vemp = 0; this.tEmp = 0; this.caiuEmpinando = false; // moto empinando
     this.ajustarAoChao(0);
   }
 
@@ -231,52 +234,81 @@ export class Veiculo {
     const montado = this.spec.montado;
     const rollAlvo = this.tombada ? 1.42 : montado ? -this.esterco * Math.min(1, Math.abs(this.vel) / 12) * 0.5 : Math.atan2(hE - hD, W * 2) * 0.8;
     this.inclina += (rollAlvo - this.inclina) * Math.min(1, dt * 6 || 1);
-    this.modelo.rotation.set(-Math.atan2(hF - hT, L * 2), this.ang, this.inclina, 'YXZ');
+    let pitch = -Math.atan2(hF - hT, L * 2);
+    if (this.emp > 0.001) { // empinando: gira em volta da roda de trás
+      pitch -= this.emp;
+      this.modelo.position.y += 0.31 - 0.31 * Math.cos(this.emp) + 0.72 * Math.sin(this.emp);
+    }
+    this.modelo.rotation.set(pitch, this.ang, this.inclina, 'YXZ');
   }
 
   // física de direção: o carro pode derrapar de lado (freio de mão = drift)
+  // acelerar + freio de mão com o carro devagar = zerinho (a traseira gira em volta da frente)
+  // moto: ent.empinar + acelerar levanta a frente aos poucos (tem ponto de equilíbrio; passou demais, cai)
   dirigir(dt, ent, outros) {
     const sp = this.spec;
     let s = Math.sin(this.ang), c = Math.cos(this.ang);
     let vf = this.vx * s + this.vz * c;      // velocidade para a frente
     let vl = -this.vx * c + this.vz * s;     // velocidade de lado (derrapagem)
+    // zerinho: carro (não moto/bike), acelerando com freio de mão e ainda devagar
+    const queimando = !sp.montado && ent.pular && ent.frente > 0.1 && vf < 9;
+    this.patina += ((queimando ? 1 : 0) - this.patina) * Math.min(1, dt * (queimando ? 1.6 : 2.5));
     let a = 0;
     if (ent.frente > 0.1) a = sp.acel * Math.min(1, ent.frente) * (vf < 0 ? 2.5 : 1) * (1 - Math.max(0, vf) / (sp.max * 1.15));
     else if (ent.frente < -0.1) a = vf > 0.5 ? -sp.freio : -sp.acel * 0.6;
-    vf += a * dt;
-    if (ent.pular) vf -= Math.sign(vf) * Math.min(Math.abs(vf), sp.freio * 0.5 * dt); // freio de mão
+    if (queimando) {
+      // a força vai para o pneu girando em falso: o carro quase não sai do lugar
+      const alvoVf = 1.2 + 2.2 * Math.abs(this.esterco * 2) * this.patina;
+      vf += (alvoVf - vf) * Math.min(1, dt * 1.8);
+    } else {
+      vf += a * dt;
+      if (ent.pular) vf -= Math.sign(vf) * Math.min(Math.abs(vf), sp.freio * 0.5 * dt); // freio de mão
+    }
     if (Math.abs(ent.frente) < 0.1) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 1.6 * dt);
     vf -= vf * Math.abs(vf) * sp.atrito * 0.01 * dt;
-    const vmax = sp.max * (this.vida !== undefined && this.vida < 40 ? 0.62 : 1); // motor ruim depois de muita batida
+    const vmax = sp.max * (this.vida !== undefined && this.vida < 25 ? 0.62 : 1); // motor ruim depois de muita batida
     vf = Math.max(-sp.re, Math.min(vmax, vf));
+    // empinar (moto): torque do motor levanta a frente, a gravidade puxa de volta
+    if (this.tipo === 'moto') this.empinarMoto(dt, ent, vf);
     // aderência dos pneus: com freio de mão o carro escorrega
     const aderencia = sp.montado ? 12 : ent.pular ? 1.4 : 6.5;
     vl *= Math.exp(-aderencia * dt);
     // direção
     this.esterco += (-ent.lado * 0.5 - this.esterco) * Math.min(1, dt * 8);
-    const fator = Math.min(1, Math.abs(vf) / 5) * (1 - Math.min(0.5, Math.abs(vf) / sp.max * 0.5));
-    const wAlvo = this.esterco * 2 * sp.giro * fator * Math.sign(vf || 1) * (ent.pular && !sp.montado ? 1.7 : 1);
-    this.w += (wAlvo - this.w) * Math.min(1, dt * (ent.pular ? 4 : 10));
+    const fator = Math.min(1, Math.abs(vf) / 5) * (1 - Math.min(0.5, Math.abs(vf) / sp.max * 0.5)) * (this.emp > 0.2 ? 0.35 : 1);
+    let wAlvo = this.esterco * 2 * sp.giro * fator * Math.sign(vf || 1) * (ent.pular && !sp.montado ? 1.7 : 1);
+    if (this.patina > 0.02) {
+      // pneu patinando: a traseira escapa e o carro roda no lugar (caminhão roda bem menos)
+      const giroZ = this.esterco * 2 * 2.7 * (sp.caminhao ? 0.35 : 1);
+      wAlvo += (giroZ - wAlvo) * this.patina;
+    }
+    this.w += (wAlvo - this.w) * Math.min(1, dt * (this.patina > 0.3 ? 2.2 : ent.pular ? 4 : 10));
+    // girando em volta do eixo da frente: o meio do carro escorrega de lado
+    if (this.patina > 0.02) vl += (this.w * sp.meioComp * 0.75 - vl) * Math.min(1, dt * 5) * this.patina;
     const novoAng = this.ang + this.w * dt;
     s = Math.sin(novoAng); c = Math.cos(novoAng);
     const nvx = s * vf - c * vl, nvz = c * vf + s * vl;
     const nx = this.pos.x + nvx * dt, nz = this.pos.z + nvz * dt;
     const bateu = this.colisao(nx, nz, novoAng, outros);
-    this.batida = 0;
+    this.batida = 0; this.tBat -= dt;
     if (!bateu) {
       this.pos.x = nx; this.pos.z = nz; this.ang = novoAng; this.vx = nvx; this.vz = nvz;
     } else {
       const impacto = Math.hypot(nvx, nvz);
       this.ladoBatida = Math.sign(vf) || 1;
+      let perda; // quanto da velocidade o choque "comeu" (de raspão é pouco, de frente é muito)
       if (bateu !== 'parede') {
         // empurra o outro veículo
         if (!bateu.ia && !bateu.motorista) { bateu.vx += nvx * 0.6; bateu.vz += nvz * 0.6; bateu.w += (Math.random() - 0.5) * impacto * 0.15; bateu.solto = true; }
         else if (bateu.ia) bateu.ia.pausa = 2.5;
-        this.vx = nvx * 0.3; this.vz = nvz * 0.3;
+        this.vx = nvx * 0.3; this.vz = nvz * 0.3; perda = 0.7;
       } else if (this.livreEm(this.pos.x, this.pos.z, novoAng, outros)) {
-        this.ang = novoAng; this.vx = nvx * 0.4; this.vz = nvz * 0.4;
-      } else { this.vx = -nvx * 0.25; this.vz = -nvz * 0.25; }
-      this.batida = impacto;
+        this.ang = novoAng; this.vx = nvx * 0.4; this.vz = nvz * 0.4; perda = 0.6;
+      } else { this.vx = -nvx * 0.25; this.vz = -nvz * 0.25; perda = 1.25; }
+      // uma pancada só conta uma vez (encostado na parede não fica "batendo" todo quadro)
+      const forca = impacto * perda;
+      if (this.tBat <= 0 || forca > (this.ultBat || 0) * 1.6) { this.batida = forca; this.ultBat = forca; this.tBat = 0.35; }
+      this.patina *= 0.5;
     }
     s = Math.sin(this.ang); c = Math.cos(this.ang);
     this.vel = this.vx * s + this.vz * c;
@@ -284,6 +316,26 @@ export class Veiculo {
     this.suspensao(dt);
     this.animarRodas(dt);
     this.ajustarAoChao(dt);
+  }
+
+  // moto empinando: torque x gravidade, com amortecimento (nada de subir de uma vez)
+  empinarMoto(dt, ent, vf) {
+    const G = 9, EQ = 1.05;                  // EQ = ponto de equilíbrio (~60°)
+    const segura = ent.empinar && ent.frente > 0.1 && vf > 1.5 && !this.caiuEmpinando;
+    this.tEmp = segura ? this.tEmp + dt : 0;
+    let torque = 0;
+    if (segura) {
+      const forte = G * (1.25 - 0.2 * Math.min(1, vf / 30)) * Math.min(1, ent.frente);
+      const limite = 0.85 + 0.35 * Math.min(1, this.tEmp / 4); // segurando muito tempo o piloto passa do ponto
+      torque = forte * Math.max(0, 1 - this.emp / limite);
+    }
+    if (this.emp <= 0 && torque <= 0) { this.emp = 0; this.vemp = 0; return; }
+    if (ent.frente < -0.1) torque -= 6;     // frear derruba a frente
+    const grav = -G * Math.sin(EQ - this.emp);
+    this.vemp += (torque + grav - this.vemp * (segura ? 2 : 3.2)) * dt;
+    this.emp += this.vemp * dt;
+    if (this.emp < 0) { this.emp = 0; if (this.vemp < 0) this.vemp = -this.vemp * 0.15; }
+    if (this.emp > 1.35) { this.caiuEmpinando = true; this.emp = 1.35; this.vemp = 0; } // passou do ponto: cai para trás
   }
 
   // veículo empurrado (sem motorista) escorregando até parar
@@ -300,6 +352,8 @@ export class Veiculo {
       this.vx *= -0.2; this.vz *= -0.2; this.w *= -0.3;
     }
     this.vel = this.vx * Math.sin(this.ang) + this.vz * Math.cos(this.ang);
+    if (this.emp > 0) { this.emp = Math.max(0, this.emp - dt * 1.5); this.vemp = 0; } // sem piloto a frente desce
+    this.patina = 0;
     this.animarRodas(dt);
     this.ajustarAoChao(dt);
   }
