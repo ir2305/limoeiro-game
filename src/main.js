@@ -255,7 +255,7 @@ async function iniciar(salvo) {
     let melhor = null, dm = 1e9;
     for (const v of veiculos) {
       const d = Math.hypot(v.pos.x - jogador.pos.x, v.pos.z - jogador.pos.z);
-      const lim = v.spec.montado ? 2.6 : 3.6;
+      const lim = v.spec.montado ? 2.6 : v.spec.caminhao ? 6 : 3.6;
       if (d < lim && d < dm && Math.abs(v.vel) < 6) { dm = d; melhor = v; }
     }
     return melhor;

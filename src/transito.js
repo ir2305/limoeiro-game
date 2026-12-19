@@ -17,13 +17,15 @@ export function criarTransito(cena, todos, qtd = 24) {
       const L = Math.hypot(e.pts[k + 1][0] - e.pts[k][0], e.pts[k + 1][1] - e.pts[k][1]);
       seg.push({ a: e.pts[k], b: e.pts[k + 1], L, ini: total }); total += L;
     }
-    const tipo = r() < 0.2 ? 'picape' : r() < 0.15 ? 'moto' : 'carro';
+    const q = r();
+    const tipo = q < 0.16 ? 'picape' : q < 0.28 ? 'moto' : q < 0.38 ? 'sapao' : q < 0.46 ? 'escadinha' : e.tipo === 'avenida' && q < 0.53 ? ['vintao', 'bobEsponja', 'cacambao'][Math.floor(r() * 3)] : 'carro';
     const v = new Veiculo(tipo, CORES[Math.floor(r() * CORES.length)], 0, 0, 0);
     v.ia = { seg, total, s: 10 + r() * (total - 20), dir: r() < 0.5 ? 1 : -1, faixa: e.tipo === 'avenida' ? e.w / 4 : e.w / 4 - 0.4, alvo: 9 + r() * 5 };
     // motorista dentro do carro (ou em cima da moto)
     const npc = criarPessoa({ r, simples: true });
     sentar(npc, tipo === 'moto');
     if (tipo === 'moto') npc.grupo.position.set(0, 0.27, -0.3);
+    else if (['vintao', 'bobEsponja', 'cacambao'].includes(tipo)) npc.grupo.position.set(0.55, 1.05, { vintao: 0.45, bobEsponja: 3.0, cacambao: 2.1 }[tipo]);
     else npc.grupo.position.set(0.42, 0.12, tipo === 'picape' ? 0.25 : -0.1);
     v.modelo.add(npc.grupo);
     v.npc = npc;

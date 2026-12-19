@@ -6,12 +6,19 @@ import { ESTRADAS, TRECHOS } from './estradas.js';
 import { bate } from './colisao.js';
 import { criarBicicleta } from './npc.js';
 import { rng } from './util.js';
+import { FROTA } from './frota.js';
 
 // Jeito de cada veículo (velocidades em metros por segundo)
 export const TIPOS = {
   carro: { nome: 'Carro', max: 33, acel: 8.5, freio: 20, re: 8, giro: 1.7, atrito: 0.22, meioComp: 2.15, meioLarg: 0.92, camDist: 11, camAlt: 1.4 },
   picape: { nome: 'Picape', max: 30, acel: 7.5, freio: 18, re: 7, giro: 1.5, atrito: 0.24, meioComp: 2.4, meioLarg: 0.95, camDist: 12, camAlt: 1.6 },
   moto: { nome: 'Moto', max: 38, acel: 11, freio: 16, re: 2.5, giro: 2.3, atrito: 0.2, meioComp: 1.0, meioLarg: 0.4, camDist: 7.5, camAlt: 1.5, montado: true },
+  // frota com apelido (modelos detalhados)
+  sapao: { nome: 'Sapão', max: 36, acel: 9, freio: 20, re: 8, giro: 1.7, atrito: 0.22, meioComp: 2.1, meioLarg: 0.9, camDist: 11, camAlt: 1.4 },
+  escadinha: { nome: 'Uninho da Escada', max: 30, acel: 7.5, freio: 18, re: 7, giro: 1.8, atrito: 0.22, meioComp: 1.9, meioLarg: 0.82, camDist: 11, camAlt: 1.5 },
+  bobEsponja: { nome: 'Bob Esponja', max: 24, acel: 3.6, freio: 11, re: 4, giro: 0.95, atrito: 0.3, meioComp: 4.6, meioLarg: 1.3, camDist: 19, camAlt: 3.0, caminhao: true },
+  vintao: { nome: 'Vintão', max: 25, acel: 4.2, freio: 12, re: 4, giro: 1.05, atrito: 0.3, meioComp: 4.2, meioLarg: 1.25, camDist: 17, camAlt: 2.8, caminhao: true },
+  cacambao: { nome: 'Caçambão', max: 23, acel: 3.8, freio: 11, re: 4, giro: 1.0, atrito: 0.3, meioComp: 3.8, meioLarg: 1.3, camDist: 17, camAlt: 2.9, caminhao: true },
   bicicleta: { nome: 'Bicicleta', max: 10, acel: 3.6, freio: 9, re: 1.5, giro: 2.2, atrito: 0.35, meioComp: 0.85, meioLarg: 0.35, camDist: 6, camAlt: 1.5, montado: true },
 };
 
@@ -134,7 +141,7 @@ export class Veiculo {
   constructor(tipo, cor, x, z, ang) {
     this.tipo = tipo;
     this.spec = TIPOS[tipo];
-    const m = tipo === 'moto' ? modeloMoto(cor) : tipo === 'bicicleta' ? { grupo: criarBicicleta(cor), rodas: [], frente: [] } : modeloCarro(cor, tipo === 'picape');
+    const m = FROTA[tipo] ? FROTA[tipo].modelo(['sapao', 'escadinha'].includes(tipo) ? cor : undefined) : tipo === 'moto' ? modeloMoto(cor) : tipo === 'bicicleta' ? { grupo: criarBicicleta(cor), rodas: [], frente: [] } : modeloCarro(cor, tipo === 'picape');
     this.modelo = new THREE.Group();
     this.modelo.add(m.grupo);
     this.rodas = m.rodas; this.frente = m.frente; this.corpo = m.corpo || null; this.porta = m.porta || null; this.aberta = 0; this.alvoPorta = 0;
@@ -296,7 +303,7 @@ export class Veiculo {
   }
 
   animarRodas(dt) {
-    for (const r of this.rodas) r.rotation.x += this.vel * dt / 0.34;
+    for (const r of this.rodas) r.rotation.x += this.vel * dt / (this.spec.caminhao ? 0.5 : 0.31);
     for (const f of this.frente) f.rotation.y = this.esterco * 0.9;
   }
 
@@ -317,6 +324,12 @@ export function criarVeiculos(cena) {
   add('moto', '#1d1f24', 36.6, -36, 0);
   add('bicicleta', '#2a9d8f', 36.7, -31, 0);
   add('picape', '#f4f4f2', 36.6, -56, 0);
+  // a frota com apelido, estacionada perto do começo
+  add('sapao', '#3f8f3a', 44.6, -45, Math.PI);
+  add('escadinha', '#eeeeea', 44.6, -56, Math.PI);
+  add('vintao', null, -50.5, -95, Math.PI);
+  add('bobEsponja', null, -50.5, 160, 0);
+  add('cacambao', null, 175.5, 250, Math.PI);
   for (const e of ESTRADAS) {
     if (e.tipo !== 'rua' && e.tipo !== 'avenida') continue;
     for (let i = 0; i < e.pts.length - 1; i++) {
@@ -339,7 +352,7 @@ export function criarVeiculos(cena) {
         if (lista.some((v) => Math.hypot(v.pos.x - x, v.pos.z - z) < 7)) continue;
         const ang = Math.atan2(dx * lado, dz * lado); // segue a mão da rua
         const q = r();
-        const tipo = q < 0.62 ? 'carro' : q < 0.75 ? 'picape' : q < 0.9 ? 'moto' : 'bicicleta';
+        const tipo = q < 0.5 ? 'carro' : q < 0.58 ? 'sapao' : q < 0.65 ? 'escadinha' : q < 0.76 ? 'picape' : q < 0.9 ? 'moto' : 'bicicleta';
         const v = add(tipo, CORES_CARRO[Math.floor(r() * CORES_CARRO.length)], x, z, ang);
         if (!v.livreEm(x, z, ang, [])) { cena.remove(v.modelo); lista.pop(); }
       }
