@@ -247,7 +247,7 @@ function sapao(cor = '#3f8f3a') {
 }
 
 // ---------- Uninho da Escada: hatch quadradinho de 4 portas, para-choques pretos, escada laranja no bagageiro ----------
-function escadinha(cor = '#eeeeea') {
+function escadinha(cor = '#eeeeea', escada = true) {
   const g = new THREE.Group(), p = tintaF(cor), preto = mat('#1d1e20', { roughness: 0.75 });
   const FR = 1.845, TR = -1.845, ZF = 1.12, ZT = -1.24, RA = 0.36, RR = 0.285;
   const W = (z) => {
@@ -327,8 +327,8 @@ function escadinha(cor = '#eeeeea') {
     P.push([caixa(0.15, 0.07, 0.04, s * 0.6, 0.705, TR - 0.005), mat('#f19a2b', { emissive: '#d06a00', emissiveIntensity: 0.2 })]);
     P.push([caixa(0.15, 0.06, 0.04, s * 0.6, 0.64, TR - 0.005), M.lente]);
     // pés do bagageiro
-    for (const zc of [0.25, -1.3]) P.push([caixa(0.06, 0.08, 0.1, s * 0.56, 1.45, zc), preto]);
-    P.push([caixa(0.04, 0.03, 1.65, s * 0.56, 1.5, -0.52), preto]);
+    if (escada) { for (const zc of [0.25, -1.3]) P.push([caixa(0.06, 0.08, 0.1, s * 0.56, 1.45, zc), preto]);
+      P.push([caixa(0.04, 0.03, 1.65, s * 0.56, 1.5, -0.52), preto]); }
     // limpador
     P.push([new THREE.BoxGeometry(0.5, 0.015, 0.02).rotateZ(s * 0.06).translate(s * 0.25, 0.9, 0.97), M.grade]);
   }
@@ -341,12 +341,14 @@ function escadinha(cor = '#eeeeea') {
   P.push([caixa(0.9, 0.008, 0.02, 0, 0.95, TR - 0.01), M.grade]); // vinco da tampa
   P.push([caixa(0.46, 0.17, 0.02, 0, 0.75, TR - 0.008), preto]); // nicho da placa
   P.push([new THREE.CylinderGeometry(0.025, 0.025, 0.12, 10).rotateX(Math.PI / 2).translate(-0.4, 0.3, TR - 0.05), MAT.cromo]);
-  for (const zc of [0.25, -1.3]) P.push([caixa(1.2, 0.035, 0.05, 0, 1.53, zc), preto]); // travessas do bagageiro
+  if (escada) for (const zc of [0.25, -1.3]) P.push([caixa(1.2, 0.035, 0.05, 0, 1.53, zc), preto]); // travessas do bagageiro
   // escada laranja de fibra, mais comprida que o carro, amarrada no bagageiro
   const laranja = mat('#e8631c', { roughness: 0.6 });
+  if (escada) {
   for (const s of [-1, 1]) P.push([caixa(0.06, 0.12, 4.3, s * 0.25, 1.58, -0.35), laranja]);
   for (let z = -2.45; z <= 1.75; z += 0.3) P.push([caixa(0.44, 0.035, 0.05, 0, 1.66, z), mat('#e9e9e4', { metalness: 0.4, roughness: 0.4 })]);
   for (const zc of [0.25, -1.3]) for (const s of [-1, 1]) P.push([caixa(0.02, 0.14, 0.025, s * 0.3, 1.58, zc), mat('#202020')]); // amarração
+  }
   g.add(juntar(P));
   const tp = texturaPlaca('UNO 1D95');
   for (const [z, ry, y] of [[FR + 0.115, 0, 0.47], [TR - 0.022, Math.PI, 0.75]]) {
@@ -502,6 +504,7 @@ function cacambao(cor = '#f4f4f0') {
 export const FROTA = {
   sapao: { nome: 'Sapão', modelo: sapao },
   escadinha: { nome: 'Uninho da Escada', modelo: escadinha },
+  popular: { nome: 'Uninho', modelo: (cor) => escadinha(cor, false) },
   bobEsponja: { nome: 'Bob Esponja', modelo: bobEsponja },
   vintao: { nome: 'Vintão', modelo: vintao },
   cacambao: { nome: 'Caçambão', modelo: cacambao },

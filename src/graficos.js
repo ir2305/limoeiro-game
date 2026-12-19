@@ -71,29 +71,43 @@ export function criarTexturas() {
     chao.g.fillStyle = r() < 0.6 ? 'rgba(90,110,50,0.35)' : 'rgba(120,100,80,0.4)';
     chao.g.fillRect(r() * n, r() * n, 1 + r() * 2.5, 1 + r() * 2.5);
   }
-  // asfalto
-  const fa = fbm(n, 5, [[8, 0.4], [32, 0.3], [128, 0.3]]);
-  const asf = canvasDe(n, (x, y) => {
-    const k = 205 + fa[y * n + x] * 50 + (r() - 0.5) * 40;
+  // asfalto gasto: agregado, remendos retangulares, rachaduras finas e manchas de óleo
+  const N2 = 512;
+  const fa = fbm(N2, 5, [[8, 0.35], [32, 0.3], [128, 0.35]]);
+  const asf = canvasDe(N2, (x, y) => {
+    const k = 200 + fa[y * N2 + x] * 55 + (r() - 0.5) * 46;
     return [k, k, k * 1.02];
   });
-  asf.g.strokeStyle = 'rgba(30,30,30,0.35)'; asf.g.lineWidth = 1;
-  for (let i = 0; i < 6; i++) { // rachaduras
-    asf.g.beginPath(); let x = r() * n, y = r() * n; asf.g.moveTo(x, y);
-    for (let k = 0; k < 8; k++) { x += (r() - 0.5) * 24; y += (r() - 0.5) * 24; asf.g.lineTo(x, y); }
+  asf.g.filter = 'blur(2px)';
+  for (let i = 0; i < 5; i++) { // remendos (asfalto novo um pouco mais escuro)
+    asf.g.fillStyle = `rgba(${40 + r() * 20},${40 + r() * 20},44,${0.08 + r() * 0.07})`;
+    asf.g.fillRect(r() * N2, r() * N2, 40 + r() * 120, 30 + r() * 80);
+  }
+  asf.g.filter = 'none';
+  asf.g.strokeStyle = 'rgba(35,35,35,0.32)'; asf.g.lineWidth = 1;
+  for (let i = 0; i < 12; i++) {
+    asf.g.beginPath(); let x = r() * N2, y = r() * N2; asf.g.moveTo(x, y);
+    for (let k = 0; k < 10; k++) { x += (r() - 0.5) * 30; y += (r() - 0.5) * 30; asf.g.lineTo(x, y); }
     asf.g.stroke();
   }
-  for (let i = 0; i < 10; i++) { // remendos e manchas de óleo
-    asf.g.fillStyle = r() < 0.5 ? 'rgba(25,25,28,0.25)' : 'rgba(90,90,95,0.25)';
-    asf.g.beginPath(); asf.g.ellipse(r() * n, r() * n, 6 + r() * 22, 4 + r() * 14, r() * 3, 0, 7); asf.g.fill();
+  for (let i = 0; i < 8; i++) { // manchas de óleo e de pneu
+    const x = r() * N2, y = r() * N2, gr = asf.g.createRadialGradient(x, y, 1, x, y, 12 + r() * 30);
+    gr.addColorStop(0, 'rgba(20,20,24,0.35)'); gr.addColorStop(1, 'rgba(20,20,24,0)');
+    asf.g.fillStyle = gr; asf.g.fillRect(x - 45, y - 45, 90, 90);
   }
-  // calçada de lajotas
-  const cal = canvasDe(n, (x, y) => {
-    const borda = x % 64 < 2 || y % 64 < 2;
-    const bloco = ((Math.floor(x / 64) * 7 + Math.floor(y / 64) * 13) % 5) * 5;
-    const k = borda ? 160 : 228 - bloco + (r() - 0.5) * 14;
-    return [k, k * 0.98, k * 0.95];
+  // calçada de pedra portuguesa (pedrinhas pretas e brancas em ondas), com sujeira
+  const cal = canvasDe(N2, (x, y) => {
+    const qx = Math.floor(x / 6), qy = Math.floor(y / 6), bx = x % 6, by = y % 6;
+    const junta = bx === 0 || by === 0 || ((qx * 7 + qy * 3) % 5 === 0 && bx === 5);
+    const u = qx * 6 / N2, v = qy * 6 / N2;
+    const onda = Math.sin(u * Math.PI * 4 + Math.sin(v * Math.PI * 2) * 1.4) * 0.12;
+    const d = Math.abs(((v + onda) * 4) % 1 - 0.5);
+    const preto = d < 0.11;
+    const ruido = ((qx * 928371 + qy * 1237) % 17) / 17;
+    const k = junta ? 125 : preto ? 70 + ruido * 30 : 215 + ruido * 30;
+    return [k, k * 0.985, k * 0.95];
   });
+  for (let i = 0; i < 90; i++) { cal.g.fillStyle = `rgba(90,75,55,${0.05 + r() * 0.08})`; cal.g.beginPath(); cal.g.ellipse(r() * N2, r() * N2, 8 + r() * 30, 5 + r() * 18, r() * 3, 0, 7); cal.g.fill(); }
   // estrada de terra
   const ft = fbm(n, 9);
   const terra = canvasDe(n, (x, y) => {
@@ -139,6 +153,9 @@ const Graduacao = {
       c.rgb = mix(vec3(l), c.rgb, saturacao);
       c.rgb = (c.rgb - 0.5) * contraste + 0.5;
       c.rgb *= vec3(1.03, 1.0, 0.96);
+      float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+      c.rgb = mix(c.rgb, c.rgb * vec3(0.93, 0.98, 1.07), smoothstep(0.45, 0.0, lum) * 0.55);  // sombras puxando pro azul
+      c.rgb = mix(c.rgb, c.rgb * vec3(1.06, 1.0, 0.91), smoothstep(0.35, 0.95, lum) * 0.5);   // luz dourada
       vec2 d = vUv - 0.5; c.rgb *= 1.0 - vinheta * dot(d, d) * 2.2;
       gl_FragColor = vec4(clamp(c.rgb, 0.0, 1.0), c.a);
     }`,
@@ -206,7 +223,8 @@ export function criarGraficos(renderer, cena, camera) {
   let envAtual = pmrem.fromScene(cenaCeu, 0.02);
   cena.environment = envAtual.texture;
 
-  cena.fog = new THREE.Fog('#a8c6dc', 230, 850);
+  // névoa exponencial: perto fica limpo, longe a cidade vai sumindo aos poucos no ar quente (ilusão de distância)
+  cena.fog = new THREE.FogExp2('#a8c6dc', 0.0019);
 
   const hemi = new THREE.HemisphereLight('#d6ecff', '#a08a60', 0.4);
   cena.add(hemi);

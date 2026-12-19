@@ -27,7 +27,7 @@ export function policialNovo(r = Math.random, sentado = true) {
 
 // viatura: carro branco com faixa azul, capô preto e giroflex no teto
 function criarViatura(x, z, ang) {
-  const v = new Veiculo('carro', '#f4f4f2', x, z, ang);
+  const v = new Veiculo('viatura', '#f4f4f2', x, z, ang);
   const alvo = v.corpo || v.modelo;
   for (const sd of [-1, 1]) {
     const f = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 3.9), matFaixa);

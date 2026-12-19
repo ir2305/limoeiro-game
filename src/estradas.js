@@ -23,6 +23,8 @@ export const ESTRADAS = [
   { tipo: 'terra', w: 7, pts: [[RB + 52, 360], [495, 360], [495, 40]] },
   { tipo: 'terra', w: 7, pts: [[495, 40], [495, -480]] },
   // Centro
+  // rua que contorna a Catedral pelo leste e pelo norte (o "retorno" da Matriz)
+  { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 8, pts: [[-45, -27], [24, -27], [24, 40]] },
   { nome: 'Rua Cônego Bessa', tipo: 'rua', w: 8, pts: [[40, -150], [40, 215]] },
   { tipo: 'rua', w: 8, pts: [[105, -150], [105, 215]] },
   { tipo: 'rua', w: 8, pts: [[-95, -120], [-95, 215]] },
@@ -154,7 +156,7 @@ export function criarEstradas(cena, tex) {
     else if (e.tipo === 'calcamento') fita(e.pts, e.w, 0.06, '#9c9a92', asf.p, asf.c, asf.u);
     else {
       fita(e.pts, e.w + 4, 0.05, '#d9d2c2', calc.p, calc.c, calc.u); // calçada
-      fita(e.pts, e.w, 0.07, '#47484d', asf.p, asf.c, asf.u);
+      fita(e.pts, e.w, 0.07, '#5d5e63', asf.p, asf.c, asf.u);
       if (e.tipo === 'avenida') fita(e.pts, 0.35, 0.09, '#f2c230', faixa.p, faixa.c, faixa.u, true);
     }
   }

@@ -6,6 +6,7 @@ import { chao, alturaTerreno, rioX, TAM, distRios, distVarzea } from './terreno.
 import { PECA } from './construtor.js';
 import { addCaixa, livreDeTudo, bate } from './colisao.js';
 import { rng } from './util.js';
+import { letreiro } from './placas.js';
 
 function pertoDeCruzamento(x, z, e, folga = 4) {
   for (const tr of TRECHOS) {
@@ -35,25 +36,38 @@ export function criarPostesEFios(cena, cons) {
         const c = chao(x, z);
         if (!c.ok || pertoDeCruzamento(x, z, e, 2) || !livreDeTudo(x - 0.3, z - 0.3, x + 0.3, z + 0.3, 0.1)) { anterior = null; continue; }
         // poste de concreto com cruzeta
-        cons.add(PECA.cilindro, '#a9a59b', x, c.h, z, { sx: 0.16, sy: ALT, sz: 0.16 });
+        // poste de concreto afinando para cima, com base mais grossa e manchas de chuva
+        cons.add(PECA.cilindro, '#aaa69c', x, c.h, z, { sx: 0.2, sy: ALT * 0.45, sz: 0.2 });
+        cons.add(PECA.cilindro, '#a6a298', x, c.h + ALT * 0.45, z, { sx: 0.15, sy: ALT * 0.55, sz: 0.15 });
+        cons.add(PECA.cilindro, '#8f8b82', x, c.h, z, { sx: 0.24, sy: 0.6, sz: 0.24 });
+        cons.add(PECA.caixa, '#f2f2f0', x, c.h + 2.2, z, { sx: 0.32, sy: 0.25, sz: 0.32, det: true }); // plaquinha de numeração
+        // cabos de telefone/internet presos mais embaixo, com caixinha de emenda
+        cons.add(PECA.caixa, '#3b3d40', x, c.h + 5.8, z, { sx: 0.35, sy: 0.08, sz: 0.35, det: true });
         const ry = Math.atan2(dx, dz) + Math.PI / 2;
         cons.add(PECA.caixa, '#8a8478', x, c.h + ALT - 0.5, z, { sx: 2, sy: 0.12, sz: 0.12, ry });
         const pontas = [-0.9, 0, 0.9].map((k) => [x + Math.cos(ry) * k, c.h + ALT - 0.38, z - Math.sin(ry) * k]);
         for (const [px, py, pz] of pontas) cons.add(PECA.cilindroFino, '#e8e4da', px, py - 0.02, pz, { sx: 0.05, sy: 0.16, sz: 0.05 });
-        if (r() < 0.18) cons.add(PECA.cilindro, '#7d8288', x + dz * 0.35 * lado, c.h + ALT - 2.6, z - dx * 0.35 * lado, { sx: 0.35, sy: 0.9, sz: 0.35 }); // transformador
+        if (r() < 0.2) { // transformador com isoladores e chave
+          const tx = x + dz * 0.42 * lado, tz = z - dx * 0.42 * lado, ty = c.h + ALT - 2.8;
+          cons.add(PECA.cilindro, '#7f868c', tx, ty, tz, { sx: 0.38, sy: 1.0, sz: 0.38, mat: 'metal' });
+          cons.add(PECA.disco, '#6d7378', tx, ty + 1.0, tz, { sx: 0.4, sy: 0.06, sz: 0.4, mat: 'metal' });
+          for (const k of [-0.18, 0, 0.18]) cons.add(PECA.cilindroFino, '#d9e3e6', tx + Math.cos(ry) * k, ty + 1.05, tz - Math.sin(ry) * k, { sx: 0.04, sy: 0.22, sz: 0.04, det: true });
+          cons.add(PECA.caixa, '#555a5e', x, ty - 0.2, z, { sx: 0.5, sy: 0.1, sz: 0.5 });
+        }
         addCaixa(x - 0.2, z - 0.2, x + 0.2, z + 0.2);
-        if (anterior) for (let k = 0; k < 3; k++) fios.push([anterior[k], pontas[k]]);
-        anterior = pontas;
+        const baixo = [0, 1, 2, 3].map((k) => [x + dz * 0.12 * lado, c.h + 5.85 - k * 0.11, z - dx * 0.12 * lado]);
+        if (anterior) { for (let k = 0; k < 3; k++) fios.push([anterior[k], pontas[k], 0.9]); for (let k = 0; k < 4; k++) fios.push([anterior[3 + k], baixo[k], 1.1 + k * 0.18]); }
+        anterior = [...pontas, ...baixo];
       }
     }
   }
   // fios com barriga (curva para baixo no meio)
   const pos = [];
-  for (const [a, b] of fios) {
-    const n = 8;
+  for (const [a, b, barriga] of fios) {
+    const n = 10;
     for (let k = 0; k < n; k++) {
       const t0 = k / n, t1 = (k + 1) / n;
-      const p = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(Math.PI * t) * 0.9, a[2] + (b[2] - a[2]) * t];
+      const p = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(Math.PI * t) * barriga, a[2] + (b[2] - a[2]) * t];
       pos.push(...p(t0), ...p(t1));
     }
   }
@@ -61,6 +75,46 @@ export function criarPostesEFios(cena, cons) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   const linhas = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#1e1e1e', transparent: true, opacity: 0.75 }));
   cena.add(linhas);
+}
+
+// ---------- Placas azuis com nome da rua nas esquinas e orelhões ----------
+export function criarPlacasDeRua(cena, cons) {
+  const r = rng(321), modelos = new Map();
+  let n = 0;
+  for (const e of ESTRADAS) {
+    if (!e.nome || e.tipo === 'terra' || e.tipo === 'calcamento') continue;
+    for (const outra of ESTRADAS) {
+      if (outra === e || outra.tipo === 'terra' || outra.tipo === 'calcamento' || n > 60) continue;
+      for (const [px, pz] of [outra.pts[0], outra.pts[outra.pts.length - 1]]) {
+        // a outra rua começa/termina em cima desta: é uma esquina
+        let perto = false, dir = [1, 0];
+        for (let i = 0; i < e.pts.length - 1; i++) {
+          const [ax, az] = e.pts[i], [bx, bz] = e.pts[i + 1], qx = bx - ax, qz = bz - az, L2 = qx * qx + qz * qz;
+          const u = Math.max(0, Math.min(1, ((px - ax) * qx + (pz - az) * qz) / L2));
+          if (Math.hypot(px - (ax + u * qx), pz - (az + u * qz)) < e.w / 2 + 1) { perto = true; const L = Math.sqrt(L2); dir = [qx / L, qz / L]; }
+        }
+        if (!perto) continue;
+        const nx = -dir[1], nz = dir[0], lado = r() < 0.5 ? 1 : -1;
+        const x = px + nx * (e.w / 2 + 1.4) * lado + dir[0] * 6, z = pz + nz * (e.w / 2 + 1.4) * lado + dir[1] * 6;
+        const c = chao(x, z);
+        if (!c.ok || !livreDeTudo(x - 0.2, z - 0.2, x + 0.2, z + 0.2, 0)) continue;
+        cons.add(PECA.cilindroFino, '#3a3c40', x, c.h, z, { sx: 0.05, sy: 2.9, sz: 0.05, mat: 'metal' });
+        const ry = Math.atan2(dir[0], dir[1]) + Math.PI / 2;
+        if (!modelos.has(e.nome)) { const m0 = letreiro(cena, [e.nome.toUpperCase()], 0, -50, 0, 0, 1.5, 0.36, { fundo: '#1f4e9b', cor: '#ffffff', borda: true }); m0.material.side = THREE.DoubleSide; cena.remove(m0); modelos.set(e.nome, m0); }
+        const pl = modelos.get(e.nome).clone(); pl.position.set(x, c.h + 2.75, z); pl.rotation.y = ry; cena.add(pl);
+        addCaixa(x - 0.1, z - 0.1, x + 0.1, z + 0.1);
+        n++;
+      }
+    }
+  }
+  // orelhões azuis no Centro
+  for (const [x, z] of [[-40, 30], [33, -40], [-40, -160], [46, 100], [-90, 160], [110, -40]]) {
+    const c = chao(x, z); if (!c.ok) continue;
+    cons.add(PECA.cilindroFino, '#3a3c40', x, c.h, z, { sx: 0.06, sy: 2.2, sz: 0.06, mat: 'metal' });
+    cons.add(PECA.bola, '#2a6fb5', x, c.h + 2.25, z + 0.1, { sx: 0.55, sy: 0.7, sz: 0.55 });
+    cons.add(PECA.caixa, '#e0e0e0', x, c.h + 1.35, z + 0.15, { sx: 0.3, sy: 0.45, sz: 0.15, det: true });
+    addCaixa(x - 0.3, z - 0.3, x + 0.3, z + 0.3);
+  }
 }
 
 // ---------- Mato e capim ----------

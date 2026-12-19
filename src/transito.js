@@ -18,7 +18,7 @@ export function criarTransito(cena, todos, qtd = 24) {
       seg.push({ a: e.pts[k], b: e.pts[k + 1], L, ini: total }); total += L;
     }
     const q = r();
-    const tipo = q < 0.16 ? 'picape' : q < 0.28 ? 'moto' : q < 0.38 ? 'sapao' : q < 0.46 ? 'escadinha' : e.tipo === 'avenida' && q < 0.53 ? ['vintao', 'bobEsponja', 'cacambao'][Math.floor(r() * 3)] : 'carro';
+    const tipo = q < 0.16 ? 'picape' : q < 0.28 ? 'moto' : q < 0.38 ? 'sapao' : q < 0.46 ? 'escadinha' : e.tipo === 'avenida' && q < 0.53 ? ['vintao', 'bobEsponja', 'cacambao'][Math.floor(r() * 3)] : r() < 0.55 ? 'popular' : 'carro';
     const v = new Veiculo(tipo, CORES[Math.floor(r() * CORES.length)], 0, 0, 0);
     v.ia = { seg, total, s: 10 + r() * (total - 20), dir: r() < 0.5 ? 1 : -1, faixa: e.tipo === 'avenida' ? e.w / 4 : e.w / 4 - 0.4, alvo: 9 + r() * 5 };
     // motorista dentro do carro (ou em cima da moto)

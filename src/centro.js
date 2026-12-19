@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { PECA, local, setor } from './construtor.js';
 import { chao } from './terreno.js';
 import { addCaixa, reservar } from './colisao.js';
+import { casa } from './bairros.js';
 import { letreiro } from './placas.js';
 import { rng } from './util.js';
 import { sombraCasa, sombraRedonda } from './sombras.js';
@@ -11,11 +12,14 @@ import { registrarLampada } from './luzes.js';
 // Posições seguindo o Centro real: do norte para o sul ficam o Mercado Público,
 // a Praça da Coluna da Hora, a Praça da Matriz (Praça José Osterne) e a Catedral,
 // com a Av. Dom Aureliano Matos (CE-358) a oeste e a Rua Cônego Bessa a leste
-export const PRACA = { x0: -34, x1: 30, z0: -60, z1: -22 };
+// como no mapa real: Catedral, a rua que contorna a igreja, a Praça da Matriz ao norte, depois um
+// quarteirão de lojas e casas com um corredorzinho que leva até a Praça da Coluna da Hora
+export const PRACA = { x0: -34, x1: 30, z0: -66, z1: -32 };
 export const CATEDRAL = { x: -2, z: 6 };
-export const MERCADO = { x: -2, z: -122 };
-export const COLUNA = { x: -2, z: -84 };
-export const PRACA_COLUNA = { x0: -34, x1: 30, z0: -98, z1: -60 };
+export const MERCADO = { x: -2, z: -183 };
+export const COLUNA = { x: -2, z: -131 };
+export const PRACA_COLUNA = { x0: -34, x1: 30, z0: -146, z1: -116 };
+export const CORREDOR = { x: -2, larg: 3.6, z0: -116, z1: -66 };
 
 export function arvoreRedonda(cons, x, z, r, s = 1, h0) {
   const h = h0 ?? chao(x, z).h;
@@ -54,7 +58,7 @@ function catedral(cons, cena) {
   // nave comprida com telhado de duas águas
   L(PECA.caixa, branco, 0, 0, -2, { sx: 18, sy: 12, sz: 26 });
   L(PECA.caixa, ocre, 0, 11.4, -2, { sx: 18.5, sy: 0.7, sz: 26.4 });
-  L(PECA.duasAguas, telha, 0, 12, -2, { sx: 19.8, sy: 4.2, sz: 27 });
+  L(PECA.duasAguas, telha, 0, 12, -2, { sx: 19.8, sy: 4.2, sz: 27, mat: 'telha' });
   L(PECA.caixa, ocre, 0, 0, -2, { sx: 18.3, sy: 0.8, sz: 26.3 });
   for (let lz = -13; lz <= 9; lz += 5.5) for (const sd of [-1, 1]) { // pilastras e janelas da lateral
     L(PECA.caixa, ocre, sd * 9.1, 0, lz, { sx: 0.4, sy: 11.5, sz: 0.8 });
@@ -148,7 +152,7 @@ function praca(cons, r) {
   reservar(x0, z0, x1, z1);
   cons.add(PECA.caixa, '#ddd3c0', cx, h - 0.2, cz, { sx: x1 - x0, sy: 0.38, sz: z1 - z0 });
   // pátio de pedra entre a praça e a escadaria da Catedral
-  cons.add(PECA.caixa, '#d4cab6', cx, h - 0.2, z1 + 5, { sx: x1 - x0, sy: 0.36, sz: 10.5 });
+
   // piso em leque (raios vermelhos e brancos), como na foto aérea da Praça da Matriz
   const N = 32;
   for (let i = 0; i < N; i++) {
@@ -197,7 +201,7 @@ function mercado(cons, cena) {
   L(PECA.caixa, '#d9a840', 0, 0, 0, { sx: W + 0.2, sy: 0.9, sz: D + 0.2 }); // rodapé
   L(PECA.caixa, branco, 0, 5.9, 0, { sx: W + 0.5, sy: 0.35, sz: D + 0.5 }); // friso
   L(PECA.caixa, branco, 0, 6.4, 0, { sx: W + 0.7, sy: 0.4, sz: D + 0.7 }); // beiral
-  L(PECA.telhado, '#b5573a', 0, 6.8, 0, { sx: W + 2, sy: 4.5, sz: D + 2 });
+  L(PECA.telhado, '#b5573a', 0, 6.8, 0, { sx: W + 2, sy: 4.5, sz: D + 2, mat: 'telha' });
   for (const [lz, gy] of [[D / 2 + 0.02, 0], [-D / 2 - 0.02, Math.PI]]) {
     const F = local(cons, x + Math.sin(gy) * 0, h0, z, gy);
     let i = 0;
@@ -330,6 +334,34 @@ function relogio(cena) {
   };
 }
 
+// lojas e casas entre a Praça da Matriz e a da Coluna da Hora, com o corredor no meio
+function quarteiraoDoCorredor(cons, cena) {
+  const r = rng(515);
+  const { x: cx, larg, z0, z1 } = CORREDOR;
+  const h = chao(cx, (z0 + z1) / 2).h;
+  // piso do corredor (pedra) com postes baixos
+  cons.add(PECA.caixa, '#cfc4ad', cx, h - 0.2, (z0 + z1) / 2, { sx: larg, sy: 0.38, sz: z1 - z0 });
+  for (let z = z0 + 6; z < z1; z += 11) { cons.add(PECA.cilindroFino, '#2c2c2c', cx + larg / 2 - 0.3, h, z, { sx: 0.08, sy: 3.2, sz: 0.08 }); cons.add(PECA.bola, '#fff4cf', cx + larg / 2 - 0.3, h + 3.3, z, { sx: 0.3, sy: 0.3, sz: 0.3, mat: 'lampada' }); registrarLampada(cx + larg / 2 - 0.3, h + 3.2, z); }
+  let loja = 3;
+  for (const lado of [-1, 1]) { // oeste e leste do corredor
+    const xa = lado < 0 ? -34 : cx + larg / 2, xb = lado < 0 ? cx - larg / 2 : 30;
+    // fileira virada para a Praça da Matriz (sul) e fileira virada para a Coluna (norte)
+    for (const [zc, ry, d] of [[-75, 0, 18], [-107, Math.PI, 18]]) {
+      let x = xa;
+      while (x < xb - 4) {
+        const w = Math.min(xb - x, 6 + r() * 4);
+        casa(cons, x + w / 2, zc, ry, w - 0.1, d, r, r() < 0.75, cena, r() < 0.7 ? loja++ : -1);
+        x += w;
+      }
+    }
+    // paredes laterais do corredor (lojinhas com porta para dentro dele)
+    for (let z = z0 + 18; z < z1 - 18; z += 7) {
+      const L = local(cons, cx + lado * (larg / 2 + 0.1), h - 0.15, z, lado < 0 ? Math.PI / 2 : -Math.PI / 2);
+      L(PECA.caixa, '#8c9096', 0, 0, 0, { sx: 2.4, sy: 2.6, sz: 0.06, mat: 'metal' });
+    }
+  }
+}
+
 export function criarCentro(cena, cons) {
   const r = rng(2024);
   catedral(cons, cena);
@@ -337,6 +369,8 @@ export function criarCentro(cena, cons) {
   pracaColuna(cons, r);
   mercado(cons, cena);
   coluna(cons);
-  reservar(-39, -146, 36, 34); // o quarteirão inteiro é da praça, igreja e mercado
+  quarteiraoDoCorredor(cons, cena);
+  reservar(-39, -146, 36, 34); // o quarteirão inteiro é da praça, igreja e corredor
+  reservar(-27, -196, 23, -170); // mercado
   return relogio(cena);
 }

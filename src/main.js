@@ -6,7 +6,7 @@ import { Construtor } from './construtor.js';
 import { bateParede } from './colisao.js';
 import { criarRio } from './rio.js';
 import { criarCentro } from './centro.js';
-import { criarBairros, bairroEm } from './bairros.js';
+import { CASAS, ASSENTOS, criarBairros, bairroEm } from './bairros.js';
 import { criarMarcos } from './marcos.js';
 import { criarCiclistas, criarBicicleta } from './npc.js';
 import { Jogador } from './jogador.js';
@@ -26,11 +26,11 @@ import { distRua } from './estradas.js';
 import { criarArma, ARMAS } from './arma.js';
 import { LAMPADAS } from './luzes.js';
 import { Veiculo } from './veiculos.js';
-import { criarPessoa, DETALHE } from './pessoas.js';
+import { criarPessoa, DETALHE, USAR3D } from './pessoas.js';
 import { criarPolicia } from './policia.js';
 import { carregarModelos3D } from './pessoas3d.js';
-import { carregarRB, RB } from './rocketbox.js';
-import { criarPostesEFios, criarMato, criarMeioFioEFaixas, criarHorizonte } from './detalhes.js';
+import { carregarRB, RB, criarPessoaRB } from './rocketbox.js';
+import { criarPostesEFios, criarPlacasDeRua, criarMato, criarMeioFioEFaixas, criarHorizonte } from './detalhes.js';
 
 const $ = (id) => document.getElementById(id);
 const status = (t) => { $('carregando-txt').textContent = t; };
@@ -63,6 +63,25 @@ async function iniciar(salvo) {
     lampada: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: '#ffe2a8', emissiveIntensity: 0 }),
   };
   materiais.vidro.emissive = new THREE.Color('#ffc978'); materiais.vidro.emissiveIntensity = 0;
+  // telha canal: as ondas (capa e canal) desenhadas descendo o caimento do telhado
+  materiais.telha = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.5 });
+  materiais.telha.onBeforeCompile = (sh) => {
+    sh.uniforms.tDet = { value: tex.reboco };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tDet; varying vec3 vWP; varying vec3 vWN;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec2 desce = normalize(vWN.xz + 1e-4); vec2 ao = vec2(-desce.y, desce.x);
+        float u = dot(vWP.xz, ao) / 0.19, v = dot(vWP.xz, desce) / 0.42;
+        float onda = abs(fract(u) - 0.5) * 2.0;
+        float capa = step(0.5, fract(u * 0.5));
+        float lado = 1.0 - smoothstep(0.0, 1.0, abs(vWN.y)) * 0.0;
+        float sombraOnda = mix(0.62, 1.12, smoothstep(0.0, 1.0, 1.0 - onda));
+        float emenda = smoothstep(0.88, 1.0, fract(v)) * 0.25;
+        float suj = texture2D(tDet, vWP.xz * 0.11).r;
+        float k = (abs(vWN.y) > 0.35 && abs(vWN.y) < 0.995) ? 1.0 : 0.0;
+        diffuseColor.rgb *= mix(1.0, sombraOnda * (1.0 - emenda) * mix(0.82, 1.06, suj) * mix(0.93, 1.03, capa), k);`);
+  };
   materiais.azulejo = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0, envMapIntensity: 1.1 });
   const uTempo = { value: 0 };
   // paredes: textura de reboco pela posição no mundo (sem precisar de UV), cor desbotada pelo sol
@@ -80,7 +99,7 @@ async function iniciar(salvo) {
         float grande = texture2D(tDet, vWP.xz * 0.013 + vWP.y * 0.004).r;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))) * 1.05 + 0.04, smoothstep(0.55, 0.85, grande) * 0.35 * parede);
         float casca = texture2D(tDet, (vWP.zy * bw.x + vWP.xy * bw.z) * 0.21 + 0.37).r;
-        float desc = smoothstep(0.945, 0.965, casca) * parede;
+        float desc = smoothstep(0.945, 0.965, casca) * parede * smoothstep(0.5, 0.68, dot(vColor.rgb, vec3(0.33)));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.64, 0.61, 0.56) * (0.85 + det * 0.25), desc * 0.75);`);
   };
   // azulejo de fachada: rejunte desenhado pela posição (quadradinhos de 15 cm)
@@ -119,8 +138,10 @@ async function iniciar(salvo) {
   status('Construindo as casas dos bairros...'); await pausa();
   criarBairros(cena, cons);
   criarPostesEFios(cena, cons);
+  criarPlacasDeRua(cena, cons);
   criarMeioFioEFaixas(cena, cons);
-  cons.montar(cena, materiais);
+  const malhasCidade = cons.montar(cena, materiais);
+  const detalhes = malhasCidade.filter((m) => m.userData.det);
   criarSombras(cena);
   status('Plantando o mato e levantando a Chapada do Apodi...'); await pausa();
   criarMato(cena, gfx.qualidade === 'alta' ? 9000 : 4500);
@@ -608,6 +629,7 @@ async function iniciar(salvo) {
   };
 
   const relogio = new THREE.Clock();
+  let lodT = 0, sentT = 0; const sentados = [];
   let hudNivel = -1, hudVida = -1, tempoMedo = 0;
   const roda = { aberta: false, sel: -1, tempoQ: 0 };
   function desenharRoda() {
@@ -810,6 +832,31 @@ async function iniciar(salvo) {
     $('municao').textContent = a.tipo === 'corpo' ? a.nome.toUpperCase() : arma.estado.recarga > 0 ? 'RECARREGANDO...' : a.nome.toUpperCase() + ' · ' + arma.estado.balas + '/' + a.pente;
 
     uTempo.value = relogio.elapsedTime;
+    // moradores sentados nas cadeiras da calçada (só perto do jogador, para não pesar)
+    if (RB.pronto && USAR3D.ligado) {
+      if ((sentT -= dt) <= 0) {
+        sentT = 1.0;
+        const px = jogador.pos.x, pz = jogador.pos.z;
+        const perto = ASSENTOS.map((a, i) => [i, (a.x - px) ** 2 + (a.z - pz) ** 2]).filter(([, d]) => d < 55 * 55).sort((a, b) => a[1] - b[1]).slice(0, 6).map(([i]) => i);
+        for (const s of sentados) if (!perto.includes(s.i)) { cena.remove(s.p.grupo); s.fora = true; }
+        for (let k = sentados.length - 1; k >= 0; k--) if (sentados[k].fora) sentados.splice(k, 1);
+        for (const i of perto) if (!sentados.some((s) => s.i === i) && (i * 7919) % 3 !== 0) {
+          const a = ASSENTOS[i], p = criarPessoaRB({ r: Math.random });
+          p.grupo.position.set(a.x, a.y, a.z); p.grupo.rotation.y = a.ry; cena.add(p.grupo); sentados.push({ i, p });
+        }
+      }
+      for (const s of sentados) { s.p.anim.fixar('Sit'); s.p.anim.atualizar(dt, 6); }
+    }
+    // distância: os detalhes pequenos (janelas, grades, cadeiras, telhas da beira) só aparecem perto
+    if ((lodT -= dt) <= 0) {
+      lodT = 0.2;
+      const raio = gfx.qualidade === 'leve' ? 85 : gfx.qualidade === 'ultra' ? 210 : 150, r2 = raio * raio, rs = 70 * 70;
+      const cx = camera.position.x, cz = camera.position.z;
+      for (const m of detalhes) {
+        const c = m.userData.centro, d2 = (c.x - cx) ** 2 + (c.z - cz) ** 2;
+        m.visible = d2 < r2; m.castShadow = d2 < rs;
+      }
+    }
     // ---------- dia e noite ----------
     hora = (hora + dt / 120) % 24; // relógio de jogo, igual ao GTA: 1 minuto do jogo = 2 segundos (um dia inteiro em 48 minutos)
     gfx.definirHora(hora);
@@ -879,6 +926,8 @@ async function iniciar(salvo) {
     ads(on) { ctl.ads = on; },
     _jog() { return jogador; },
     _cic() { return ciclistas; },
+    _casas() { return CASAS; },
+    _verCasa(i, dist = 7, alt = 1.7, lado = 0.35) { const c = CASAS[i]; const fx = Math.sin(c.ry), fz = Math.cos(c.ry); const px = c.cx + fx * (c.d / 2 + dist) + Math.cos(c.ry) * lado * dist, pz = c.cz + fz * (c.d / 2 + dist) - Math.sin(c.ry) * lado * dist; jogador.pos.set(px, c.y0 + 0.2, pz); for (let k = 0; k < 6; k++) quadro(1 / 30); camera.position.set(px, c.y0 + alt, pz); camera.lookAt(c.cx + fx * c.d / 2, c.y0 + 2.2, c.cz + fz * c.d / 2); gfx.desenhar(); return [c.cx, c.cz, c.comercio]; },
     _vei() { return emVeiculo; },
     _fotoEm(x, y, z, tx, ty, tz) { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); gfx.desenhar(); },
     _foto(dx, dy, dz) { const p = jogador.pos; camera.position.set(p.x + dx, p.y + dy, p.z + dz); camera.lookAt(p.x, p.y + 1.1, p.z); gfx.desenhar(); },

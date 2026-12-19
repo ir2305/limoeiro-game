@@ -17,6 +17,8 @@ export const PECA = {
   caixa: prep(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)),
   cilindro: prep(new THREE.CylinderGeometry(1, 1, 1, 8).translate(0, 0.5, 0)),
   cilindroFino: prep(new THREE.CylinderGeometry(1, 1, 1, 5).translate(0, 0.5, 0)),
+  // meia-cana (telha canal) deitada ao longo de z, 1 de largura e 1 de comprimento
+  meiaCana: prep(new THREE.CylinderGeometry(0.5, 0.5, 1, 6, 1, true, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(0, 0, 0)),
   telhado: prep(new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0)),
   cone: prep(new THREE.ConeGeometry(1, 1, 6).translate(0, 0.5, 0)),
   bola: prep(new THREE.IcosahedronGeometry(1, 1)),
@@ -54,18 +56,20 @@ export class Construtor {
     _s.set(o.sx ?? 1, o.sy ?? 1, o.sz ?? 1);
     _m.compose(_p, _q, _s);
     g.applyMatrix4(_m);
-    this.addPronta(g, cor, x, z, o.mat);
+    this.addPronta(g, cor, x, z, o.mat, o.det);
   }
 
   // Adiciona uma geometria já posicionada no mundo
-  addPronta(g, cor, x, z, mat = 'padrao') {
+  // det = detalhe pequeno: vai para células menores, que só aparecem perto da câmera
+  addPronta(g, cor, x, z, mat = 'padrao', det = false) {
     g = prep(g);
     _c.set(cor);
     const n = g.attributes.position.count;
     const arr = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { arr[i * 3] = _c.r; arr[i * 3 + 1] = _c.g; arr[i * 3 + 2] = _c.b; }
     g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-    const k = mat + '|' + Math.floor(x / this.celula) + ',' + Math.floor(z / this.celula);
+    const cel = det ? 50 : this.celula;
+    const k = (det ? 'det:' : '') + (mat || 'padrao') + '|' + Math.floor(x / cel) + ',' + Math.floor(z / cel);
     if (!this.grupos.has(k)) this.grupos.set(k, []);
     this.grupos.get(k).push(g);
   }
@@ -78,8 +82,11 @@ export class Construtor {
       const g = mergeGeometries(lista, false);
       lista.forEach((x) => x.dispose());
       g.computeBoundingSphere();
-      const m = new THREE.Mesh(g, materiais[k.split('|')[0]] || materiais.padrao);
+      const chave = k.split('|')[0], det = chave.startsWith('det:');
+      const m = new THREE.Mesh(g, materiais[chave.replace('det:', '')] || materiais.padrao);
       m.castShadow = sombra;
+      m.userData.det = det;
+      m.userData.centro = g.boundingSphere.center.clone();
       m.receiveShadow = true;
       cena.add(m);
       malhas.push(m);
@@ -96,6 +103,6 @@ export function local(cons, cx, y0, cz, ry) {
   const f = (peca, cor, lx, ly, lz, o = {}) =>
     cons.add(peca, cor, cx + lx * c + lz * s, y0 + ly, cz - lx * s + lz * c, { ...o, ry: ry + (o.ry || 0) });
   f.pos = (lx, lz) => [cx + lx * c + lz * s, cz - lx * s + lz * c];
-  f.y0 = y0;
+  f.y0 = y0; f.ry = ry;
   return f;
 }
