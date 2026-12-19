@@ -31,6 +31,13 @@ Só mexer no jogo quando ele mandar ("pode fazer").
 - Centro: duas avenidas (Av. Dom Aureliano Matos e outra "Coronel ...", uma de ida e outra de volta). Não precisa mão única no jogo.
 - Roçado/Bom Nome: conferir no mapa.
 
+### Prints do Isaac (15:51) — em referencias/ (atenção: nos prints o NORTE está para a ESQUERDA)
+- cidade_alta_marcos.jpg: CE-265 atravessando a Cidade Alta. Vermelho = caixa d'água (começo, lado esquerdo indo ao Centro);
+  amarelo = praça (lado direito; igrejinha 2 ruas atrás); verde = abatedouro público; azul = ponte, logo depois do abatedouro.
+  O Rio Banabuiú corre ao lado da Cidade Alta.
+- bairros_satelite.jpg: vermelho = Cidade Alta; amarelo = Centro; verde = Bom Nome; azul = Roçado;
+  rosa = Barragem das Pedrinhas e o caminho até ela saindo do lado do Bom Nome/Centro; Rio Jaguaribe no alto.
+
 ## Trânsito
 - [ ] Depois de batida/confusão, ao dar uma volta e retornar, o tráfego já está normal de novo (como nos jogos: limpar carros batidos/pessoas caídas longe da vista após alguns segundos).
 
