@@ -11,6 +11,19 @@ Só mexer no jogo quando ele mandar ("pode fazer").
 - [ ] BUG: o piso do leque cobre a perna das pessoas (piso alto demais em relação ao chão onde pisam).
 - [ ] BUG: postes no meio da pista (provavelmente da rua antiga que passava na frente da igreja).
 
+## Mapa maior (pedido em 19/12, 15:28)
+- [ ] Aumentar o mapa todo, mais comprido; mais espaço na Cidade Alta e no Roçado; o mundo "vai se abrindo".
+- [ ] Rios no lugar certo (Banabuiú e Jaguaribe); o Jaguaribe não pega no Roçado; da Barragem das Pedrinhas o rio sobe pelo mapa.
+- [ ] Curvas da estrada principal entre Cidade Alta e Centro parecidas com as reais.
+- [ ] Tirar a sensação de "parede" no fim do mapa: mais espaço em volta.
+- [ ] Cidade Alta (dividida em 4 faixas no sentido da estrada): na 2ª faixa (1/4), perto da pista principal, a CAIXA D'ÁGUA antiga de concreto: casinha embaixo, 4 colunas de concreto e a caixa lá em cima.
+- [ ] Cidade Alta, no meio, lado direito (sentido Centro): uma PRAÇA; umas 2 ruas atrás dela, a IGREJA CATÓLICA (ver como é hoje).
+- [ ] Mais à frente, antes da ponte, lado direito: MATADOURO PÚBLICO.
+- [ ] Lado esquerdo: o caminho para o Sítio Ilha; do Sítio Ilha uma ponte que chega no Centro.
+- [ ] Casas e lugares principais o mais parecido possível com o real (Google Maps).
+- [ ] Centro: caminho da ponte até a Rodoviária maior, com mais espaço.
+- [ ] Rua principal: lojas de moto (Honda, Yamaha, Shineray) sem nomes/marcas, nos lugares parecidos com os reais.
+
 ## Veículos
 - [ ] Zerinho: som de pneu cantando (hoje só sai fumaça; o motor faz barulho de aceleração alta).
 - [ ] Som de aceleração e troca de marcha em carro e moto (marchas de verdade).
