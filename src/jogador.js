@@ -4,7 +4,7 @@ import { chao } from './terreno.js';
 import { bate } from './colisao.js';
 import { criarPessoa, animarPessoa, suavizar, zerarSuave, USAR3D } from './pessoas.js';
 import { M3D, criarPessoa3D, locomocao3D, locomocaoArmada3D } from './pessoas3d.js';
-import { RB, JOGADOR_RB, criarPessoaRB, locomocaoRB, montarRB } from './rocketbox.js';
+import { RB, JOGADOR_RB, criarPessoaRB, locomocaoRB, montarRB, sentarCarroRB } from './rocketbox.js';
 
 const _qW = new THREE.Quaternion(), _qD = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _s = new THREE.Vector3();
 const _da = new THREE.Vector3(), _bx = new THREE.Vector3(), _by = new THREE.Vector3(), _bz = new THREE.Vector3(), _mb = new THREE.Matrix4();
@@ -69,6 +69,31 @@ export class Jogador {
   }
 
   // pose sentado na moto ou bicicleta
+  // voadora (k = 0..1 do pulo): pose montada por IK em cima da animação parada
+  voar(k, dt) {
+    if (!this.boneco3d?.rb) { this.pose3d('Jump', dt); return; }
+    this.usar3d(true);
+    this.modelo.position.copy(this.pos); this.modelo.rotation.set(0, this.giro, 0);
+    const p = this.boneco3d;
+    p.miraForca = 0; p.giroQuadril = 0; p.golpeInfo = null; p.guarda = false; p.porta = null; p.voadora = k;
+    p.anim.fixar('Idle'); p.anim.atualizar(dt, 10);
+    p.voadora = null;
+  }
+
+  // dentro do carro: o boneco aparece sentado ao volante (como no San Andreas), não some mais
+  sentarCarro(v, dt = 1 / 60) {
+    if (!this.boneco3d?.rb) { this.modelo.visible = false; this.pos.copy(v.pos); return; }
+    this.modelo.visible = true;
+    this.usar3d(true);
+    this.modelo.position.copy(v.modelo.position); this.modelo.quaternion.copy(v.modelo.quaternion);
+    if (this.suporteArma) this.suporteArma.visible = false;
+    this.volante = (this.volante || 0) + ((v.esterco ?? v.direcao ?? 0) - (this.volante || 0)) * Math.min(1, dt * 8);
+    sentarCarroRB(this.boneco3d, v.tipo, this.volante, dt);
+    this.boneco3d.grupo.rotation.set(0, 0, 0);
+    this.pos.set(v.pos.x, v.pos.y, v.pos.z);
+    this.montado = true;
+  }
+
   montar(v, dt = 1 / 60) {
     if (this.boneco3d?.rb) { // pessoa realista: sentada, mãos no guidão e pés nos pedais
       this.usar3d(true);

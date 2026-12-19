@@ -43,7 +43,8 @@ function tintaF(cor) {
   if (!tintasF.has(cor)) tintasF.set(cor, new THREE.MeshPhysicalMaterial({ color: cor, metalness: 0.08, roughness: 0.48, clearcoat: 0.25, clearcoatRoughness: 0.4, envMapIntensity: 0.7, side: THREE.DoubleSide }));
   return tintasF.get(cor);
 }
-const vidroF = new THREE.MeshPhysicalMaterial({ color: '#1b252e', metalness: 0.1, roughness: 0.12, clearcoat: 0.6, envMapIntensity: 0.9 });
+// vidro com um pouco de transparência: dá para ver quem está dirigindo (como no San Andreas)
+const vidroF = new THREE.MeshPhysicalMaterial({ color: '#1b252e', metalness: 0.1, roughness: 0.12, clearcoat: 0.6, envMapIntensity: 0.9, transparent: true, opacity: 0.5, depthWrite: false });
 const pot = (v, e) => sgn(v) * Math.pow(Math.abs(v), e);
 
 // malha costurada: estacoes = lista de z; secao(z) -> lista de [x, y]; classe(zc, ponto) -> índice de material

@@ -166,6 +166,8 @@ class AnimRB {
     const armado = fx === 'Idle_Gun_Shoot' || fx === 'Idle_Gun_Pointing';
     if (fx === 'Interact' || fx === 'Idle_Neutral') alvos = { Idle2: 1 };
     else if (fx === 'Sit') alvos = { Sit: 1 };
+    else if (fx === 'Idle') alvos = { Idle: 1 };
+    else if (fx === 'Walk') alvos = { Walk: 1 };
     else if (caindo || armado || fx === 'HitRecieve') alvos = { Idle: 1 };
     if (fx === 'Punch_Right' || fx === 'Punch_Left' || fx === 'Sword_Slash') { if (this.golpeT <= 0) { this.golpeT = 0.42; this.ladoGolpe = fx === 'Punch_Left' ? 1 : 0; } }
     // girando parado: dá passinhos no lugar (o pé não fica "patinando" enquanto o corpo vira)
@@ -353,6 +355,20 @@ const mistura = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k
 function posLuta(p, A, dt) {
   const o = p.ossos;
   if (A.queda >= 0.1) { A.portaW = 0; A.guardaW = 0; return; }
+  // voadora: corpo deitando para trás, perna direita esticada no peito do alvo, a outra dobrada, braços abertos
+  if (p.voadora != null) {
+    const k = p.voadora, w = Math.min(1, k / 0.2) * (k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1);
+    girarMundo(o.col0, _q.setFromAxisAngle(_di, -0.6 * w));
+    o.pelve.getWorldPosition(_g3);
+    const pe = (coxa, can, pe, f, u, d) => { _g1.copy(_g3).addScaledVector(_fr, f).addScaledVector(_up, u).addScaledVector(_di, d); _g2.copy(_g3).addScaledVector(_fr, 1).addScaledVector(_up, 0.4); ik2(coxa, can, pe, _g1, _g2, w); };
+    pe(o.coxaD, o.canD, o.peD, 0.88, -0.05, 0.1);
+    pe(o.coxaE, o.canE, o.peE, 0.35, -0.42, -0.12);
+    for (const [om, cot, mao, s] of [[o.omD, o.cotD, o.maoD, 1], [o.omE, o.cotE, o.maoE, -1]]) {
+      ik2(om, cot, mao, relOmbro(_g1, om, -0.1, 0.15, 0.5, s), relOmbro(_g2, om, -0.3, -0.2, 0.3, s), w);
+    }
+    A.portaW = 0; A.guardaW = 0;
+    return;
+  }
   // 1) arma baixa andando (sem mirar): pistola ao lado da perna, arma longa atravessada no peito
   if (p.porta) A.portaTipo = p.porta;
   A.portaW = (A.portaW || 0) + ((p.porta && A.mira < 0.5 ? 1 : 0) - (A.portaW || 0)) * Math.min(1, dt * 8);
@@ -406,6 +422,44 @@ const MONTARIA = {
   moto: { banco: [0, 0.98, -0.3], guidao: [0.3, 1.18, 0.5], pe: [0.19, 0.42, -0.05], curva: 0.42 },
 };
 const _m1 = new THREE.Vector3(), _m2 = new THREE.Vector3(), _mi = new THREE.Matrix4();
+// banco do motorista em cada carro (espaço do veículo): quadril, centro do volante, pedais
+const CARRO_PADRAO = { banco: [0.36, 0.5, -0.2], volante: [0.36, 0.9, 0.3], pe: [0.36, 0.2, 0.68] };
+export const ASSENTO_CARRO = {
+  carro: CARRO_PADRAO, popular: CARRO_PADRAO, viatura: CARRO_PADRAO, escadinha: CARRO_PADRAO,
+  sapao: { banco: [0.36, 0.5, -0.25], volante: [0.36, 0.9, 0.25], pe: [0.36, 0.2, 0.63] },
+  picape: { banco: [0.38, 0.62, 0.15], volante: [0.38, 1.02, 0.62], pe: [0.38, 0.3, 0.98] },
+  vintao: { banco: [0.55, 1.5, 0.35], volante: [0.55, 1.88, 0.8], pe: [0.55, 1.12, 1.12] },
+  bobEsponja: { banco: [0.55, 1.5, 2.9], volante: [0.55, 1.88, 3.35], pe: [0.55, 1.12, 3.68] },
+  cacambao: { banco: [0.55, 1.5, 2.0], volante: [0.55, 1.88, 2.45], pe: [0.55, 1.12, 2.78] },
+};
+// motorista dentro do carro: sentado, quadril no banco, mãos no volante (girando com a direção), pés nos pedais.
+// k (0..1) mistura com a pose de pé: usado na hora de entrar, sentando aos poucos
+export function sentarCarroRB(p, tipo, giroVolante, dt) {
+  const C = ASSENTO_CARRO[tipo] || CARRO_PADRAO, A = p.anim, o = p.ossos;
+  p.miraForca = 0; p.giroQuadril = 0; p.olharPara = null; p.golpeInfo = null; p.guarda = false; p.porta = null;
+  A.fixar('Sit'); A.atualizar(dt, 10);
+  const pai = p.grupo.parent; if (!pai) return;
+  pai.updateMatrixWorld(true);
+  _mi.copy(pai.matrixWorld).invert();
+  o.pelve.getWorldPosition(_m1).applyMatrix4(_mi);
+  p.grupo.position.x += C.banco[0] - _m1.x; p.grupo.position.y += C.banco[1] - _m1.y; p.grupo.position.z += C.banco[2] - _m1.z;
+  p.grupo.updateMatrixWorld(true);
+  const mundo = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(pai.matrixWorld);
+  pai.getWorldQuaternion(_qq);
+  const fr = new THREE.Vector3(0, 0, 1).applyQuaternion(_qq), up = new THREE.Vector3(0, 1, 0).applyQuaternion(_qq), lat = new THREE.Vector3(1, 0, 0).applyQuaternion(_qq);
+  girarMundo(o.col1, _q.setFromAxisAngle(lat, 0.08)); // encosta um pouco no banco
+  const [vx, vy, vz] = C.volante, R = 0.17;
+  for (const [om, cot, mao, sd] of [[o.omD, o.cotD, o.maoD, -1], [o.omE, o.cotE, o.maoE, 1]]) {
+    // mão na posição "10 e 2" do volante; quando vira, as mãos acompanham o aro
+    const ang = sd * 1.05 + giroVolante * 1.6, hx = Math.sin(ang) * R, hy = Math.cos(ang) * R;
+    const a = new THREE.Vector3(); om.getWorldPosition(a);
+    ik2(om, cot, mao, mundo(vx + hx, vy + hy * 0.85, vz - hy * 0.35), a.clone().addScaledVector(up, -0.5).addScaledVector(lat, sd * 0.45), 1);
+  }
+  for (const [coxa, can, pe, sd] of [[o.coxaD, o.canD, o.peD, -1], [o.coxaE, o.canE, o.peE, 1]]) {
+    const a = new THREE.Vector3(); coxa.getWorldPosition(a);
+    ik2(coxa, can, pe, mundo(C.pe[0] + sd * 0.13, C.pe[1], C.pe[2]), a.clone().addScaledVector(fr, 1).addScaledVector(up, 0.5), 1);
+  }
+}
 export function montarRB(p, tipo, fase, dt) {
   const C = MONTARIA[tipo] || MONTARIA.bicicleta, A = p.anim, o = p.ossos;
   p.miraForca = 0; p.giroQuadril = 0; p.olharPara = null;

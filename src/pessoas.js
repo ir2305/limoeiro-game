@@ -214,7 +214,7 @@ export function criarPedestres(cena, qtd = 75) {
   const lista = [];
   const novo = (p, extra) => ({
     p, seg: null, total: 0, s: 0, dir: 1, lado: 0, vel: 1.3, fase: r() * 6, pausa: 0, estado: 'anda',
-    pos: new THREE.Vector3(), vx: 0, vy: 0, vz: 0, t: 0, giro: 0, fx: 0, fz: 0, depoisFoge: false, ...extra,
+    pos: new THREE.Vector3(), vx: 0, vy: 0, vz: 0, t: 0, giro: 0, fx: 0, fz: 0, depoisFoge: false, vida: 100, vidaMax: 100, ...extra,
   });
   for (let i = 0; i < qtd; i++) {
     const e = rotas[Math.floor(r() * rotas.length)];
@@ -274,7 +274,34 @@ export function criarPedestres(cena, qtd = 75) {
     if (q.curioso && d < 6 && d > 0.8) { p.olharPara = p.olharPara || new THREE.Vector3(); p.olharPara.set(cx, q.pos.y + 1.55, cz); } else p.olharPara = null;
   };
 
+  // a cidade parece cheia: quem está muito longe de você "renasce" numa calçada mais perto (fora da vista),
+  // em vez de ficar andando sozinho no outro lado do mapa
+  let tRecicla = 0, iRecicla = 0;
+  const reciclar = (cx, cz) => {
+    for (let n = 0; n < lista.length; n++) {
+      const q = lista[(iRecicla = (iRecicla + 1) % lista.length)];
+      if (q.removido || q.estado !== 'anda' || !q.seg || q.hostil || Math.hypot(q.pos.x - cx, q.pos.z - cz) < 230) continue;
+      for (let tent = 0; tent < 10; tent++) {
+        const e = rotas[Math.floor(r() * rotas.length)];
+        for (let k = 0; k < e.pts.length - 1; k++) {
+          const [ax, az] = e.pts[k], [bx, bz] = e.pts[k + 1], L = Math.hypot(bx - ax, bz - az);
+          const f = r(), px = ax + (bx - ax) * f, pz = az + (bz - az) * f, d = Math.hypot(px - cx, pz - cz);
+          if (d < 70 || d > 150 || L < 8) continue;
+          const seg = []; let total = 0, sAlvo = 0;
+          for (let j = 0; j < e.pts.length - 1; j++) {
+            const Lj = Math.hypot(e.pts[j + 1][0] - e.pts[j][0], e.pts[j + 1][1] - e.pts[j][1]);
+            if (j === k) sAlvo = total + Lj * f;
+            seg.push({ a: e.pts[j], b: e.pts[j + 1], L: Lj, ini: total }); total += Lj;
+          }
+          q.vida = q.vidaMax || 100; q.seg = seg; q.total = total; q.s = Math.max(1.2, Math.min(total - 1.2, sAlvo)); q.lado = (r() < 0.5 ? 1 : -1) * (e.w / 2 + 1.0);
+          return;
+        }
+      }
+      return;
+    }
+  };
   const atualizar = (dt, tempo, cx = 0, cz = 0) => {
+    if ((tRecicla += dt) > 0.4) { tRecicla = 0; reciclar(cx, cz); }
     for (const q of lista) {
       if (q.removido) continue;
       if (q.estado === 'ataca') {
@@ -420,7 +447,7 @@ export function criarPedestres(cena, qtd = 75) {
           if (Math.hypot(q.pos.x - cx, q.pos.z - cz) < cr + 0.3) {
             const lx = q.pos.x - cx, lz = q.pos.z - cz, L = Math.hypot(lx, lz) || 1;
             derrubar(q, (v.vx || 0) * 0.75 + lx / L * 2, (v.vz || 0) * 0.75 + lz / L * 2, 3 + vel * 0.18);
-            if (vel > 9 && q.vida !== undefined) { q.vida -= 1; if (q.vida <= 0) q.morto = true; }
+            if (vel > 9) { q.vida -= (vel - 6) * 8; if (q.vida <= 0) q.morto = true; } // atropelado rápido machuca muito
             ganchos.aoAtropelar?.(q, v);
             q.depoisFoge = true; q.fx = v.pos.x; q.fz = v.pos.z;
             v.vx *= 0.9; v.vz *= 0.9;
@@ -439,19 +466,20 @@ export function criarPedestres(cena, qtd = 75) {
       const t = (q.pos.x - ox) * dx + (q.pos.y + 1 - oy) * dy + (q.pos.z - oz) * dz;
       if (t < 0 || t > tm) continue;
       const qx = ox + dx * t, qy = oy + dy * t, qz = oz + dz * t;
-      if (Math.hypot(qx - q.pos.x, qz - q.pos.z) < 0.4 && qy > q.pos.y && qy < q.pos.y + 1.85) { tm = t; melhor = q; }
+      const lat = Math.hypot(qx - q.pos.x, qz - q.pos.z), alt = qy - q.pos.y;
+      // corpo: cilindro de 0,4 m; cabeça: bola menor no topo
+      if (lat < 0.4 && alt > 0 && alt < 1.85 && (alt < 1.5 || lat < 0.2)) { tm = t; melhor = q; melhor._alt = alt; }
     }
-    return melhor ? { q: melhor, t: tm } : null;
+    return melhor ? { q: melhor, t: tm, alt: melhor._alt } : null;
   };
-  // leve = soco/facão do meio do combo: a pessoa só cambaleia (sem cair), até a resistência acabar
-  const atingir = (q, dx, dz, leve = false, dano = 1) => {
-    if (q.vida !== undefined) { q.vida -= dano; if (q.vida <= 0) q.morto = true; }
+  // dano em pontos de vida (todo mundo tem 100; policial com colete 100 + colete no peito).
+  // Com vida sobrando a pessoa só cambaleia; derruba = golpe forte (3º do combo, tiro pesado) ou morreu
+  const atingir = (q, dx, dz, dano = 100, derruba = false) => {
+    q.vida = (q.vida ?? 100) - dano; if (q.vida <= 0) q.morto = true;
     ganchos.aoAtingir?.(q);
-    if (leve && !q.morto) {
-      q.resist = (q.resist ?? 3) - dano;
-      if (q.resist > 0) { q.estado = 'levanta'; q.t = 0.5; q.depoisFoge = true; q.fx = q.pos.x - dx * 10; q.fz = q.pos.z - dz * 10; return; }
+    if (!q.morto && !derruba && q.estado !== 'caido') {
+      q.estado = 'levanta'; q.t = 0.5; q.depoisFoge = true; q.fx = q.pos.x - dx * 10; q.fz = q.pos.z - dz * 10; return;
     }
-    q.resist = 3;
     derrubar(q, dx * 2.5, dz * 2.5, 2.2);
     q.t = 4 + Math.random() * 2; q.depoisFoge = true; q.fx = q.pos.x - dx * 10; q.fz = q.pos.z - dz * 10;
   };

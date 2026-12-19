@@ -4,15 +4,15 @@ import { chao } from './terreno.js';
 import { bate } from './colisao.js';
 
 export const ARMAS = [
-  { id: 'soco', nome: 'Soco', tipo: 'corpo', alcance: 1.5, cad: 0.45, dano: 5 },
-  { id: 'taco', nome: 'Taco de beisebol', tipo: 'corpo', alcance: 2.3, cad: 0.6, dano: 12 },
-  { id: 'facao', nome: 'Facão', tipo: 'corpo', alcance: 2.0, cad: 0.42, dano: 16 },
-  { id: 'pistola', nome: 'Pistola', tipo: 'curta', pente: 12, cad: 0.24, recarga: 1.3, disp: 0.006, alcance: 140, dano: 10, som: 'pistola' },
-  { id: 'revolver', nome: 'Revólver', tipo: 'curta', pente: 6, cad: 0.5, recarga: 1.9, disp: 0.003, alcance: 160, dano: 25, som: 'revolver' },
-  { id: 'escopeta', nome: 'Escopeta', tipo: 'longa', pente: 6, cad: 0.85, recarga: 2.3, disp: 0.06, balas: 8, alcance: 45, dano: 7, som: 'escopeta' },
-  { id: 'sub', nome: 'Submetralhadora', tipo: 'longa', pente: 30, cad: 0.075, recarga: 1.7, disp: 0.03, alcance: 100, dano: 7, som: 'sub' },
-  { id: 'fuzil', nome: 'Fuzil', tipo: 'longa', pente: 30, cad: 0.11, recarga: 2.1, disp: 0.014, alcance: 220, dano: 14, som: 'fuzil' },
-  { id: 'sniper', nome: 'Rifle de precisão', tipo: 'longa', pente: 5, cad: 1.25, recarga: 2.6, disp: 0, alcance: 420, dano: 60, som: 'sniper', zoom: true },
+  { id: 'soco', nome: 'Soco', tipo: 'corpo', alcance: 1.5, cad: 0.45, dano: 9, forte: 15, danoV: 5 },
+  { id: 'taco', nome: 'Taco de beisebol', tipo: 'corpo', alcance: 2.3, cad: 0.6, dano: 20, forte: 30, danoV: 12 },
+  { id: 'facao', nome: 'Facão', tipo: 'corpo', alcance: 2.0, cad: 0.42, dano: 34, forte: 45, danoV: 10 },
+  { id: 'pistola', nome: 'Pistola', tipo: 'curta', pente: 12, cad: 0.24, recarga: 1.3, disp: 0.006, alcance: 140, dano: 22, cabeca: 2.5, danoV: 10, som: 'pistola' },
+  { id: 'revolver', nome: 'Revólver', tipo: 'curta', pente: 6, cad: 0.5, recarga: 1.9, disp: 0.003, alcance: 160, dano: 50, cabeca: 10, danoV: 25, som: 'revolver' },
+  { id: 'escopeta', nome: 'Escopeta', tipo: 'longa', pente: 6, cad: 0.85, recarga: 2.3, disp: 0.06, balas: 8, alcance: 45, dano: 14, cabeca: 3, cai: 30, danoV: 7, som: 'escopeta' },
+  { id: 'sub', nome: 'Submetralhadora', tipo: 'longa', pente: 30, cad: 0.075, recarga: 1.7, disp: 0.03, alcance: 100, dano: 14, cabeca: 2.5, danoV: 7, som: 'sub' },
+  { id: 'fuzil', nome: 'Fuzil', tipo: 'longa', pente: 30, cad: 0.11, recarga: 2.1, disp: 0.014, alcance: 220, dano: 34, cabeca: 10, danoV: 14, som: 'fuzil', zoom: 'ponto' },
+  { id: 'sniper', nome: 'Rifle de precisão', tipo: 'longa', pente: 5, cad: 1.25, recarga: 2.6, disp: 0, alcance: 420, dano: 120, cabeca: 10, danoV: 60, som: 'sniper', zoom: 'luneta' },
 ];
 
 const M = {
@@ -111,11 +111,11 @@ export function criarArma(cena, jogador) {
   const disparo = (ctx, a, inicio, iRastro) => {
     Dd.copy(D);
     // mirando de perto (botão direito) o tiro sai bem mais certeiro; da cintura espalha mais
-    const disp = (a.disp || 0) * (estado.ads ? 0.35 : 1.15) + (a.zoom && !estado.ads ? 0.035 : 0);
+    const disp = (a.disp || 0) * (estado.ads ? 0.35 : 1.15) + (a.zoom === 'luneta' && !estado.ads ? 0.035 : 0);
     if (disp) { Dd.x += (Math.random() - 0.5) * disp * 2; Dd.y += (Math.random() - 0.5) * disp * 2; Dd.z += (Math.random() - 0.5) * disp * 2; Dd.normalize(); }
     let tm = a.alcance, alvo = null;
     const p = ctx.pedestres.acertar(O.x, O.y, O.z, Dd.x, Dd.y, Dd.z, tm);
-    if (p && p.t > inicio) { tm = p.t; alvo = { tipo: 'pessoa', q: p.q }; }
+    if (p && p.t > inicio) { tm = p.t; alvo = { tipo: 'pessoa', q: p.q, alt: p.alt }; }
     const c = ctx.ciclistas.acertar(O.x, O.y, O.z, Dd.x, Dd.y, Dd.z, tm);
     if (c && c.t > inicio) { tm = c.t; alvo = { tipo: 'ciclista', c: c.c }; }
     for (const v of ctx.veiculos) {
@@ -139,11 +139,23 @@ export function criarArma(cena, jogador) {
     const pos = rastroGeo.attributes.position;
     pos.setXYZ(iRastro * 2, boca.x, boca.y, boca.z); pos.setXYZ(iRastro * 2 + 1, P.x, P.y, P.z);
     const L = Math.hypot(Dd.x, Dd.z) || 1, dx = Dd.x / L, dz = Dd.z / L;
-    if (alvo?.tipo === 'pessoa') ctx.pedestres.atingir(alvo.q, dx * (a.dano > 20 ? 2 : 1), dz * (a.dano > 20 ? 2 : 1));
+    if (alvo?.tipo === 'pessoa') {
+      // regra de dano: cabeça multiplica (fuzil, revólver e rifle matam na hora), perna e braço tiram menos,
+      // colete do policial segura parte no peito, escopeta perde força com a distância
+      const q = alvo.q, alt = alvo.alt ?? 1.2;
+      const cabeca = alt >= 1.5, perna = alt < 0.85;
+      let dano = a.dano * (cabeca ? (a.cabeca || 2) : perna ? 0.6 : 1);
+      if (q.colete && !cabeca && !perna) dano *= 0.7;
+      if (a.cai) dano *= Math.max(0.25, 1 - tm / a.cai);
+      const empurra = a.dano >= 30 ? 2 : 1;
+      ctx.pedestres.atingir(q, dx * empurra, dz * empurra, dano, dano >= 45 || cabeca && q.vida - dano <= 0);
+      ctx.particulas.sangue?.(P.x, P.y, P.z, dx, dz, cabeca ? 1.6 : 1);
+      ctx.aoAcertar?.(q.morto);
+    }
     else if (alvo?.tipo === 'ciclista') ctx.ciclistas.derrubar(alvo.c, dx * 4, dz * 4);
     else if (alvo?.tipo === 'veiculo') {
       ctx.particulas.faiscas(P.x, P.y, P.z, 2);
-      ctx.danificar(alvo.v, a.dano, P);
+      ctx.danificar(alvo.v, a.danoV ?? a.dano, P);
       if (alvo.v.ia) { alvo.v.ia.fuga = 6; alvo.v.ia.pausa = 0; }
     } else if (alvo?.tipo === 'objeto') {
       const o = alvo.o;
@@ -156,7 +168,7 @@ export function criarArma(cena, jogador) {
   const golpe = (ctx, a, n) => {
     const fx = Math.sin(jogador.giro), fz = Math.cos(jogador.giro);
     const cx = jogador.pos.x + fx * a.alcance * 0.6, cz = jogador.pos.z + fz * a.alcance * 0.6;
-    const forte = n === 2, dano = a.id === 'facao' ? 2 : 1;
+    const forte = n === 2, dano = forte ? a.forte : a.dano;
     const emp = (a.id === 'taco' ? 1.6 : a.id === 'facao' ? 1.2 : 0.8) * (forte ? 1.4 : 1);
     let acertou = false;
     const trava = ctx.alvoTrava;
@@ -164,7 +176,11 @@ export function criarArma(cena, jogador) {
       if (q.removido || q.estado === 'caido') continue;
       const perto = Math.hypot(q.pos.x - cx, q.pos.z - cz) < a.alcance * 0.7;
       const travado = q === trava && Math.hypot(q.pos.x - jogador.pos.x, q.pos.z - jogador.pos.z) < a.alcance + 0.8;
-      if (perto || travado) { ctx.pedestres.atingir(q, fx * emp, fz * emp, !forte, dano); acertou = true; }
+      if (perto || travado) {
+        ctx.pedestres.atingir(q, fx * emp, fz * emp, dano, forte);
+        if (a.id === 'facao') ctx.particulas.sangue?.(q.pos.x, q.pos.y + 1.2, q.pos.z, fx, fz, 0.8);
+        ctx.aoAcertar?.(q.morto); acertou = true;
+      }
     }
     for (const c of ctx.ciclistas.lista) {
       if (!c.m.visible || c.caiu) continue;
@@ -172,7 +188,7 @@ export function criarArma(cena, jogador) {
     }
     for (const v of ctx.veiculos) {
       if (v.motorista || Math.hypot(v.pos.x - cx, v.pos.z - cz) > 3) continue;
-      for (const [vx, vz, vr] of v.circulos()) if (Math.hypot(vx - cx, vz - cz) < vr + 0.4) { ctx.danificar(v, a.dano * 0.4, new THREE.Vector3(cx, v.pos.y + 0.8, cz)); acertou = true; break; }
+      for (const [vx, vz, vr] of v.circulos()) if (Math.hypot(vx - cx, vz - cz) < vr + 0.4) { ctx.danificar(v, (a.danoV ?? a.dano) * 0.4, new THREE.Vector3(cx, v.pos.y + 0.8, cz)); acertou = true; break; }
     }
     ctx.objetos.empurrar(cx, cz, fx * 6, fz * 6, a.alcance * 0.6, 1.2);
     if (acertou) ctx.som.batida(a.id === 'taco' ? 10 : forte ? 8 : 6);

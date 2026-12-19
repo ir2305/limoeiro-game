@@ -118,7 +118,7 @@ export function criarPolicia(cena, ctx) {
     for (const [i, p] of P.dentro.entries()) {
       const [x, z] = v.ponto(i === 0 ? 1.7 : -1.7, 0.2);
       v.modelo.remove(p.grupo);
-      const q = pedestres.adicionarAgente(policialNovo(Math.random, false), x, z, { hostil: true, policial: true, vida: 3, carro: v, velCorre: 6, cerebro: cerebroPolicial, tiro: 0.6 + Math.random() });
+      const q = pedestres.adicionarAgente(policialNovo(Math.random, false), x, z, { hostil: true, policial: true, vida: 100, vidaMax: 100, colete: true, carro: v, velCorre: 6, cerebro: cerebroPolicial, tiro: 0.6 + Math.random() });
       P.fora.push(q);
     }
     P.dentro = [];
@@ -337,7 +337,7 @@ export function criarPolicia(cena, ctx) {
           if (p.grupo.parent !== v.modelo) continue;
           v.modelo.remove(p.grupo);
           const [x, z] = v.ponto(-1.8, 0.2);
-          P.fora.push(pedestres.adicionarAgente(policialNovo(Math.random, false), x, z, { hostil: true, policial: true, vida: 3, carro: null, velCorre: 6, cerebro: cerebroPolicial, tiro: 1 }));
+          P.fora.push(pedestres.adicionarAgente(policialNovo(Math.random, false), x, z, { hostil: true, policial: true, vida: 100, vidaMax: 100, colete: true, carro: null, velCorre: 6, cerebro: cerebroPolicial, tiro: 1 }));
         }
         P.dentro = [];
       }

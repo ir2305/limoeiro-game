@@ -74,6 +74,12 @@ export function criarParticulas(cena) {
       }
       api.faiscas(x, y + 0.5, z, 30);
     },
+    // acerto em gente: borrifo vermelho-escuro curto (sem exagero)
+    sangue(x, y, z, dx = 0, dz = 0, forca = 1) {
+      const n = Math.round(5 * forca);
+      for (let k = 0; k < n; k++) emitir(x, y, z, dx * 2 + (Math.random() - 0.5) * 1.6, 0.5 + Math.random() * 1.5, dz * 2 + (Math.random() - 0.5) * 1.6,
+        Math.random() < 0.5 ? '#6e0b0b' : '#8f1414', 0.35 + Math.random() * 0.25, 0.12 + Math.random() * 0.08, 0.6, 9);
+    },
     respingo(x, y, z) {
       emitir(x + (Math.random() - 0.5) * 3, y, z + (Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 1.5, 1.5 + Math.random() * 2, 1 + Math.random() * 1.5, '#e6f4fa', 0.9, 0.5, 1.8, 6);
     },

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Limoeiro do Norte — Parte 17</title>
+<title>Limoeiro do Norte — Parte 18</title>
 <meta name="claude:search" content="Jogo 3D de mundo aberto no navegador ambientado numa cidade do sertão do Ceará. O jogador anda em terceira pessoa e pode entrar em carros, picapes, motos e bicicletas para dirigir por bairros, praça, catedral, rio e uma barragem com queda d'água, com trânsito, ciclistas, velocímetro e minimapa giratório. Céu realista, reflexos e brilho do sol; lembra um jogo de mundo aberto de cidade.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;800&display=swap">
@@ -52,7 +52,7 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 #ajuda{left:16px;bottom:56px;background:rgba(16,20,15,.72);border-radius:8px;padding:10px 13px;font-size:13px;font-weight:600;line-height:1.7;max-width:300px}
 @media (max-width:700px){#minimapa{width:130px;height:130px}#topo b{font-size:17px}#ajuda{display:none}#bairro{font-size:12px}}
 </style>
-<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 17 · Lutas e armas</small><div id="hora">16:30</div></div>
+<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 18 · Dano, luneta, carros e voadora</small><div id="hora">16:30</div></div>
 <div id="armas" class="hud"></div>
 <button id="bt-hora">HORA +1</button>
 <style>
@@ -194,10 +194,12 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 <button id="bt-buzina">BI-BI</button>
 <button id="bt-arma">ARMA</button>
 <button id="bt-mira">MIRA</button>
-<div id="luneta" class="hud"></div>
+<div id="luneta" class="hud"><div class="ponto"></div></div>
+<div id="holo"></div>
 <button id="bt-tiro"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="11"/><path d="M20 3v9M20 28v9M3 20h9M28 20h9"/></svg>TIRO</button>
 <div id="mira" class="hud"></div>
 <div id="trava"></div>
+<div id="marca"></div>
 <div id="municao" class="hud"></div>
 <style>
 #mira{left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;display:none}
@@ -218,6 +220,15 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 #luneta::before,#luneta::after{content:"";position:absolute;background:#000}
 #luneta::before{left:50%;top:19vh;bottom:19vh;width:1.5px;margin-left:-.75px}#luneta::after{top:50%;left:calc(50% - 31vmin);right:calc(50% - 31vmin);height:1.5px;margin-top:-.75px}
 .luneta #luneta{display:block}.luneta #mira{display:none!important}
+#luneta .ponto{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#ff2a2a;box-shadow:0 0 4px #ff2a2a;z-index:1}
+#holo{position:fixed;left:50%;top:50%;width:26vmin;height:26vmin;margin:-13vmin 0 0 -13vmin;border-radius:50%;border:2px solid rgba(20,20,20,.75);box-shadow:0 0 0 3px rgba(255,255,255,.15),inset 0 0 18px rgba(0,0,0,.35);pointer-events:none;display:none;z-index:4}
+#holo::after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#ff2a2a;box-shadow:0 0 5px #ff2a2a}
+#holo::before{content:'';position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:1.5px solid rgba(255,40,40,.8)}
+.holo #holo{display:block}.holo #mira{display:none!important}
+#marca{position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;pointer-events:none;z-index:6;opacity:0}
+#marca.acerto,#marca.abate{background:linear-gradient(45deg,transparent 45%,#fff 45% 55%,transparent 55%),linear-gradient(-45deg,transparent 45%,#fff 45% 55%,transparent 55%);animation:acerto .25s forwards}
+#marca.abate{background:linear-gradient(45deg,transparent 45%,#ff3030 45% 55%,transparent 55%),linear-gradient(-45deg,transparent 45%,#ff3030 45% 55%,transparent 55%)}
+@keyframes acerto{from{opacity:1}to{opacity:0;transform:scale(1.4)}}
 #mira{transition:transform .18s ease-out}
 .ads #mira{transform:scale(.55)}
 .toque #bt-arma{display:block;position:fixed;right:max(232px,calc(env(safe-area-inset-right) + 214px));bottom:150px;z-index:6;width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(16,20,15,.55);color:#fff;font:400 10px/1 Bungee,Impact,sans-serif;touch-action:none}

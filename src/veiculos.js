@@ -7,6 +7,23 @@ import { bate } from './colisao.js';
 import { criarBicicleta } from './npc.js';
 import { rng } from './util.js';
 import { FROTA } from './frota.js';
+// volante [x, y, z], encosto [y, z] e meia largura do painel, no espaço do veículo
+const INTERIOR = {
+  popular: [0.36, 0.9, 0.3, 0.48, -0.48, 0.7], viatura: [0.36, 0.9, 0.3, 0.48, -0.48, 0.7], escadinha: [0.36, 0.9, 0.3, 0.48, -0.48, 0.7],
+  sapao: [0.36, 0.9, 0.25, 0.48, -0.53, 0.72], carro: [0.36, 0.9, 0.3, 0.48, -0.48, 0.72], picape: [0.38, 1.02, 0.62, 0.6, -0.08, 0.74],
+};
+const MAT_INT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+const _cacheInt = {};
+function geoInterior(tipo) {
+  if (_cacheInt[tipo]) return _cacheInt[tipo];
+  const [vx, vy, vz, by, bz, lw] = INTERIOR[tipo];
+  const partes = [];
+  const pintar = (g, cor) => { const c = new THREE.Color(cor), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
+  const vol = new THREE.TorusGeometry(0.17, 0.018, 6, 18); vol.rotateX(-0.45); vol.translate(vx, vy, vz); partes.push(pintar(vol, '#1d1d20'));
+  const pai = new THREE.BoxGeometry(lw * 2 - 0.1, 0.18, 0.35); pai.translate(0, vy - 0.05, vz + 0.36); partes.push(pintar(pai, '#232326'));
+  for (const sx of [vx, -vx]) { const enc = new THREE.BoxGeometry(0.48, 0.62, 0.1); enc.rotateX(-0.12); enc.translate(sx, by + 0.31, bz); partes.push(pintar(enc, '#3a3532')); }
+  return (_cacheInt[tipo] = mergeGeometries(partes.map((g) => g.toNonIndexed())));
+}
 
 // Jeito de cada veículo (velocidades em metros por segundo)
 export const TIPOS = {
@@ -27,7 +44,7 @@ export const TIPOS = {
 const CORES_CARRO = ['#f4f4f2', '#f4f4f2', '#b9bcc2', '#b9bcc2', '#1d1f24', '#c1121f', '#1d4e89', '#5b6168', '#e9c46a', '#2a9d8f', '#7a1f2b'];
 
 export const MAT = {
-  vidro: new THREE.MeshPhysicalMaterial({ color: '#16202b', metalness: 0.2, roughness: 0.05, clearcoat: 1, envMapIntensity: 1.6 }),
+  vidro: new THREE.MeshPhysicalMaterial({ color: '#16202b', metalness: 0.2, roughness: 0.05, clearcoat: 1, envMapIntensity: 1.6, transparent: true, opacity: 0.5, depthWrite: false }),
   borracha: new THREE.MeshStandardMaterial({ color: '#1a1a1a', roughness: 0.92 }),
   roda: new THREE.MeshStandardMaterial({ color: '#c8ccd2', metalness: 1, roughness: 0.28 }),
   plastico: new THREE.MeshStandardMaterial({ color: '#2a2b2e', roughness: 0.7 }),
@@ -146,6 +163,9 @@ export class Veiculo {
     const m = FROTA[tipo] ? FROTA[tipo].modelo(['sapao', 'escadinha', 'popular'].includes(tipo) ? cor : undefined) : tipo === 'viatura' ? FROTA.popular.modelo(cor) : tipo === 'moto' ? modeloMoto(cor) : tipo === 'bicicleta' ? { grupo: criarBicicleta(cor), rodas: [], frente: [] } : modeloCarro(cor, tipo === 'picape');
     this.modelo = new THREE.Group();
     this.modelo.add(m.grupo);
+    // por dentro: volante, painel e encosto dos bancos (agora o vidro deixa ver o motorista)
+    // (uma malha só por tipo, com cores nos vértices; some quando o carro está longe)
+    if (INTERIOR[tipo]) { this.interior = new THREE.Mesh(geoInterior(tipo), MAT_INT); this.interior.visible = false; this.modelo.add(this.interior); }
     this.rodas = m.rodas; this.frente = m.frente; this.corpo = m.corpo || null; this.porta = m.porta || null; this.aberta = 0; this.alvoPorta = 0;
     this.pos = new THREE.Vector3(x, 0, z);
     this.ang = ang; this.vel = 0; this.esterco = 0; this.inclina = 0;
