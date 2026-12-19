@@ -109,7 +109,8 @@ export function criarMinimapa(canvas) {
   };
   rotulo('Rio Jaguaribe', rioX(-250) + 40, -250, Math.atan2(1, -0.3));
   rotulo('Rio Banabuiú', -1000, -165, -0.05);
-  rotulo('Rio Banabuiú', -240, -420, Math.PI / 2 + 0.05);
+  rotulo('Rio Jaguaribe', -240, -420, Math.PI / 2 + 0.05); // depois do encontro dos rios
+  rotulo('encontro dos rios', -300, -185, 0);
   rotulo('braço do Banabuiú', BRACO[5][0] + 35, BRACO[5][1] + 40, Math.PI / 2 - 0.1);
   void BANABUIU;
 

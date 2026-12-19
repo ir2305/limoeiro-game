@@ -560,8 +560,24 @@ function sitio(cons, cena) {
     sombraCasa(x, z, 11, 8, ry);
     reservar(x - 9, z - 9, x + 9, z + 9);
   }
-  // cerca de madeira dos dois lados da Estrada da Ilha
-  const est = ESTRADAS.find((e) => e.nome === 'Estrada da Ilha');
+  // vila da Ilha: casinhas coladas no riacho, perto do Centro (no satélite o bairro Ilha encosta no Centro)
+  const coresVila = ['#f2d38a', '#9fc7e0', '#f4b6a6', '#c9e2a5', '#f6f3ea', '#e9c4e8'];
+  let nv = 0;
+  for (let z = -150; z <= 20; z += 13) for (let x = -268; x >= -345; x -= 12) {
+    if (r() < 0.25) continue;
+    const c = chao(x, z);
+    if (!c.ok || distVarzea(x, z) < 12 || distBanabuiu(x, z) < 26 || distRua(x, z) < 6 || !livreDeTudo(x - 5, z - 4, x + 5, z + 4, 1)) continue;
+    const ry = distRua(x + 6, z) < distRua(x - 6, z) ? -Math.PI / 2 : Math.PI / 2;
+    const L = local(cons, x, c.h - 0.15, z, ry), cor = coresVila[nv++ % coresVila.length];
+    L(PECA.caixa, cor, 0, 0, 0, { sx: 7, sy: 3, sz: 6 });
+    L(PECA.caixa, '#7a6a55', 0, 0, 0, { sx: 7.04, sy: 0.5, sz: 6.04 });
+    L(PECA.telhado, '#b5573b', 0, 3, 0, { sx: 7.8, sy: 1.6, sz: 6.8, mat: 'telha' });
+    L(PECA.caixa, '#5a3d28', 0, 0, 3.02, { sx: 0.9, sy: 2.1, sz: 0.08 });
+    L(PECA.caixa, '#3a5d7c', 2, 1, 3.02, { sx: 1, sy: 1, sz: 0.08 });
+    addCaixaGirada(x, z, 7, 6, ry); sombraCasa(x, z, 7, 6, ry); reservar(x - 5, z - 4, x + 5, z + 4);
+  }
+  // cerca de madeira dos dois lados da Estrada da Várzea
+  const est = ESTRADAS.find((e) => e.nome === 'Estrada da Várzea');
   for (let i = 1; i < est.pts.length - 1; i++) {
     const [ax, az] = est.pts[i], [bx, bz] = est.pts[i + 1];
     const L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L, ry = Math.atan2(dx, dz);
@@ -630,7 +646,9 @@ function placasDeBairro(cena) {
   naCE(['LIMOEIRO DO NORTE', 'Bem-vindo!'], -1400, 1, '#1f5f8b');
   naCE(['CIDADE ALTA', 'Bairro Antônio Holanda'], -1290, -1);
   naCE(['CIDADE ALTA', 'Bairro Antônio Holanda'], -680, -1);
-  naCE(['SÍTIO ILHA', '← Estrada da Ilha'], -505, -1);
+  naCE(['SÍTIO ILHA', '← Estrada da Várzea'], -505, -1);
+  // onde o Banabuiú encontra o rio que sobe para o norte, a noroeste da Ilha
+  P(['ENCONTRO DOS RIOS', 'Jaguaribe e Banabuiú'], -300, -121, Math.PI, '#1f5f8b');
   naCE(['CENTRO', 'Rodoviária ↑'], -150, -1);
   P(['CENTRO'], -36, -240, 0);
   P(['ROÇADO'], -36, -262, 0);

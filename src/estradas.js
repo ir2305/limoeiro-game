@@ -105,8 +105,9 @@ export const ESTRADAS = [
   { tipo: 'terra', w: 6, pts: [[-1180, Math.round(zCE265(-1180) - 110)], [-1220, -100]] },
   { tipo: 'terra', w: 6, pts: [[-940, Math.round(zCE265(-940) + 135)], [-900, 330], [-820, 520]] },
 
-  // ---------- Sítio Ilha: estrada de terra que sai da CE-265 logo depois da ponte (lado esquerdo) ----------
-  { nome: 'Estrada da Ilha', tipo: 'terra', w: 7, principal: true,
+  // ---------- Sítio Ilha: a Estrada da Várzea (terra) sai da CE-265 logo depois da ponte (lado esquerdo),
+  // atravessa as roças e chega na Ilha, que fica colada no Centro (a pontezinha passa sobre o riacho) ----------
+  { nome: 'Estrada da Várzea', tipo: 'terra', w: 7, principal: true,
     pts: [[-492, Math.round(zCE265(-492))], [-470, 90], [-420, 0], [-340, -60], [-275, -105], [-249, -108]] },
   { tipo: 'terra', w: 6, pts: [[-420, 0], [-560, -40]] },
   { tipo: 'terra', w: 6, pts: [[-340, -60], [-330, 120], [-420, 165]] },

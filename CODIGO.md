@@ -1,0 +1,59 @@
+# Guia do código — Limoeiro do Norte (jogo estilo GTA SA)
+
+Leia este arquivo antes de mexer no jogo: ele diz onde fica cada coisa, para não precisar ler tudo.
+Regras do dono (Isaac): só mudar o jogo quando ele mandar; sempre procurar bugs e travamentos; referência = GTA San Andreas;
+manter o mapa real de Limoeiro e o jeito brasileiro; carros sem logos/marcas; jogo roda em PC e celular (precisa ser leve).
+Pedidos guardados: PENDENCIAS.md. Fotos/prints de referência: referencias/ (nos prints do Google Maps do Isaac o NORTE fica à ESQUERDA).
+
+## Como roda
+- Three.js r160, ES modules com importmap no `index.html`, sem build. Entrada: `src/main.js`.
+- Coordenadas: metros, **+x = leste, +z = sul**, y = altura. Matriz perto da origem. Escala do mapa ~1 m = 5 m reais entre lugares.
+- Publicação: artifact do claude.ai (slug a9e98e32-…) e GitHub ir2305/limoeiro-game (branch main).
+
+## Teste automático (headless)
+`(python3 -m http.server PORTA &) ; python3 /tmp/t_jogo.py PORTA "<js>" "SHOT:nome" ...` — cada argumento é JS avaliado
+quando `window.jogo` existir; `SHOT:nome` salva /tmp/nome.png. Poucos quadros por chamada (o renderizador de software perde o contexto).
+API de teste em `window.jogo` (fim do main.js): `ir(x,z,yaw,pitch,dist)`, `quadro(dt)`, `tecla(code,on)`, `entrar()`, `arma(i)`,
+`estado()`, `mapa(on)`, `_jog()`, `_vei()`, `_veics()`, `_ped()`, `_ctl()`, `_cic()`, `_fotoEm(x,y,z,tx,ty,tz)`, `_foto(dx,dy,dz)`,
+`_info()`, `_aereo`, `_entrada()`, `_voadora()`, `_alvoVoa()`, `procurado(n)`, `hora(h)`.
+Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de 20 (`performance.now`). Referência ~26–34 ms.
+
+## Mapa e mundo
+| Arquivo | O que tem |
+|---|---|
+| `terreno.js` | `MUNDO` (área jogável), `BORDA`, rios (`BANABUIU`, `BRACO`, `RIACHO`, Jaguaribe `rioX(z)`), `CE265` (estrada principal) e `zCE265(x)`, `ROTATORIA`, `BARRAGEM`, `PONTES` (com arco, `semGuarda`), `CIDADE_ALTA`, `alturaTerreno`, `nivelAgua`, **`chao(x,z)`** (altura e se dá para pisar; consulta `PLATAFORMAS` e pontes), `criarTerreno`. |
+| `rio.js` | Água dos rios, pontes desenhadas, barragem com lâmina d'água. |
+| `estradas.js` | `ESTRADAS` (todas as ruas: nome, tipo rua/avenida/terra/calcamento, largura, `principal`, pts), `ESTRADAS_FORA`, grade espacial: `distRua`, `trechosPerto`, `pertoDeOutra`, `sortearPontoDeRua`. |
+| `bairros.js` | `BAIRROS`, `bairroEm(x,z)` (nome do bairro), casas (`casa()`, `CASAS`), cadeiras (`ASSENTOS` = lugares onde moradores sentam), caixa d'água, Sítio Ilha + vila da Ilha (`sitio()`), carnaúbas, placas de bairro, pichações. |
+| `centro.js` | Praça Cel. José Osterne: `PRACA`, `CATEDRAL` (frente para o oeste), `CRUZEIRO`, `ADRO` (patamar +0,9 m, degraus, balaustrada com assentos), leque branco/vermelho; Mercado, Coluna da Hora, corredor de lojas. Registra `PLATAFORMAS` do adro e da praça. |
+| `marcos.js` | Rodoviária, praça e igreja da Cidade Alta, Areninha, IFCE, abatedouro, lojas de moto (sem marca), hamburguerias, rotatória. |
+| `detalhes.js` | Postes e fios, placas azuis de rua, orelhões, mato, meio-fio/faixas, horizonte (serras que acompanham a câmera). |
+| `minimapa.js` | Minimapa e mapa grande (zoom/arrastar), rótulos dos rios e ícones. |
+| `colisao.js` | `addCaixa`, `addCaixaGirada` (caixa girada real para batida), `bate`, `bateParede`, `livre`, `reservar`, `livreDeTudo`, `CAIXAS`. Tecla **B** no jogo desenha as caixas. |
+| `construtor.js` | `Construtor` (junta peças por célula/material; `det: true` = some de longe), `PECA` (formas), `local()` (posicionar girado), `setor`. |
+
+## Personagens
+| Arquivo | O que tem |
+|---|---|
+| `jogador.js` | `Jogador`: andar/correr (`ent.forca` do joystick, `sprint` do ✕), mira (`mirando`, `alvoTrava`), guarda, golpe, `sentarCarro`, `montar` (moto/bike), `voar` (voadora). |
+| `rocketbox.js` | Bonecos Rocketbox (MIT): animações, `ik2`, camadas (`posCamadas`, `posLuta`: arma baixa, guarda, combos, voadora), `sentarCarroRB` + `ASSENTO_CARRO` (banco/volante/pedais por tipo), `montarRB`. |
+| `pessoas.js` | Pedestres (`criarPedestres`: vida 100, `atingir(q,dx,dz,dano,derruba)`, reaparecem perto do jogador), `sentar`. |
+| `npc.js` | Ciclistas. `policia.js`: polícia, viaturas, estrelas. |
+
+## Veículos e armas
+| Arquivo | O que tem |
+|---|---|
+| `veiculos.js` | `TIPOS`, `Veiculo` (dirigir, colisão, dano por pancada, zerinho, `empinarMoto`), interior (volante/painel/bancos). |
+| `frota.js` | Modelos: Sapão, Uninho da Escada, popular, Bob Esponja, Vintão, Caçambão. |
+| `transito.js` | Trânsito (motos com garupa, reaparecem perto). |
+| `arma.js` | `ARMAS` (dano em pontos de vida, `cabeca`, luneta/mira holográfica), tiro, combo de soco/taco/facão. |
+
+## Tela, controles, gráfico
+- `controles.js` (teclado/joystick; Shift+W empina moto), `toque.js` (botões do celular), `graficos.js` (qualidade leve/alta/ultra, celular, resolução dinâmica, céu, névoa, dia/noite em `definirHora`), `som.js`, `particulas.js` (fumaça, faíscas, sangue), `gps.js`, `placas.js`, `sombras.js`, `luzes.js`.
+- `main.js` (grande): cria tudo, laço `quadro(dt)`, câmera (`posicionarCamera`), trava de mira, entrada no carro (`entrar`/`atualizarEntrada`/`assumir`), roubo, voadora, dano/explosão de veículos (`danificar`), vida/polícia/morte, HUD, mapa, API de teste.
+
+## Cuidados
+- Mudou rua ou rio? Confira pontes (`PONTES`), casas perto (`bairros.js`), postes/placas (`detalhes.js`) e o minimapa.
+- Coisas que andam nas ruas leem `ESTRADAS` (trânsito, pedestres, polícia, GPS).
+- Nada de varrer listas grandes a cada quadro: use as grades (`trechosPerto`, colisão por células).
+- Depois de mexer: `node --check` nos arquivos, teste headless, medir ms por quadro, olhar prints.
