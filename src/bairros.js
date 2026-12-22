@@ -4,9 +4,9 @@ import { mergeGeometries } from '../lib/jsm/BufferGeometryUtils.js';
 import { PECA, local } from './construtor.js';
 import { chao, alturaTerreno, rioX, BARRAGEM, PONTES, distBanabuiu, distJaguaribe, distVarzea, distRios, zCE265, MUNDO, BORDA, foraDoMundo, naPonte } from './terreno.js';
 import { ESTRADAS, distRua } from './estradas.js';
-import { addCaixa, addCaixaGirada, livreDeTudo, reservar } from './colisao.js';
+import { addCaixa, addCaixaGirada, livre, livreDeTudo, reservar } from './colisao.js';
 import { placa, letreiro } from './placas.js';
-import { arvoreRedonda } from './centro.js';
+import { arvoreRedonda, carnauba, moita as arbusto, FOLHAGEM } from './plantas.js';
 import { rng } from './util.js';
 import { sombraCasa, sombraRedonda } from './sombras.js';
 import { registrarLampada } from './luzes.js';
@@ -135,7 +135,7 @@ function cadeiras(L, base, z, w, r) {
 
 function vaso(L, x, base, z, r) {
   L(PECA.cilindro, ['#a0522d', '#c8a27a', '#5b5b5b'][Math.floor(r() * 3)], x, base, z, { sx: 0.25, sy: 0.45, sz: 0.25 });
-  L(PECA.bola, ['#3f7d32', '#4f9a3a', '#2f6b2a'][Math.floor(r() * 3)], x, base + 0.75, z, { sx: 0.4, sy: 0.45, sz: 0.4 });
+  L(FOLHAGEM[0], ['#8fae5c', '#9dbb66', '#7f9e52'][Math.floor(r() * 3)], x, base + 0.5, z, { sx: 0.5, sy: 0.6, sz: 0.5, mat: 'copa' });
 }
 
 function bicicletaEncostada(L, x, base, z) {
@@ -200,6 +200,7 @@ export function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx, nomeLoj
   const sobrado = !comercio && r() < 0.2; // casa de dois andares com varanda
   const andares = comercio ? 1 + Math.floor(r() * 3) : sobrado ? 2 : 1;
   const h = desn + (comercio ? 3.6 * andares + 0.4 : sobrado ? 6.6 : 3.4 + r() * 0.8);
+  Object.assign(CASAS[CASAS.length - 1], { h, desn, andares, parede });
   if (comercio) { // loja: corpo recuado 1,2 m e a fachada é um pano com o vão grande da porta de aço
     L(PECA.caixa, parede, 0, 0, -0.6, { sx: w, sy: h, sz: d - 1.2 });
     const lp2 = w * 0.75;
@@ -384,27 +385,7 @@ function quintais(cons, cena) {
   }
 }
 
-// Carnaúba: a palmeira típica do Vale do Jaguaribe
-export function carnauba(cons, x, z, r, h0) {
-  const h = h0 ?? chao(x, z).h;
-  const alt = 7 + r() * 6;
-  const incl = (r() - 0.5) * 0.15;
-  cons.add(PECA.cilindroFino, '#7d6b55', x, h, z, { sx: 0.25, sy: alt, sz: 0.25, rz: incl });
-  const tx = x - Math.sin(incl) * alt, ty = h + Math.cos(incl) * alt;
-  const n = 9;
-  for (let i = 0; i < n; i++) {
-    const a = i / n * Math.PI * 2 + r();
-    cons.add(PECA.folha, i % 2 ? '#6f8f4a' : '#7fa057', tx, ty - 0.2, z, { ry: a, rx: 1.0 + r() * 0.5, sx: 2.2, sy: 3.2, sz: 0.25 });
-  }
-  cons.add(PECA.bola, '#6a7f45', tx, ty, z, { sx: 0.7, sy: 0.7, sz: 0.7 });
-  addCaixa(x - 0.3, z - 0.3, x + 0.3, z + 0.3);
-  sombraRedonda(x, z, 2.2);
-}
 
-function arbusto(cons, x, z, r) {
-  const h = chao(x, z).h, s = 0.7 + r() * 0.9;
-  cons.add(PECA.bola, ['#7c8f45', '#94a35a', '#6d7f3d'][Math.floor(r() * 3)], x, h + s * 0.3, z, { sx: s * 1.3, sy: s * 0.8, sz: s });
-}
 
 function vegetacao(cons) {
   const r = rng(99);
@@ -660,13 +641,54 @@ function placasDeBairro(cena) {
   P(['LIMOEIRO DO NORTE', 'Bem-vindo!'], 1060, 52, Math.PI / 2, '#1f5f8b');
 }
 
+// Lados e fundos das casas que dão para a rua ou para um terreno aberto (antes eram paredões lisos):
+// parte no tijolo ou no cimento, janelas, basculante de banheiro, ar-condicionado, cano e propaganda pintada
+function laterais(cons) {
+  for (const c of CASAS) {
+    if (!c.h) continue;
+    const r = rng(Math.floor((c.cx * 73.1 + c.cz * 191.7) * 10) & 0x7fffffff);
+    const s = Math.sin(c.ry), k = Math.cos(c.ry), acab = r();
+    for (const [lx, lz, giro, comp] of [[c.w / 2, 0, Math.PI / 2, c.d], [-c.w / 2, 0, -Math.PI / 2, c.d], [0, -c.d / 2, Math.PI, c.w]]) {
+      const px = c.cx + lx * k + lz * s, pz = c.cz - lx * s + lz * k, ry = c.ry + giro, nx = Math.sin(ry), nz = Math.cos(ry);
+      const qx = px + nx * 2.2, qz = pz + nz * 2.2;
+      if (!livre(qx - 0.7, qz - 0.7, qx + 0.7, qz + 0.7, 0)) continue; // colada na casa do lado: ninguém vê
+      const L = local(cons, px, c.y0, pz, ry), topo = c.h - 0.28, base = c.desn;
+      // acabamento: muita casa tem o lado sem pintura
+      if (acab < 0.2) L(PECA.caixa, '#c8794f', 0, base + 0.7, 0.012, { sx: comp - 0.1, sy: topo - base - 0.7, sz: 0.03, mat: 'tijolo' });
+      else if (acab < 0.42) L(PECA.caixa, '#aaa59b', 0, base + 0.7, 0.012, { sx: comp - 0.1, sy: topo - base - 0.7, sz: 0.03 });
+      const janelinha = (x, y, w, h, grade) => {
+        L(PECA.caixa, '#f1ede3', x, y - 0.08, 0.03, { sx: w + 0.18, sy: h + 0.16, sz: 0.07, det: true });
+        L(PECA.caixa, '#2b3a48', x, y, 0.045, { sx: w, sy: h, sz: 0.07, mat: 'vidro' });
+        L(PECA.caixa, '#d9d3c5', x, y - 0.16, 0.08, { sx: w + 0.3, sy: 0.08, sz: 0.2, det: true });
+        L(PECA.caixa, '#f1ede3', x, y, 0.06, { sx: 0.06, sy: h, sz: 0.06, det: true });
+        if (grade) for (let g = -2; g <= 2; g++) L(PECA.caixa, '#2b2b2b', x + g * w / 5, y, 0.12, { sx: 0.025, sy: h, sz: 0.025, mat: 'metal', det: true });
+      };
+      const n = Math.max(1, Math.floor(comp / 4.2)), grade = r() < 0.5, anuncio = c.comercio && giro !== Math.PI && r() < 0.4;
+      for (let a = 0; a < c.andares; a++) {
+        const y = base + (c.comercio ? 3.6 : 3.3) * a;
+        for (let i = 0; i < n; i++) {
+          const x = (i + 0.5 - n / 2) * comp / n, t = r();
+          if (a === 0 && anuncio) continue;
+          if (t < 0.55) janelinha(x, y + 1.15, 1.15, 1.1, grade && a === 0);
+          else if (t < 0.75) janelinha(x, y + 1.9, 0.6, 0.45, false); // basculante do banheiro
+          if (t > 0.4 && t < 0.52) { L(PECA.caixa, '#eeeeea', x + 1.15, y + 2.0, 0.2, { sx: 0.8, sy: 0.55, sz: 0.34, det: true }); L(PECA.cilindroFino, '#d8d8d4', x + 1.6, y + 0.3, 0.05, { sx: 0.025, sy: 1.8, sz: 0.025, det: true }); }
+        }
+      }
+      if (r() < 0.5) L(PECA.cilindroFino, '#cfcac0', comp / 2 - 0.35, base, 0.07, { sx: 0.05, sy: topo - base, sz: 0.05, det: true }); // cano da calha
+      if (anuncio) { const [ax, az] = L.pos(0, 0.045); PINTURAS.push([ax, c.y0 + base + 0.95, az, ry, Math.min(comp * 0.72, 8), Math.min(2.1, comp * 0.3)]); }
+      else if (r() < 0.1) { const [ax, az] = L.pos((r() - 0.5) * comp * 0.5, 0.045); PINTURAS.push([ax, c.y0 + base + 0.5, az, ry, 2.2, 0.9, true]); }
+    }
+  }
+}
+
 export function criarBairros(cena, cons) {
   caixaDagua(cons, cena);
   sitio(cons, cena);
   postes(cons);
   placasDeBairro(cena);
   casas(cons, cena);
-  pinturas(cena);
   quintais(cons, cena);
+  laterais(cons);
+  pinturas(cena);
   vegetacao(cons);
 }

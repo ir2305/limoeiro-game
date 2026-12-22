@@ -45,10 +45,10 @@ const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color()
 // Balde de peças de uma célula: escreve direto em listas que crescem (nada de criar milhares de geometrias soltas).
 // Normal e cor ocupam 1 byte por canal: a cidade inteira gasta menos da metade da memória de antes.
 class Balde {
-  constructor() { this.nv = 0; this.ni = 0; this.pos = new Float32Array(3 * 256); this.nor = new Int8Array(4 * 256); this.cor = new Uint8Array(4 * 256); this.idx = new Uint32Array(512); }
+  constructor(comUv) { this.uv = comUv ? new Uint16Array(2 * 256) : null; this.nv = 0; this.ni = 0; this.pos = new Float32Array(3 * 256); this.nor = new Int8Array(4 * 256); this.cor = new Uint8Array(4 * 256); this.idx = new Uint32Array(512); }
   crescer(v, i) {
     const dobrar = (a, n) => { let t = a.length; while (t < n) t *= 2; const b = new a.constructor(t); b.set(a); return b; };
-    if ((this.nv + v) * 3 > this.pos.length) { this.pos = dobrar(this.pos, (this.nv + v) * 3); this.nor = dobrar(this.nor, (this.nv + v) * 4); this.cor = dobrar(this.cor, (this.nv + v) * 4); }
+    if ((this.nv + v) * 3 > this.pos.length) { this.pos = dobrar(this.pos, (this.nv + v) * 3); this.nor = dobrar(this.nor, (this.nv + v) * 4); this.cor = dobrar(this.cor, (this.nv + v) * 4); if (this.uv) this.uv = dobrar(this.uv, (this.nv + v) * 2); }
     if (this.ni + i > this.idx.length) this.idx = dobrar(this.idx, this.ni + i);
   }
 }
@@ -79,12 +79,13 @@ export class Construtor {
   escrever(g, M, cor, x, z, mat, det) {
     const cel = det ? 50 : this.celula;
     const k = (det ? 'det:' : '') + (mat || 'padrao') + '|' + Math.floor(x / cel) + ',' + Math.floor(z / cel);
-    let b = this.grupos.get(k); if (!b) this.grupos.set(k, (b = new Balde()));
+    let b = this.grupos.get(k); if (!b) this.grupos.set(k, (b = new Balde(!!g.attributes.uv)));
     const P = g.attributes.position.array, N = g.attributes.normal.array, I = g.index.array, n = g.attributes.position.count;
     b.crescer(n, I.length);
     _c.set(cor);
     const cr = Math.round(Math.min(1, _c.r) * 255), cg = Math.round(Math.min(1, _c.g) * 255), cb = Math.round(Math.min(1, _c.b) * 255);
     const { pos, nor, cor: C, idx } = b, v0 = b.nv;
+    const U = b.uv && g.attributes.uv.array, S = g.attributes.sombra?.array; // só a folhagem tem desenho (uv) e sombreado próprio
     const e = M && M.elements;
     if (M) _n.getNormalMatrix(M);
     const q = _n.elements;
@@ -98,7 +99,9 @@ export class Construtor {
       const L = 127 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1), j = v0 + i;
       pos[j * 3] = px; pos[j * 3 + 1] = py; pos[j * 3 + 2] = pz;
       nor[j * 4] = Math.round(nx * L); nor[j * 4 + 1] = Math.round(ny * L); nor[j * 4 + 2] = Math.round(nz * L);
-      C[j * 4] = cr; C[j * 4 + 1] = cg; C[j * 4 + 2] = cb; C[j * 4 + 3] = 255;
+      const k2 = S ? S[i] : 1;
+      C[j * 4] = cr * k2; C[j * 4 + 1] = cg * k2; C[j * 4 + 2] = cb * k2; C[j * 4 + 3] = 255;
+      if (U) { b.uv[j * 2] = U[i * 2] * 65535; b.uv[j * 2 + 1] = U[i * 2 + 1] * 65535; }
     }
     for (let i = 0; i < I.length; i++) idx[b.ni + i] = v0 + I[i];
     b.nv += n; b.ni += I.length;
@@ -114,6 +117,7 @@ export class Construtor {
       g.setAttribute('position', at(b.pos.slice(0, b.nv * 3), 3));
       g.setAttribute('normal', at(b.nor.slice(0, b.nv * 4), 4, true));
       g.setAttribute('color', at(b.cor.slice(0, b.nv * 4), 4, true));
+      if (b.uv) g.setAttribute('uv', at(b.uv.slice(0, b.nv * 2), 2, true));
       g.setIndex(at(b.nv < 65535 ? new Uint16Array(b.idx.subarray(0, b.ni)) : b.idx.slice(0, b.ni), 1));
       g.computeBoundingSphere();
       this.grupos.set(k, null); // libera o rascunho logo

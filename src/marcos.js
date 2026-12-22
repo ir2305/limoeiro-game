@@ -5,7 +5,7 @@ import { PECA, local } from './construtor.js';
 import { chao, ROTATORIA } from './terreno.js';
 import { addCaixa, addCaixaGirada, reservar } from './colisao.js';
 import { letreiro, placa } from './placas.js';
-import { arvoreRedonda, flamboyant } from './centro.js';
+import { arvoreRedonda, flamboyant, flores, coroaDePalmeira } from './plantas.js';
 import { casa } from './bairros.js';
 import { sombraCasa } from './sombras.js';
 import { rng } from './util.js';
@@ -81,7 +81,7 @@ function rodoviaria(cons, cena, r) {
   }
   // canteiros com árvores (praças em volta da rodoviária)
   for (const [ax, az] of [[-32, -18], [28, -18], [-32, 18], [28, 18]]) {
-    cons.add(PECA.caixa, '#5b8f3e', x + ax, h, z + az, { sx: 9, sy: 0.4, sz: 7 });
+    cons.add(PECA.caixa, '#87965a', x + ax, h, z + az, { sx: 9, sy: 0.4, sz: 7 });
     arvoreRedonda(cons, x + ax, z + az, r, 0.9, h + 0.3);
   }
 }
@@ -143,7 +143,7 @@ function cidadeAlta(cons, cena, r) {
     cons.add(PECA.caixa, '#c9b79a', x, h, z, { sx: 30, sy: 0.2, sz: 2.5 });
     cons.add(PECA.caixa, '#c9b79a', x, h, z, { sx: 2.5, sy: 0.2, sz: 24 });
     for (const s of [-1, 1]) for (const t of [-1, 1]) {
-      cons.add(PECA.caixa, '#5b8f3e', x + s * 8, h, z + t * 6.5, { sx: 10, sy: 0.4, sz: 7.5 });
+      cons.add(PECA.caixa, '#87965a', x + s * 8, h, z + t * 6.5, { sx: 10, sy: 0.4, sz: 7.5 });
       if (t < 0) flamboyant(cons, x + s * 8, z + t * 6.5, r, h + 0.3);
       else arvoreRedonda(cons, x + s * 8, z + t * 6.5, r, 0.85, h + 0.3);
       cons.add(PECA.caixa, '#f0ede6', x + s * 3, h, z + t * 2.6, { sx: 2.2, sy: 0.45, sz: 0.6 });
@@ -301,12 +301,12 @@ function rotatoria(cons, cena, r) {
   const { x, z, r: R } = ROTATORIA, h = chao(x, z).h;
   reservar(x - R - 12, z - R - 12, x + R + 12, z + R + 12);
   cons.add(PECA.disco, '#d8d3c6', x, h - 0.1, z, { sx: R - 4, sy: 0.35, sz: R - 4 });   // meio-fio
-  cons.add(PECA.disco, '#5b8f3e', x, h - 0.05, z, { sx: R - 4.4, sy: 0.38, sz: R - 4.4 });
-  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; cons.add(PECA.bola, ['#e63946', '#f4a261', '#ffd166'][i % 3], x + Math.cos(a) * 8.5, h + 0.4, z + Math.sin(a) * 8.5, { sx: 0.7, sy: 0.4, sz: 0.7 }); }
+  cons.add(PECA.disco, '#87965a', x, h - 0.05, z, { sx: R - 4.4, sy: 0.38, sz: R - 4.4 });
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; flores(cons, ['#e63946', '#f4a261', '#ffd166'][i % 3], x + Math.cos(a) * 8.5, h + 0.3, z + Math.sin(a) * 8.5); }
   for (const [a, b] of [[-3, -2], [3, 2], [0, 4]]) {
     const ph = 9 + r() * 3;
     cons.add(PECA.cilindroFino, '#7d6b55', x + a, h, z + b, { sx: 0.25, sy: ph, sz: 0.25 });
-    for (let i = 0; i < 8; i++) cons.add(PECA.folha, i % 2 ? '#6f8f4a' : '#7fa057', x + a, h + ph - 0.2, z + b, { ry: i / 8 * 6.28 + r(), rx: 1.1 + r() * 0.4, sx: 2.2, sy: 3.2, sz: 0.25 });
+    coroaDePalmeira(cons, x + a, h + ph - 0.2, z + b, r);
     addCaixa(x + a - 0.3, z + b - 0.3, x + a + 0.3, z + b + 0.3);
   }
   addCaixa(x - 6, z - 6, x + 6, z + 6);

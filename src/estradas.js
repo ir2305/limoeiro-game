@@ -267,7 +267,7 @@ function malha(pos, cor, uv, offset, mapa, rugosidade = 0.9) {
   const m = new THREE.Mesh(g, luzDoCeu(new THREE.MeshStandardMaterial({
     vertexColors: true, map: mapa || null, roughness: rugosidade, metalness: 0, envMapIntensity: 0.5,
     // empurra a rua um pouco para o fundo (e o chão de terra mais ainda): ninguém briga com ninguém e o pé não some no asfalto
-    polygonOffset: true, polygonOffsetFactor: 5 - offset, polygonOffsetUnits: (5 - offset) * 2,
+    polygonOffset: true, polygonOffsetFactor: 3 - offset, polygonOffsetUnits: (3 - offset) * 2,
   })));
   m.receiveShadow = true;
   return m;

@@ -4,6 +4,7 @@ import { PECA, local, setor } from './construtor.js';
 import { chao, PLATAFORMAS } from './terreno.js';
 import { addCaixa, reservar } from './colisao.js';
 import { casa, ASSENTOS } from './bairros.js';
+import { arvoreRedonda, flamboyant, palmeira, flores } from './plantas.js';
 import { letreiro } from './placas.js';
 import { rng } from './util.js';
 import { sombraCasa, sombraRedonda } from './sombras.js';
@@ -40,32 +41,6 @@ export const COLUNA = { x: -2, z: -131 };
 export const PRACA_COLUNA = { x0: -34, x1: 30, z0: -146, z1: -116 };
 export const CORREDOR = { x: -2, larg: 3.6, z0: -116, z1: -66 };
 
-export function arvoreRedonda(cons, x, z, r, s = 1, h0) {
-  const h = h0 ?? chao(x, z).h;
-  const tronco = 2.2 * s + r() * 1.2;
-  const inc = (r() - 0.5) * 0.12;
-  cons.add(PECA.cilindroFino, '#6b4a2f', x, h, z, { sx: 0.3 * s, sy: tronco + 1, sz: 0.3 * s, rz: inc });
-  const verdes = [['#2f6b2c', '#4a8c3a', '#6aa84f'], ['#3a7330', '#55933f', '#7bb35a'], ['#2c5f2a', '#43803a', '#5f9a48']];
-  const [esc, med, cla] = verdes[Math.floor(r() * verdes.length)];
-  const raio = (2.2 + r() * 1.4) * s;
-  const cy = h + tronco + raio * 0.6;
-  // copa feita de vários "tufos": escuro embaixo, claro em cima (onde bate sol)
-  cons.add(PECA.bola, esc, x, cy - raio * 0.15, z, { sx: raio * 1.05, sy: raio * 0.7, sz: raio * 1.05, ry: r() * 6, mat: 'folha' });
-  for (let i = 0; i < 4; i++) {
-    const a = i / 4 * Math.PI * 2 + r(), d = raio * (0.45 + r() * 0.2), k = raio * (0.55 + r() * 0.2);
-    cons.add(PECA.bola, med, x + Math.cos(a) * d, cy + raio * 0.1 + r() * raio * 0.2, z + Math.sin(a) * d, { sx: k, sy: k * 0.8, sz: k, ry: r() * 6, mat: 'folha' });
-  }
-  cons.add(PECA.bola, cla, x - raio * 0.15, cy + raio * 0.45, z + raio * 0.1, { sx: raio * 0.6, sy: raio * 0.5, sz: raio * 0.6, ry: r() * 6, mat: 'folha' });
-  // galhos saindo do tronco e tufos pequenos na borda da copa (quebram o formato de "bola")
-  for (let i = 0; i < 3; i++) { const a = i * 2.1 + r(); cons.add(PECA.cilindroFino, '#5e4029', x, h + tronco * 0.8, z, { sx: 0.1 * s, sy: raio * 0.8, sz: 0.1 * s, rx: Math.sin(a) * 0.9, rz: Math.cos(a) * 0.9, det: true }); }
-  for (let i = 0; i < 14; i++) {
-    const a = r() * Math.PI * 2, el = (r() - 0.35) * 1.3, k = raio * (0.22 + r() * 0.16);
-    const cor = [esc, med, med, cla][Math.floor(r() * 4)];
-    cons.add(PECA.tufo, cor, x + Math.cos(a) * Math.cos(el) * raio * 0.95, cy + Math.sin(el) * raio * 0.62, z + Math.sin(a) * Math.cos(el) * raio * 0.95, { sx: k, sy: k * 0.8, sz: k, ry: r() * 6, rx: r() * 6, mat: 'folha', det: true });
-  }
-  addCaixa(x - 0.4 * s, z - 0.4 * s, x + 0.4 * s, z + 0.4 * s);
-  sombraRedonda(x, z, raio * 1.1);
-}
 
 // arco: janela ou porta com a parte de cima redonda (na parede da frente, olhando para +lz)
 function arco(L, cor, lx, ly, lz, w, h, esp = 0.2, mat) {
@@ -205,21 +180,6 @@ function cruzeiro(cons) {
   sombraRedonda(x, z, 2.8);
 }
 
-// palmeira-imperial: tronco cinza alto e liso, a das praças antigas do Ceará
-function palmeira(cons, x, z, r, h0) {
-  const h = h0 ?? chao(x, z).h;
-  const alt = 10 + r() * 3;
-  cons.add(PECA.cilindro, '#b9b3a6', x, h, z, { sx: 0.32, sy: alt, sz: 0.32 });
-  cons.add(PECA.cilindro, '#c7c0b1', x, h, z, { sx: 0.42, sy: 1, sz: 0.42 });
-  cons.add(PECA.cilindro, '#5f8a3a', x, h + alt, z, { sx: 0.36, sy: 1.8, sz: 0.36 });
-  const ty = h + alt + 1.7;
-  for (let i = 0; i < 11; i++) {
-    const a = i / 11 * Math.PI * 2 + r() * 0.4;
-    cons.add(PECA.folha, i % 2 ? '#3f7a32' : '#4f8c3c', x, ty, z, { ry: a, rx: 1.15 + r() * 0.5, sx: 1.6, sy: 4.4, sz: 0.2 });
-  }
-  addCaixa(x - 0.35, z - 0.35, x + 0.35, z + 0.35);
-  sombraRedonda(x, z, 2.6);
-}
 
 function praca(cons, r) {
   const { x0, x1, z0, z1 } = PRACA;
@@ -234,8 +194,8 @@ function praca(cons, r) {
   // canteiros com árvores e bancos na parte norte da praça
   for (const [qx, qz, sz] of [[-21, -54, -1], [17, -54, -1], [17, -32, 1], [-21, -32, 1]]) {
     cons.add(PECA.caixa, '#e6e0d2', qx, h, qz, { sx: 15.6, sy: 0.45, sz: 10.6 });
-    cons.add(PECA.caixa, '#5b8f3e', qx, h, qz, { sx: 15, sy: 0.5, sz: 10 });
-    for (let i = 0; i < 4; i++) cons.add(PECA.bola, ['#d24a6a', '#f2c230', '#e86e2c'][i % 3], qx - 6 + i * 4, h + 0.6, qz + sz * 3.8, { sx: 0.7, sy: 0.5, sz: 0.7 });
+    cons.add(PECA.caixa, '#87965a', qx, h, qz, { sx: 15, sy: 0.5, sz: 10 });
+    for (let i = 0; i < 4; i++) flores(cons, ['#d24a6a', '#f2c230', '#e86e2c'][i % 3], qx - 6 + i * 4, h + 0.5, qz + sz * 3.8);
     arvoreRedonda(cons, qx + 4, qz, r, 1.1, h + 0.4);
     flamboyant(cons, qx - 4, qz - sz * 1, r, h + 0.4);
     for (const bx of [-4, 3]) {
@@ -324,21 +284,6 @@ function pracaColuna(cons, r) {
   }
 }
 
-// Flamboyant: árvore de flores vermelhas muito comum nas praças do Ceará
-export function flamboyant(cons, x, z, r, h0) {
-  const h = h0 ?? chao(x, z).h;
-  const t = 2.6 + r() * 0.8;
-  cons.add(PECA.cilindroFino, '#5e4430', x, h, z, { sx: 0.32, sy: t + 0.6, sz: 0.32 });
-  const raio = 3.4 + r() * 1.2;
-  const flores = ['#d7261e', '#e8481c', '#c81d25'];
-  cons.add(PECA.bola, '#3e7a2f', x, h + t + 0.6, z, { sx: raio * 1.1, sy: raio * 0.45, sz: raio * 1.1, ry: r() * 6 });
-  for (let i = 0; i < 6; i++) {
-    const a = i / 6 * Math.PI * 2 + r(), d = raio * (0.3 + r() * 0.5), k = raio * (0.45 + r() * 0.25);
-    cons.add(PECA.bola, flores[i % 3], x + Math.cos(a) * d, h + t + 1.1 + r() * 0.5, z + Math.sin(a) * d, { sx: k, sy: k * 0.45, sz: k, ry: r() * 6 });
-  }
-  addCaixa(x - 0.4, z - 0.4, x + 0.4, z + 0.4);
-  sombraRedonda(x, z, raio * 1.2);
-}
 
 // Coluna da Hora: torre branca alta e fina, com cantos azuis, frestas e relógio nos quatro lados
 const ALT_RELOGIO = 16.2, LADO_COLUNA = 2.4;

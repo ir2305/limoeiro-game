@@ -28,6 +28,7 @@ import { LAMPADAS, luzEvento, luzUnica, atualizarLuzUnica, criarPocasDeLuz } fro
 import { Veiculo } from './veiculos.js';
 import { uFarol } from './carroleve.js';
 import { luzDoCeu } from './ambiente.js';
+import { materialCopa, vento } from './plantas.js';
 import { criarPessoa, DETALHE, USAR3D } from './pessoas.js';
 import { criarPolicia } from './policia.js';
 import { carregarModelos3D } from './pessoas3d.js';
@@ -84,19 +85,7 @@ async function iniciar(salvo) {
         float k = (abs(vWN.y) > 0.35 && abs(vWN.y) < 0.995) ? 1.0 : 0.0;
         diffuseColor.rgb *= mix(1.0, sombraOnda * (1.0 - emenda) * mix(0.82, 1.06, suj) * mix(0.93, 1.03, capa), k);`);
   };
-  // folhagem: manchas de folhas claras e escuras (a copa deixa de parecer uma bola lisa)
-  materiais.folha = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, envMapIntensity: 0.4 });
-  materiais.folha.onBeforeCompile = (sh) => {
-    sh.uniforms.tDet = { value: tex.reboco };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tDet; varying vec3 vWP;')
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        float f1 = texture2D(tDet, vWP.xy * 1.7 + vWP.z * 0.9).r, f2 = texture2D(tDet, vWP.zy * 3.1 - vWP.x * 0.7).r;
-        float folhas = smoothstep(0.35, 0.75, f1 * 0.6 + f2 * 0.5);
-        diffuseColor.rgb *= mix(0.55, 1.2, folhas);
-        diffuseColor.rgb += vec3(0.04, 0.06, 0.0) * step(0.82, f2);`);
-  };
+  materiais.copa = materialCopa(gfx.qualidade === 'leve'); // copas das árvores (plantas.js)
   materiais.azulejo = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0, envMapIntensity: 1.1 });
   const uTempo = { value: 0 };
   // paredes: textura de reboco pela posição no mundo (sem precisar de UV), cor desbotada pelo sol
@@ -115,6 +104,9 @@ async function iniciar(salvo) {
         float grande = texture2D(tDet, vWP.xz * 0.013 + vWP.y * 0.004).r;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))) * 1.05 + 0.04, smoothstep(0.55, 0.85, grande) * 0.35 * parede);
         float casca = texture2D(tDet, uvP * 0.21 + 0.37).r;
+        // escorrido de chuva: risco comprido na vertical, mais forte em umas paredes que em outras
+        float esc = texture2D(tDet, vec2((bw.x > 0.5 ? vWP.z : vWP.x) * 0.31, vWP.y * 0.022 + 0.13)).r;
+        diffuseColor.rgb *= 1.0 - parede * smoothstep(0.52, 0.86, esc) * smoothstep(0.35, 0.7, grande) * 0.3;
         float desc = smoothstep(0.945, 0.965, casca) * parede * smoothstep(0.5, 0.68, dot(vColor.rgb, vec3(0.33)));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.64, 0.61, 0.56) * (0.85 + det * 0.25), desc * 0.75);`);
   };
@@ -129,6 +121,18 @@ async function iniciar(salvo) {
         float rej = smoothstep(0.455, 0.48, max(f.x, f.y));
         float var = fract(sin(dot(floor(q), vec2(12.9898, 78.233))) * 43758.5453);
         diffuseColor.rgb = mix(diffuseColor.rgb * (0.93 + var * 0.12), vec3(0.86, 0.85, 0.82), rej);`);
+  };
+  // tijolo de oito furos sem reboco, com a massa entre um e outro
+  materiais.tijolo = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.5 });
+  materiais.tijolo.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; // tijolo')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec2 q = vec2(dot(vWP.xz, vec2(-vWN.z, vWN.x)), vWP.y) / vec2(0.29, 0.19); q.x += 0.5 * mod(floor(q.y), 2.0);
+        vec2 f = abs(fract(q) - 0.5); float jun = max(smoothstep(0.44, 0.48, f.x), smoothstep(0.42, 0.47, f.y));
+        float v = fract(sin(dot(floor(q), vec2(12.9898, 78.233))) * 43758.5453), longe = clamp(fwidth(q.y) * 1.6, 0.0, 1.0);
+        diffuseColor.rgb = mix(diffuseColor.rgb * (0.78 + v * 0.4), vec3(0.45, 0.42, 0.38), mix(jun, 0.22, longe));`);
   };
   // janelas à noite: cada uma de um jeito (apagada, luz amarela, luz branca, TV piscando)
   materiais.vidro.onBeforeCompile = (sh) => {
@@ -146,7 +150,7 @@ async function iniciar(salvo) {
                totalEmissiveRadiance = vec3(0.45, 0.6, 1.0) * length(totalEmissiveRadiance) * tv; }`);
   };
 
-  for (const k of ['padrao', 'telha', 'folha']) luzDoCeu(materiais[k]);
+  for (const k of ['padrao', 'telha', 'tijolo']) luzDoCeu(materiais[k]);
 
   status('Erguendo a Catedral e a Praça da Matriz...'); await pausa();
   const atualizarRelogio = criarCentro(cena, cons);
@@ -165,7 +169,7 @@ async function iniciar(salvo) {
   criarSombras(cena);
   status('Plantando o mato e levantando a Chapada do Apodi...'); await pausa();
   const celLeve = gfx.celular && gfx.qualidade === 'leve'; // celular no leve: corta o que mais pesa
-  criarMato(cena, gfx.qualidade === 'alta' ? 9000 : celLeve ? 2500 : 4500);
+  const detalheDoMato = criarMato(cena, celLeve ? 6000 : 14000);
   const seguirHorizonte = criarHorizonte(cena);
 
   status('Estacionando carros, motos e bicicletas...'); await pausa();
@@ -1096,7 +1100,7 @@ async function iniciar(salvo) {
       tInterior = 0; const cx = camera.position.x, cz = camera.position.z, q = gfx.qualidade;
       const [rp, rf, rs] = q === 'leve' ? [26, 220, 50] : q === 'ultra' ? [80, 480, 110] : [45, 350, 80];
       for (const v of veiculos) v.detalhe(cx, cz, v === emVeiculo ? 1e4 : rp, rf, rs);
-      detalheDoChao(cx, cz, q === 'leve' ? 0.7 : 1);
+      detalheDoChao(cx, cz, q === 'leve' ? 0.7 : 1); detalheDoMato(cx, cz, q === 'leve' ? 60 : 130);
     }
     atualizarTransito(dt, obst, camera.position.x, camera.position.z, (v) => {
       const d = Math.hypot(v.pos.x - jogador.pos.x, v.pos.z - jogador.pos.z);
@@ -1124,7 +1128,7 @@ async function iniciar(salvo) {
     const a = arma.arma;
     $('municao').textContent = a.tipo === 'corpo' ? a.nome.toUpperCase() : arma.estado.recarga > 0 ? 'RECARREGANDO...' : a.nome.toUpperCase() + ' · ' + arma.estado.balas + '/' + a.pente;
 
-    uTempo.value = relogio.elapsedTime;
+    uTempo.value = relogio.elapsedTime; vento(relogio.elapsedTime);
     // moradores sentados nas cadeiras da calçada (só perto do jogador, para não pesar)
     if (RB.pronto && USAR3D.ligado && !window.__semSent && !(gfx.celular && gfx.qualidade === 'leve')) {
       if ((sentT -= dt) <= 0) {
@@ -1146,7 +1150,7 @@ async function iniciar(salvo) {
     // distância: os detalhes pequenos (janelas, grades, cadeiras, telhas da beira) só aparecem perto
     if ((lodT -= dt) <= 0) {
       lodT = 0.2;
-      const raio = gfx.qualidade === 'leve' ? (gfx.celular ? 65 : 85) : gfx.qualidade === 'ultra' ? 210 : 150, r2 = raio * raio, rs = 70 * 70;
+      const raio = gfx.qualidade === 'leve' ? (gfx.celular ? 65 : 85) : gfx.qualidade === 'ultra' ? 210 : 150, r2 = raio * raio, rs = gfx.qualidade === 'leve' ? 18 * 18 : 40 * 40; // sombra de coisa miúda só bem perto
       const cx = camera.position.x, cz = camera.position.z;
       for (const m of detalhes) {
         const c = m.userData.centro, d2 = (c.x - cx) ** 2 + (c.z - cz) ** 2;

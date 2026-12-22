@@ -177,9 +177,9 @@ export function chao(x, z) {
 const CORES = {
   areia: new THREE.Color('#b59a63'),
   leito: new THREE.Color('#7d6a47'),
-  grama: new THREE.Color('#8fac4c'),
-  varzea: new THREE.Color('#7fa148'),
-  sitio: new THREE.Color('#a6b85c'),
+  grama: new THREE.Color('#93a45c'),
+  varzea: new THREE.Color('#8b9a58'),
+  sitio: new THREE.Color('#aaa868'),
   seco: new THREE.Color('#d6bf8b'),
   alto: new THREE.Color('#cdb07a'),
   roca: new THREE.Color('#6f9a3e'),
@@ -235,7 +235,7 @@ export function criarTerreno(cena, tex) {
   const nx = xs.length, nz = zs.length;
   const alt = new Float32Array(nx * nz);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) alt[j * nx + i] = i === 0 || j === 0 || i === nx - 1 || j === nz - 1 ? 0 : alturaTerreno(xs[i], zs[j]);
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: tex.chao, roughness: 1, metalness: 0, envMapIntensity: 0.5, polygonOffset: true, polygonOffsetFactor: 5, polygonOffsetUnits: 10 });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: tex.chao, roughness: 1, metalness: 0, envMapIntensity: 0.5, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 8 });
   mat.onBeforeCompile = (sh) => { // a textura segue a posição no mundo (não precisa guardar UV em cada vértice)
     sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vec2(position.x, -position.z) / 9.0;');
   };

@@ -40,7 +40,7 @@ function malha(lista, redonda, tex) {
   if (!MATS.has(redonda)) {
     const mt = new THREE.MeshBasicMaterial({
       map: tex, transparent: true, depthWrite: false, color: '#000000',
-      polygonOffset: true, polygonOffsetFactor: 0.5, polygonOffsetUnits: 0,
+      polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -1,
     });
     mt.map.colorSpace = THREE.NoColorSpace;
     MATS.set(redonda, mt);

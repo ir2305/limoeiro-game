@@ -7,6 +7,7 @@ import { PECA } from './construtor.js';
 import { addCaixa, livreDeTudo, bate } from './colisao.js';
 import { rng } from './util.js';
 import { letreiro } from './placas.js';
+import { luzDeFolha } from './plantas.js';
 
 // (usa a grade espacial das ruas: o mapa grande tem muitos trechos)
 const pertoDeCruzamento = (x, z, e, folga = 4) => pertoDeOutra(x, z, e, folga);
@@ -137,8 +138,8 @@ export function criarMato(cena, qtd = 9000) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(P.length / 3).fill(0).flatMap(() => [0, 1, 0]), 3));
-  const mat = new THREE.MeshStandardMaterial({ map: texturaCapim(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1, envMapIntensity: 0.4 });
-  const im = new THREE.InstancedMesh(geo, mat, qtd);
+  const mat = luzDeFolha(new THREE.MeshStandardMaterial({ map: texturaCapim(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1, envMapIntensity: 0.6 }), 128, 0.09);
+  const celulas = new Map(), CEL = 120; // em pedaços: só o capim perto de você é desenhado
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), cor = new THREE.Color();
   let n = 0;
   const W = MUNDO.x1 - MUNDO.x0 - 20, H = MUNDO.z1 - MUNDO.z0 - 20;
@@ -156,13 +157,18 @@ export function criarMato(cena, qtd = 9000) {
     const s = 0.5 + r() * 0.8;
     e.set(0, r() * Math.PI, 0); q.setFromEuler(e);
     m.compose(v.set(x, c.h - 0.05, z), q, sc.set(s, s * (0.7 + r() * 0.6), s));
-    im.setMatrixAt(n, m);
-    im.setColorAt(n, cor.setHSL(0.16 + r() * 0.08, 0.3 + r() * 0.2, 0.6 + r() * 0.2));
+    const k = Math.floor(x / CEL) + ',' + Math.floor(z / CEL);
+    let l = celulas.get(k); if (!l) celulas.set(k, (l = []));
+    l.push([m.clone(), new THREE.Color().setHSL(0.17 + r() * 0.08, 0.25 + r() * 0.2, 0.62 + r() * 0.2)]);
     n++;
   }
-  im.count = n;
-  im.receiveShadow = true;
-  cena.add(im);
+  const malhas = [];
+  for (const l of celulas.values()) {
+    const im = new THREE.InstancedMesh(geo, mat, l.length);
+    l.forEach(([mm, c], i) => { im.setMatrixAt(i, mm); im.setColorAt(i, c); });
+    im.receiveShadow = true; im.matrixAutoUpdate = false; im.visible = false; im.computeBoundingSphere(); cena.add(im); malhas.push(im);
+  }
+  return (cx, cz, raio) => { for (const im of malhas) { const c = im.boundingSphere.center; im.visible = Math.hypot(c.x - cx, c.z - cz) < raio + 60; } };
 }
 
 // ---------- Meio-fio e faixa de pedestre ----------

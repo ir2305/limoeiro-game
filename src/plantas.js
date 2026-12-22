@@ -1,0 +1,194 @@
+// Vegetação: árvore, flamboyant, palmeira-imperial, carnaúba e moita.
+// A copa é feita de "cartões" com desenho de folhas recortadas (como nos jogos): parece folha de verdade,
+// balança no vento e usa bem menos triângulos que as bolas de antes.
+import * as THREE from 'three';
+import { rng } from './util.js';
+import { luzDoCeu } from './ambiente.js';
+import { chao } from './terreno.js';
+import { addCaixa } from './colisao.js';
+import { sombraRedonda } from './sombras.js';
+import { PECA } from './construtor.js';
+
+const uVento = { value: 0 };
+export function vento(t) { uVento.value = t; }
+
+// ---------- desenho das folhas (4 quadros: ramo, flores, folha de palmeira, leque da carnaúba) ----------
+function textura(N) {
+  const c = document.createElement('canvas'); c.width = c.height = N;
+  const g = c.getContext('2d', { willReadFrequently: true }), r = rng(77), Q = N / 2, k = Q / 256;
+  const quadro = (qx, qy, f) => { g.save(); g.beginPath(); g.rect(qx * Q + 1, qy * Q + 1, Q - 2, Q - 2); g.clip(); g.translate(qx * Q, qy * Q); g.scale(k, k); f(); g.restore(); };
+  const folha = (x, y, L, w, a, cor) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = cor; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * 0.45, -w, L, 0); g.quadraticCurveTo(L * 0.45, w, 0, 0); g.fill(); g.restore(); };
+  const verde = (l) => `rgb(${Math.round(l * (0.8 + r() * 0.16))},${Math.round(l)},${Math.round(l * (0.55 + r() * 0.12))})`;
+  quadro(0, 0, () => { // ramo cheio de folhas pequenas: escuras atrás, claras na frente
+    for (let i = 0; i < 430; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 96; folha(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, 20 + r() * 14, 6 + r() * 3.5, a + (r() - 0.5) * 2, verde(95 + i / 430 * 130 + r() * 25)); }
+  });
+  quadro(1, 0, () => { // cacho de flores
+    for (let i = 0; i < 90; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 100; folha(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, 22, 6, a, 'rgb(70,92,48)'); }
+    for (let i = 0; i < 260; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 104, l = 150 + r() * 105; g.fillStyle = `rgb(${l | 0},${l | 0},${l * 0.95 | 0})`; g.beginPath(); for (let p = 0; p < 4; p++) { const b = p * 1.57 + i; g.ellipse(128 + Math.cos(a) * d + Math.cos(b) * 5, 128 + Math.sin(a) * d + Math.sin(b) * 5, 6.5, 4.2, b, 0, 7); } g.fill(); }
+  });
+  quadro(0, 1, () => { // folha de palmeira: nervura no meio e folíolos caindo dos dois lados (a base fica embaixo)
+    g.strokeStyle = 'rgb(170,175,110)'; g.lineWidth = 5; g.beginPath(); g.moveTo(128, 254); g.lineTo(128, 6); g.stroke();
+    for (let y = 244; y > 4; y -= 3.2) { const t = (250 - y) / 246, L = 118 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 0.86 + 0.12)), 0.7); for (const s of [-1, 1]) { const a = s > 0 ? -0.55 - t * 0.35 : Math.PI + 0.55 + t * 0.35; folha(128, y, L * (0.86 + r() * 0.16), 3.6, a + (r() - 0.5) * 0.14, verde(120 + r() * 110)); } }
+  });
+  quadro(1, 1, () => { // leque da carnaúba
+    for (let i = 0; i < 46; i++) { const a = -Math.PI / 2 + (i / 45 - 0.5) * 4.3; folha(128, 168, 112 + r() * 34, 6.4, a + (r() - 0.5) * 0.05, verde(125 + (i % 3) * 32 + r() * 40)); }
+    g.fillStyle = 'rgb(150,165,95)'; g.fillRect(125, 168, 6, 86);
+  });
+  g.fillStyle = 'rgb(120,140,70)'; g.fillRect(0, 0, 10 * k, 10 * k); // quadradinho cheio, para o miolo escuro da copa
+  // onde é transparente, pinta de verde (senão a borda da folha fica com contorno preto)
+  const d = g.getImageData(0, 0, N, N).data;
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 8) { const fl = (i / 4) % N >= Q && i / 4 / N < Q; d[i] = fl ? 190 : 118; d[i + 1] = fl ? 190 : 140; d[i + 2] = fl ? 180 : 74; }
+  const t = new THREE.DataTexture(new Uint8Array(d.buffer.slice(0)), N, N); t.colorSpace = THREE.SRGBColorSpace;
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
+  return t;
+}
+
+// a luz usa a direção da copa (não a do cartão): a árvore fica redonda e macia, sem cartão preto do lado de trás
+export function luzDeFolha(mat, N, balanco = 0.05) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uVento = uVento;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVento;')
+      .replace('#include <project_vertex>', `#ifdef USE_INSTANCING
+          vec3 vw = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float vk = position.y;
+        #else
+          vec3 vw = position; float vk = 1.0;
+        #endif
+        transformed.xz += vk * ${balanco.toFixed(3)} * vec2(sin(uVento * 1.4 + vw.x * 0.4 + vw.y), cos(uVento * 1.1 + vw.z * 0.4 + vw.y * 0.7));
+        #include <project_vertex>`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        { vec2 q = vMapUv * ${N.toFixed(1)}, a = dFdx(q), b = dFdy(q); diffuseColor.a *= 1.0 + max(0.0, 0.5 * log2(max(dot(a, a), dot(b, b)))) * 0.35; // de longe a copa não fica rala
+          vec3 fN = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); diffuseColor.a *= smoothstep(0.03, 0.22, abs(dot(fN, normalize(vViewPosition)))); } // cartão visto de quina some`)
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal); nonPerturbedNormal = normal;');
+  };
+  return luzDoCeu(mat);
+}
+export function materialCopa(leve) {
+  const N = leve ? 512 : 1024;
+  return luzDeFolha(new THREE.MeshStandardMaterial({ map: textura(N), vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.85, metalness: 0, envMapIntensity: 0.6 }), N);
+}
+
+// ---------- formas prontas (raio 1) ----------
+const QD = { ramo: [0, 0], flor: [0.5, 0], palma: [0, 0.5], leque: [0.5, 0.5] };
+class Forma {
+  constructor() { this.p = []; this.n = []; this.u = []; this.s = []; this.i = []; }
+  v(x, y, z, nx, ny, nz, u, v, s) { this.p.push(x, y, z); const L = Math.hypot(nx, ny, nz) || 1; this.n.push(nx / L, ny / L, nz / L); this.u.push(u, v); this.s.push(s); return this.s.length - 1; }
+  fim() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('sombra', new THREE.Float32BufferAttribute(this.s, 1)); g.setIndex(this.i); return g; }
+}
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _o = new THREE.Vector3();
+function copa(sem, n, { quadro = 'ramo', chato = 0.78, ymin = -0.35, ymax = 1, tam = 1.02, miolo = true, dentro = 0.66 } = {}) {
+  const r = rng(sem), F = new Forma(), [qu, qv] = QD[quadro];
+  for (let k = 0; k < n; k++) {
+    const y = ymin + (ymax - ymin) * ((k + 0.5) / n), a = k * 2.39996 + r() * 0.6, h = Math.sqrt(Math.max(0, 1 - y * y));
+    _d.set(Math.cos(a) * h, y, Math.sin(a) * h);
+    const rho = dentro + r() * 0.16; _o.set(_d.x * rho, _d.y * rho * chato, _d.z * rho);
+    // plano do cartão: virado para fora, com um tombo ao acaso
+    _a.set(_d.x + (r() - 0.5) * 1.3, _d.y + (r() - 0.5) * 1.3 + 0.2, _d.z + (r() - 0.5) * 1.3).normalize();
+    _b.set(r() - 0.5, r() - 0.5, r() - 0.5).cross(_a).normalize(); const c = new THREE.Vector3().crossVectors(_a, _b), t = tam * (0.42 + r() * 0.14);
+    const ids = [];
+    for (const [x, yy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const px = _o.x + (_b.x * x + c.x * yy) * t, py = _o.y + (_b.y * x + c.y * yy) * t, pz = _o.z + (_b.z * x + c.z * yy) * t;
+      const luz = 0.5 + 0.5 * Math.min(1, Math.max(0, (py / chato + 0.75) / 1.45));
+      ids.push(F.v(px, py, pz, px, py * 1.2 + 0.32, pz, qu + (x * 0.485 + 0.5) * 0.5, qv + (yy * 0.485 + 0.5) * 0.5, luz * (0.92 + r() * 0.12)));
+    }
+    F.i.push(ids[0], ids[1], ids[2], ids[0], ids[2], ids[3]);
+  }
+  if (miolo) { // miolo escuro: não dá para ver o céu pelo meio da copa
+    const g = new THREE.IcosahedronGeometry(0.62, 0), P = g.attributes.position, b0 = F.s.length;
+    for (let i = 0; i < P.count; i++) F.v(P.getX(i), P.getY(i) * chato, P.getZ(i), P.getX(i), P.getY(i) + 0.3, P.getZ(i), 0.004, 0.004, 0.42), F.i.push(b0 + i);
+  }
+  return F.fim();
+}
+// palmeira: folhas compridas em arco, dobradas em V no meio
+function coroaPalmeira(sem, n) {
+  const r = rng(sem), F = new Forma(), S = 4;
+  for (let k = 0; k < n; k++) {
+    const a = k * 2.39996 + r() * 0.4, el = 1.15 - (k / n) * 1.5 + (r() - 0.5) * 0.2, L = 0.95 + r() * 0.15, dx = Math.cos(a), dz = Math.sin(a), lx = -dz, lz = dx;
+    let x = 0, y = 0, e = el; let ant = null;
+    for (let s = 0; s <= S; s++) {
+      const t = s / S, w = 0.2, cai = 0.07 + 0.05 * t, px = dx * x, pz = dz * x, up = Math.cos(e), v = QD.palma[1] + 0.497 - t * 0.49, sm = 0.62 + 0.38 * t;
+      const nx = -dx * Math.sin(e), nz = -dz * Math.sin(e);
+      const ids = [F.v(px + lx * w, y - cai, pz + lz * w, nx + lx * 0.5, up + 0.3, nz + lz * 0.5, 0.004, v, sm), F.v(px, y, pz, nx, up + 0.3, nz, 0.25, v, sm), F.v(px - lx * w, y - cai, pz - lz * w, nx - lx * 0.5, up + 0.3, nz - lz * 0.5, 0.496, v, sm)];
+      if (ant) for (const q of [0, 1]) F.i.push(ant[q], ant[q + 1], ids[q], ids[q], ant[q + 1], ids[q + 1]);
+      ant = ids; x += Math.cos(e) * L / S; y += Math.sin(e) * L / S; e -= 0.5 + 0.12 * s;
+    }
+  }
+  return F.fim();
+}
+// carnaúba: bola de leques espetados para todo lado
+function coroaCarnauba(sem, n) {
+  const r = rng(sem), F = new Forma();
+  for (let k = 0; k < n; k++) {
+    const y = -0.45 + 1.4 * (k + 0.5) / n, a = k * 2.39996 + r() * 0.5, h = Math.sqrt(Math.max(0.02, 1 - Math.min(1, y * y)));
+    _d.set(Math.cos(a) * h, y, Math.sin(a) * h).normalize();
+    _b.set(r() - 0.5, (r() - 0.5) * 0.6, r() - 0.5).cross(_d).normalize(); const L = 1.0 + r() * 0.15, w = 0.52, ids = [], m = y < 0 ? 0.62 : 0.95;
+    for (const [x, t] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) {
+      const px = _d.x * L * t + _b.x * w * x, py = _d.y * L * t + _b.y * w * x - 0.12 * t * t, pz = _d.z * L * t + _b.z * w * x;
+      ids.push(F.v(px, py, pz, px, py + 0.45, pz, 0.75 + x * 0.246, 0.996 - t * 0.49, (0.6 + 0.4 * t) * m));
+    }
+    F.i.push(ids[0], ids[1], ids[2], ids[0], ids[2], ids[3]);
+  }
+  return F.fim();
+}
+const ARV = [1, 2, 3, 4].map((s) => copa(s * 13, 20)), ARV_D = [1, 2, 3].map((s) => copa(s * 31, 16, { miolo: false, tam: 0.7, dentro: 0.84 }));
+const FLA = [5, 6].map((s) => copa(s * 17, 16, { chato: 0.5, ymin: -0.25, tam: 1.05 })), FLO = [7, 8].map((s) => copa(s * 19, 18, { quadro: 'flor', chato: 0.52, ymin: 0.0, miolo: false, tam: 0.85, dentro: 0.76 }));
+const PAL = [9, 10].map((s) => coroaPalmeira(s * 7, 15)), CAR = [11, 12, 13].map((s) => coroaCarnauba(s * 5, 17));
+const MOI = [14, 15].map((s) => copa(s * 3, 8, { chato: 0.8, ymin: 0, tam: 1.25, miolo: false, dentro: 0.4 }));
+const FLOR = copa(99, 7, { quadro: 'flor', chato: 0.7, ymin: 0, tam: 1.2, miolo: false, dentro: 0.4 });
+
+const gastar = (r, n) => { for (let i = 0; i < n; i++) r(); }; // mantém o sorteio do resto da cidade igual
+const de = (l, r) => l[Math.floor(r() * l.length) % l.length];
+
+export function arvoreRedonda(cons, x, z, r, s = 1, h0) {
+  const h = h0 ?? chao(x, z).h, tronco = 2.2 * s + r() * 1.2, inc = (r() - 0.5) * 0.12;
+  const cor = ['#97ba5e', '#a6c869', '#86aa58'][Math.floor(r() * 3)], raio = (2.2 + r() * 1.4) * s, g = r() * 6.28;
+  cons.add(PECA.cilindroFino, '#6b5038', x, h, z, { sx: 0.24 * s, sy: tronco + raio * 0.5, sz: 0.24 * s, rz: inc });
+  cons.add(PECA.cilindroFino, '#5f4631', x, h - 0.05, z, { sx: 0.34 * s, sy: 0.7, sz: 0.34 * s });
+  for (let i = 0; i < 3; i++) { const a = g + i * 2.1; cons.add(PECA.cilindroFino, '#5e4430', x, h + tronco * 0.75, z, { sx: 0.1 * s, sy: raio * 0.9, sz: 0.1 * s, rx: Math.sin(a) * 0.8, rz: Math.cos(a) * 0.8, det: true }); }
+  const cy = h + tronco + raio * 0.62, o = { sx: raio * 1.12, sy: raio * 1.08, sz: raio * 1.12, ry: g, mat: 'copa' };
+  cons.add(de(ARV, r), cor, x, cy, z, o);
+  cons.add(de(ARV_D, r), cor, x, cy, z, { ...o, ry: g + 1, det: true });
+  gastar(r, 106);
+  addCaixa(x - 0.4 * s, z - 0.4 * s, x + 0.4 * s, z + 0.4 * s);
+  sombraRedonda(x, z, raio * 1.1);
+}
+// Flamboyant: copa larga e baixa, verde por baixo e coberta de flor vermelha
+export function flamboyant(cons, x, z, r, h0) {
+  const h = h0 ?? chao(x, z).h, t = 2.6 + r() * 0.8, raio = 3.4 + r() * 1.2, g = r() * 6.28;
+  cons.add(PECA.cilindroFino, '#6a5140', x, h, z, { sx: 0.3, sy: t + 1.4, sz: 0.3 });
+  for (let i = 0; i < 4; i++) { const a = g + i * 1.57; cons.add(PECA.cilindroFino, '#604838', x, h + t * 0.8, z, { sx: 0.12, sy: raio * 0.7, sz: 0.12, rx: Math.sin(a) * 1.05, rz: Math.cos(a) * 1.05 }); }
+  const o = { sx: raio * 1.2, sy: raio * 1.2, sz: raio * 1.2, ry: g, mat: 'copa' };
+  cons.add(de(FLA, r), '#93b45c', x, h + t + 1.5, z, o);
+  cons.add(de(FLO, r), '#f04a26', x, h + t + 1.7, z, { ...o, ry: g + 2 });
+  gastar(r, 28);
+  addCaixa(x - 0.4, z - 0.4, x + 0.4, z + 0.4);
+  sombraRedonda(x, z, raio * 1.2);
+}
+// palmeira-imperial: tronco cinza alto e liso
+export function palmeira(cons, x, z, r, h0) {
+  const h = h0 ?? chao(x, z).h, alt = 10 + r() * 3;
+  cons.add(PECA.cilindro, '#b9b3a6', x, h, z, { sx: 0.3, sy: alt, sz: 0.3 });
+  cons.add(PECA.cilindro, '#c7c0b1', x, h, z, { sx: 0.42, sy: 1, sz: 0.42 });
+  cons.add(PECA.cilindro, '#6f9148', x, h + alt, z, { sx: 0.27, sy: 1.7, sz: 0.27 });
+  coroaDePalmeira(cons, x, h + alt + 1.5, z, r, 4.4);
+  gastar(r, 20);
+  addCaixa(x - 0.35, z - 0.35, x + 0.35, z + 0.35);
+  sombraRedonda(x, z, 2.6);
+}
+export function coroaDePalmeira(cons, x, y, z, r, L = 3.6) { cons.add(de(PAL, r), '#9cbd62', x, y, z, { sx: L, sy: L, sz: L, ry: r() * 6.28, mat: 'copa' }); }
+// Carnaúba: a palmeira típica do Vale do Jaguaribe
+export function carnauba(cons, x, z, r, h0) {
+  const h = h0 ?? chao(x, z).h, alt = 7 + r() * 6, incl = (r() - 0.5) * 0.15;
+  cons.add(PECA.cilindroFino, '#8a7760', x, h, z, { sx: 0.2, sy: alt, sz: 0.2, rz: incl });
+  cons.add(PECA.cilindroFino, '#6d5c48', x, h, z, { sx: 0.27, sy: 1.6, sz: 0.27, rz: incl });
+  cons.add(de(CAR, r), r() < 0.5 ? '#a6c078' : '#b3c886', x - Math.sin(incl) * alt, h + Math.cos(incl) * alt, z, { sx: 2.3, sy: 2.2, sz: 2.3, ry: r() * 6.28, mat: 'copa' });
+  gastar(r, 15);
+  addCaixa(x - 0.3, z - 0.3, x + 0.3, z + 0.3);
+  sombraRedonda(x, z, 2.2);
+}
+export function moita(cons, x, z, r) {
+  const h = chao(x, z).h, s = 0.7 + r() * 0.9, i = Math.floor(r() * 3);
+  cons.add(MOI[i % 2], ['#98a55e', '#a9b56e', '#8a9a55'][i], x, h, z, { sx: s * 1.25, sy: s * 1.15, sz: s * 1.1, ry: x * 7.3 + z, mat: 'copa' });
+}
+export function flores(cons, cor, x, y, z, s = 0.8) { cons.add(FLOR, cor, x, y, z, { sx: s, sy: s, sz: s, ry: x * 3.1 + z, mat: 'copa' }); }
+export const FOLHAGEM = MOI; // para vasos e canteiros
