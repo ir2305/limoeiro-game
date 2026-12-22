@@ -24,7 +24,7 @@ import { criarSombras } from './sombras.js';
 import { rota } from './gps.js';
 import { distRua } from './estradas.js';
 import { criarArma, ARMAS } from './arma.js';
-import { LAMPADAS, luzEvento, luzUnica, atualizarLuzUnica } from './luzes.js';
+import { LAMPADAS, luzEvento, luzUnica, atualizarLuzUnica, criarPocasDeLuz } from './luzes.js';
 import { Veiculo } from './veiculos.js';
 import { uFarol } from './carroleve.js';
 import { luzDoCeu } from './ambiente.js';
@@ -393,7 +393,8 @@ async function iniciar(salvo) {
   // ---------- luzes da noite: postes perto acendem de verdade, farol no carro ----------
   let hora = 16.5;
   const relogioTxt = () => { const h = Math.floor(hora), m = Math.floor((hora - h) * 60); return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); };
-  const NLUZ = celLeve ? 2 : gfx.qualidade === 'leve' ? 3 : 8;
+  const NLUZ = celLeve ? 1 : gfx.qualidade === 'leve' ? 2 : 4; // luz de verdade só nos postes mais perto; os outros têm a poça de luz no chão
+  const pocasDeLuz = criarPocasDeLuz(cena);
   const luzesPoste = [];
   // de dia este grupo fica desligado: luz apagada também custa, porque a placa de vídeo faz a conta dela em cada ponto da tela
   const gNoite = new THREE.Group(); cena.add(gNoite);
@@ -404,6 +405,7 @@ async function iniciar(salvo) {
   const atualizarLuzes = (dt) => {
     const noite = 1 - gfx.hora.dia;
     uFarol.value = 0.25 + noite * 0.75; // faróis e lanternas: fracos de dia, fortes à noite
+    pocasDeLuz(noite);
     gNoite.visible = noite > (gNoite.visible ? 0.015 : 0.03);
     if (!gNoite.visible) { farolCarro.intensity = 0; return; }
     tempoLuz -= dt;

@@ -240,10 +240,10 @@ export function criarGraficos(renderer, cena, camera) {
   // ---------- hora do dia ----------
   const C = (h, k = 1) => new THREE.Color(h).multiplyScalar(k);
   const P = {
-    topo: [C('#04070f', 1), C('#27427e', 1.6), C('#1560c8', 2.1)],
-    horiz: [C('#0c1424', 1), C('#ff9550', 1.7), C('#cfe4f2', 1.7)],
-    baixo: [C('#06080c'), C('#6b4a35', 1.2), C('#b9a27a', 1.2)],
-    nevoa: [new THREE.Color('#0b1220'), new THREE.Color('#d09a74'), new THREE.Color('#a8c6dc')],
+    topo: [C('#0a1738', 1.15), C('#27427e', 1.6), C('#1560c8', 2.1)],
+    horiz: [C('#22365f', 1.25), C('#ff9550', 1.7), C('#cfe4f2', 1.7)],
+    baixo: [C('#141a28', 1.2), C('#6b4a35', 1.2), C('#b9a27a', 1.2)],
+    nevoa: [new THREE.Color('#1a2742'), new THREE.Color('#d09a74'), new THREE.Color('#a8c6dc')],
   };
   const tmp = new THREE.Color();
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -272,20 +272,22 @@ export function criarGraficos(renderer, cena, camera) {
     U.tamSol.value = lua ? 3 : 1;
     U.corSol.value.set(lua ? '#aebfff' : '#fff0c8').lerp(new THREE.Color('#ff7a2e'), lua ? 0 : por);
     if (lua) U.corSol.value.multiplyScalar(0.35);
-    sol.intensity = lua ? 0.8 * noite : 3.7 * sm(-0.02, 0.25, elev);
-    sol.color.set(lua ? '#9db4ff' : '#ffe7c6').lerp(tmp.set('#ff8a45'), lua ? 0 : por * 0.8);
-    hemi.intensity = 0.22 + 0.2 * dia;
-    hemi.color.set('#e9eef2').lerp(tmp.set('#2a3a66'), 1 - dia);
-    hemi.groundColor.set('#a08a60').lerp(tmp.set('#14120f'), 1 - dia);
-    renderer.toneMappingExposure = 0.62 + (1 - dia) * 0.33;
+    // noite de jogo (como no San Andreas): a luz não apaga, ela muda de cor. A lua é forte e azulada
+    sol.intensity = lua ? 1.7 * noite : 3.7 * sm(-0.02, 0.25, elev);
+    sol.color.set(lua ? '#a9bfff' : '#ffe7c6').lerp(tmp.set('#ff8a45'), lua ? 0 : por * 0.8);
+    hemi.intensity = 0.62 - 0.2 * dia;
+    hemi.color.set('#e9eef2').lerp(tmp.set('#6f86bd'), 1 - dia);
+    hemi.groundColor.set('#a08a60').lerp(tmp.set('#3b3c49'), 1 - dia);
+    renderer.toneMappingExposure = 0.62 + (1 - dia) * 0.38;
     if (acesos) {
       acesos.lampada.emissiveIntensity = (1 - dia) * 5;
-      acesos.vidro.emissiveIntensity = (1 - dia) * 0.9;
+      acesos.vidro.emissiveIntensity = (1 - dia) * 1.3;
     }
     // luz do céu nas superfícies foscas: média do céu, só um pouco azulada (sombra de rua é cinza-azulada, não azul)
     const cinza = (c, k) => { const l = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722; c.r += (l - c.r) * k; c.g += (l - c.g) * k; c.b += (l - c.b) * k; return c; };
     cinza(uAmb.cima.value.copy(U.horizonte.value).lerp(U.topo.value, 0.4), 0.55);
     cinza(uAmb.baixo.value.copy(U.baixo.value).lerp(U.horizonte.value, 0.25), 0.2).multiplyScalar(0.8);
+    uAmb.cima.value.multiplyScalar(1 + noite * 1.6); uAmb.baixo.value.multiplyScalar(1 + noite * 1.6); // piso de luz: nenhum canto fica preto
     // atualiza os reflexos do céu quando a luz muda bastante
     if (Math.abs(dia - ultimoEnv) > 0.06 || Math.abs(por - ultimoPor) > 0.08) {
       ultimoEnv = dia; ultimoPor = por;
@@ -319,6 +321,7 @@ export function criarGraficos(renderer, cena, camera) {
   try { qualidade = localStorage.getItem('limoeiro-qualidade2') || qualidade; } catch (e) { /* sem armazenamento */ }
 
   const NIVEIS = ['leve', 'alta', 'ultra'];
+  sombraBarata();
   let escala = 1; // escala dinâmica da resolução (cai quando o quadro demora)
   if (!NIVEIS.includes(qualidade)) qualidade = 'alta';
   const aplicar = () => {
@@ -327,6 +330,8 @@ export function criarGraficos(renderer, cena, camera) {
     const baseR = ultra ? Math.min(devicePixelRatio, 2) : alta ? Math.min(devicePixelRatio, 1.5) : celular ? Math.min(devicePixelRatio, 0.85) : 1;
     renderer.setPixelRatio(baseR * escala);
     ao.enabled = ultra;
+    const tipoSombra = alta ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; // no leve usa a sombra de 4 leituras (ambiente.js)
+    if (renderer.shadowMap.type !== tipoSombra) { renderer.shadowMap.type = tipoSombra; cena.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); }
     renderer.setSize(innerWidth, innerHeight);
     composer.setPixelRatio(renderer.getPixelRatio());
     composer.setSize(innerWidth, innerHeight);
