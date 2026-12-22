@@ -7,6 +7,7 @@ const chave = (x, z) => Math.round(x) + ',' + Math.round(z);
 function montarRede() {
   const segs = [];
   for (const e of ESTRADAS) for (let i = 0; i < e.pts.length - 1; i++) segs.push({ a: e.pts[i], b: e.pts[i + 1], cortes: [0, 1], mao: e.mao });
+  segs.push({ a: [-227, -108], b: [-249, -108], cortes: [0, 1] }); // a pontezinha da Ilha
   // onde as ruas se cruzam
   for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
     const p = segs[i], q = segs[j];
@@ -23,7 +24,7 @@ function montarRede() {
     }
   }
   const nos = new Map(); // chave -> { x, z, viz: [[chave, dist]] }
-  const no = (x, z) => { const k = chave(x, z); if (!nos.has(k)) nos.set(k, { k, x, z, viz: [] }); return nos.get(k); };
+  const no = (x, z) => { const k = chave(x, z); if (nos.has(k)) return nos.get(k); for (const n of nos.values()) if (Math.abs(n.x - x) < 4 && Math.abs(n.z - z) < 4 && Math.hypot(n.x - x, n.z - z) < 4) return n; /* ponta de rua que para um pouquinho antes da outra: é o mesmo cruzamento */ if (!nos.has(k)) nos.set(k, { k, x, z, viz: [] }); return nos.get(k); };
   const arestas = [];
   for (const s of segs) {
     const cs = [...new Set(s.cortes.map((c) => Math.round(c * 1e4) / 1e4))].sort((a, b) => a - b);

@@ -73,3 +73,10 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - Animação: todos os passos andam na mesma fase (`fasePasso`); nunca usar o mesmo clipe em dois nomes sem clonar (a pessoa desliza sem mexer as pernas).
 - Polícia: `crime(pontos, tipo, vitima)`; sem policial nem testemunha não dá estrela; testemunha (`q.ligar`, estado 'liga') liga e dá para impedir.
 - Armas: `coice`, `sobe` (câmera) e `bomba` em ARMAS; peças móveis em `userData` do modelo (ferrolho, pente, bomba, trinco, tambor).
+
+## Parte 24
+- `estradas.js`: `mao: true` = mão única na ordem dos pontos; `canteiro` = largura do canteiro do meio. `ruascentro.js`: canteiros, setas, faixas, semáforos (`semaforos.parar(x,z,dx,dz)`), pracinhas e prédios públicos (`predio`). Não pôr rua nova sem conferir os lugares fixos.
+- `lugares.js`: `girado(cons, f)` roda 90 graus tudo que é criado dentro (rodoviária, Hey, Escola Normal). As coordenadas dentro dessas funções são as antigas; fora, use `RODOVIARIA`/`HEY`.
+- `PLATAFORMAS` aceita `poli` (piso com a forma de um polígono). `livreGirado` testa casa em rua inclinada.
+- `placas.js`: `letreiro` só põe na fila; `montarLetreiros` junta tudo em folhas (não devolve malha).
+- `transito.js`: `virar` monta o caminho novo (curva + faixa); `pos.dono` diz de quem é o obstáculo; `pos.bici` = ciclista.

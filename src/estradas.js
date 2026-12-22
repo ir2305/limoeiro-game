@@ -31,7 +31,7 @@ export const ESTRADAS = [
   // ---------- leste: avenida até a ponte do Jaguaribe ----------
   { nome: 'Estrada do Jaguaribe', tipo: 'avenida', w: 12, principal: true, pts: [[235, 40], [452, 40], [MUNDO.x1, 40]] },
   // Estrada da Barragem das Pedrinhas: sai da Av. do Contorno e desce até a passagem molhada
-  { nome: 'Estrada das Pedrinhas', tipo: 'rua', w: 9, principal: true, pts: [[448, 100], [560, 160], [600, 300], [565, 440], [RB - 52, BARRAGEM.z]] },
+  { nome: 'Estrada das Pedrinhas', tipo: 'rua', w: 9, principal: true, pts: [[445, 100], [560, 160], [600, 300], [565, 440], [RB - 52, BARRAGEM.z]] },
   { tipo: 'calcamento', w: 8, pts: [[RB - 52, BARRAGEM.z], [RB + 52, BARRAGEM.z]] },
   // do outro lado do Jaguaribe: estrada de terra pela margem até a ponte (dá para voltar por ela)
   { tipo: 'terra', w: 7, pts: [[RB + 52, BARRAGEM.z], bj(450), bj(300), bj(150), bj(40)] },
@@ -47,7 +47,7 @@ export const ESTRADAS = [
   { nome: 'Rua Sabino Roberto de Freitas', tipo: 'avenida', w: 12, principal: true, pts: [[-99.4, -240], [-98.7, -280], [-98.3, -340], [-98, -425], [-80, -510], [-45, -600]] },
   { tipo: 'avenida', w: 8, mao: true, pts: [[-99.4, -240], [-130, -240]] }, // a volta: quem chega do norte entra aqui para descer a avenida
   { nome: 'CE-358', tipo: 'avenida', w: 12, principal: true, pts: [[-45, -600], [-45, -750]] },
-  { nome: 'Rua Cel. Serafim Chaves', tipo: 'avenida', w: 15, canteiro: 3, pts: [[-145, 23], [-112, 21.5], [-44, 22.5]] },
+  { nome: 'Rua Cel. Serafim Chaves', tipo: 'avenida', w: 15, canteiro: 3, pts: [[-145, 23], [-112, 21.5], [-37.8, 22.5]] },
   { nome: 'Rua Cel. Malveira', tipo: 'rua', w: 7, mao: true, pts: [[-112, 116], [-138, 117], [-144, 108], [-145.5, 62], [-145, 33], [-148, -40], [-143, -109], [-142, -136], [-140, -169]] },
   { nome: 'Rua Inácio Mendes', tipo: 'rua', w: 7, pts: [[-165, -341], [-162, -267], [-176, -244], [-184.5, -169], [-185, -106], [-186.5, 40], [-186, 97], [-182, 150], [-178.5, 248], [-174.5, 338], [-171, 402]] },
   { nome: 'Travessa Patrício Roberto', tipo: 'rua', w: 7, pts: [[-184.5, -169], [-94, -172]] },
@@ -239,7 +239,7 @@ function alturaRua(x, z) {
 }
 
 // Faixa (fita) que acompanha o terreno
-function fita(pts, w, dy, cor, posArr, corArr, uvArr, tracejado = false) {
+function fita(pts, w, dy, cor, posArr, corArr, uvArr, tracejado = false, rua = null) { // rua: a pintura some dentro dos cruzamentos
   const amostras = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
@@ -261,7 +261,7 @@ function fita(pts, w, dy, cor, posArr, corArr, uvArr, tracejado = false) {
   for (let i = 0; i < amostras.length - 1; i++) {
     const a = amostras[i], b = amostras[i + 1];
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    if (tracejado && Math.floor(i / 2) % 2 === 1) { dist += L; continue; }
+    if ((tracejado && Math.floor(i / 2) % 2 === 1) || (rua && pertoDeOutra((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, rua, 0.4))) { dist += L; continue; }
     const [nax, naz] = nrm[i], [nbx, nbz] = nrm[i + 1];
     const ya = alt[i], yb = alt[i + 1];
     posArr.push(
@@ -321,9 +321,9 @@ export function criarEstradas(cena, tex) {
       // asfalto novo nos caminhos principais (mais escuro); calçada só nas ruas com casa
       if (!e.anel) fita(e.pts, e.w + 4, 0.05, '#d9d2c2', calc.p, calc.c, calc.u); // calçada
       fita(e.pts, e.w, 0.07, e.principal ? '#4f5055' : '#5d5e63', asf.p, asf.c, asf.u);
-      if (e.tipo === 'avenida' && !e.anel && !e.canteiro) fita(e.pts, e.mao ? 0.2 : 0.35, 0.09, e.mao ? '#eeeeea' : '#f2c230', faixa.p, faixa.c, faixa.u, true);
+      if (e.tipo === 'avenida' && !e.anel && !e.canteiro) fita(e.pts, e.mao ? 0.2 : 0.35, 0.09, e.mao ? '#eeeeea' : '#f2c230', faixa.p, faixa.c, faixa.u, true, e);
       if (e.principal && e.tipo === 'avenida') { // faixas brancas da beira nos caminhos principais
-        for (const s of [-1, 1]) fita(deslocar(e.pts, s * (e.w / 2 - 0.6)), 0.22, 0.09, '#eeeeea', faixa.p, faixa.c, faixa.u);
+        for (const s of [-1, 1]) fita(deslocar(e.pts, s * (e.w / 2 - 0.6)), 0.22, 0.09, '#eeeeea', faixa.p, faixa.c, faixa.u, false, e);
       }
     }
   }

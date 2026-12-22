@@ -108,7 +108,14 @@ Parte 24 (jogo): polícia com regra; movimento do personagem pelo San Andreas.
 ## Carros mais realistas (perguntou em 22/12, 03:18; sugeri para a atualização SEGUINTE)
 - [ ] Lataria mais arredondada, para-lamas e capô com curva, farol/lanterna com profundidade, roda e pneu melhores, vão das portas, interior; começar por Sapão, Uninho, Bob Esponja, Vintão, Caçambão. Perguntei qual carro incomoda mais.
 
-## Ruas iguais às de hoje (perguntou em 22/12, 03:58: "é muito complicado?") - ESPERANDO "PODE FAZER"
+## Ruas iguais às de hoje (perguntou em 22/12, 03:58: "é muito complicado?") - CENTRO FEITO na Parte 24 (22/12); falta Cidade Alta e o resto, só quando ele pedir
 - Fonte: OpenStreetMap (abre no navegador na nuvem; tem nome, curva e mão de direção; pôr crédito "© colaboradores do OpenStreetMap"). O download em lote (overpass) falhou em 22/12; tentar de novo ou ler pela tela.
 - Hoje as ruas do jogo são uma grade reta simplificada e encolhida (~1 m do jogo = 5 m reais entre lugares).
 - Proposta: por partes, 1 Centro (ruas inclinadas, nomes, mão única, canteiros, Praça da Coluna da Hora, Mercado, Câmara), 2 Cidade Alta, 3 resto. Reposicionar igreja, rodoviária etc. junto; conferir casas, trânsito, GPS, pontes e peso.
+
+## FEITO na Parte 24 (22/12, pedido de 04:02)
+- Carro travava em bicicleta: agora joga para o lado e segue. Sangue: jato, respingo, rastro e poça (src/sangue.js).
+- Centro com as ruas reais (OpenStreetMap): forma, nome, mão única, canteiros, faixas, 5 semáforos. Mapa girado ~25 graus, distância ~ metade da real, com folga extra em volta da Matriz e da rodoviária.
+- Rodoviária, Hey! e Escola Normal giraram 90 graus (estavam deitadas como no print). Novos: Câmara, FAFIDAM, Hospital, Teatro, Delegacia, Mercado da Carne, do Peixe, Galpão das Frutas, cemitério, pracinhas.
+- Trânsito vira nas esquinas, respeita mão e semáforo, desvia de carro parado, bicicleta e gente; GPS evita contramão.
+- Aproximado (Isaac pode corrigir): fachadas da Câmara, Hospital, Teatro, FAFIDAM, Delegacia e mercados; nomes "Rua do Cemitério" e "Rua Padre Joaquim"; beira do rio (Rua Inácio Mendes).

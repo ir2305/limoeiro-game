@@ -365,6 +365,11 @@ function relogio(cena) {
 
 // corredorzinho a pé entre a Praça da Matriz e a da Coluna da Hora (as lojas em volta vêm das ruas)
 function corredor(cons) {
+  { // o miolo do quarteirão é cimentado (fundo das lojas), não terra solta
+    const P = [[-104.5, -69.5], [-73, -69.5], [-49.5, -61.5], [-63.2, -45], [-57.2, -19], [-54, -5], [-104.5, -5]], h = chao(-80, -40).h;
+    cons.addPronta(new THREE.ExtrudeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: 0.2, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, h - 0.13, 0), '#c2b9a6', -80, -40);
+    PLATAFORMAS.push({ x0: -104.5, x1: -49.5, z0: -69.5, z1: -5, y: h + 0.07, poli: P });
+  }
   for (let i = 0; i < CORREDOR.length - 1; i++) {
     const [ax, az] = CORREDOR[i], [bx, bz] = CORREDOR[i + 1], L = Math.hypot(bx - ax, bz - az), ry = Math.atan2(bx - ax, bz - az), mx = (ax + bx) / 2, mz = (az + bz) / 2, h = chao(mx, mz).h;
     for (let k = 0; k <= L; k += 1.2) { const x = ax + (bx - ax) * k / L, z = az + (bz - az) * k / L; reservar(x - 2, z - 2, x + 2, z + 2); }

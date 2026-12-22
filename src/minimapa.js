@@ -113,7 +113,7 @@ export function criarMinimapa(canvas) {
   for (const b of BAIRROS) {
     if (b.nome === 'Barragem das Pedrinhas') continue;
     g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.fillStyle = '#2b2b2b';
-    const y = b.nome === 'Centro' ? 20 : 0;
+    const y = b.nome === 'Centro' ? 268 : 0;
     g.strokeText(b.nome.toUpperCase(), m2p(b.x), m2q(b.z + y)); g.fillText(b.nome.toUpperCase(), m2p(b.x), m2q(b.z + y));
   }
   const rotulo = (txt, x, z, ang) => {
