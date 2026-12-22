@@ -175,12 +175,13 @@ export class Veiculo {
     this.corpo.worldToLocal(P);
     // a forma é dividida com os outros carros iguais: na primeira batida este ganha a sua própria
     if (!this.propria) { this.propria = true; this.corpo.geometry = this.corpo.geometry.clone(); this.corpo.geometry.deleteAttribute('normal'); this.corpo.geometry.computeVertexNormals(); }
-    const pos = this.corpo.geometry.attributes.position, R = 1.0;
+    const pos = this.corpo.geometry.attributes.position, R = 1.0, sem = Math.random() * 6;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
       const d = Math.hypot(x - P.x, (y - P.y) * 1.5, z - P.z);
       if (d > R) continue;
-      const k = forca * (1 - d / R) * (0.7 + Math.random() * 0.6);
+      // ruído contínuo no espaço: farol, grade e lata que estão juntos amassam juntos (não rasga)
+      const k = forca * (1 - d / R) * (1 + 0.32 * Math.sin(x * 7.3 + sem) * Math.sin(y * 9.1 + sem * 2) + 0.22 * Math.sin(z * 8.7 + x * 5 + sem));
       const cx = -x, cz = -z, L = Math.hypot(cx, cz) || 1; // empurra para o meio do carro
       pos.setXYZ(i, x + cx / L * k, y - k * 0.35, z + cz / L * k);
     }

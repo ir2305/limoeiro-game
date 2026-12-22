@@ -518,8 +518,8 @@ export function criarPedestres(cena, qtd = 75) {
     if (q.p.anim) { q.p.anim.tranco = 0.3; q.p.anim.trancoF = fr > 0 ? 1 : -1; q.p.anim.trancoL = Math.max(-1, Math.min(1, la)); }
     if (parte === 'perna' && !q.policial) { q.manca = true; if (Math.random() < 0.45) derruba = true; } // tiro na perna: manca ou cai
     if (!q.morto && !derruba && q.estado !== 'caido') {
-      q.vx = dx * (1 + forca * 1.6); q.vz = dz * (1 + forca * 1.6); q.cambaleia = true; q.p.telefone = false;
-      q.estado = 'levanta'; q.t = 0.42; q.depoisFoge = true; q.fx = q.pos.x - dx * 10; q.fz = q.pos.z - dz * 10; return;
+      const emb = parte === 'corpo' ? 0.3 : 1 + forca * 1.6; q.vx = dx * emb; q.vz = dz * emb; q.cambaleia = true; q.p.telefone = false;
+      q.estado = 'levanta'; q.t = parte === 'corpo' ? 0.8 : 0.42; q.depoisFoge = true; q.fx = q.pos.x - dx * 10; q.fz = q.pos.z - dz * 10; return;
     }
     derrubar(q, dx * (1.6 + forca * 1.8), dz * (1.6 + forca * 1.8), parte === 'perna' ? 0.8 : 1.3 + forca * 0.9);
     q.t = 4 + Math.random() * 2; q.depoisFoge = true; q.fx = q.pos.x - dx * 10; q.fz = q.pos.z - dz * 10;

@@ -12,7 +12,7 @@ import { registrarLampada } from './luzes.js';
 import { rng } from './util.js';
 
 export const RODOVIARIA = { x: 9, z: 300 };
-export const HEY = { x: 51.5, z: 320 };
+export const HEY = { x: 53.6, z: 320 };
 export const XADREZ = { x: 72, z: 12 };
 // a travessa sai em frente à praça, do outro lado da avenida, e desce em curva entre as casas até a Cel. Antônio Joaquim
 export const TRAVESSA = [[-52, -2], [-60, -4], [-68, -9], [-75, -17], [-82, -26], [-88.5, -34]];
@@ -157,7 +157,7 @@ function rodoviaria(cons, cena, r) {
   meioFio(cons, 35, 324.3, 12, 324.3, '#e0a526', h + 0.02); meioFio(cons, 35, 316.0, 29, 316.0, '#e0a526', h + 0.02); meioFio(cons, 6, 324.3, -5, 324.3, '#e0a526', h + 0.02);
   for (const [ax, az] of [[16, 325.6], [22, 325.6], [28.5, 325.6], [33, 338.8], [26, 338.8]]) arvoreRedonda(cons, ax, az, r, 0.95);
   onibus(cons, 14.3, 333, 0.42, '#1f8a45', '#8fc93a'); onibus(cons, 24, 333.2, -0.35, '#1f8a45', '#8fc93a');
-  onibus(cons, 13.5, 318.2 - 0.3, Math.PI / 2, '#1d4e89', '#e9c46a');
+  onibus(cons, 20, 315.6, Math.PI / 2, '#1d4e89', '#e9c46a');
   // roda de árvores no canteiro
   cons.add(PECA.caixa, '#a79a6c', -2, h - 0.3, 332.5, { sx: 14, sy: 0.38, sz: 14 });
   cons.add(PECA.disco, '#87965a', -2, h - 0.2, 332.5, { sx: 4.6, sy: 0.34, sz: 4.6 }); cons.add(PECA.disco, '#c9bf9c', -2, h - 0.2, 332.5, { sx: 2.4, sy: 0.36, sz: 2.4 });
@@ -224,7 +224,7 @@ function heyBurguer(cons, cena, r) {
   L(PECA.duasAguas, '#a5583b', 0, 7.05, 0.6, { sx: D + 4.4, sy: 2.4, sz: W + 1, ry: Math.PI / 2, mat: 'telha' });
   addCaixa(x - D / 2 + 0.3, z - W / 2, x + D / 2, z + W / 2); sombraCasa(x, z, D, W, 0);
   // calçada com mesas da hamburgueria e árvore
-  const M = local(cons, x, chao(x - 8, z).h, z, ry); for (const [a, b] of [[-1.6, 7.6], [1.6, 7.7]]) { mesa(M, a, b, 0, '#1f1f20'); const [mx, mz] = M.pos(a, b); addCaixa(mx - 0.4, mz - 0.4, mx + 0.4, mz + 0.4); }
+  const M = local(cons, x, chao(x - 8, z).h, z, ry); for (const [a, b] of [[-1.6, 7.1], [1.6, 7.1]]) { mesa(M, a, b, 0, '#1f1f20'); const [mx, mz] = M.pos(a, b); addCaixa(mx - 0.4, mz - 0.4, mx + 0.4, mz + 0.4); }
   registrarLampada(x - D / 2 - 1.5, h + 3.4, z);
   for (const lx of [-3.6, 0, 3.4]) L(PECA.caixa, '#fff1c4', lx, 3.52, f + 0.6, { sx: 0.6, sy: 0.06, sz: 0.2, mat: 'lampada' });
   // torre de telefonia vermelha e branca atrás
@@ -375,8 +375,8 @@ function caixaDagua(cons, cena, r) {
   }
   addCaixa(tx - tw / 2, zc - f, tx + tw / 2, zc + f); sombraCasa(tx, zc, tw, D, 0);
   // árvores podadas, coqueiro e casas vizinhas
-  for (const [a, b] of [[-18, 48], [-13.5, 53.5], [16, 52]]) arvoreRedonda(cons, x + a, b, r, 0.8);
-  palmeira(cons, x + 12.5, 41, r); casa(cons, x + 20, zc, 0, 9.5, D, r, false, cena, -1); casa(cons, x - 20.5, zc, 0, 11, D, r, false, cena, -1);
+  for (const [a, b] of [[-19, 54], [-13.5, 54.5], [16, 53.5]]) arvoreRedonda(cons, x + a, b, r, 0.8);
+  palmeira(cons, x + 12.5, 41, r); casa(cons, x + 20, zc, 0, 9.5, D, r, false, cena, -1); casa(cons, x - 20.5, zc + 1.6, 0, 11, D - 3.2, r, false, cena, -1);
 }
 
 // praça da Cidade Alta, posto de saúde e o galpão amarelo do lado

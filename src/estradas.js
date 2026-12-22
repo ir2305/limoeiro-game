@@ -44,7 +44,7 @@ export const ESTRADAS = [
   { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 8, pts: [[-45, 27], [105, 27]] },
   { nome: 'Rua Padre Joaquim de Menezes', tipo: 'rua', w: 7, pts: [[40, -4], [105, -4]] }, // com a de cima, contorna a Praça do Xadrez
   // rua de pedra tosca na frente da rodoviária (mão única: entra em frente à Hey! Burguer e sai na rua de baixo)
-  { tipo: 'calcamento', w: 7.6, pts: [[40, 320], [20, 320], [-5, 320], [-9.6, 321.3], [-12, 325], [-12.4, 331], [-12.4, 345]] },
+  { tipo: 'calcamento', w: 7.6, pts: [[36.1, 320], [20, 320], [-5, 320], [-9.6, 321.3], [-12, 325], [-12.4, 331], [-12.4, 345]] },
   { tipo: 'terra', w: 6, pts: [[-1180, 48], [-1110, 48]] }, // travessa atrás do largo da caixa d'água
   { nome: 'Rua Cônego Bessa', tipo: 'rua', w: 8, pts: [[40, -150], [40, 215]] },
   { tipo: 'rua', w: 8, pts: [[105, -150], [105, 215]] },

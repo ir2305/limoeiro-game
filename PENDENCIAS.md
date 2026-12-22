@@ -61,7 +61,10 @@ Só mexer no jogo quando ele mandar ("pode fazer").
 - [ ] Rodoviária; Barragem das Pedrinhas (restaurantes, mercado do peixe/carne, galpão).
 - [ ] Versão instalada no PC e carregamento por área do mapa.
 
-## Pedido em 22/12, 02:26 (NÃO FAZER AINDA: "vamos alinhar primeiro")
+## FEITO na Parte 23 (22/12): itens do pedido de 02:26, Matriz, rodoviária, Cidade Alta, armas, polícia, NPC parado no ar e carros de rua
+(ficou: gramado da praça liso, carnaúba de longe, caminhões e motos ainda no modelo antigo)
+
+## Pedido em 22/12, 02:26
 - [ ] Rodoviária quase idêntica à real (fotos, satélite, rua) e os pontos em volta dela. Isaac sugeriu um ajudante só da cidade.
 - [ ] Praça da Matriz: o redor também parecido. "Hoje em dia não tem mais aquela pista na frente" (confirmar qual pista).
 - [ ] Caixa d'água da Cidade Alta: ficou atrás de umas casas; tem que ficar perto da pista principal, à vista.

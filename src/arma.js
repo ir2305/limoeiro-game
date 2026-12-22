@@ -232,7 +232,7 @@ export function criarArma(cena, jogador) {
       const perto = Math.hypot(q.pos.x - cx, q.pos.z - cz) < a.alcance * 0.7;
       const travado = q === trava && Math.hypot(q.pos.x - jogador.pos.x, q.pos.z - jogador.pos.z) < a.alcance + 0.8;
       if (perto || travado) {
-        ctx.pedestres.atingir(q, fx * emp, fz * emp, dano, forte);
+        ctx.pedestres.atingir(q, fx * emp, fz * emp, dano, forte, 'corpo', forte ? 0.6 : 0.05);
         if (a.id === 'facao') ctx.particulas.sangue?.(q.pos.x, q.pos.y + 1.2, q.pos.z, fx, fz, 0.8);
         ctx.aoAcertar?.(q.morto); acertou = true;
       }

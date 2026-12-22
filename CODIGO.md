@@ -31,6 +31,8 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 | `minimapa.js` | Minimapa e mapa grande (zoom/arrastar), rótulos dos rios e ícones. |
 | `colisao.js` | `addCaixa`, `addCaixaGirada` (caixa girada real para batida), `bate`, `bateParede`, `livre`, `reservar`, `livreDeTudo`, `CAIXAS`. Tecla **B** no jogo desenha as caixas. |
 | `construtor.js` | `Construtor` (junta peças por célula/material; `det: true` = some de longe), `PECA` (formas), `local()` (posicionar girado), `setor`. |
+| `lugares.js` | Lugares feitos pelas fotos (22/12): rodoviária, Hey! Burguer, Escola Normal, travessa a pé, Praça do Xadrez, comércio da Matriz, caixa d'água + Bar do Genival + casa da tia, praça/posto de saúde/igreja/posto/abatedouro da Cidade Alta. |
+| `carroreal.js` | `carroReal(medidas, cor)`: lataria moldada (contorno x altura), vidros, faróis assentados (`pecas(q)`), porta que abre, interior e rodas. As medidas (SAPAO, UNINHO, ESCADA, SEDA, PICAPE) ficam em frota.js. Caminhões e moto ainda são do jeito antigo. |
 | `plantas.js` | Árvores, flamboyant, palmeira, carnaúba, moita, flores: cartões de folha com recorte (material `copa`). |
 | `carroleve.js` | `carroLeve(tipo, cor, fazer)`: cada modelo de carro é montado uma vez e fundido em poucas peças; `longe` = versão simples. Cor de pintura do molde é `#12f4a7`. |
 | `ambiente.js` | `luzDoCeu(mat)` (luz do céu barata em material fosco; `uAmb` muda com a hora) e `sombraBarata()`. |
@@ -66,3 +68,8 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - Peça miúda leva `det: true` (some de longe). Luz de noite entra no grupo `gNoite`; clarão (tiro, sirene, explosão) usa `luzEvento`.
 - `alturaPiso` (estradas.js) é o chão de verdade: asfalto +7 cm, calçada +5 cm.
 - `laterais()` (bairros.js) põe janelas, tijolo e propaganda só nos lados e fundos que ficam à vista.
+
+## Regras novas (Parte 23)
+- Animação: todos os passos andam na mesma fase (`fasePasso`); nunca usar o mesmo clipe em dois nomes sem clonar (a pessoa desliza sem mexer as pernas).
+- Polícia: `crime(pontos, tipo, vitima)`; sem policial nem testemunha não dá estrela; testemunha (`q.ligar`, estado 'liga') liga e dá para impedir.
+- Armas: `coice`, `sobe` (câmera) e `bomba` em ARMAS; peças móveis em `userData` do modelo (ferrolho, pente, bomba, trinco, tambor).

@@ -230,7 +230,7 @@ class AnimRB {
     p.modelo.updateMatrixWorld(true);
     // queda: mola amortecida (cai com peso, quica um pouco e assenta)
     const alvoQ = caindo ? 1 : 0;
-    this.vq += ((alvoQ - this.queda) * (caindo ? 60 : 30) - this.vq * (caindo ? 9 : 11)) * dt;
+    this.vq += ((alvoQ - this.queda) * (caindo ? 36 : 30) - this.vq * (caindo ? 8 : 11)) * dt;
     this.queda = Math.max(0, Math.min(1.08, this.queda + this.vq * dt));
     this.tranco = Math.max(0, (this.tranco || 0) - dt);
     this.mira += ((armado ? 1 : (p.miraForca || 0)) - this.mira) * Math.min(1, dt * 12);
@@ -340,6 +340,7 @@ function posCamadas(p, A, dt) {
   // no começo, o corpo torce um pouco para um lado e os braços vão "atrasados" (mola própria),
   // como um boneco solto. Para levantar, passa agachado e apoia as mãos no chão.
   const q = A.queda;
+  if (q <= 0.02 && p.raiz.position.y) p.raiz.position.y = 0;
   if (q > 0.01 || A.tq > 0) A.tq += dt; if (q < 0.01) A.tq = 0;
   const lado = A.lado;
   const br = A.brucos ? -1 : 1; // atingido pelas costas cai de bruços; de frente cai para trás
@@ -375,6 +376,12 @@ function posCamadas(p, A, dt) {
       const ch = a.y - 1.4; if (pos.y < ch) pos.y = ch;
       ik2(om, cot, mao, pos, a.clone().addScaledVector(_fr, -0.5).addScaledVector(_up, -0.3), Math.min(1, q * 1.5));
       i++;
+    }
+    // encosta o corpo no chão: mede o ponto mais baixo (costas, quadril, cabeça, pés) e desce/sobe o tanto que falta
+    if (q > 0.35) {
+      const base = g.getWorldPosition(_t).y; let mn = 9;
+      for (const [os, rr] of [[o.pelve, 0.105], [o.col2, 0.115], [o.cab, 0.09], [o.peD, 0.05], [o.peE, 0.05]]) { os.getWorldPosition(_a); mn = Math.min(mn, _a.y - rr - base); }
+      p.raiz.position.y -= mn * Math.min(1, dt * 14) * Math.min(1, (q - 0.35) * 3);
     }
   }
 }
