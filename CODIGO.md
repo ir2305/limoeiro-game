@@ -126,3 +126,8 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - Entrar no carro: `entrada` (anda, abre, senta, fecha); Shift ou ✕ = pressa.
 - Polícia: `policia.js` só "vê" com linha de visão, checada a cada 0,25 s. `busca` = último lugar visto; `radar()` alimenta o minimapa (borda pisca = estão vendo; círculo azul = procurando). Sumiu o tempo todo: zera as estrelas.
 - `CANTEIROS` (terreno.js): altura do canteiro das avenidas; antes pé e pneu ficavam enterrados.
+
+## Parte 32: comércio de Limoeiro como ponto de referência
+- `ferramentas/comercio.py` (lista com rua, lado, posição no mapa real, nome parecido, cores) gera `src/dadoscomercio.js`. Rodar: `python3 ferramentas/comercio.py src/dadoscomercio.js` (precisa de bai.py, final.py e ruas.py em /tmp/osm).
+- `src/comercio.js` coloca cada loja no lado certo e na ordem real; `prio` escolhe o lugar primeiro, `em` fixa a posição na rua, `icone` aparece no mapa. Roda depois de `criarPrediosDoCentro`. Teste: `jogo._lojas()` (LOJAS_REAIS e FORA = não coube).
+- Nomes parecidos, sem logo. Nada de nome de morador nem número de casa.

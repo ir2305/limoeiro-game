@@ -158,3 +158,7 @@ Substituir as lojas genéricas pelas reais, rua por rua (nome parecido, mesma co
 - Rua Cel. Antônio Joaquim: 2121 Prefeitura; 2187 Banco do Brasil; 2328 Beleza & Cia.
 - Rua Sabino Roberto: 2773 Magazine Luiza; 2919 Pague Menos. Caixa: dúvida entre Cel. Malveira 2360 e Serafim Chaves 525.
 - Av. Manoel Fidélis Maia: 1739 Gidin; 3580 Mercadinho Confiança. Casimiro Nunes 2838 mercearia.
+
+## FEITO na Parte 32 (22/12, "pode ir fazendo" das 16:31)
+122 comércios no lugar real (Google Maps e fotos de rua de 2024 a 2026): Dom Aureliano, Cônego Bessa, Sabino Roberto, Cel. Antônio Joaquim, Malveira, Serafim Chaves; nomes da Cidade Alta, da Matriz e perto da rodoviária trocados.
+- Não couberam: Neto Cell, Odonto Limo, KDM, Guaraná e Vitaminas. Vistas em foto de rua: Dom Aureliano (Madean até Mix Cell, Ótica Veja/Luciano, Centro das Sacolas), Cônego Bessa (Espaço da Moda até Leleo, São Raimundo, Casas Bahia), Magazine Luiza/Top 20/Casa do Celular. As outras: lugar certo, fachada aproximada.

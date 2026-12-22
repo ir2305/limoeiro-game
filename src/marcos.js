@@ -18,18 +18,18 @@ export const ARENINHA = { x: X(690), z: ZCA + 178 };
 export const IFCE = { x: X(574), z: ZCA + 200 };
 // lojas de moto (concessionárias sem nome) na Av. Dom Aureliano Matos, entre a rotatória e a Matriz
 export const LOJAS_MOTO = [
-  { x: -27.5, z: 175, ry: -Math.PI / 2, cor: '#c1121f', cor2: '#ffffff' },
+  { x: -27.5, z: 398, ry: -Math.PI / 2, cor: '#c1121f', cor2: '#ffffff' },
   { x: -61, z: 224, ry: Math.PI / 2, cor: '#1d4e89', cor2: '#e9eef5' },
-  { x: -61, z: 372, ry: Math.PI / 2, cor: '#d62828', cor2: '#1b1b1b' },
+  { x: -60.5, z: 501, ry: Math.PI / 2, cor: '#d62828', cor2: '#1b1b1b' },
 ];
 export const HAMBURGUERIAS = [];
 
 // hamburguerias pertinho da rodoviária
 function hamburguerias(cons, cena, r) {
   const lojas = [
-    { nome: 'LANCHES & BURGUER', x: 33, z: 268, ry: -Math.PI / 2, cores: ['#2a9d8f', '#ffffff'] },
-    { nome: 'BURGUER DO VALE', x: 33, z: 281, ry: -Math.PI / 2, cores: ['#ffb703', '#3a2410'] },
-    { nome: 'SMASH BURGUER', x: 33, z: 312, ry: -Math.PI / 2, cores: ['#1d3557', '#ffffff'] },
+    { nome: 'FÁBRICA DE COOKIE', x: 33, z: 268, ry: -Math.PI / 2, cores: ['#2a9d8f', '#ffffff'] },
+    { nome: 'BOTECO DO MAGÃO', x: 33, z: 281, ry: -Math.PI / 2, cores: ['#ffb703', '#3a2410'] },
+    { nome: 'PASTÉIS PÔR DO SOL', x: 33, z: 312, ry: -Math.PI / 2, cores: ['#1d3557', '#ffffff'] },
   ];
   for (const l of lojas) {
     reservar(l.x - 6, l.z - 6, l.x + 6, l.z + 6);

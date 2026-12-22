@@ -46,7 +46,8 @@ export function fachada(cons, cena, r, o) {
   if (o.faixa) L(C, o.faixa, 0, b, 0, { sx: w + 0.05, sy: o.altFaixa || 1, sz: d + 0.05 });
   if (o.quadro) { for (const s of [-1, 1]) L(C, o.quadro, s * (w / 2 - 0.2), 0, f + 0.05, { sx: 0.42, sy: top, sz: 0.24 }); L(C, o.quadro, 0, top - 0.35, f + 0.05, { sx: w, sy: 0.42, sz: 0.24 }); }
   if (o.telheiro) { L(C, o.telheiro, 0, b + 2.75, f + 0.95, { sx: w + 0.2, sy: 0.1, sz: 2.2, rx: 0.16, mat: 'metal' }); for (const s of [-0.48, 0, 0.48]) L(C, '#d9d5cb', s * w, b, f + 1.9, { sx: 0.12, sy: 2.65, sz: 0.12 }); }
-  if (o.nome) { const yl = o.altNome ?? (n > 1 ? PE + 0.12 : PE + 0.15), [px, pz] = L.pos(o.xNome || 0, f + (o.sacada && !o.recuo ? 1.2 : 0.2)); letreiro(cena, Array.isArray(o.nome) ? o.nome : [o.nome], px, y0 + b + yl, pz, ry, o.wNome || Math.min(w * 0.8, 8), o.hNome || 0.95, { fundo: o.fundo || '#1d3557', cor: o.letra || '#ffffff' }); }
+  if (o.testeira && o.nome) { const hn = o.hNome || 0.95, wn = o.wNome || w * 0.8, yt = o.altNome + b - hn / 2; L(C, esc(o.fundo, 0.78), 0, yt - 0.08, f + 0.24, { sx: wn + 0.12, sy: hn + 0.16, sz: 0.44 }); if (o.toldo) L(C, o.toldo, 0, yt - 0.34, f + 0.75, { sx: wn, sy: 0.06, sz: 1.5, rx: 0.2, mat: 'metal' }); }
+  if (o.nome) { const yl = o.altNome ?? (n > 1 ? PE + 0.12 : PE + 0.15), [px, pz] = L.pos(o.xNome || 0, f + (o.testeira ? 0.475 : o.sacada && !o.recuo ? 1.2 : 0.2)); letreiro(cena, Array.isArray(o.nome) ? o.nome : [o.nome], px, y0 + b + yl, pz, ry, o.wNome || Math.min(w * 0.8, 8), o.hNome || 0.95, { fundo: o.fundo || '#1d3557', cor: o.letra || '#ffffff' }); }
   CASAS.push({ cx: x, cz: z, ry, w, d, y0, comercio: !!o.nome, h: H, desn: b, andares: n, parede: cor, tijolo: !!o.tijolo });
   addCaixaGirada(x, z, w, d, ry); sombraCasa(x, z, w, d, ry);
   return { L, H, b, f, y0 };

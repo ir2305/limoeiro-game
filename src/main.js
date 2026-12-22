@@ -12,6 +12,7 @@ import { montarLetreiros } from './placas.js';
 import { criarLugares } from './lugares.js';
 import { criarSaida } from './saida.js';
 import { criarRuasReais } from './ruasreais.js';
+import { criarComercio, LOJAS_REAIS, FORA } from './comercio.js';
 import { criarCidadeAlta } from './cidadealta.js';
 import { criarPizzarias } from './pizzarias.js';
 import { criarMissoes } from './missoes.js';
@@ -171,6 +172,7 @@ async function iniciar(salvo) {
   criarRuasReais(cena, cons);
   criarCidadeAlta(cena, cons);
   criarPrediosDoCentro(cena, cons);
+  criarComercio(cena, cons);
   const atualizarRio = criarRio(cena, cons, tex);
 
   status('Construindo as casas dos bairros...'); await pausa();
@@ -1408,6 +1410,7 @@ async function iniciar(salvo) {
 
   // ferramenta de teste: teleporta e desenha um quadro
   window.jogo = {
+    _lojas: () => ({ LOJAS_REAIS, FORA }),
     ir(x, z, yaw, pitch, dist, giro) {
       if (emVeiculo) sair(true); saindo = entrada = null;
       if (giro !== undefined) { jogador.giro = giro; }

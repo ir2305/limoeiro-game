@@ -333,7 +333,7 @@ function pracaXadrez(cons, cena, r) {
 }
 function comercioDaMatriz(cons, cena, r) { // lado oeste da praça: as lojas dão direto para ela, sem rua na frente
   const P = [[-52.8, 11], [-55.2, 0], null, [-58.6, -13], [-59.6, -19], [-65.4, -45]];
-  const lojas = [['FARMÁCIA', ['#1d4e89', '#ffffff']], ['AÇAÍ DA PRAÇA', ['#5a189a', '#ffffff']], ['HOTEL', ['#f4efe2', '#7a4a1e']], ['PIZZARIA', ['#c1121f', '#ffd166']], ['SORVETERIA', ['#ff7aa8', '#ffffff']]]; void P;
+  const lojas = [['KI SABOR', ['#ff7aa8', '#ffffff']], ['BAR DO BIGODÃO', ['#7a3b12', '#ffd166']], ['BELA BIJUTERIA', ['#c9377a', '#ffffff']], ['PIZZARIA DAS MASSAS', ['#9a241c', '#ffe3a3']], ['SORVETERIA', ['#ff7aa8', '#ffffff']]]; void P;
   // do sul para o norte: [x da beira da praça, z do meio, giro]
   [[-54.6, 5, 0.14], [-60.6, -23.5, 0.22], [-62.9, -33.2, 0.22], [-65.1, -42.8, 0.22]].forEach(([bx, z, inc], i) => {
     const ry = Math.PI / 2 + inc, D = i ? 14 : 12.5, x = bx - Math.sin(ry) * (D / 2 + 1.6), zz = z - Math.cos(ry) * (D / 2 + 1.6);
@@ -468,7 +468,7 @@ function posto(cons, cena, r) {
     cons.add(PECA.caixa, '#c9c6bd', x + a, h, z + 6, { sx: 1.3, sy: 0.18, sz: 6 }); for (const q of [-2, 2]) { cons.add(PECA.caixa, '#f4f4f2', x + a, h + 0.18, z + 6 + q, { sx: 0.7, sy: 1.7, sz: 0.55 }); cons.add(PECA.caixa, '#c1121f', x + a, h + 1.45, z + 6 + q, { sx: 0.74, sy: 0.45, sz: 0.59 }); for (const s of [-1, 1]) cons.add(PECA.caixa, '#1c2a22', x + a + s * 0.36, h + 1.05, z + 6 + q, { sx: 0.03, sy: 0.3, sz: 0.4, det: true }); addCaixa(x + a - 0.4, z + 5.7 + q, x + a + 0.4, z + 6.3 + q); } }
   cons.add(PECA.caixa, '#f4f4f2', x, h + 5, z + 6, { sx: 21, sy: 0.75, sz: 11 }); cons.add(PECA.caixa, '#c1121f', x, h + 5.15, z + 6, { sx: 21.1, sy: 0.3, sz: 11.1 }); for (const a of [-7, 0, 7]) { cons.add(PECA.caixa, '#fff4cf', x + a, h + 4.93, z + 6, { sx: 1.2, sy: 0.08, sz: 1.2, mat: 'lampada' }); registrarLampada(x + a, h + 4.7, z + 6); }
   const L = local(cons, x, h, z - 10, 0); L(PECA.caixa, '#f1efe9', 0, 0, 0, { sx: 18, sy: 3.8, sz: 8 }); L(PECA.caixa, '#c1121f', 0, 3.2, 0, { sx: 18.1, sy: 0.6, sz: 8.1 }); for (const a of [-5.5, 0, 5.5]) L(PECA.caixa, VID, a, 0.1, 4.03, { sx: 4, sy: 2.5, sz: 0.06, mat: 'vidro' });
-  addCaixa(x - 9, z - 14, x + 9, z - 6); sombraCasa(x, z - 10, 18, 8, 0); letreiro(cena, ['POSTO CIDADE ALTA'], x, h + 5.38, z + 11.6, 0, 8, 0.6, { fundo: '#f4f4f2', cor: '#c1121f' });
+  addCaixa(x - 9, z - 14, x + 9, z - 6); sombraCasa(x, z - 10, 18, 8, 0); letreiro(cena, ['POSTO SÃO MATHEUS'], x, h + 5.38, z + 11.6, 0, 8, 0.6, { fundo: '#f4f4f2', cor: '#c1121f' });
 }
 // abatedouro: muro branco baixo, prédio branco com azul, portão azul e árvores, na beira da pista antes da ponte
 function abatedouro(cons, cena, r) {
