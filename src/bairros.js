@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/jsm/BufferGeometryUtils.js';
 import { PECA, local } from './construtor.js';
-import { chao, alturaTerreno, rioX, BARRAGEM, PONTES, distBanabuiu, distJaguaribe, distVarzea, distRios, zCE265, MUNDO, BORDA, foraDoMundo, naPonte, dentroDe } from './terreno.js';
+import { chao, alturaTerreno, rioX, BARRAGEM, PONTES, distBanabuiu, distJaguaribe, distVarzea, distRios, zCE265, ZCA, X, MUNDO, BORDA, foraDoMundo, naPonte, dentroDe } from './terreno.js';
 import { ESTRADAS, CONTORNO, distRua, pertoDeOutra } from './estradas.js';
 import { casaReal, sortearEstilo } from './casasreais.js';
 import { addCaixa, addCaixaGirada, livre, livreDeTudo, livreGirado, reservar } from './colisao.js';
@@ -15,7 +15,8 @@ import { registrarLampada } from './luzes.js';
 // posições conferidas no mapa de verdade (dez/2026)
 export const BAIRROS = [
   { nome: 'Centro', x: 0, z: -40, cor: '#e9c46a' },
-  { nome: 'Cidade Alta', x: -1315, z: 985, cor: '#e07a5f' },
+  { nome: 'Cidade Alta', x: X(270), z: ZCA + 90, cor: '#e07a5f' },
+  { nome: 'Antônio Holanda', x: X(960), z: ZCA + 90, cor: '#d9935f' },
   { nome: 'Sítio Ilha', x: -420, z: 40, cor: '#5c9b45' },
   { nome: 'Bom Jesus', x: -560, z: 960, cor: '#b7c17a' },
   { nome: 'Limoeirinho', x: -165, z: 610, cor: '#d9b06a' },
@@ -34,8 +35,8 @@ export const BAIRROS = [
 // bairros com casas (o resto é rio, sítio ou zona rural)
 export const URBANOS = BAIRROS.map((b) => b.nome).filter((n) => !/Ilha|Barragem|Bom Jesus/.test(n));
 // bairros mais simples (casas menores, muita sem reboco) e os mais novos, com muito terreno vazio
-const SIMPLES = ['Luís Alves (Roçado)', 'Bom Nome', 'Boa Fé', 'Populares', 'Cidade Alta'];
-const VAZIO = { 'Bom Nome': 0.22, 'Populares': 0.2, 'Boa Fé': 0.3, 'Monsenhor Otávio': 0.24, 'João XXIII': 0.12, 'Socorro': 0.36, 'Limoeirinho': 0.12, 'Brotolândia': 0.2, 'Pitombeira': 0.16, 'Santa Luzia': 0.12, 'Luís Alves (Roçado)': 0.1 };
+const SIMPLES = ['Luís Alves (Roçado)', 'Bom Nome', 'Boa Fé', 'Populares', 'Cidade Alta', 'Antônio Holanda'];
+const VAZIO = { 'Cidade Alta': 0.14, 'Antônio Holanda': 0.18, 'Bom Nome': 0.22, 'Populares': 0.2, 'Boa Fé': 0.3, 'Monsenhor Otávio': 0.24, 'João XXIII': 0.12, 'Socorro': 0.36, 'Limoeirinho': 0.12, 'Brotolândia': 0.2, 'Pitombeira': 0.16, 'Santa Luzia': 0.12, 'Luís Alves (Roçado)': 0.1 };
 
 // distância (com sinal) para dentro da Av. do Contorno: até onde a cidade vai no leste
 const CIDADE = [...CONTORNO, [-110, -645], [-110, 475], [-262, 475], [-262, 930]];
@@ -48,7 +49,12 @@ export function bairroEm(x, z) {
   if (x > rioX(z)) return 'Beira do Jaguaribe';
   if (distBanabuiu(x, z) < 28) return 'Rio Banabuiú';
   if (distVarzea(x, z) < 10) return 'Riacho da Ilha';
-  if (x < -985 && x > -1635 && z > 770 && z < 1110) return 'Cidade Alta';
+  if (x < -985 && x > -2085 && z > 762 && z < 1245) {
+    if (z < ZCA - 8 && x > X(1045)) return 'Zona Rural'; // norte da pista, depois das últimas casas: loteamento vazio
+    if (z < ZCA - 130 && x > X(520)) return 'Zona Rural';
+    if (z > ZCA + 159 + 10 && x > X(290) && x < X(705)) return 'IFCE Cidade Alta';
+    return x < X(645) ? 'Cidade Alta' : 'Antônio Holanda';
+  }
   if (x >= -620 && x < -250 && z > -150 && z < 330) return 'Sítio Ilha';
   if ((x >= -240 && x <= -114 && z > 300 && z < 471) || (x >= -262 && x < 4 && z >= 471 && z < 780)) return 'Limoeirinho';
   if (x >= -240 && x <= 234 && z >= -344 && z <= 470) return 'Centro';
@@ -363,7 +369,7 @@ function casas(cons, cena) {
           const cantos = [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]].map(([a, b]) => [cx + a * cc + b * ss, cz - a * ss + b * cc]);
           const xs = cantos.map((p) => p[0]), zs = cantos.map((p) => p[1]);
           let ok = urbano && chao(cx, cz).ok && r() > 0.06;
-          if (ok) for (const [qx, qz] of cantos) if (!chao(qx, qz).ok || distRua(qx, qz) < 2.2 || distRios(qx, qz) < 28) { ok = false; break; }
+          if (ok) for (const [qx, qz] of [...cantos, [cx, cz]]) if (!chao(qx, qz).ok || distRua(qx, qz) < 2.2 || distRios(qx, qz) < 28) { ok = false; break; }
           if (ok) {
             const hs = cantos.map(([qx, qz]) => alturaTerreno(qx, qz));
             if (Math.max(...hs) - Math.min(...hs) > 2.2) ok = false;
@@ -395,7 +401,7 @@ function quintais(cons, cena) {
     if (dr < 15 || dr > 48) continue;
     if (!chao(px, pz).ok || alturaTerreno(px, pz) < -1.1) continue;
     const t = r();
-    const sul = pz > 600 && px > -262; // bairros novos do sul: menos casa nos fundos (é mais vazio de verdade e pesa menos)
+    const sul = pz > 600; // bairros novos do sul: menos casa nos fundos (é mais vazio de verdade e pesa menos)
     if (t < (sul ? 0.22 : 0.62)) { // casa dos fundos
       const w = 6.5 + r() * 2, d = 7 + r() * 2, ry = Math.floor(r() * 4) * Math.PI / 2;
       const m = Math.max(w, d) / 2 + 0.3;
@@ -472,8 +478,8 @@ function postes(cons) {
 
 // ---------- Começo da Cidade Alta (indo para o Centro): mercantis do lado direito da pista (a caixa d'água está em lugares.js)
 function mercantis(cons, cena) {
-  const r = rng(2024), x = -1475;
-  const zm = Math.round(zCE265(x) + 6.5 + 2.3 + 8);
+  const r = rng(2024), x = X(69);
+  const zm = Math.round(ZCA + 23 + 4.5 + 2.4 + 8);
   [[x - 18, 12], [x - 3, 11], [x + 12, 13]].forEach(([mx, w], i) => {
     reservar(mx - w / 2, zm - 8, mx + w / 2, zm + 8);
     casa(cons, mx, zm, Math.PI, w, 14, r, true, cena, -1, i === 1 ? 'MERCADINHO' : 'MERCANTIL', [['#1d4e89', '#ffffff'], ['#c1121f', '#ffffff'], ['#2a7d4f', '#ffd166']][i]);
@@ -594,9 +600,9 @@ function placasDeBairro(cena) {
     const z = zCE265(x), dz = zCE265(x + 2) - zCE265(x - 2);
     P(linhas, x, z + lado * 11, Math.atan2(4, dz), cor);
   };
-  naCE(['LIMOEIRO DO NORTE', 'Bem-vindo!'], -1730, 1, '#1f5f8b');
-  naCE(['CIDADE ALTA', 'Bairro Antônio Holanda'], -1620, -1);
-  naCE(['CIDADE ALTA', 'Bairro Antônio Holanda'], -1010, -1);
+  naCE(['LIMOEIRO DO NORTE', 'Bem-vindo!'], -2070, 1, '#1f5f8b');
+  naCE(['CIDADE ALTA'], -2032, -1);
+  naCE(['CIDADE ALTA', 'Bairro Antônio Holanda'], -1008, -1);
   naCE(['SÍTIO ILHA', '← Estrada da Várzea'], -722, -1);
   // onde o Banabuiú encontra o rio que sobe para o norte, a noroeste da Ilha
   P(['ENCONTRO DOS RIOS', 'Jaguaribe e Banabuiú'], -724, 700, Math.PI / 2, '#1f5f8b');

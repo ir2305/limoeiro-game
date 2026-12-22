@@ -108,8 +108,8 @@ export function criarMinimapa(canvas) {
   // nomes das ruas do Centro (aparecem quando aproxima)
   g.font = 'bold 8.5px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   const postos = [];
-  for (const e of ESTRADAS) { if (!e.nome || Math.abs(e.pts[0][0]) > 260 || e.anel) continue; let mel = 0, k = 0; for (let i = 0; i < e.pts.length - 1; i++) { const L = Math.hypot(e.pts[i + 1][0] - e.pts[i][0], e.pts[i + 1][1] - e.pts[i][1]); if (L > mel) { mel = L; k = i; } } if (mel * ESC < 40) continue; const [ax, az] = e.pts[k], [bx, bz] = e.pts[k + 1]; let a = Math.atan2(bz - az, bx - ax); if (a > Math.PI / 2 || a < -Math.PI / 2) a += Math.PI; const f = 0.42, x = m2p(ax + (bx - ax) * f), y = m2q(az + (bz - az) * f); if (postos.some(([p, q]) => Math.hypot(p - x, q - y) < 26)) continue; postos.push([x, y]); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#4a3f2c'; g.fillText(e.nome.replace('Rua ', 'R. ').replace('Travessa', 'Tv.'), 0, 0); g.restore(); }
-  g.font = '11px sans-serif'; g.fillStyle = 'rgba(60,50,40,0.8)'; g.textAlign = 'left'; g.fillText('Ruas do Centro: © colaboradores do OpenStreetMap', m2p(MUNDO.x0) + 8, m2q(MUNDO.z1) - 10); g.textAlign = 'center';
+  for (const e of ESTRADAS) { if (!e.nome || (Math.abs(e.pts[0][0]) > 260 && e.pts[0][0] > -1100) || e.anel) continue; let mel = 0, k = 0; for (let i = 0; i < e.pts.length - 1; i++) { const L = Math.hypot(e.pts[i + 1][0] - e.pts[i][0], e.pts[i + 1][1] - e.pts[i][1]); if (L > mel) { mel = L; k = i; } } if (mel * ESC < 40) continue; const [ax, az] = e.pts[k], [bx, bz] = e.pts[k + 1]; let a = Math.atan2(bz - az, bx - ax); if (a > Math.PI / 2 || a < -Math.PI / 2) a += Math.PI; const f = 0.42, x = m2p(ax + (bx - ax) * f), y = m2q(az + (bz - az) * f); if (postos.some(([p, q]) => Math.hypot(p - x, q - y) < 26)) continue; postos.push([x, y]); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#4a3f2c'; g.fillText(e.nome.replace('Rua ', 'R. ').replace('Travessa', 'Tv.'), 0, 0); g.restore(); }
+  g.font = '11px sans-serif'; g.fillStyle = 'rgba(60,50,40,0.8)'; g.textAlign = 'left'; g.fillText('Ruas do Centro e da Cidade Alta: © colaboradores do OpenStreetMap', m2p(MUNDO.x0) + 8, m2q(MUNDO.z1) - 10); g.textAlign = 'center';
   // nomes dos bairros
   g.font = 'bold 24px sans-serif'; g.textAlign = 'center';
   for (const b of BAIRROS) {
@@ -123,7 +123,7 @@ export function criarMinimapa(canvas) {
     g.font = 'italic bold 18px sans-serif'; g.fillStyle = '#1d4e7a'; g.textAlign = 'center'; g.fillText(txt, 0, 0); g.restore();
   };
   rotulo('Rio Jaguaribe', rioX(-250) + 40, -250, Math.atan2(1, -0.3));
-  rotulo('Rio Banabuiú', -1350, 698, 0.03);
+  rotulo('Rio Banabuiú', -1500, 645, 0.03);
   rotulo('Rio Jaguaribe', -240, -420, Math.PI / 2 + 0.05); // depois do encontro dos rios
   rotulo('encontro dos rios', -1000, 640, 0);
   rotulo('Rio Jaguaribe', -905, 1090, Math.PI / 2 - 0.05); rotulo('Rio Jaguaribe', -720, 330, -1.0);

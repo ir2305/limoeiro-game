@@ -12,6 +12,7 @@ import { montarLetreiros } from './placas.js';
 import { criarLugares } from './lugares.js';
 import { criarSaida } from './saida.js';
 import { criarRuasReais } from './ruasreais.js';
+import { criarCidadeAlta } from './cidadealta.js';
 import { criarRuasDoCentro, criarPrediosDoCentro } from './ruascentro.js';
 import { criarCiclistas, criarBicicleta } from './npc.js';
 import { Jogador } from './jogador.js';
@@ -164,6 +165,7 @@ async function iniciar(salvo) {
   criarLugares(cena, cons);
   criarSaida(cena, cons);
   criarRuasReais(cena, cons);
+  criarCidadeAlta(cena, cons);
   criarPrediosDoCentro(cena, cons);
   const atualizarRio = criarRio(cena, cons, tex);
 

@@ -19,7 +19,7 @@ const base = (x, z, ry, w, d) => { let a = 1e9, b = -1e9; const c = Math.cos(ry)
 
 // Fachada montada por andares. pav: uma palavra por andar, uma letra por vão:
 //  g portão de garagem · G porta de aço de loja · V vitrine · p porta · j janela com grade · b porta de sacada · - parede
-function fachada(cons, cena, r, o) {
+export function fachada(cons, cena, r, o) {
   const { x, z, ry, w, d, cor, pav, cor2 = '#ffffff' } = o, [y0, b] = base(x, z, ry, w, d), L = local(cons, x, y0, z, ry), f = d / 2, PE = o.pe || 3.2, n = pav.length, H = b + PE * n;
   const andar = (k) => (o.cores && o.cores[k]) || cor;
   pav.forEach((v, k) => {
@@ -55,7 +55,7 @@ const ANDA = (t) => t; void ANDA;
 
 // ---------- um lado de rua ----------
 // O: ponto na linha da frente das casas onde u = 0; a rua corre em (ux, uz) e a frente das casas olha para ry
-function lado(cons, cena, r, { ox, oz, ux, uz, ry }) {
+export function lado(cons, cena, r, { ox, oz, ux, uz, ry }) {
   const fx = Math.sin(ry), fz = Math.cos(ry), at = (u, v = 0) => [ox + ux * u + fx * v, oz + uz * u + fz * v];
   const cabe = (u0, w, d) => { const [x, z] = at(u0 + w / 2, -d / 2); if (!livreGirado(x, z, w, d, ry, 0.02)) return false; const n = Math.ceil(w / 3); for (let i = 0; i <= n; i++) for (const b of [0, -d / 2, -d]) { const [px, pz] = at(u0 + 0.2 + (w - 0.4) * i / n, b); if (distRua(px, pz) < 1.2 || !chao(px, pz).ok) return false; } return true; };
   const A = {

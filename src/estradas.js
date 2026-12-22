@@ -1,20 +1,16 @@
 // Ruas, avenidas e estradas de terra do mapa grande
 import * as THREE from 'three';
 import { luzDoCeu } from './ambiente.js';
-import { chao, alturaTerreno, BARRAGEM, CE265, ROTATORIA, zCE265, rioX, MUNDO } from './terreno.js';
+import { chao, alturaTerreno, BARRAGEM, CE265, ROTATORIA, zCE265, rioX, MUNDO, ZCA, X } from './terreno.js';
 
 const RB = BARRAGEM.x; // x da barragem
 const R = ROTATORIA;
 const naRot = (ang) => [R.x + Math.cos(ang) * R.r, R.z + Math.sin(ang) * R.r]; // ponto na borda da rotatória
 const bj = (z, d = 95) => [Math.round(rioX(z) + d), z]; // margem leste do Jaguaribe
 
-// Cidade Alta: ruas paralelas à CE-265 (deslocadas para o norte/sul) e travessas
-const CA_X = [-1600, -1336, -1135, -1055];
-const paralela = (off, x0 = -1600, x1 = -1055) => {
-  const xs = [x0, ...CA_X.filter((x) => x > x0 && x < x1), x1];
-  return xs.map((x) => [x, Math.round(zCE265(x) + off)]);
-};
-const travessa = (x, de, ate) => [[x, Math.round(zCE265(x) + de)], [x, Math.round(zCE265(x) + ate)]];
+// Cidade Alta: pontos [px do mapa, metros ao sul (+) ou norte (-) da CE-265]. As quadras seguem o OpenStreetMap
+const ca = (...p) => p.map(([px, d]) => [X(px), ZCA + d]);
+const FID = 23, MJ = 69, RT = 114, RN = 159, VF = 205; // níveis: Manoel Fidélis, Maria José, Rosa Tereza, Raimundo Nonato, Valdeci
 
 // tipo: avenida (asfalto com faixa), rua (asfalto com calçada), terra, calcamento.
 // principal: true = caminho que o povo mais usa (traçado vermelho dos prints do Isaac): mais largo e bem acabado
@@ -84,7 +80,7 @@ export const ESTRADAS = [
   { nome: 'Rua Padre Custódio', tipo: 'rua', w: 8, pts: [[-98, -204], [-46.7, -224], [25, -247.6], [105, -270.5]] },
   // rua de pedra tosca na frente da rodoviária (sai em frente à Hey! Burguer e dá a volta até a Cel. Antônio Joaquim)
   { tipo: 'calcamento', w: 7.6, pts: [[-20, 334.1], [-20, 318], [-20, 293], [-21.3, 288.4], [-25, 286], [-31, 285.6], [-45, 285.6]] },
-  { tipo: 'terra', w: 6, pts: [[-1510, 908], [-1440, 908]] }, // travessa atrás do largo da caixa d'água
+  { tipo: 'terra', w: 6, pts: ca([16, -33], [132, -33]) }, // travessa atrás do largo da caixa d'água
 
   // ---------- João XXIII e Monsenhor Otávio (leste do Centro) ----------
   { tipo: 'rua', w: 8, pts: [[237.5, -40], [558, -40]] },
@@ -134,19 +130,49 @@ export const ESTRADAS = [
   { nome: 'Rua da Boa Fé', tipo: 'rua', w: 8, pts: [[-45, -700], [82, -700], [230, -705]] },
   { tipo: 'rua', w: 8, pts: [[160, -640], [160, -745]] },
 
-  // ---------- Cidade Alta (bairro Antônio Holanda): quadras dos dois lados da CE-265 ----------
-  { tipo: 'rua', w: 8, pts: paralela(-55, -1580, -1210) },
-  { tipo: 'rua', w: 8, pts: paralela(-110, -1510, -1270) },
-  { nome: 'Rua Maria José Chaves de Almeida', tipo: 'rua', w: 8, pts: paralela(45) },
-  { nome: 'Rua Rosa Tereza de Jesus', tipo: 'rua', w: 8, pts: paralela(90) },
-  { nome: 'Rua Raimundo Nonato da Silva', tipo: 'rua', w: 8, pts: paralela(135, -1560, -1090) },
-  ...[-1510, -1440, -1370].map((x) => ({ tipo: 'rua', w: 8, pts: travessa(x, -110, 135) })),
-  { tipo: 'rua', w: 8, pts: travessa(-1580, -55, 135) },
-  ...[-1270].map((x) => ({ tipo: 'rua', w: 8, pts: travessa(x, -110, 135) })),
-  ...[-1210, -1150, -1090].map((x) => ({ tipo: 'rua', w: 8, pts: travessa(x, -55, 135) })),
-  // estradas de terra saindo da Cidade Alta para as roças
-  { tipo: 'terra', w: 6, pts: [[-1510, Math.round(zCE265(-1510) - 110)], [-1550, 765]] },
-  { tipo: 'terra', w: 6, pts: [[-1270, Math.round(zCE265(-1270) + 135)], [-1230, 1170], [-1200, 1250]] },
+  // ---------- Cidade Alta e Antônio Holanda: as ruas de verdade (forma e nome do OpenStreetMap, © colaboradores do OpenStreetMap) ----------
+  // Av. Manoel Fidélis Maia: de pedra, colada na CE-265, separada dela só pela faixa de mato com nim
+  { nome: 'Av. Manoel Fidélis Maia', tipo: 'rua', w: 9, pts: ca([20, FID], [518, FID], [1090, FID], [1322, FID]) },
+  { tipo: 'rua', w: 7, pts: ca([132, -20], [518, -20]) }, // a marginal do lado norte
+  { tipo: 'terra', w: 7, pts: ca([645, -20], [1040, -20]) },
+  { nome: 'Rua Maria José Chaves de Almeida', tipo: 'rua', w: 8, pts: ca([20, MJ], [516, MJ], [826, MJ]) },
+  { nome: 'Rua Rosa Tereza de Jesus', tipo: 'rua', w: 8, pts: ca([20, RT], [514, RT], [824, RT]) },
+  { nome: 'Rua Raimundo Nonato da Silva', tipo: 'rua', w: 8, pts: ca([20, RN], [512, RN], [750, RN], [1089, RN + 4]) },
+  { nome: 'Rua Valdeci Ferreira de Araújo', tipo: 'rua', w: 8, pts: ca([712, RN], [732, 192], [775, VF], [1088, VF], [1158, 232]) },
+  { nome: 'Rua Francisco Holanda Martins', tipo: 'rua', w: 8, pts: ca([20, 0], [20, RN], [6, 262]) },
+  { nome: 'Rua Dep. Joaquim Bento', tipo: 'rua', w: 8, pts: ca([128, 0], [124, RN], [112, 258]) },
+  { tipo: 'rua', w: 8, pts: ca([209, 0], [205, RN]) },
+  { nome: 'Rua Adolfo Casimiro', tipo: 'rua', w: 8, pts: ca([290, 0], [286, RN], [262, 240], [255, 264]) },
+  { tipo: 'rua', w: 8, pts: ca([6, 262], [112, 258], [255, 264]) },
+  { tipo: 'rua', w: 8, pts: ca([18, 206], [118, 206], [272, 206]) },
+  { tipo: 'rua', w: 8, pts: ca([368, 0], [364, RN]) },
+  { tipo: 'rua', w: 8, pts: ca([437, MJ], [430, RN]) },
+  { nome: 'Rua Raimundo Tomás de Aquino', tipo: 'avenida', w: 16, canteiro: 4, pts: ca([518, 0], [512, RN]) },
+  { nome: 'Rua João Conrado Guimarães', tipo: 'rua', w: 8, pts: ca([645, 0], [641, RN]) },
+  { nome: 'Rua Caetano Emílio de Oliveira', tipo: 'rua', w: 8, pts: ca([757, 0], [748, RN]) },
+  { nome: 'Rua Pedro Batista de Oliveira', tipo: 'rua', w: 8, pts: ca([828, 0], [823, RN], [820, VF]) },
+  { nome: 'Rua José Amâncio de Moura', tipo: 'rua', w: 8, pts: ca([980, FID], [978, RN + 3]) },
+  { tipo: 'rua', w: 8, pts: ca([1090, 0], [1089, RN + 4], [1088, VF]) },
+  { nome: 'Rua Alberto Guimarães Malveira', tipo: 'rua', w: 8, pts: ca([1090, 88], [1200, 106], [1275, 128]) },
+  { tipo: 'rua', w: 8, pts: ca([1089, RN + 4], [1160, 172], [1232, 206]) },
+  { nome: 'Rua Napoleão', tipo: 'rua', w: 8, pts: ca([1322, 0], [1275, 128], [1232, 206], [1158, 232], [1142, 275]) },
+  { tipo: 'terra', w: 6, pts: ca([1142, 275], [1110, 300]) },
+  { tipo: 'rua', w: 8, pts: ca([1212, FID], [1160, 172], [1158, 232]) },
+  { tipo: 'rua', w: 8, pts: ca([1378, 0], [1392, 70], [1540, 112]) }, // as casas antes do abatedouro
+  // lado norte
+  { nome: 'Rua José Bento Filho', tipo: 'rua', w: 8, pts: ca([16, 0], [16, -76], [64, -150], [132, -176]) },
+  { nome: 'Travessa Francisco Holanda Martins', tipo: 'rua', w: 8, pts: ca([132, 0], [132, -176]) },
+  { tipo: 'rua', w: 8, pts: ca([132, -76], [196, -76]) },
+  { tipo: 'rua', w: 8, pts: ca([196, 0], [196, -76], [198, -176]) },
+  { tipo: 'rua', w: 8, pts: ca([132, -176], [198, -176], [300, -168]) },
+  { nome: 'Travessa João Felício Costa', tipo: 'rua', w: 8, pts: ca([196, -76], [430, -76]) },
+  { nome: 'Rua Casimira Nunes de Andrade', tipo: 'rua', w: 8, pts: ca([197, -122], [475, -120], [480, -76], [518, -76]) },
+  { tipo: 'rua', w: 8, pts: ca([290, 0], [290, -122], [300, -168]) },
+  { tipo: 'rua', w: 8, pts: ca([397, 0], [397, -122]) },
+  { nome: 'Rua João Conrado Guimarães', tipo: 'rua', w: 8, pts: ca([518, 0], [518, -76], [645, -78], [860, -78]) },
+  { tipo: 'rua', w: 8, pts: ca([645, 0], [645, -78]) },
+  { tipo: 'rua', w: 8, pts: ca([760, 0], [760, -120]) },
+  { tipo: 'terra', w: 6, pts: ca([760, -120], [790, -190], [900, -205]) },
 
   // ---------- Sítio Ilha: a Estrada da Várzea (terra) sai da CE-265 logo depois da ponte (lado esquerdo),
   // atravessa a várzea e o riacho (pontezinha) e chega na Ilha, que fica colada no Centro (a pontezinha passa sobre o riacho) ----------
@@ -158,12 +184,13 @@ export const ESTRADAS = [
 
 // Continuação das estradas para fora da área jogável (só desenho: ninguém dirige lá)
 export const ESTRADAS_FORA = [
-  { tipo: 'avenida', w: 12, pts: [[-1780, 957], [-1980, 965], [-2160, 985]] },
+  { tipo: 'avenida', w: 12, pts: [[-2100, 985], [-2240, 1022]] },
+  { tipo: 'avenida', w: 12, pts: [[-2325, 880], [-2240, 1022], [-2195, 1200], [-2230, 1500]] },
   { tipo: 'avenida', w: 12, pts: [[-45, -750], [-55, -950], [-80, -1130]] },
   { tipo: 'avenida', w: 12, pts: [[-255, 1250], [-240, 1450], [-210, 1630]] },
   { tipo: 'avenida', w: 12, pts: [[MUNDO.x1, 40], [1300, 45], [1480, 60]] },
   { tipo: 'terra', w: 7, pts: [bj(-700), bj(-900), bj(-1130)] },
-  { tipo: 'terra', w: 6, pts: [[-1200, 1250], [-1150, 1420], [-1090, 1630]] },
+  { tipo: 'terra', w: 6, pts: [[X(1110), 1250], [X(1060), 1420], [X(1010), 1630]] },
 ];
 
 // pátios de pedra tosca (só desenho)

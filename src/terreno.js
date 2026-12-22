@@ -9,7 +9,7 @@ import { luzDoCeu } from './ambiente.js';
 
 // Área jogável (retângulo). Fora dela ainda tem chão de verdade (roças, carnaúbas, estradas que continuam)
 // e depois o chão vai liso até o horizonte: não tem "parede".
-export const MUNDO = { x0: -1780, x1: 1100, z0: -750, z1: 1250 };
+export const MUNDO = { x0: -2100, x1: 1100, z0: -750, z1: 1250 };
 export const BORDA = 380;        // faixa de terreno detalhado em volta da área jogável
 export const LIMITE_DURO = 140;  // passando disto (fora do MUNDO) não dá mais para andar
 export const TAM = Math.max(MUNDO.x1 - MUNDO.x0, MUNDO.z1 - MUNDO.z0); // (compatibilidade)
@@ -43,7 +43,7 @@ export function distLinha(x, z, pts) { return distSegs(x, z, pts._segs || (pts._
 // ---------- Rio Banabuiú ----------
 // vem do oeste correndo ao lado (norte) da Cidade Alta; no fim dela se divide: o braço desce para o sul
 // (é ele que a CE-265 cruza na ponte) e o rio segue para o leste e depois sobe para o norte, colado no Centro e no Roçado.
-export const BANABUIU = [[-2450, 650], [-1780, 690], [-1580, 710], [-1380, 735], [-1180, 728], [-1040, 690], [-900, 560], [-790, 390], [-690, 220], [-590, 50], [-470, -90],
+export const BANABUIU = [[-2650, 560], [-2100, 610], [-1800, 635], [-1580, 645], [-1380, 662], [-1180, 685], [-1040, 690], [-900, 560], [-790, 390], [-690, 220], [-590, 50], [-470, -90],
   [-330, -138], [-262, -156], [-238, -205], [-229, -330], [-226, -520], [-226, -750], [-240, -1150]];
 export const BRACO = [[-1040, 690], [-960, 742], [-905, 800], [-892, 840], [-905, 880], [-926, 925], [-935, 995], [-915, 1085],
   [-920, 1185], [-950, 1355], [-980, 1700]];
@@ -65,7 +65,9 @@ export const distRios = (x, z) => Math.min(distJaguaribe(x, z), distBanabuiu(x, 
 // (fica aqui porque o terreno e os bairros precisam dela)
 // A rotatória da saída fica onde é de verdade: bem ao sul da Clóvis Alexandrino, com o atacarejo e o Pinheiro do lado
 export const ROTATORIA = { x: -238, z: 843, r: 16 };
-export const CE265 = [[-1780, 957], [-1600, 955], [-1336, 926], [-1135, 940], [-1030, 934], [-962, 902.8], [-905, 880], [-850, 858], [-780, 850],
+// Cidade Alta: X(px) passa o x do mapa (zoom 17, centro -5.15,-38.14) para o jogo. Lá a CE-265 corre reta em z = ZCA
+export const ZCA = 950, X = (px) => Math.round((-905 + (px - 1815) * 0.62) * 10) / 10;
+export const CE265 = [[-2100, 985], [-2045, 964], [-1998, 950], [-1190, 950], [-1120, 947], [-1045, 934], [-962, 902.8], [-905, 880], [-850, 858], [-780, 850],
   [-640, 858], [-428, 868], [-310, 853], [ROTATORIA.x - ROTATORIA.r, ROTATORIA.z]];
 // z da CE-265 num x (a estrada só anda para o leste)
 export function zCE265(x) {
@@ -116,7 +118,7 @@ export function nivelAgua(x, z) {
 }
 
 // Cidade Alta: terreno mais alto, comprido ao longo da CE-265, descendo antes da ponte
-export const CIDADE_ALTA = { x0: -1600, x1: -1030, z: 955, altura: 5 };
+export const CIDADE_ALTA = { x0: -2060, x1: -1030, z: 1010, altura: 5 };
 
 export function alturaTerreno(x, z) {
   const dc = Math.hypot(x, z);
@@ -124,7 +126,7 @@ export function alturaTerreno(x, z) {
   // ondulação larga do sertão (bem suave) fora da cidade
   h += 0.9 * Math.sin(x / 210 + 1.3) * Math.sin(z / 170) * sm(500, 900, dc);
   // Cidade Alta: platô que desce antes da ponte
-  const fx = 1 - sm(-1100, -990, x), fz = 1 - sm(150, 230, Math.abs(z - CIDADE_ALTA.z));
+  const fx = 1 - sm(-1100, -990, x), fz = 1 - sm(255, 325, Math.abs(z - CIDADE_ALTA.z));
   h += CIDADE_ALTA.altura * fx * fz;
   // riacho da Ilha: chão baixo e largo, com o filete d'água no meio
   const dv = distVarzea(x, z);
@@ -199,7 +201,7 @@ function roca(x, z) {
 
 // zona urbana aproximada (para não pintar roça embaixo das casas)
 function urbano(x, z) {
-  if (x > -1620 && x < -1020 && z > 815 && z < 1100) return true;            // Cidade Alta
+  if (x > -2060 && x < -1020 && z > 765 && z < 1230 && !(x > -1380 && z < 940)) return true;            // Cidade Alta
   if (x > -255 && x < 480 && z > -620 && z < 900) return true;             // Centro, Roçado, Bom Nome, Pitombeira
   return false;
 }

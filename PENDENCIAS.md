@@ -132,3 +132,7 @@ Parte 24 (jogo): polícia com regra; movimento do personagem pelo San Andreas.
 - Nome do bairro mais em cima, menor e rápido. Saída com rotatória, atacarejo e Pinheiro no lugar do mapa; Cidade Alta na posição mais certa; mapa maior.
 - Casa por casa (pelas fotos de rua): Av. Cel. Francisco Remígio até a Dr. Gaspar, Dr. Gaspar (de z 8 a 248) e Clóvis Alexandrino. O que não foi visto em foto é aproximado.
 - Aproximado: distância até a Cidade Alta (menor que a real), ruas dela, nomes de comércio (genéricos), postos.
+
+## FEITO na Parte 27 (22/12, pedido de 11:09)
+- Cidade Alta com as ruas do OpenStreetMap e nomes; bairro Antônio Holanda separado; Av. Manoel Fidélis Maia casa por casa pelas fotos (12 pontos dos dois lados da pista). Caixa d'água, praça, igreja, posto, IFCE, areninha e abatedouro nas posições do mapa.
+- Aproximado: casas das ruas de dentro (modelo geral), nomes de loja, BR-116 só desenhada fora da área, Estrada da Várzea continua saindo depois da ponte.

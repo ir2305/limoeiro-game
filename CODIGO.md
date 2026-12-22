@@ -91,3 +91,8 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `cimento: true` na estrada = canteiro de calçadão (Remígio). Aviso do bairro: #aviso em cima, 1,3 s.
 - Nada de muro fino atravessando rua: o teste VAR precisa de raio 0,62 para enxergar.
 - Lugares da Cidade Alta: usar sempre x/z relativos à constante do lugar, nunca número solto.
+
+## Parte 27
+- Cidade Alta: `X(px)` e `ZCA` em terreno.js (px = coluna do mapa zoom 17, centro -5.15,-38.14; 0,62 m por px). Em estradas.js, `ca([px, metros ao sul], ...)`. A CE-265 é reta (z = 950) dentro do bairro. Distância de uma quadra à outra é esticada no sentido norte-sul para caber casa.
+- `src/cidadealta.js`: Av. Manoel Fidélis Maia (lado sul), beira norte da pista, faixas de mato com nim, ginásio e piscina do IFCE.
+- casas(): agora testa também o meio da casa (antes uma rua estreita podia passar por dentro dela).

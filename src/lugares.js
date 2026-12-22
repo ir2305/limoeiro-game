@@ -17,7 +17,7 @@ import { rng } from './util.js';
 const GX = 300, GZ = 298, M90 = Math.PI / 2;
 let gira = false;
 const G = (x, z) => (gira ? [GX - z, GZ + x] : [x, z]), gr = (ry) => (gira ? ry - M90 : ry);
-const { alturaTerreno, zCE265 } = T0;
+const { alturaTerreno, zCE265, ZCA, X } = T0;
 const chao = (x, z) => T0.chao(...G(x, z));
 const PLATAFORMAS = { push(p) { const [a, b] = G(p.x0, p.z0), [c, d] = G(p.x1, p.z1); T0.PLATAFORMAS.push({ x0: Math.min(a, c), x1: Math.max(a, c), z0: Math.min(b, d), z1: Math.max(b, d), y: p.y }); } };
 const addCaixa = (x0, z0, x1, z1) => C0.addCaixa(...G(x0, z0), ...G(x1, z1)), reservar = (x0, z0, x1, z1) => C0.reservar(...G(x0, z0), ...G(x1, z1));
@@ -36,11 +36,11 @@ export const HEY = { x: GX - HEY0.z, z: GZ + HEY0.x };
 export const XADREZ = { x: 65.5, z: 8.5 };
 // a travessa sai em frente à praça, do outro lado da avenida, e desce em curva entre as casas até a Cel. Antônio Joaquim
 export const TRAVESSA = [[-54.5, -4], [-62, -7], [-71, -13], [-80, -22], [-91, -33.5], [-104, -47]];
-export const CAIXA_DAGUA = { x: -1473, z: 920 };
-export const PRACA_CA = { x: -1289, z: 950 };
-export const IGREJA_CA = { x: -1292, z: 1042 };
+export const CAIXA_DAGUA = { x: X(74), z: ZCA - 21 };
+export const PRACA_CA = { x: X(515) - 23, z: ZCA + 43 };
+export const IGREJA_CA = { x: X(513) - 31, z: ZCA + 136.5 };
 export const ABATEDOURO = { x: -1018, z: 994 };
-export const POSTO = { x: -1292, z: 900 };
+export const POSTO = { x: X(518) + 28, z: ZCA - 28.5 };
 
 const VID = '#26384a', FERRO = '#2b2b2b', CIM = '#c9c3b6';
 
