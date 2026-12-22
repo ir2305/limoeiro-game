@@ -1,5 +1,6 @@
 // Arsenal: soco, taco, pistola, revólver, escopeta, submetralhadora, fuzil e rifle de precisão
 import * as THREE from 'three';
+import { luzEvento } from './luzes.js';
 import { chao } from './terreno.js';
 import { bate } from './colisao.js';
 
@@ -74,7 +75,7 @@ export function criarArma(cena, jogador) {
 
   const clarao = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaClarao(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
   clarao.visible = false; cena.add(clarao);
-  const luz = new THREE.PointLight('#ffcf70', 0, 14, 2); cena.add(luz);
+  const luz = luzEvento('#ffcf70', 14, 2);
   const MAXR = 8;
   const rastroGeo = new THREE.BufferGeometry();
   rastroGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXR * 6), 3));

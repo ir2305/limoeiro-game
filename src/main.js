@@ -24,7 +24,7 @@ import { criarSombras } from './sombras.js';
 import { rota } from './gps.js';
 import { distRua } from './estradas.js';
 import { criarArma, ARMAS } from './arma.js';
-import { LAMPADAS } from './luzes.js';
+import { LAMPADAS, luzEvento, luzUnica, atualizarLuzUnica } from './luzes.js';
 import { Veiculo } from './veiculos.js';
 import { uFarol } from './carroleve.js';
 import { criarPessoa, DETALHE, USAR3D } from './pessoas.js';
@@ -54,7 +54,7 @@ async function iniciar(salvo) {
   const tex = criarTexturas();
 
   status('Moldando o terreno e o Rio Jaguaribe...'); await pausa();
-  criarTerreno(cena, tex);
+  const detalheDoChao = criarTerreno(cena, tex);
   criarEstradas(cena, tex);
   const cons = new Construtor();
   const materiais = {
@@ -314,7 +314,7 @@ async function iniciar(salvo) {
 
   // ---------- carros: dano, fumaça e explosão ----------
   const matQueimado = new THREE.MeshStandardMaterial({ color: '#1c1a18', roughness: 0.95 });
-  const flash = new THREE.PointLight('#ff8a30', 0, 60, 2); cena.add(flash);
+  const flash = luzEvento('#ff8a30', 60, 2); cena.add(luzUnica);
   const queimando = [];
   // vida do veículo (como no San Andreas): aguenta várias batidas; fumaça branca < 60, preta < 35,
   // pega fogo com 15 ou menos e explode alguns segundos depois (dá tempo de pular fora)
@@ -391,13 +391,17 @@ async function iniciar(salvo) {
   const relogioTxt = () => { const h = Math.floor(hora), m = Math.floor((hora - h) * 60); return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); };
   const NLUZ = celLeve ? 2 : gfx.qualidade === 'leve' ? 3 : 8;
   const luzesPoste = [];
-  for (let i = 0; i < NLUZ; i++) { const l = new THREE.PointLight('#ffcf8a', 0, 26, 1.6); cena.add(l); luzesPoste.push(l); }
+  // de dia este grupo fica desligado: luz apagada também custa, porque a placa de vídeo faz a conta dela em cada ponto da tela
+  const gNoite = new THREE.Group(); cena.add(gNoite);
+  for (let i = 0; i < NLUZ; i++) { const l = new THREE.PointLight('#ffcf8a', 0, 26, 1.6); gNoite.add(l); luzesPoste.push(l); }
   const farolCarro = new THREE.SpotLight('#fff4dc', 0, 55, 0.55, 0.45, 1.2);
-  cena.add(farolCarro, farolCarro.target);
+  gNoite.add(farolCarro, farolCarro.target);
   let tempoLuz = 0;
   const atualizarLuzes = (dt) => {
     const noite = 1 - gfx.hora.dia;
     uFarol.value = 0.25 + noite * 0.75; // faróis e lanternas: fracos de dia, fortes à noite
+    gNoite.visible = noite > (gNoite.visible ? 0.015 : 0.03);
+    if (!gNoite.visible) { farolCarro.intensity = 0; return; }
     tempoLuz -= dt;
     if (tempoLuz <= 0) {
       tempoLuz = 0.5;
@@ -1085,6 +1089,7 @@ async function iniciar(salvo) {
       tInterior = 0; const cx = camera.position.x, cz = camera.position.z, q = gfx.qualidade;
       const [rp, rf, rs] = q === 'leve' ? [26, 220, 50] : q === 'ultra' ? [80, 480, 110] : [45, 350, 80];
       for (const v of veiculos) v.detalhe(cx, cz, v === emVeiculo ? 1e4 : rp, rf, rs);
+      detalheDoChao(cx, cz, q === 'leve' ? 0.7 : 1);
     }
     atualizarTransito(dt, obst, camera.position.x, camera.position.z, (v) => {
       const d = Math.hypot(v.pos.x - jogador.pos.x, v.pos.z - jogador.pos.z);
@@ -1203,6 +1208,7 @@ async function iniciar(salvo) {
       anel.rotation.y += dt;
       if (d < 7) { marcarDestino(null); mensagem('Você chegou ao destino!'); }
     }
+    atualizarLuzUnica();
     minimapa.desenhar(jogador.pos.x, jogador.pos.z, ctl.yaw, emVeiculo ? emVeiculo.ang : jogador.giro, rotaAtual, destino, policia.pontosMapa());
     gfx.desenhar();
   };
@@ -1302,6 +1308,8 @@ async function iniciar(salvo) {
   setTimeout(() => $('ajuda')?.classList.add('some'), 25000); // a ajuda some depois de um tempo
   if (erro3d) setTimeout(() => mensagem('Bonecos 3D não carregaram (' + erro3d.message + '). Usando os simples.'), 1500);
   $('carregando').classList.add('pronto');
+  // prepara os materiais da "outra metade do dia" com o jogo já rodando, para não engasgar quando anoitecer
+  setTimeout(() => { const v = gNoite.visible; gNoite.visible = !v; try { renderer.compile(cena, camera); } catch (e) { /* ok */ } gNoite.visible = v; }, 5000);
   // escala dinâmica: mede o tempo real do quadro e baixa a resolução se estiver travando
   let medT = 0, medN = 0, medAnt = performance.now();
   renderer.setAnimationLoop(() => {

@@ -2,6 +2,7 @@
 // e policiais que descem para prender (1-2 estrelas) ou atirar (3+ estrelas).
 // Também cuida do dono do carro roubado que às vezes vem tomar o carro de volta.
 import * as THREE from 'three';
+import { luzEvento } from './luzes.js';
 import { Veiculo } from './veiculos.js';
 import { criarPessoa, sentar } from './pessoas.js';
 import { ESTRADAS, sortearPontoDeRua } from './estradas.js';
@@ -52,7 +53,7 @@ export function criarPolicia(cena, ctx) {
   let pontos = 0, nivel = 0, tempoFuga = 0, tempoSpawn = 0, piscar = 0;
   const viaturas = [];
   const rotasSpawn = ESTRADAS.filter((e) => e.tipo === 'avenida' || e.tipo === 'rua');
-  const luzGiro = new THREE.PointLight('#ff3030', 0, 30, 2); cena.add(luzGiro);
+  const luzGiro = luzEvento('#ff3030', 30, 2);
 
   const nivelDe = (p) => { let n = 0; for (let i = 1; i < PONTOS.length; i++) if (p >= PONTOS[i]) n = i; return n; };
   const crime = (p) => {

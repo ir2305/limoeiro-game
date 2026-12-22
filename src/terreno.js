@@ -228,34 +228,59 @@ export function criarTerreno(cena, tex) {
   // ~5,5 m entre vértices dentro do mundo (o mapa antigo tinha 4,35 m em uma área 4x menor)
   const xs = eixo(MUNDO.x0, MUNDO.x1, 5.6, 19), zs = eixo(MUNDO.z0, MUNDO.z1, 5.6, 19);
   const nx = xs.length, nz = zs.length;
-  const pos = new Float32Array(nx * nz * 3), cores = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2);
-  const c = new THREE.Color();
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-    const x = xs[i], z = zs[j], k = j * nx + i;
-    const longe = i === 0 || j === 0 || i === nx - 1 || j === nz - 1;
-    const h = longe ? 0 : alturaTerreno(x, z);
-    pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = z;
-    if (longe) c.copy(CORES.seco).lerp(CORES.grama, 0.35);
-    else corChao(x, z, h, c);
-    cores[k * 3] = c.r; cores[k * 3 + 1] = c.g; cores[k * 3 + 2] = c.b;
-    uv[k * 2] = x / 9; uv[k * 2 + 1] = -z / 9;
+  const alt = new Float32Array(nx * nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) alt[j * nx + i] = i === 0 || j === 0 || i === nx - 1 || j === nz - 1 ? 0 : alturaTerreno(xs[i], zs[j]);
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: tex.chao, roughness: 1, metalness: 0, envMapIntensity: 0.5 });
+  mat.onBeforeCompile = (sh) => { // a textura segue a posição no mundo (não precisa guardar UV em cada vértice)
+    sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vec2(position.x, -position.z) / 9.0;');
+  };
+  // o chão é dividido em pedaços: o que está atrás da câmera não é desenhado, e longe usa menos triângulos
+  const LADO = 48, indices = new Map(), pedacos = [];
+  // índice de um pedaço de a x b quadrados, pulando de p em p, com uma "saia" na borda (esconde a emenda entre níveis)
+  const indice = (a, b, p) => {
+    const k = a + ',' + b + ',' + p; if (indices.has(k)) return indices.get(k);
+    const l = [], w = a + 1, n = w * (b + 1), L = (v, m) => { const o = []; for (let t = 0; t < m; t += p) o.push(t); o.push(m); return o; };
+    const I = L(0, a), J = L(0, b);
+    for (let j = 0; j < J.length - 1; j++) for (let i = 0; i < I.length - 1; i++) {
+      const q = J[j] * w + I[i], r = J[j] * w + I[i + 1], s2 = J[j + 1] * w + I[i], t = J[j + 1] * w + I[i + 1];
+      l.push(q, s2, r, r, s2, t);
+    }
+    // saia: norte, sul, oeste, leste (vértices extras depois da grade, na mesma ordem)
+    const saia = (borda, base, inv) => { for (let t = 0; t < borda.length - 1; t++) { const [u, U] = borda[t], [v, V] = borda[t + 1]; if (inv) l.push(u, v, base + U, v, base + V, base + U); else l.push(u, base + U, v, v, base + U, base + V); } };
+    saia(I.map((i) => [i, i]), n, true); saia(I.map((i) => [b * w + i, i]), n + w, false);
+    saia(J.map((j) => [j * w, j]), n + 2 * w, false); saia(J.map((j) => [j * w + a, j]), n + 2 * w + b + 1, true);
+    const at = new THREE.BufferAttribute(new Uint16Array(l), 1); indices.set(k, at); return at;
+  };
+  const c = new THREE.Color(), nv = new THREE.Vector3();
+  for (let j0 = 0; j0 < nz - 1; j0 += LADO) for (let i0 = 0; i0 < nx - 1; i0 += LADO) {
+    const a = Math.min(LADO, nx - 1 - i0), b = Math.min(LADO, nz - 1 - j0), w = a + 1, n = w * (b + 1), tot = n + 2 * w + 2 * (b + 1);
+    const pos = new Float32Array(tot * 3), nor = new Int8Array(tot * 4), cor = new Uint8Array(tot * 4);
+    let rio = false;
+    const por = (k, i, j, baixo) => {
+      const x = xs[i], z = zs[j], h = alt[j * nx + i];
+      pos[k * 3] = x; pos[k * 3 + 1] = h - baixo; pos[k * 3 + 2] = z;
+      const il = Math.max(0, i - 1), ir = Math.min(nx - 1, i + 1), jl = Math.max(0, j - 1), jr = Math.min(nz - 1, j + 1);
+      nv.set((alt[j * nx + il] - alt[j * nx + ir]) / (xs[ir] - xs[il]), 1, (alt[jl * nx + i] - alt[jr * nx + i]) / (zs[jr] - zs[jl])).normalize();
+      nor[k * 4] = nv.x * 127; nor[k * 4 + 1] = nv.y * 127; nor[k * 4 + 2] = nv.z * 127;
+      if (i === 0 || j === 0 || i === nx - 1 || j === nz - 1) c.copy(CORES.seco).lerp(CORES.grama, 0.35); else corChao(x, z, h, c);
+      cor[k * 4] = Math.min(1, c.r) * 255; cor[k * 4 + 1] = Math.min(1, c.g) * 255; cor[k * 4 + 2] = Math.min(1, c.b) * 255; cor[k * 4 + 3] = 255;
+      if (h < -1.2) rio = true;
+    };
+    for (let j = 0; j <= b; j++) for (let i = 0; i <= a; i++) por(j * w + i, i0 + i, j0 + j, 0);
+    for (let i = 0; i <= a; i++) { por(n + i, i0 + i, j0, 3); por(n + w + i, i0 + i, j0 + b, 3); }
+    for (let j = 0; j <= b; j++) { por(n + 2 * w + j, i0, j0 + j, 3); por(n + 2 * w + b + 1 + j, i0 + a, j0 + j, 3); }
+    const P = new THREE.BufferAttribute(pos, 3), N = new THREE.BufferAttribute(nor, 4, true), C = new THREE.BufferAttribute(cor, 4, true);
+    const niveis = [1, 2, 4].map((p) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', P); g.setAttribute('normal', N); g.setAttribute('color', C); g.setIndex(indice(a, b, p)); g.computeBoundingSphere(); return g; });
+    const m = new THREE.Mesh(niveis[2], mat);
+    m.receiveShadow = true; m.matrixAutoUpdate = false; cena.add(m);
+    pedacos.push({ m, niveis, rio, x0: xs[i0], x1: xs[i0 + a], z0: zs[j0], z1: zs[j0 + b], n: 2 });
   }
-  const idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
-  let q = 0;
-  for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    const a = j * nx + i, b = a + 1, d = a + nx, e = d + 1;
-    idx[q++] = a; idx[q++] = d; idx[q++] = b; idx[q++] = b; idx[q++] = d; idx[q++] = e;
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.BufferAttribute(cores, 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  g.setIndex(new THREE.BufferAttribute(idx, 1));
-  g.computeVertexNormals();
-  tex.chao.repeat.set(1, 1);
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, map: tex.chao, roughness: 1, metalness: 0, envMapIntensity: 0.5 }));
-  m.receiveShadow = true;
-  m.frustumCulled = false;
-  cena.add(m);
-  return m;
+  // chamar de vez em quando: escolhe o nível de cada pedaço pela distância até ele
+  return (cx, cz, k = 1) => {
+    for (const p of pedacos) {
+      const d = Math.hypot(Math.max(p.x0 - cx, 0, cx - p.x1), Math.max(p.z0 - cz, 0, cz - p.z1));
+      const n = d < 120 * k ? 0 : d < 420 * k || p.rio ? 1 : 2;
+      if (n !== p.n) { p.n = n; p.m.geometry = p.niveis[n]; }
+    }
+  };
 }
