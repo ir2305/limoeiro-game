@@ -1,7 +1,7 @@
 // Limoeiro do Norte — Parte 1 (mapa) + Parte 2 (veículos e gráficos novos)
 import * as THREE from 'three';
-import { criarTerreno, chao, foraDoMundo, MUNDO } from './terreno.js';
-import { criarEstradas } from './estradas.js';
+import { criarTerreno, chao, definirPiso, foraDoMundo, MUNDO } from './terreno.js';
+import { criarEstradas, alturaPiso } from './estradas.js';
 import { Construtor } from './construtor.js';
 import { bateParede, CAIXAS } from './colisao.js';
 import { criarRio } from './rio.js';
@@ -159,6 +159,7 @@ async function iniciar(salvo) {
   criarPlacasDeRua(cena, cons);
   criarMeioFioEFaixas(cena, cons);
   const malhasCidade = cons.montar(cena, materiais);
+  definirPiso(alturaPiso); // daqui em diante, pé e pneu encostam no asfalto
   const detalhes = malhasCidade.filter((m) => m.userData.det);
   const inteiras = malhasCidade.filter((m) => !m.userData.det);
   criarSombras(cena);

@@ -98,7 +98,7 @@ export function criarRio(cena, cons, tex) {
   const bx = BARRAGEM.x;
   const concreto = '#a8a59c';
   // muro da barragem (por onde passam carros e pessoas)
-  cons.add(PECA.caixa, concreto, bx, -4.8, bz, { sx: 88, sy: 4.8 + BARRAGEM.topo, sz: BARRAGEM.larg });
+  cons.add(PECA.caixa, concreto, bx, -4.9, bz, { sx: 88, sy: 4.8 + BARRAGEM.topo, sz: BARRAGEM.larg });
   // degrau de concreto do lado de baixo, onde a água bate
   cons.add(PECA.caixa, '#8f8c84', bx, -4.8, bz - meia - 1.5, { sx: 60, sy: 4.8 + AGUA_ABAIXO + 0.4, sz: 3 });
   // balizadores brancos e pretos nas bordas (como em passagem molhada)
@@ -174,7 +174,7 @@ export function criarRio(cena, cons, tex) {
       const a0 = -p.comp / 2 + i * passo, a1 = a0 + passo, y0 = alturaPonte(p, a0), y1 = alturaPonte(p, a1);
       const [cx, cz] = em((a0 + a1) / 2, 0), incl = Math.atan2(y1 - y0, passo), ym = (y0 + y1) / 2;
       const L = Math.hypot(passo, y1 - y0) + 0.05;
-      cons.add(PECA.caixa, p.semGuarda ? '#a9a49a' : '#b9b5ab', cx, ym - esp, cz, { sx: L, sy: esp, sz: p.larg, ry, rz: incl });
+      cons.add(PECA.caixa, p.semGuarda ? '#a9a49a' : '#b9b5ab', cx, ym - esp + (p.semGuarda ? 0.07 : -0.12), cz, { sx: L, sy: esp, sz: p.larg, ry, rz: incl }); // 12 cm abaixo: o asfalto passa por cima
       for (const s of [-1, 1]) {
         const [gx, gz] = em((a0 + a1) / 2, s * (p.larg / 2 - (p.semGuarda ? 0.12 : 0.3)));
         if (p.semGuarda) cons.add(PECA.caixa, '#cfcabd', gx, ym - 0.02, gz, { sx: L, sy: 0.14, sz: 0.24, ry, rz: incl });

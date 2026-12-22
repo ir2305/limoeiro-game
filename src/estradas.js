@@ -266,11 +266,15 @@ function malha(pos, cor, uv, offset, mapa, rugosidade = 0.9) {
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, luzDoCeu(new THREE.MeshStandardMaterial({
     vertexColors: true, map: mapa || null, roughness: rugosidade, metalness: 0, envMapIntensity: 0.5,
-    polygonOffset: true, polygonOffsetFactor: -offset, polygonOffsetUnits: -offset * 2,
+    // empurra a rua um pouco para o fundo (e o chão de terra mais ainda): ninguém briga com ninguém e o pé não some no asfalto
+    polygonOffset: true, polygonOffsetFactor: 5 - offset, polygonOffsetUnits: (5 - offset) * 2,
   })));
   m.receiveShadow = true;
   return m;
 }
+
+// quanto a rua (ou a calçada) é mais alta que o chão de terra neste ponto
+export function alturaPiso(x, z) { const d = distRua(x, z); return d <= 0 ? 0.07 : d < 2 ? 0.05 : 0; }
 
 export function criarEstradas(cena, tex) {
   const nova = () => ({ p: [], c: [], u: [] });

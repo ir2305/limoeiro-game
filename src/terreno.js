@@ -155,19 +155,23 @@ export function naPonte(x, z, folga = 0) {
   }
   return null;
 }
+// altura do piso da rua em cima do chão de terra (asfalto 7 cm, calçada 5 cm). Só é ligado depois que a cidade
+// está pronta: é onde o pé e o pneu encostam (antes eles ficavam 7 cm enterrados no asfalto)
+let piso = null;
+export function definirPiso(f) { piso = f; }
 export function chao(x, z) {
   for (const p of PLATAFORMAS) {
     if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) return { h: Math.max(p.y, alturaTerreno(x, z)), ok: true };
   }
   const p = naPonte(x, z);
-  if (p) return { h: Math.max(alturaPonte(p, _ao), alturaTerreno(x, z)), ok: true };
+  if (p) return { h: Math.max(alturaPonte(p, _ao), alturaTerreno(x, z)) + (piso ? 0.07 : 0), ok: true };
   if (Math.abs(z - BARRAGEM.z) < BARRAGEM.larg / 2 && Math.abs(x - BARRAGEM.x) < 43) {
     return { h: Math.max(BARRAGEM.topo, alturaTerreno(x, z)), ok: true };
   }
   const h = alturaTerreno(x, z);
   if (foraDoMundo(x, z) > LIMITE_DURO) return { h, ok: false };
   if (h < nivelAgua(x, z) + 0.35) return { h, ok: false };
-  return { h, ok: true };
+  return { h: piso ? h + piso(x, z) : h, ok: true };
 }
 
 const CORES = {
@@ -231,7 +235,7 @@ export function criarTerreno(cena, tex) {
   const nx = xs.length, nz = zs.length;
   const alt = new Float32Array(nx * nz);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) alt[j * nx + i] = i === 0 || j === 0 || i === nx - 1 || j === nz - 1 ? 0 : alturaTerreno(xs[i], zs[j]);
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: tex.chao, roughness: 1, metalness: 0, envMapIntensity: 0.5 });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: tex.chao, roughness: 1, metalness: 0, envMapIntensity: 0.5, polygonOffset: true, polygonOffsetFactor: 5, polygonOffsetUnits: 10 });
   mat.onBeforeCompile = (sh) => { // a textura segue a posição no mundo (não precisa guardar UV em cada vértice)
     sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vec2(position.x, -position.z) / 9.0;');
   };
