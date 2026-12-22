@@ -107,3 +107,8 @@ Parte 24 (jogo): polícia com regra; movimento do personagem pelo San Andreas.
 
 ## Carros mais realistas (perguntou em 22/12, 03:18; sugeri para a atualização SEGUINTE)
 - [ ] Lataria mais arredondada, para-lamas e capô com curva, farol/lanterna com profundidade, roda e pneu melhores, vão das portas, interior; começar por Sapão, Uninho, Bob Esponja, Vintão, Caçambão. Perguntei qual carro incomoda mais.
+
+## Ruas iguais às de hoje (perguntou em 22/12, 03:58: "é muito complicado?") - ESPERANDO "PODE FAZER"
+- Fonte: OpenStreetMap (abre no navegador na nuvem; tem nome, curva e mão de direção; pôr crédito "© colaboradores do OpenStreetMap"). O download em lote (overpass) falhou em 22/12; tentar de novo ou ler pela tela.
+- Hoje as ruas do jogo são uma grade reta simplificada e encolhida (~1 m do jogo = 5 m reais entre lugares).
+- Proposta: por partes, 1 Centro (ruas inclinadas, nomes, mão única, canteiros, Praça da Coluna da Hora, Mercado, Câmara), 2 Cidade Alta, 3 resto. Reposicionar igreja, rodoviária etc. junto; conferir casas, trânsito, GPS, pontes e peso.
