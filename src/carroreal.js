@@ -70,19 +70,34 @@ export function carroReal(C, cor) {
     return p;
   };
   const porta = (i) => { const z = (us[i][1] + us[i + 1][1]) / 2; return us[i][0] === W && vaos.some((p) => Math.abs(z - p) < fino * 0.9); };
-  const cLata = (i, j) => {
+  const pz1 = vaos[0], pz0 = vaos[1], naPorta = (a, b) => vaos.length > 1 && Math.max(a, b) <= pz1 + 1e-6 && Math.min(a, b) >= pz0 - 1e-6;
+  const cLata = (lado) => (i, j) => {
     const v = (vs[j] + vs[j + 1]) / 2, [X, Z] = us[i];
     if (porta(i) && v > 0.08) return 1;
+    if (lado > 0 && naPorta(us[i][1], us[i + 1][1]) && X === W && v > 0.1) return 1; // vão atrás da porta do motorista
     if (C.paraChoque && (Z > zi || Z < zj)) { const y = pLata(i, j)[1]; if (y < C.paraChoque) return 2; }
     if (C.saiaPreta && v < 0.13 && X > W * 0.98) return 2;
     return 0;
   };
-  for (const s of [1, -1]) { const m = grade(nu, nv, (i, j) => { const p = pLata(i, j); p[0] *= s; return p; }, cLata, [T, MR.vao, MR.plast], s > 0); G.add(m); if (s > 0) G.userData.lata = m; }
+  for (const s of [1, -1]) { const m = grade(nu, nv, (i, j) => { const p = pLata(i, j); p[0] *= s; return p; }, cLata(s), [T, MR.vao, MR.plast], s > 0); G.add(m); if (s > 0) G.userData.lata = m; }
+  // porta do motorista de verdade: uma folha com a mesma curva da lata, presa na dobradiça da frente
+  let folha = null;
+  if (vaos.length > 1) {
+    folha = new THREE.Group(); const hx = W * 0.99, hz = pz1 - 0.012, n1 = 12, n2 = 12;
+    const pt = (off) => (i, j) => { const z = lerp(hz, pz0 + 0.012, i / (n1 - 1)), topo = cint(z), b = Math.max(base(z), dentroArco(z)), y = lerp(lerp(b, topo, 0.1), topo - rol * 0.12, j / (n2 - 1)), p = S(W, z, y), q = Math.max(0, (y - (topo - rol)) / rol); if (q > 0) p[0] -= (1 - Math.sqrt(Math.max(0, 1 - q * q))) * rol * 1.2; return [p[0] - hx + off, p[1], p[2] - hz]; };
+    folha.add(grade(n1, n2, pt(0.004), () => 0, [T], true)); folha.add(grade(n1, n2, pt(-0.05), () => 0, [MR.painel], false));
+    folha.position.set(hx, 0, hz); G.add(folha);
+  }
   // ---- tampa: capô, base dos vidros e tampa de trás, tudo abaulado ----
   const ks = [-1, -0.93, -0.915, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 0.915, 0.93, 1], coroa = curva(C.coroa || [[R, 0.02], [0, 0.03], [F, 0.045]]);
   const nuT = nu, cap = grade(nuT, ks.length, (i, k) => { const p = pLata(i, nv - 1), t = ks[k], vinco = C.vinco ? C.vinco * Math.exp(-(((Math.abs(t) - 0.62) / 0.12) ** 2)) * sm(C.vidro.f0 + 0.05, C.vidro.f0 + 0.3, us[i][1]) : 0; return [p[0] * t, p[1] + coroa(us[i][1]) * (1 - t * t) * Math.min(1, us[i][0] / (W * 0.6)) + vinco, p[2]]; },
-    (i, k) => { const t = Math.abs((ks[k] + ks[k + 1]) / 2), z = us[i][1]; return z > C.vidro.f0 - 0.02 && z < F - 0.1 && t > 0.914 && t < 0.931 ? 1 : 0; }, [T, MR.vao], false);
+    (i, k) => { const t = Math.abs((ks[k] + ks[k + 1]) / 2), z = us[i][1]; if (C.bau && t < 0.9 && z <= C.bau[1] + 0.02 && us[i + 1][1] >= C.bau[0] - 0.02) return null; return z > C.vidro.f0 - 0.02 && z < F - 0.1 && t > 0.914 && t < 0.931 ? 1 : 0; }, [T, MR.vao], false);
   G.add(cap);
+  if (C.bau) { // caçamba da picape: fundo e laterais por dentro
+    const [za, zb] = C.bau, w = W * 0.86, y0 = C.bauY ?? 0.62, yt = cint((za + zb) / 2) - 0.02, L = zb - za, cxm = (sx, sy, sz, x, y, z, m) => { const k = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz).translate(x, y, z), m); G.add(k); };
+    cxm(w * 2, 0.04, L, 0, y0, (za + zb) / 2, MR.plast); for (const s of [-1, 1]) cxm(0.03, yt - y0, L, s * w, (yt + y0) / 2, (za + zb) / 2, MR.plast); for (const z of [za, zb]) cxm(w * 2, yt - y0, 0.03, 0, (yt + y0) / 2, z, MR.plast);
+    for (let k = -4; k <= 4; k++) cxm(0.05, 0.02, L, k * w / 4.6, y0 + 0.03, (za + zb) / 2, MR.vao); for (const s of [-1, 1]) cxm(0.42, 0.24, 0.72, s * (w - 0.2), y0 + 0.12, C.er, MR.plast);
+  }
   // ---- cabine: contorno na cintura -> contorno no teto, com as colunas inclinadas ----
   const V = C.vidro, up = [], lab = [];
   const rgF = V.rf ?? 0.2, rgR = V.rr ?? 0.16, wb = V.w0, wt = V.w1;
@@ -97,7 +112,8 @@ export function carroReal(C, cor) {
   const vc = [0, 0.05, 0.085, 0.25, 0.45, 0.65, 0.8, 0.88, 0.91, 0.955, 1], ncv = vc.length, tetoY = V.y1;
   const pCab = (i, j) => {
     const [xr, t] = up[i], v = vc[j], tt = Math.max(0, Math.min(1, t));
-    const z0 = lerp(V.f0, V.r0, tt), z1 = lerp(V.f1, V.r1, tt), y0 = cint(z0) - 0.012 + coroa(z0) * (1 - xr * xr) * 0.8, y1 = tetoY - (V.cai ?? 0.05) * tt * tt - 0.045 * xr ** 4;
+    const z0 = lerp(V.f0, V.r0, tt), z1 = lerp(V.f1, V.r1, tt + 4 * tt * (1 - tt) * (V.col ?? -0.13)), // coluna do meio quase em pé
+      y0 = cint(z0) - 0.012 + coroa(z0) * (1 - xr * xr) * 0.8, y1 = tetoY - (V.cai ?? 0.05) * tt * tt - 0.045 * xr ** 4;
     const vv = v, bojo = Math.sin(v * Math.PI) * 0.028, cx = lerp(wb, wt, vv ** 1.15), curv = (1 - xr * xr) * 0.07;
     let z = lerp(z0, z1, 1 - (1 - vv) ** 1.12); if (tt < 0.02) z += curv * (1 - v * 0.4) + bojo * 0.6; else if (tt > 0.98) z -= curv * 0.6 + bojo * 0.6;
     const q = Math.max(0, (v - 0.88) / 0.12), x = xr * cx * (V.barC ? 1 - V.barC * (2 * tt - 1) ** 2 : 1) + (xr > 0.9 ? bojo : 0) - q * q * 0.035 * xr;
@@ -111,6 +127,9 @@ export function carroReal(C, cor) {
   }
   const kt = [-1, -0.9, -0.7, -0.4, 0, 0.4, 0.7, 0.9, 1];
   G.add(grade(up.length, kt.length, (i, k) => { const p = pCab(i, ncv - 1), t = kt[k]; return [p[0] * t, p[1] + 0.035 * (1 - t ** 4) * Math.min(1, up[i][0] * 1.4), p[2]]; }, () => 0, [T], false));
+  { // forro do teto (senão a cor da lata aparece por dentro)
+    const fr = grade(up.length, 3, (i, k) => { const p = pCab(i, ncv - 1); return [p[0] * (k - 1) * 0.97, p[1] - 0.03, p[2] * 0.97]; }, () => 0, [MR.painel], true); fr.castShadow = false; G.add(fr);
+  }
   // ---- remendos assentados na lata: faróis, grade, lanternas, frisos ----
   const uDe = (sup) => { let L = [0]; for (let i = 1; i < nu; i++) L.push(L[i - 1] + Math.hypot(us[i][0] - us[i - 1][0], us[i][1] - us[i - 1][1])); return L; };
   const Lu = uDe(), noCont = (d) => { let i = 0; while (i < nu - 2 && Lu[i + 1] < d) i++; const t = (d - Lu[i]) / (Lu[i + 1] - Lu[i]); return [lerp(us[i][0], us[i + 1][0], t), lerp(us[i][1], us[i + 1][1], t)]; };
@@ -138,7 +157,8 @@ export function carroReal(C, cor) {
   // retrovisores, maçanetas, limpadores e escapamento
   for (const s of [-1, 1]) {
     const mz = V.f0 - 0.24, mx = W * 0.97, my = cint(mz) + 0.06; const c = new THREE.SphereGeometry(1, 12, 8).scale(0.11, 0.07, 0.062).translate(s * (mx + 0.11), my + 0.02, mz); P.push([c, C.retroPreto ? MR.plast : T]); cx(0.1, 0.03, 0.05, s * (mx + 0.01), my - 0.01, mz + 0.01, MR.plast); P.push([new THREE.CircleGeometry(1, 14).scale(0.09, 0.055, 1).rotateY(Math.PI).translate(s * (mx + 0.11), my + 0.02, mz - 0.058), MR.cromo]);
-    for (const mzz of C.macanetas || []) { const y = cint(mzz) - 0.115, p = S(W, mzz, y); P.push([new THREE.CapsuleGeometry(0.014, 0.12, 3, 8).rotateX(Math.PI / 2).translate(s * (p[0] + 0.018), y, mzz), C.macPreta ? MR.plast : T]); cx(0.006, 0.05, 0.12, s * (p[0] + 0.002), y - 0.004, mzz, MR.vao); }
+    for (const mzz of C.macanetas || []) {
+      const y = cint(mzz) - 0.115, p = S(W, mzz, y); P.push([new THREE.CapsuleGeometry(0.014, 0.12, 3, 8).rotateX(Math.PI / 2).translate(s * (p[0] + 0.018), y, mzz), C.macPreta ? MR.plast : T]); cx(0.006, 0.05, 0.12, s * (p[0] + 0.002), y - 0.004, mzz, MR.vao); }
     const a = pCab(2, 1), w0 = [s > 0 ? 0.1 : -0.5, a[1] - 0.0, a[2] + 0.02]; P.push([new THREE.BoxGeometry(0.5, 0.012, 0.018).rotateZ(-0.05).translate(w0[0] + 0.22, a[1] + 0.015, a[2] + 0.012), MR.preto]);
   }
   P.push([new THREE.CylinderGeometry(0.026, 0.026, 0.14, 12, 1, false).rotateX(Math.PI / 2).translate(-W * 0.55, (C.saia ?? 0.27) + 0.04, R + 0.02), MR.cromo]);
@@ -149,7 +169,7 @@ export function carroReal(C, cor) {
   const rodas = [], frente = [];
   for (const [e, f] of [[C.ef, true], [C.er, false]]) for (const s of [1, -1]) { const piv = new THREE.Group(); piv.position.set(s * (W - (C.larg ?? 0.2) / 2 - 0.012), yR, e); const rd = rodaReal(s, yR, C.larg ?? 0.2, C.roda); piv.add(rd); G.add(piv); rodas.push(rd); if (f) frente.push(piv); }
   if (C.placa) { const t = C.placa.tex(C.placa.txt); for (const tr of [false, true]) { const y = tr ? C.placa.yT : C.placa.yF, p = ponto(0, y, 0.022, tr), pl = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.13), new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 })); pl.position.set(0, y, p[2]); pl.rotation.y = tr ? Math.PI : 0; G.add(pl); } }
-  return { grupo: G, rodas, frente, corpo: G.userData.lata, comp: F - R, alt: tetoY };
+  return { grupo: G, rodas, frente, porta: folha, corpo: G.userData.lata, comp: F - R, alt: tetoY };
 }
 
 // pneu com ombro e sulcos, aro com raios em relevo, disco de freio atrás e parafusos

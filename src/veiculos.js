@@ -88,51 +88,6 @@ export function roda(r = 1, larg = 1) {
   return m;
 }
 
-function modeloCarro(cor, picape = false) {
-  const g = new THREE.Group();
-  const p = tinta(cor);
-  const pecas = [];
-  if (!picape) {
-    pecas.push([extrudar([[-2.15, 0.3], [2.15, 0.3], [2.18, 0.6], [2.02, 0.86], [1.1, 0.96], [-1.5, 0.98], [-2.08, 0.93], [-2.2, 0.65]], 1.8), p]);
-    pecas.push([extrudar([[1.12, 0.94], [0.42, 1.4], [-0.9, 1.42], [-1.55, 0.96]], 1.62, 0.04), MAT.vidro]);
-    pecas.push([caixa(1.5, 0.06, 1.28, 0, 1.42, -0.24), p]);
-  } else {
-    pecas.push([extrudar([[-2.4, 0.35], [2.35, 0.35], [2.38, 0.65], [2.2, 0.95], [1.25, 1.02], [-2.4, 1.0]], 1.86), p]);
-    pecas.push([extrudar([[1.25, 1.0], [0.6, 1.55], [-0.45, 1.57], [-0.55, 1.0]], 1.66, 0.04), MAT.vidro]);
-    pecas.push([caixa(1.56, 0.06, 1.0, 0, 1.56, 0.07), p]);
-    pecas.push([caixa(1.7, 0.15, 1.75, 0, 1.0, -1.45), MAT.plastico]); // caçamba
-  }
-  const L = picape ? 2.4 : 2.18;
-  pecas.push([caixa(1.84, 0.22, 0.16, 0, 0.42, L), MAT.plastico]);
-  pecas.push([caixa(1.84, 0.22, 0.16, 0, 0.42, -L), MAT.plastico]);
-  pecas.push([caixa(0.36, 0.15, 0.06, 0.6, 0.72, L - 0.03), MAT.farol]);
-  pecas.push([caixa(0.36, 0.15, 0.06, -0.6, 0.72, L - 0.03), MAT.farol]);
-  pecas.push([caixa(0.38, 0.14, 0.06, 0.64, 0.8, -L + 0.02), MAT.lanterna]);
-  pecas.push([caixa(0.38, 0.14, 0.06, -0.64, 0.8, -L + 0.02), MAT.lanterna]);
-  pecas.push([caixa(0.5, 0.13, 0.03, 0, 0.45, L + 0.09), MAT.placa]);
-  pecas.push([caixa(0.5, 0.13, 0.03, 0, 0.45, -L - 0.09), MAT.placa]);
-  pecas.push([caixa(0.06, 0.06, 0.18, 0.93, 0.95, 0.95), MAT.plastico]); // retrovisores
-  pecas.push([caixa(0.06, 0.06, 0.18, -0.93, 0.95, 0.95), MAT.plastico]);
-  const corpo = juntar(pecas);
-  g.add(corpo);
-  // porta do motorista (lado esquerdo), que abre quando alguém entra ou é puxado para fora
-  const porta = new THREE.Group();
-  const zDob = picape ? 1.2 : 0.95, comp = picape ? 1.15 : 1.25, xLado = picape ? 0.94 : 0.915;
-  porta.position.set(xLado, 0, zDob);
-  const chapa = juntar([[caixa(0.05, 0.56, comp, 0, 0.66, -comp / 2), p], [caixa(0.03, 0.34, comp - 0.25, -0.06, 1.13, -comp / 2 - 0.05), MAT.vidro],
-    [caixa(0.04, 0.04, 0.16, 0.035, 0.82, -0.25), MAT.cromo]]);
-  porta.add(chapa);
-  g.add(porta);
-  const eixo = picape ? 1.5 : 1.33;
-  const rodas = [], frente = [];
-  for (const [x, z] of [[0.82, eixo], [-0.82, eixo], [0.82, -eixo], [-0.82, -eixo]]) {
-    const piv = new THREE.Group(); piv.position.set(x, 0.34, z);
-    const r = roda(); piv.add(r); g.add(piv);
-    rodas.push(r); if (z > 0) frente.push(piv);
-  }
-  return { grupo: g, rodas, frente, corpo, porta };
-}
-
 function modeloMoto(cor) {
   const g = new THREE.Group();
   const p = tinta(cor);
@@ -164,8 +119,8 @@ export class Veiculo {
     this.spec = TIPOS[tipo];
     // cada tipo é montado uma vez e fundido em poucas malhas (carroleve.js); aqui só muda a cor
     const m = tipo === 'viatura' ? carroLeve('popular', cor, FROTA.popular.modelo)
-      : FROTA[tipo] ? carroLeve(tipo, cor, ['sapao', 'escadinha', 'popular'].includes(tipo) ? FROTA[tipo].modelo : () => FROTA[tipo].modelo())
-        : carroLeve(tipo, cor, tipo === 'moto' ? modeloMoto : tipo === 'bicicleta' ? (c) => ({ grupo: criarBicicleta(c), rodas: [], frente: [] }) : (c) => modeloCarro(c, tipo === 'picape'));
+      : FROTA[tipo] ? carroLeve(tipo, cor, ['sapao', 'escadinha', 'popular', 'carro', 'picape'].includes(tipo) ? FROTA[tipo].modelo : () => FROTA[tipo].modelo())
+        : carroLeve(tipo, cor, tipo === 'moto' ? modeloMoto : tipo === 'bicicleta' ? (c) => ({ grupo: criarBicicleta(c), rodas: [], frente: [] }) : modeloMoto);
     this.perto = m.perto; this.longe = m.longe;
     this.modelo = new THREE.Group();
     this.modelo.add(m.grupo);

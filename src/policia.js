@@ -33,9 +33,9 @@ function criarViatura(x, z, ang) {
   const alvo = v.modelo;
   for (const sd of [-1, 1]) {
     const f = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.14, 3.2), matFaixa);
-    f.position.set(sd * 0.785, 0.7, -0.05); alvo.add(f);
+    f.position.set(sd * 0.806, 0.7, -0.05); alvo.add(f);
     const f2 = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.05, 3.2), matPreto);
-    f2.position.set(sd * 0.785, 0.6, -0.05); alvo.add(f2);
+    f2.position.set(sd * 0.806, 0.6, -0.05); alvo.add(f2);
   }
   const base = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.08, 0.32), matPreto);
   base.position.set(0, 1.47, -0.3); alvo.add(base);
