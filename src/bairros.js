@@ -15,10 +15,10 @@ import { registrarLampada } from './luzes.js';
 // posições conferidas no mapa de verdade (dez/2026)
 export const BAIRROS = [
   { nome: 'Centro', x: 0, z: -40, cor: '#e9c46a' },
-  { nome: 'Cidade Alta', x: -985, z: 80, cor: '#e07a5f' },
+  { nome: 'Cidade Alta', x: -1315, z: 985, cor: '#e07a5f' },
   { nome: 'Sítio Ilha', x: -420, z: 40, cor: '#5c9b45' },
-  { nome: 'Bom Jesus', x: -370, z: 420, cor: '#b7c17a' },
-  { nome: 'Limoeirinho', x: -165, z: 372, cor: '#d9b06a' },
+  { nome: 'Bom Jesus', x: -560, z: 960, cor: '#b7c17a' },
+  { nome: 'Limoeirinho', x: -165, z: 610, cor: '#d9b06a' },
   { nome: 'Luís Alves (Roçado)', x: -55, z: -490, cor: '#6aa6d6' },
   { nome: 'Santa Luzia', x: 150, z: -440, cor: '#9ab6d9' },
   { nome: 'Boa Fé', x: 70, z: -705, cor: '#7fb0a8' },
@@ -26,20 +26,20 @@ export const BAIRROS = [
   { nome: 'Monsenhor Otávio', x: 395, z: -130, cor: '#c9b57f' },
   { nome: 'João XXIII', x: 395, z: 150, cor: '#d4a5c9' },
   { nome: 'Brotolândia', x: 55, z: 510, cor: '#c7a6dd' },
-  { nome: 'Socorro', x: 60, z: 625, cor: '#e0b08a' },
+  { nome: 'Socorro', x: 60, z: 735, cor: '#e0b08a' },
   { nome: 'Pitombeira', x: 235, z: 600, cor: '#d98f8f' },
-  { nome: 'Populares', x: 420, z: 470, cor: '#a9c4a0' },
+  { nome: 'Populares', x: 400, z: 520, cor: '#a9c4a0' },
   { nome: 'Barragem das Pedrinhas', x: BARRAGEM.x, z: BARRAGEM.z, cor: '#3d8fb0' },
 ];
 // bairros com casas (o resto é rio, sítio ou zona rural)
 export const URBANOS = BAIRROS.map((b) => b.nome).filter((n) => !/Ilha|Barragem|Bom Jesus/.test(n));
 // bairros mais simples (casas menores, muita sem reboco) e os mais novos, com muito terreno vazio
 const SIMPLES = ['Luís Alves (Roçado)', 'Bom Nome', 'Boa Fé', 'Populares', 'Cidade Alta'];
-const VAZIO = { 'Bom Nome': 0.22, 'Populares': 0.2, 'Boa Fé': 0.3, 'Monsenhor Otávio': 0.24, 'João XXIII': 0.12, 'Socorro': 0.28, 'Brotolândia': 0.2, 'Pitombeira': 0.16, 'Santa Luzia': 0.12, 'Luís Alves (Roçado)': 0.1 };
+const VAZIO = { 'Bom Nome': 0.22, 'Populares': 0.2, 'Boa Fé': 0.3, 'Monsenhor Otávio': 0.24, 'João XXIII': 0.12, 'Socorro': 0.36, 'Limoeirinho': 0.12, 'Brotolândia': 0.2, 'Pitombeira': 0.16, 'Santa Luzia': 0.12, 'Luís Alves (Roçado)': 0.1 };
 
 // distância (com sinal) para dentro da Av. do Contorno: até onde a cidade vai no leste
-const CIDADE = [...CONTORNO, [-110, -645], [-110, 650]];
-const dentroDoContorno = (x, z) => x > -110 && dentroDe(CIDADE, x, z);
+const CIDADE = [...CONTORNO, [-110, -645], [-110, 475], [-262, 475], [-262, 930]];
+const dentroDoContorno = (x, z) => x > -263 && dentroDe(CIDADE, x, z);
 
 export function bairroEm(x, z) {
   if (foraDoMundo(x, z) > 0) return 'Saindo de Limoeiro';
@@ -48,20 +48,21 @@ export function bairroEm(x, z) {
   if (x > rioX(z)) return 'Beira do Jaguaribe';
   if (distBanabuiu(x, z) < 28) return 'Rio Banabuiú';
   if (distVarzea(x, z) < 10) return 'Riacho da Ilha';
-  if (x < -655 && x > -1300 && z > -100 && z < 250) return 'Cidade Alta';
-  if (x >= -655 && x < -250 && z > -150 && z < zCE265(x) - 8) return 'Sítio Ilha';
-  if (x >= -240 && x <= -114 && z > 300 && z < 470) return 'Limoeirinho';
+  if (x < -985 && x > -1635 && z > 770 && z < 1110) return 'Cidade Alta';
+  if (x >= -620 && x < -250 && z > -150 && z < 330) return 'Sítio Ilha';
+  if ((x >= -240 && x <= -114 && z > 300 && z < 471) || (x >= -262 && x < 4 && z >= 471 && z < 780)) return 'Limoeirinho';
   if (x >= -240 && x <= 234 && z >= -344 && z <= 470) return 'Centro';
-  if (x < -114 && x > -560 && z > 250 && z < 640) return 'Bom Jesus';
+  if (x < -262 && x > -880 && z > zCE265(x) - 75 && z < 1130) return 'Bom Jesus';
   if (x > -200 && x <= 0 && z < -344 && z > -648) return 'Luís Alves (Roçado)';
   if (x > -45 && x < 250 && z <= -630 && z > -748) return 'Boa Fé';
   if (!dentroDoContorno(x, z)) return 'Zona Rural';
+  if (x < -28 && z > 780) return 'Bom Jesus'; // em volta da rotatória só tem campo, atacarejo, Pinheiro e posto
   if (z < -200) return x > 320 ? 'Bom Nome' : 'Santa Luzia';
   if (z < 20) return 'Monsenhor Otávio';
   if (z < 320) return 'João XXIII';
-  if (x > 330) return 'Populares';
+  if (x > 330) return z < 670 ? 'Populares' : 'Pitombeira';
   if (z < 470) return 'João XXIII';
-  if (x > 165) return 'Pitombeira';
+  if (x > 165 && z < 670) return 'Pitombeira';
   return z < 562 ? 'Brotolândia' : 'Socorro';
 }
 
@@ -394,14 +395,15 @@ function quintais(cons, cena) {
     if (dr < 15 || dr > 48) continue;
     if (!chao(px, pz).ok || alturaTerreno(px, pz) < -1.1) continue;
     const t = r();
-    if (t < 0.62) { // casa dos fundos
+    const sul = pz > 600 && px > -262; // bairros novos do sul: menos casa nos fundos (é mais vazio de verdade e pesa menos)
+    if (t < (sul ? 0.22 : 0.62)) { // casa dos fundos
       const w = 6.5 + r() * 2, d = 7 + r() * 2, ry = Math.floor(r() * 4) * Math.PI / 2;
       const m = Math.max(w, d) / 2 + 0.3;
       if (!livreDeTudo(px - m, pz - m, px + m, pz + m, 0.1)) continue;
       let ok = true;
       for (const [a, b] of [[-m, -m], [m, -m], [-m, m], [m, m]]) if (!chao(px + a, pz + b).ok || distRua(px + a, pz + b) < 3 || distRios(px + a, pz + b) < 28) ok = false;
       if (ok) casa(cons, px, pz, ry, w, d, r, false, cena, -1);
-    } else if (t < 0.9) { // quintal com árvore grande
+    } else if (t < (sul ? 0.45 : 0.9)) { // quintal com árvore grande
       if (!livreDeTudo(px - 1, pz - 1, px + 1, pz + 1, 0.1)) continue;
       const h = chao(px, pz).h;
       cons.add(PECA.caixa, ['#8a8a4e', '#7d8a4a', '#9a8f5c'][Math.floor(r() * 3)], px, h - 0.12, pz, { sx: 8.5, sy: 0.16, sz: 8.5 });
@@ -470,7 +472,7 @@ function postes(cons) {
 
 // ---------- Começo da Cidade Alta (indo para o Centro): mercantis do lado direito da pista (a caixa d'água está em lugares.js)
 function mercantis(cons, cena) {
-  const r = rng(2024), x = -1145;
+  const r = rng(2024), x = -1475;
   const zm = Math.round(zCE265(x) + 6.5 + 2.3 + 8);
   [[x - 18, 12], [x - 3, 11], [x + 12, 13]].forEach(([mx, w], i) => {
     reservar(mx - w / 2, zm - 8, mx + w / 2, zm + 8);
@@ -483,7 +485,7 @@ function sitio(cons, cena) {
   const r = rng(555);
   const roca = [
     [-480, 30, 40, 40, '#5f8f3a'], [-385, -95, 60, 26, '#7aa548'], [-280, 30, 34, 56, '#4f8a36'],
-    [-400, 70, 44, 34, '#8db55a'], [-300, 150, 30, 40, '#5f8f3a'], [-450, -95, 40, 24, '#6c9a40'],
+    [-400, 70, 44, 34, '#8db55a'], [-300, 150, 30, 40, '#5f8f3a'], [-395, 200, 46, 34, '#6c9a40'], [-330, 240, 40, 40, '#7aa548'],
   ];
   for (const [cx, cz, w, d, cor] of roca) {
     if (!chao(cx, cz).ok || !livreDeTudo(cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2, 0)) continue;
@@ -494,7 +496,7 @@ function sitio(cons, cena) {
     reservar(cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2);
   }
   // casas de sítio com alpendre
-  for (const [x, z, ry] of [[-500, -60, 0], [-360, -20, -Math.PI / 2], [-305, 40, Math.PI / 2], [-390, 105, 0], [-505, 130, Math.PI / 2], [-455, 140, -Math.PI / 2]]) {
+  for (const [x, z, ry] of [[-500, -60, 0], [-360, -20, -Math.PI / 2], [-305, 40, Math.PI / 2], [-390, 105, 0], [-505, 130, Math.PI / 2], [-420, 140, -Math.PI / 2]]) {
     if (!chao(x, z).ok || !livreDeTudo(x - 6, z - 6, x + 6, z + 6, 0)) continue;
     const h = chao(x, z).h - 0.15;
     const L = local(cons, x, h, z, ry);
@@ -592,27 +594,27 @@ function placasDeBairro(cena) {
     const z = zCE265(x), dz = zCE265(x + 2) - zCE265(x - 2);
     P(linhas, x, z + lado * 11, Math.atan2(4, dz), cor);
   };
-  naCE(['LIMOEIRO DO NORTE', 'Bem-vindo!'], -1400, 1, '#1f5f8b');
-  naCE(['CIDADE ALTA', 'Bairro Antônio Holanda'], -1290, -1);
-  naCE(['CIDADE ALTA', 'Bairro Antônio Holanda'], -680, -1);
-  naCE(['SÍTIO ILHA', '← Estrada da Várzea'], -505, -1);
+  naCE(['LIMOEIRO DO NORTE', 'Bem-vindo!'], -1730, 1, '#1f5f8b');
+  naCE(['CIDADE ALTA', 'Bairro Antônio Holanda'], -1620, -1);
+  naCE(['CIDADE ALTA', 'Bairro Antônio Holanda'], -1010, -1);
+  naCE(['SÍTIO ILHA', '← Estrada da Várzea'], -722, -1);
   // onde o Banabuiú encontra o rio que sobe para o norte, a noroeste da Ilha
-  P(['ENCONTRO DOS RIOS', 'Jaguaribe e Banabuiú'], -300, -121, Math.PI, '#1f5f8b');
-  naCE(['CENTRO', 'Rodoviária ↑'], -185, -1);
+  P(['ENCONTRO DOS RIOS', 'Jaguaribe e Banabuiú'], -724, 700, Math.PI / 2, '#1f5f8b');
+  naCE(['CENTRO', 'Rodoviária ↑'], -330, -1);
   P(['CENTRO'], -89.5, -330, 0);
   P(['ROÇADO'], -89.5, -390, 0);
   P(['SANTA LUZIA'], 14, -350, 0);
   P(['BOM NOME'], 377, -278, 0);
   P(['JOÃO XXIII'], 244, 52, Math.PI / 2);
   P(['PITOMBEIRA'], 245, 493, 0);
-  P(['SOCORRO'], 27, 577, 0);
+  P(['SOCORRO'], 30, 650, 0); P(['LIMOEIRINHO'], -103, 494, 0);
   P(['BROTOLÂNDIA'], 27, 493, 0);
   P(['POPULARES'], 377, 420, 0);
   P(['MONS. OTÁVIO'], 246, -52, Math.PI / 2);
   P(['BOA FÉ'], -36, -690, 0);
   P(['BARRAGEM DAS PEDRINHAS', '↘'], 462, 118, Math.PI / 2, '#1f5f8b');
   P(['LIMOEIRO DO NORTE', 'Bem-vindo!'], -36, -720, 0, '#1f5f8b');
-  P(['LIMOEIRO DO NORTE', 'Bem-vindo!'], -31, 920, 0, '#1f5f8b');
+  P(['LIMOEIRO DO NORTE', 'Bem-vindo!'], -243, 1150, 0, '#1f5f8b');
   P(['LIMOEIRO DO NORTE', 'Bem-vindo!'], 1060, 52, Math.PI / 2, '#1f5f8b');
 }
 

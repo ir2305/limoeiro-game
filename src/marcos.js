@@ -14,8 +14,8 @@ import { rng } from './util.js';
 export const CAMPO = { x: 267, z: 301 }; // Campo Florestal, a leste da Rua Estevam Remígio
 // Cidade Alta (ao longo da CE-265): praça no meio, do lado direito de quem vai para o Centro (sul),
 // a Igreja do Divino Espírito Santo duas ruas atrás dela, e o abatedouro depois da curva suave, antes da ponte
-export const ARENINHA = { x: -910, z: 92 };
-export const IFCE = { x: -1145, z: 268 };
+export const ARENINHA = { x: -1240, z: 952 };
+export const IFCE = { x: -1475, z: 1128 };
 // lojas de moto (concessionárias sem nome) na Av. Dom Aureliano Matos, entre a rotatória e a Matriz
 export const LOJAS_MOTO = [
   { x: -27.5, z: 175, ry: -Math.PI / 2, cor: '#c1121f', cor2: '#ffffff' },

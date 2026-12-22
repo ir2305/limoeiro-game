@@ -89,7 +89,7 @@ export function criarRio(cena, cons, tex) {
   // o Jaguaribe corre para o norte: acima da barragem (sul) a água fica alta, abaixo (norte) baixa
   // (os rios continuam para fora da área jogável, até onde a vista alcança)
   cena.add(faixaAgua(-1150, bz - meia + 0.5, AGUA_ABAIXO, matRio));
-  cena.add(faixaAgua(bz + meia - 0.5, 1340, AGUA_ACIMA, matRio));
+  cena.add(faixaAgua(bz + meia - 0.5, 1640, AGUA_ACIMA, matRio));
   cena.add(aguaLinha(BANABUIU, 25.5, AGUA_BANABUIU, matRio));
   cena.add(aguaLinha(BRACO, 25.5, AGUA_BANABUIU, matRio));
   cena.add(aguaLinha(RIACHO, 4.5, AGUA_VARZEA, matRio));

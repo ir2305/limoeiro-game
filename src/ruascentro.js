@@ -15,6 +15,21 @@ import { rng } from './util.js';
 const piso = (x, z) => Math.max(chao(x, z).h, alturaTerreno(x, z)) + 0.07; // topo do asfalto
 
 // ---------- canteiro central ----------
+// Av. Cel. Francisco Remígio: calçadão de cimento no meio, árvore em caixa de alvenaria, banco branco e poste de dois braços curvos
+function canteiroDeCimento(cons, r, ax, az, dx, dz, ry, ini, fim, h) {
+  const C = PECA.caixa;
+  for (let q = ini + 4, k = 0; q < fim - 3; q += 6.5, k++) {
+    const x = ax + dx * q, z = az + dz * q;
+    if (k % 3 === 1) {
+      cons.add(PECA.cilindroFino, '#d5d7d6', x, h, z, { sx: 0.15, sy: 8.2, sz: 0.15 }); addCaixa(x - 0.18, z - 0.18, x + 0.18, z + 0.18); registrarLampada(x, h + 8, z);
+      for (const s of [-1, 1]) { cons.add(C, '#d5d7d6', x - dz * s * 0.6, h + 8.35, z + dx * s * 0.6, { sx: 0.1, sy: 0.1, sz: 1.35, ry: ry + Math.PI / 2, rx: s * 0.4 }); cons.add(C, '#d5d7d6', x - dz * s * 1.75, h + 8.6, z + dx * s * 1.75, { sx: 0.1, sy: 0.1, sz: 1.2, ry: ry + Math.PI / 2 }); cons.add(C, '#fff3c4', x - dz * s * 2.5, h + 8.5, z + dx * s * 2.5, { sx: 0.5, sy: 0.14, sz: 0.5, ry, mat: 'lampada' }); }
+      const bx = x + dx * 2.6 - dz * 1.6, bz = z + dz * 2.6 + dx * 1.6; cons.add(C, '#f1efe8', bx, h + 0.18, bz, { sx: 0.35, sy: 0.4, sz: 2.4, ry }); cons.add(C, '#e2ded2', bx, h + 0.56, bz, { sx: 0.55, sy: 0.08, sz: 2.6, ry }); addCaixa(bx - (Math.abs(dx) > 0.5 ? 1.3 : 0.3), bz - (Math.abs(dx) > 0.5 ? 0.3 : 1.3), bx + (Math.abs(dx) > 0.5 ? 1.3 : 0.3), bz + (Math.abs(dx) > 0.5 ? 0.3 : 1.3));
+    } else {
+      cons.add(C, '#e9e6dc', x, h + 0.1, z, { sx: 2, sy: 0.5, sz: 2, ry }); cons.add(C, '#6f6148', x, h + 0.12, z, { sx: 1.6, sy: 0.5, sz: 1.6, ry });
+      if (k % 9 === 5) palmeira(cons, x, z, r, h + 0.4); else if (r() < 0.45) arvoreRedonda(cons, x, z, r, 0.78, h + 0.4); else nim(cons, x, z, r, h + 0.4);
+    }
+  }
+}
 function canteiros(cons, r) {
   for (const e of ESTRADAS) {
     if (!e.canteiro) continue;
@@ -30,7 +45,8 @@ function canteiros(cons, r) {
         const fim = t - 2, C = fim - ini; if (C < 5) { ini = null; continue; }
         const mx = ax + dx * (ini + C / 2), mz = az + dz * (ini + C / 2), h = piso(mx, mz);
         const P = (g, cor, oy, w, comp, alt) => { cons.add(PECA.caixa, cor, mx, h + oy, mz, { sx: w, sy: alt, sz: comp, ry }); for (const s of [-1, 1]) cons.add(PECA.disco, cor, mx + dx * s * comp / 2, h + oy, mz + dz * s * comp / 2, { sx: w / 2, sy: alt, sz: w / 2 }); void g; };
-        P(0, '#e6e0d2', -0.15, W, C - W, 0.3); P(0, '#8c9b58', -0.15, W - 0.5, C - W, 0.33);
+        P(0, '#e6e0d2', -0.15, W, C - W, 0.3); P(0, e.cimento ? '#c6bda9' : '#8c9b58', -0.15, W - 0.5, C - W, 0.33);
+        if (e.cimento) { canteiroDeCimento(cons, r, ax, az, dx, dz, ry, ini, fim, h); ini = null; continue; }
         for (let q = ini + 3, k = 0; q < fim - 2; q += 4.5 + r() * 1.5, k++) {
           const x = ax + dx * q, z = az + dz * q, t2 = k % 4;
           if (t2 === 1) { // poste com duas luminárias
@@ -89,7 +105,7 @@ function bracos(x, z) {
 const saida = (x, z, b) => { let t = 4; while (t < 22 && pertoDeOutra(x + b.dx * t, z + b.dz * t, b.e, 0.8)) t += 0.5; return t; };
 
 const FAIXAS = [[-112, 21.5], [-112, 151.5], [-112, 338], [-45, 338], [-44.5, 198], [20, 251.5], [97, 251.5], [40, 92], [128.5, 92], [-116, -102], [-44, 25], [38.5, 27], [-70.2, -113], [20, 338], [235, 92]];
-const SEMAFOROS = [[-122, -170], [-112, 92], [-44.5, 151], [-45, 251.5], [-98.7, -280]];
+const SEMAFOROS = [[-122, -170], [-112, 92], [-44.5, 151], [-45, 251.5], [-98.7, -280], [-114, 481], [441, 92]];
 
 // ---------- semáforo ----------
 function semaforos(cena, cons, fita) {

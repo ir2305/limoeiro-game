@@ -84,3 +84,10 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 ## Parte 25
 - `casasreais.js`: tipos de casa (muro, sobradoSacada, tijoloEmCima, telheiro, mureta, casarao, armazem) e `MISTURA` por tipo de bairro. `casa(..., estilo)` usa um deles.
 - `bairros.js`: `bairroEm`, `SIMPLES` e `VAZIO` (chance de terreno vazio). `estradas.js`: `CONTORNO` e `dePedra(e)` (rua de paralelepípedo). `plantas.js`: `nim`.
+
+## Parte 26
+- `src/saida.js`: atacarejo, Pinheiro, gramado das carnaúbas e a função `posto()` (lista POSTOS). `src/ruasreais.js`: ruas casa por casa. `lado()` dá `casa/muro/vazio/nims` ao longo da rua; `fachada()` monta por letras (g garagem, G porta de aço, V vitrine, p porta, j janela, b porta de sacada). Lote que não coube vai para `SOBROU`.
+- Saída: ROTATORIA (-238,843). A Cidade Alta foi deslocada (-330 em x, +860 em z). MUNDO agora x -1780..1100, z -750..1250. Rios e riacho redesenhados; a CE-265 só cruza uma ponte.
+- `cimento: true` na estrada = canteiro de calçadão (Remígio). Aviso do bairro: #aviso em cima, 1,3 s.
+- Nada de muro fino atravessando rua: o teste VAR precisa de raio 0,62 para enxergar.
+- Lugares da Cidade Alta: usar sempre x/z relativos à constante do lugar, nunca número solto.

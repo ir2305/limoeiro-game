@@ -9,7 +9,7 @@ import { luzDoCeu } from './ambiente.js';
 
 // Área jogável (retângulo). Fora dela ainda tem chão de verdade (roças, carnaúbas, estradas que continuam)
 // e depois o chão vai liso até o horizonte: não tem "parede".
-export const MUNDO = { x0: -1450, x1: 1100, z0: -750, z1: 950 };
+export const MUNDO = { x0: -1780, x1: 1100, z0: -750, z1: 1250 };
 export const BORDA = 380;        // faixa de terreno detalhado em volta da área jogável
 export const LIMITE_DURO = 140;  // passando disto (fora do MUNDO) não dá mais para andar
 export const TAM = Math.max(MUNDO.x1 - MUNDO.x0, MUNDO.z1 - MUNDO.z0); // (compatibilidade)
@@ -43,12 +43,12 @@ export function distLinha(x, z, pts) { return distSegs(x, z, pts._segs || (pts._
 // ---------- Rio Banabuiú ----------
 // vem do oeste correndo ao lado (norte) da Cidade Alta; no fim dela se divide: o braço desce para o sul
 // (é ele que a CE-265 cruza na ponte) e o rio segue para o leste e depois sobe para o norte, colado no Centro e no Roçado.
-export const BANABUIU = [[-1900, -195], [-1450, -170], [-1250, -150], [-1050, -125], [-850, -130], [-650, -75],
-  [-480, -125], [-330, -138], [-262, -156], [-238, -205], [-229, -330], [-226, -520], [-226, -750], [-240, -1150]];
-export const BRACO = [[-650, -75], [-585, -25], [-550, 40], [-558, 100], [-575, 145], [-596, 190], [-605, 260], [-585, 350],
-  [-590, 450], [-620, 620], [-650, 950], [-670, 1350]];
-// riacho da Ilha: sai do Banabuiú e desce para o sul entre a Ilha e o Centro (a pontezinha da Rua Inácio Mendes passa nele)
-export const RIACHO = [[-240, -150], [-238, -60], [-244, 60], [-254, 180], [-262, 300], [-272, 420], [-295, 620], [-320, 950], [-345, 1350]];
+export const BANABUIU = [[-2450, 650], [-1780, 690], [-1580, 710], [-1380, 735], [-1180, 728], [-1040, 690], [-900, 560], [-790, 390], [-690, 220], [-590, 50], [-470, -90],
+  [-330, -138], [-262, -156], [-238, -205], [-229, -330], [-226, -520], [-226, -750], [-240, -1150]];
+export const BRACO = [[-1040, 690], [-960, 742], [-905, 800], [-892, 840], [-905, 880], [-926, 925], [-935, 995], [-915, 1085],
+  [-920, 1185], [-950, 1355], [-980, 1700]];
+// riacho da Ilha: sai do rio ao lado do Centro, passa no fundo da FAFIDAM e volta para o rio lá no oeste (a baixada verde do mapa)
+export const RIACHO = [[-240, -150], [-238, -60], [-244, 60], [-254, 180], [-278, 290], [-335, 375], [-440, 425], [-560, 440], [-680, 425], [-790, 390]];
 export const VARZEA = RIACHO; // (nome antigo)
 
 // ---------- Rio Jaguaribe (bem a leste, descendo de nordeste para sudoeste; a água corre para o norte) ----------
@@ -63,9 +63,10 @@ export const distRios = (x, z) => Math.min(distJaguaribe(x, z), distBanabuiu(x, 
 
 // ---------- CE-265: a estrada principal, da Cidade Alta até a rotatória do Centro ----------
 // (fica aqui porque o terreno e os bairros precisam dela)
-export const ROTATORIA = { x: -114, z: 481, r: 16 };
-export const CE265 = [[-1450, 97], [-1270, 95], [-1006, 66], [-805, 80], [-700, 86], [-640, 114], [-575, 145], [-510, 176],
-  [-460, 195], [-340, 255], [-262, 300], [-218, 372], [-172, 446], [ROTATORIA.x - ROTATORIA.r, ROTATORIA.z]];
+// A rotatória da saída fica onde é de verdade: bem ao sul da Clóvis Alexandrino, com o atacarejo e o Pinheiro do lado
+export const ROTATORIA = { x: -238, z: 843, r: 16 };
+export const CE265 = [[-1780, 957], [-1600, 955], [-1336, 926], [-1135, 940], [-1030, 934], [-962, 902.8], [-905, 880], [-850, 858], [-780, 850],
+  [-640, 858], [-428, 868], [-310, 853], [ROTATORIA.x - ROTATORIA.r, ROTATORIA.z]];
 // z da CE-265 num x (a estrada só anda para o leste)
 export function zCE265(x) {
   if (x <= CE265[0][0]) return CE265[0][1];
@@ -86,8 +87,8 @@ export const PONTE = { z: 40, larg: 13, comp: 110, y: 0.7 };
 PONTE.x = rioX(PONTE.z);
 export const PONTES = [
   { nome: 'PONTE DO RIO JAGUARIBE', x: PONTE.x, z: PONTE.z, comp: 110, larg: 15, arco: 1.3, dir: [1, 0] },
-  { nome: 'PONTE DO RIO BANABUIÚ', x: -575, z: 145, comp: 78, larg: 15, arco: 1.4, dir: dirDe([-640, 114], [-510, 176]) },
-  { nome: 'PONTE DO RIACHO', x: -262, z: 300, comp: 30, larg: 15, arco: 0.9, dir: dirDe([-340, 255], [-218, 372]) },
+  { nome: 'PONTE DO RIO BANABUIÚ', x: -905, z: 880, comp: 98, larg: 15, arco: 1.4, dir: dirDe([-960, 902], [-850, 858]) },
+  { nome: null, x: -560, z: 440, comp: 24, larg: 7.6, arco: 0.7, dir: dirDe([-568, 480], [-552, 400]) },
   { nome: null, x: -238.5, z: -108, comp: 22, larg: 4.2, arco: 0.7, dir: [1, 0], semGuarda: true }, // pontezinha da Ilha
 ];
 for (const p of PONTES) p.ang = Math.atan2(p.dir[0], p.dir[1]);
@@ -115,7 +116,7 @@ export function nivelAgua(x, z) {
 }
 
 // Cidade Alta: terreno mais alto, comprido ao longo da CE-265, descendo antes da ponte
-export const CIDADE_ALTA = { x0: -1270, x1: -700, z: 100, altura: 5 };
+export const CIDADE_ALTA = { x0: -1600, x1: -1030, z: 955, altura: 5 };
 
 export function alturaTerreno(x, z) {
   const dc = Math.hypot(x, z);
@@ -123,7 +124,7 @@ export function alturaTerreno(x, z) {
   // ondulação larga do sertão (bem suave) fora da cidade
   h += 0.9 * Math.sin(x / 210 + 1.3) * Math.sin(z / 170) * sm(500, 900, dc);
   // Cidade Alta: platô que desce antes da ponte
-  const fx = 1 - sm(-770, -660, x), fz = 1 - sm(150, 230, Math.abs(z - CIDADE_ALTA.z));
+  const fx = 1 - sm(-1100, -990, x), fz = 1 - sm(150, 230, Math.abs(z - CIDADE_ALTA.z));
   h += CIDADE_ALTA.altura * fx * fz;
   // riacho da Ilha: chão baixo e largo, com o filete d'água no meio
   const dv = distVarzea(x, z);
@@ -198,8 +199,8 @@ function roca(x, z) {
 
 // zona urbana aproximada (para não pintar roça embaixo das casas)
 function urbano(x, z) {
-  if (x > -1290 && x < -690 && z > -40 && z < 240) return true;            // Cidade Alta
-  if (x > -235 && x < 450 && z > -620 && z < 440) return true;             // Centro, Roçado, Bom Nome, Pitombeira
+  if (x > -1620 && x < -1020 && z > 815 && z < 1100) return true;            // Cidade Alta
+  if (x > -255 && x < 480 && z > -620 && z < 900) return true;             // Centro, Roçado, Bom Nome, Pitombeira
   return false;
 }
 
@@ -210,7 +211,7 @@ function corChao(x, z, h, out) {
   else if (dr < 30) out.copy(CORES.areia);
   else if (dv < 25) out.copy(CORES.varzea).lerp(CORES.grama, n * 0.5);
   else if (dr < 55) out.copy(CORES.grama).lerp(CORES.seco, (dr - 30) / 40 * 0.6);
-  else if (x > -620 && x < -245 && z > -140 && z < zCE265(x) - 10) out.copy(CORES.sitio).lerp(CORES.grama, n * 0.5); // Sítio Ilha: verde
+  else if (x > -600 && x < -245 && z > -140 && z < 300) out.copy(CORES.sitio).lerp(CORES.grama, n * 0.5); // Sítio Ilha: verde
   else if (!urbano(x, z) && roca(x, z)) out.copy(roca(x, z)).lerp(CORES.seco, n * 0.25);
   else if (x > rioX(z)) out.copy(CORES.sitio).lerp(CORES.seco, n * 0.45);
   else if (h > 3) out.copy(CORES.alto).lerp(CORES.grama, n * 0.25);

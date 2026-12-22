@@ -127,3 +127,8 @@ Parte 24 (jogo): polícia com regra; movimento do personagem pelo San Andreas.
 - Isaac vai MANDAR NOMES DE RUAS para fazer casa por casa igual à real; as outras ficam com o jeito geral, sem tanto detalhe. (Sem número de casa nem nome de morador.)
 - Fotos de rua: no navegador, `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=LAT,LON&heading=GRAUS&fov=90`. Só olhar e modelar; não copiar a imagem para o jogo.
 - Conversão lat/lon -> jogo: ferramentas/final.py e ferramentas/bai.py (mapa girado 25,5 graus, 0,45; depois ajustes KXN/KXS/KZ).
+
+## FEITO na Parte 26 (22/12, pedido de 10:09)
+- Nome do bairro mais em cima, menor e rápido. Saída com rotatória, atacarejo e Pinheiro no lugar do mapa; Cidade Alta na posição mais certa; mapa maior.
+- Casa por casa (pelas fotos de rua): Av. Cel. Francisco Remígio até a Dr. Gaspar, Dr. Gaspar (de z 8 a 248) e Clóvis Alexandrino. O que não foi visto em foto é aproximado.
+- Aproximado: distância até a Cidade Alta (menor que a real), ruas dela, nomes de comércio (genéricos), postos.

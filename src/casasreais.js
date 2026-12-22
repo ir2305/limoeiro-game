@@ -131,4 +131,5 @@ export function sortearEstilo(tipo, comercio, r) {
   const t = r(); if (comercio) return tipo === 'centro' && t < 0.42 ? 'armazem' : null;
   let s = 0; for (const [n, p] of MISTURA[tipo]) if (t < (s += p)) return n; return null; // null = os modelos de antes
 }
+export { garagem, janelaGrade, porta, gradeSacada, telhado, mofo, esc };
 export const casaReal = (estilo, L, q) => ESTILOS[estilo](L, q);

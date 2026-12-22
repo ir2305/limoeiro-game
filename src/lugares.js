@@ -36,11 +36,11 @@ export const HEY = { x: GX - HEY0.z, z: GZ + HEY0.x };
 export const XADREZ = { x: 65.5, z: 8.5 };
 // a travessa sai em frente à praça, do outro lado da avenida, e desce em curva entre as casas até a Cel. Antônio Joaquim
 export const TRAVESSA = [[-54.5, -4], [-62, -7], [-71, -13], [-80, -22], [-91, -33.5], [-104, -47]];
-export const CAIXA_DAGUA = { x: -1143, z: 60 };
-export const PRACA_CA = { x: -959, z: 90 };
-export const IGREJA_CA = { x: -962, z: 182 };
-export const ABATEDOURO = { x: -688, z: 134 };
-export const POSTO = { x: -962, z: 40 };
+export const CAIXA_DAGUA = { x: -1473, z: 920 };
+export const PRACA_CA = { x: -1289, z: 950 };
+export const IGREJA_CA = { x: -1292, z: 1042 };
+export const ABATEDOURO = { x: -1018, z: 994 };
+export const POSTO = { x: -1292, z: 900 };
 
 const VID = '#26384a', FERRO = '#2b2b2b', CIM = '#c9c3b6';
 
@@ -344,8 +344,8 @@ function comercioDaMatriz(cons, cena, r) { // lado oeste da praça: as lojas dã
 // ---------- CIDADE ALTA: caixa d'água sozinha no largo, na beira da pista; atrás, o Bar do Genival e a casa da tia ----------
 function caixaDagua(cons, cena, r) {
   const { x, z } = CAIXA_DAGUA, h = chao(x, z).h, zp = zCE265(x) - 6.6;
-  reservar(x - 31, 30.4, x + 27, zp - 0.5);
-  cons.add(PECA.caixa, '#b39a6e', x - 2, h - 0.45, 60, { sx: 54, sy: 0.47, sz: 24 }); // largo de terra batida
+  reservar(x - 31, z - 29.6, x + 27, zp - 0.5);
+  cons.add(PECA.caixa, '#b39a6e', x - 2, h - 0.45, z, { sx: 54, sy: 0.47, sz: 24 }); // largo de terra batida
   const conc = '#e6e2d8', suja = '#c9c4b8', mancha = '#6f6b63', A = 1.95, H = 9.2;
   // base de alvenaria baixa entre os pilares e canteirinho de pedra
   cons.add(PECA.caixa, '#d9d5ca', x, h - 0.1, z, { sx: A * 2, sy: 2.1, sz: A * 2 }); cons.add(PECA.caixa, suja, x, h - 0.1, z, { sx: A * 2 + 0.03, sy: 0.7, sz: A * 2 + 0.03 }); cons.add(PECA.caixa, '#5a4636', x - A - 0.02, h, z + 0.3, { sx: 0.06, sy: 1.8, sz: 0.8 });
@@ -361,7 +361,7 @@ function caixaDagua(cons, cena, r) {
   addCaixa(x - A - 0.2, z - A - 0.2, x + A + 0.2, z + A + 0.2); sombraCasa(x, z, 5, 5, 0);
   cons.add(PECA.cilindroFino, '#8f9499', x + A + 0.3, h, z - A, { sx: 0.06, sy: H, sz: 0.06, mat: 'metal' });
   // ---- apartamento com o Bar do Genival: sobrado branco, varanda funda em cima, bar amarelo e porta de aço embaixo ----
-  const zc = 37, D = 12, bx = x - 8.5, W = 10, L = local(cons, bx, chao(bx, zc + 7).h - 0.05, zc, 0), f = D / 2, br = '#f1efe8';
+  const zc = z - 23, D = 12, bx = x - 8.5, W = 10, L = local(cons, bx, chao(bx, zc + 7).h - 0.05, zc, 0), f = D / 2, br = '#f1efe8';
   L(PECA.caixa, br, 0, 0, -0.7, { sx: W, sy: 6.6, sz: D - 1.4 }); L(PECA.caixa, br, 0, 0, f - 0.7, { sx: W, sy: 3.3, sz: 1.4 });
   L(PECA.duasAguas, '#a8593c', 0, 6.6, 0, { sx: W + 1.2, sy: 1.5, sz: D + 0.9, mat: 'telha' }); L(PECA.duasAguas, br, 0, 6.6, f - 0.1, { sx: W - 0.1, sy: 1.25, sz: 0.2 });
   L(PECA.caixa, br, -3.3, 3.3, f - 0.7, { sx: 3.4, sy: 3.3, sz: 1.4 }); L(PECA.caixa, br, 4.85, 3.3, f - 0.7, { sx: 0.3, sy: 3.3, sz: 1.4 }); L(PECA.caixa, br, 1.6, 6.1, f - 0.7, { sx: 6.6, sy: 0.5, sz: 1.4 }); // varanda funda à direita
@@ -395,8 +395,8 @@ function caixaDagua(cons, cena, r) {
   }
   addCaixa(tx - tw / 2, zc - f, tx + tw / 2, zc + f); sombraCasa(tx, zc, tw, D, 0);
   // árvores podadas, coqueiro e casas vizinhas
-  for (const [a, b] of [[-19, 54], [-13.5, 54.5], [16, 53.5]]) arvoreRedonda(cons, x + a, b, r, 0.8);
-  palmeira(cons, x + 12.5, 41, r); casa(cons, x + 20, zc, 0, 9.5, D, r, false, cena, -1); casa(cons, x - 20.5, zc + 1.6, 0, 11, D - 3.2, r, false, cena, -1);
+  for (const [a, b] of [[-19, -6], [-13.5, -5.5], [16, -6.5]]) arvoreRedonda(cons, x + a, z + b, r, 0.8);
+  palmeira(cons, x + 12.5, z - 19, r); casa(cons, x + 20, zc, 0, 9.5, D, r, false, cena, -1); casa(cons, x - 20.5, zc + 1.6, 0, 11, D - 3.2, r, false, cena, -1);
 }
 
 // praça da Cidade Alta, posto de saúde e o galpão amarelo do lado

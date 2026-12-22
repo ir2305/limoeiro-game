@@ -10,6 +10,8 @@ import { CASAS, ASSENTOS, criarBairros, bairroEm } from './bairros.js';
 import { criarMarcos } from './marcos.js';
 import { montarLetreiros } from './placas.js';
 import { criarLugares } from './lugares.js';
+import { criarSaida } from './saida.js';
+import { criarRuasReais } from './ruasreais.js';
 import { criarRuasDoCentro, criarPrediosDoCentro } from './ruascentro.js';
 import { criarCiclistas, criarBicicleta } from './npc.js';
 import { Jogador } from './jogador.js';
@@ -160,6 +162,8 @@ async function iniciar(salvo) {
   const atualizarRelogio = criarCentro(cena, cons);
   criarMarcos(cena, cons);
   criarLugares(cena, cons);
+  criarSaida(cena, cons);
+  criarRuasReais(cena, cons);
   criarPrediosDoCentro(cena, cons);
   const atualizarRio = criarRio(cena, cons, tex);
 
@@ -227,7 +231,7 @@ async function iniciar(salvo) {
     $('bairro').textContent = nome;
     $('aviso').textContent = nome;
     $('aviso').classList.remove('some'); void $('aviso').offsetWidth; $('aviso').classList.add('mostra');
-    tempoAviso = 3;
+    tempoAviso = 1.3;
   };
   const mensagem = (t) => { $('msg').textContent = t; $('msg').classList.add('ve'); tempoMsg = 2.2; };
   if (ehCelular()) criarControleToque(ctl, som);
