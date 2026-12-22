@@ -167,3 +167,11 @@ Substituir as lojas genéricas pelas reais, rua por rua (nome parecido, mesma co
 João Maria de Freitas (do rio à José Osterne e além), Clóvis Alexandrino da Dom Aureliano até a Sindulfo, 14 fachadas da Dom Aureliano pelas fotos, Posto São Mateus com bomba, Banco do Nordeste, aterro da CE-265 com guard-rail e ciclofaixa.
 - PERGUNTAR: o que é o "Demarce"? Não achei no mapa (será o Detran, ao lado da rodoviária? não coube onde fica).
 - Possível depois: calçada mais alta que a rua na cidade toda; aterro nas outras pontes; ladeiras.
+
+## PLANO (22/12 18:47, comparação jogo x satélite; SÓ FAZER QUANDO ELE MANDAR)
+1. Campo Florestal (real em 300,264): no jogo é campo de bola em (267,301); de verdade é um quarteirão inteiro de mata fechada com portal verde, trilhas de areia, entre José Nunes e João Maria, ao lado da Tv. Maria Honorato.
+2. Demacia CrossTraining: João Maria de Freitas 847, esquina quase em frente ao Campo Florestal (img -5.1526,-38.0958 z18 px 340,637). Prédio cinza com faixas pretas em diagonal, portal amarelo e torre preta de esquina com letras douradas em pé.
+3. Rotatória: fonte luminosa, letreiro EU AMO LIMOEIRO, praça com nins em volta, areninha de vôlei, CREA, churrascaria, posto da rotatória (px no print -5.1603,-38.1085 z19).
+4. Matriz: Farmácia Bons Amigos está em (-31,40), lado leste da Cel. Antônio Joaquim; o certo é a esquina OESTE, (-46,36), de cara para o cruzeiro e a frente da igreja. A Serafim passa dos dois lados da igreja e atrás tem a Praça Raimundo Estácio. Ruas da Matriz são tortas e desencontradas.
+5. Praça do Bom Nome (499,-368), Policlínica, Fórum, Colégio Diocesano, hospital, Bandeirão (estádio).
+6. Geral: telhado de barro na maioria das casas (satélite quase todo laranja), nim podado, muro com portão, calçada alta.
