@@ -87,7 +87,7 @@ function demacia(cons, cena) {
   const c1 = '#c3c7ca', c2 = '#7f868c', pt = '#17181a', am = '#f2c21a', T = W / 2 - 1.3;
   L(C, c1, 0, 0, 0, { sx: W, sy: H, sz: D }); L(C, c2, 0, 0, 0, { sx: W + 0.06, sy: b + 2.1, sz: D + 0.06 }); L(C, esc(c2, 0.7), 0, 0, 0, { sx: W + 0.1, sy: b + 0.3, sz: D + 0.1 });
   // cobertura de metal em arco
-  const n = 9, raio = W / 2 - 0.3; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * Math.PI, s = Math.cos(a) * raio, y = Math.sin(a) * 2.5, inc = Math.atan2(2.5 * Math.cos(a), -raio * Math.sin(a)); L(C, i % 2 ? '#aab2b8' : '#b7bfc4', s, H + y - 0.05, -0.3, { sx: raio * Math.PI / n * 0.98, sy: 0.12, sz: D - 0.6, rz: inc, mat: 'metal' }); }
+  const n = 9, raio = W / 2 - 0.3; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * Math.PI, s = Math.cos(a) * raio, y = Math.sin(a) * 2.5, inc = Math.atan2(2.5 * Math.cos(a), -raio * Math.sin(a)); L(C, i % 2 ? '#aab2b8' : '#b7bfc4', s, H + y - 0.05, -0.3, { sx: Math.hypot(raio * Math.sin(a), 2.5 * Math.cos(a)) * Math.PI / n * 1.02, sy: 0.12, sz: D - 0.6, rz: inc, mat: 'metal' }); }
   for (let i = 0; i < 6; i++) { const s = (i + 0.5 - 3) * W * 0.155, y = Math.sqrt(Math.max(0, 1 - (s / raio) ** 2)) * 2.4; for (const q of [-1, 1]) L(C, c2, s, H, q * (f - 0.35), { sx: W * 0.158, sy: y, sz: 0.14 }); }
   L(C, c1, 0, H, f - 0.12, { sx: W, sy: 1.1, sz: 0.24 }); L(C, pt, 0, H + 1.1, f - 0.1, { sx: W + 0.1, sy: 0.14, sz: 0.34 });
   // faixas pretas na diagonal
