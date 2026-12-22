@@ -4,7 +4,7 @@ import { chao } from './terreno.js';
 import { bate } from './colisao.js';
 import { criarPessoa, animarPessoa, suavizar, zerarSuave, USAR3D } from './pessoas.js';
 import { M3D, criarPessoa3D, locomocao3D, locomocaoArmada3D } from './pessoas3d.js';
-import { RB, JOGADOR_RB, criarPessoaRB, locomocaoRB, montarRB, sentarCarroRB } from './rocketbox.js';
+import { RB, JOGADOR_RB, criarPessoaRB, locomocaoRB, montarRB, sentarCarroRB, fotoPose, misturarPose, passarPerna, maosEm } from './rocketbox.js';
 
 const _qW = new THREE.Quaternion(), _qD = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _s = new THREE.Vector3();
 const _da = new THREE.Vector3(), _bx = new THREE.Vector3(), _by = new THREE.Vector3(), _bz = new THREE.Vector3(), _mb = new THREE.Matrix4();
@@ -100,6 +100,12 @@ export class Jogador {
     this.pos.set(v.pos.x, v.pos.y, v.pos.z);
     this.montado = true;
   }
+
+  // pose em pé guardada, para misturar com a sentada na hora de entrar e de sair
+  fotoEmPe() { if (!this.boneco3d?.rb) return null; this.modelo.updateMatrixWorld(true); this.boneco3d.grupo.position.set(0, 0, 0); this.pose3d('Idle', 1); return fotoPose(this.boneco3d); }
+  misturar(foto, k) { if (foto) misturarPose(this.boneco3d, foto, k); }
+  perna(lado, k) { passarPerna(this.boneco3d, lado, k); }
+  maos(x, y, z, k) { if (this.boneco3d?.rb) maosEm(this.boneco3d, x, y, z, k); }
 
   montar(v, dt = 1 / 60) {
     if (this.boneco3d?.rb) { // pessoa realista: sentada, mãos no guidão e pés nos pedais

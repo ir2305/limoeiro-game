@@ -39,6 +39,12 @@ export class Som {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.18, t + 0.02); g.gain.setValueAtTime(0.18, t + dur - 0.05); g.gain.linearRampToValueAtTime(0, t + dur);
   }
 
+  // barulhinhos de missão: moeda, contagem e porta
+  nota(freq, dur, tipo = 'square', vol = 0.05, quando = 0) { const c = this.ctx; if (!c || this.mudo) return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + quando; o.type = tipo; o.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); o.connect(g).connect(this.saida || c.destination); o.start(t); o.stop(t + dur + 0.02); }
+  moeda() { this.nota(988, 0.09); this.nota(1319, 0.35, 'square', 0.05, 0.08); }
+  bip(forte) { this.nota(forte ? 1200 : 660, forte ? 0.4 : 0.14, 'triangle', 0.12); }
+  porta() { this.nota(150, 0.16, 'triangle', 0.12); this.nota(90, 0.2, 'triangle', 0.12, 0.09); }
+
   batida(forca) {
     if (!this.ctx || this.mudo) return;
     const ctx = this.ctx, t = ctx.currentTime, dur = 0.35;

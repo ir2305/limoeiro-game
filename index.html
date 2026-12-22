@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Limoeiro do Norte — Parte 27</title>
+<title>Limoeiro do Norte — Parte 28</title>
 <meta name="claude:search" content="Jogo 3D de mundo aberto no navegador ambientado numa cidade do sertão do Ceará. O jogador anda em terceira pessoa e pode entrar em carros, picapes, motos e bicicletas para dirigir por bairros, praça, catedral, rio e uma barragem com queda d'água, com trânsito, ciclistas, velocímetro e minimapa giratório. Céu realista, reflexos e brilho do sol; lembra um jogo de mundo aberto de cidade.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;800&display=swap">
@@ -52,7 +52,7 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 #ajuda{left:16px;bottom:56px;background:rgba(16,20,15,.72);border-radius:8px;padding:10px 13px;font-size:13px;font-weight:600;line-height:1.7;max-width:300px}
 @media (max-width:700px){#minimapa{width:130px;height:130px}#topo b{font-size:17px}#ajuda{display:none}#bairro{font-size:12px}}
 </style>
-<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 27 · Cidade Alta de verdade</small><div id="hora">16:30</div></div>
+<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 28 · Missões e dinheiro</small><div id="hora">16:30</div></div>
 <div id="armas" class="hud"></div>
 <button id="bt-hora">HORA +1</button>
 <style>
@@ -99,7 +99,35 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 <div id="dano"></div>
 <div id="roda"><div id="roda-anel"></div><div id="roda-centro"><b>Mãos livres</b><small></small><em>solte para escolher</em></div></div>
 <div id="fim"><b></b><small></small></div>
-<div id="canto" class="hud"><div id="estrelas"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></div><div id="vida"><i></i></div><canvas id="minimapa" width="380" height="380" title="Abrir mapa"></canvas><div id="bairro">—</div><div id="destino"><b>DESTINO</b> <span id="destino-txt"></span></div></div>
+<div id="cumprida"><b></b><small></small></div><div id="escuro"></div>
+<div id="missao" class="hud"><b></b><span></span><i></i><button aria-label="Desistir da missão">✕</button></div>
+<div id="painel"></div>
+<style>
+#dinheiro{font:400 24px/1 Bungee,Impact,sans-serif;color:#7be08a;text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.6);letter-spacing:.5px}
+#dinheiro.sobe{animation:pulaD .5s}#dinheiro.desce{animation:pulaD .5s;color:#ff8a7a}
+@keyframes pulaD{40%{transform:scale(1.25)}}
+.toque #dinheiro{font-size:17px}
+#cumprida{position:fixed;left:0;right:0;top:30%;z-index:8;text-align:center;pointer-events:none;opacity:0}
+#cumprida.ve{animation:cumpre 3.5s ease-out}
+@keyframes cumpre{0%{opacity:0;transform:scale(1.5)}8%{opacity:1;transform:scale(1)}85%{opacity:1}100%{opacity:0}}
+#cumprida b{display:block;font:400 clamp(26px,6vw,56px)/1 Bungee,Impact,sans-serif;color:#ffd23f;text-shadow:0 3px 0 #000}
+#cumprida small{font:800 clamp(14px,2.4vw,20px)/1.6 Nunito,sans-serif;color:#fff;text-shadow:0 2px 0 #000}
+#cumprida.ruim b{color:#ff6b5c}
+#escuro{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:7;transition:opacity .25s}#escuro.ve{opacity:1}
+#missao{display:none;left:50%;top:104px;transform:translateX(-50%);background:rgba(16,20,15,.78);border:2px solid #ffd23f;border-radius:8px;padding:6px 10px;font-weight:800;font-size:13px;align-items:center;gap:9px;max-width:56vw}
+#missao.ve{display:flex}#missao b{font:400 12px/1 Bungee,Impact,sans-serif;color:#ffd23f}
+#missao i{font:400 17px/1 Bungee,Impact,sans-serif}#missao i.pouco{color:#ff6b5c}
+#missao button{pointer-events:auto;border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:6px;width:28px;height:28px;font-size:14px}
+.toque #missao{font-size:11px;top:60px;padding:2px 8px;max-width:46vw}.emMissao #msg{top:30%}.toque #missao b{display:none}
+#painel{display:none;position:fixed;left:50%;bottom:16%;transform:translateX(-50%);z-index:12;background:rgba(16,20,15,.92);border:2px solid var(--limao);border-radius:12px;padding:12px 14px;color:#fff;width:min(400px,46vw);text-align:center;font-family:Nunito,sans-serif;pointer-events:auto;touch-action:manipulation}
+#painel.ve{display:block}#painel b{font:400 17px/1.1 Bungee,Impact,sans-serif;color:var(--limao)}
+#painel p{margin:6px 0 10px;font-weight:700;font-size:14px;line-height:1.3}
+#painel button{display:block;width:100%;min-height:40px;margin-top:6px;border:0;border-radius:8px;background:rgba(255,255,255,.14);color:#fff;font:800 14px/1.1 Nunito,sans-serif}
+#painel button:first-child{background:var(--limao);color:#111}
+.toque #painel{bottom:7%;padding:9px 11px}.toque #painel p{font-size:12px;margin:4px 0 6px}
+@media (orientation:portrait){#painel{width:78vw;bottom:36%}#missao{max-width:90vw}}
+</style>
+<div id="canto" class="hud"><div id="dinheiro">R$ 50</div><div id="estrelas"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></div><div id="vida"><i></i></div><canvas id="minimapa" width="380" height="380" title="Abrir mapa"></canvas><div id="bairro">—</div><div id="destino"><b>DESTINO</b> <span id="destino-txt"></span></div></div>
 <div id="aviso" class="hud"></div>
 
 <style>

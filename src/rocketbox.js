@@ -479,7 +479,7 @@ function posLuta(p, A, dt) {
 // mãos no guidão e pés nos pedais por IK. "v" são pontos no espaço do veículo.
 const MONTARIA = {
   bicicleta: { banco: [0, 0.9, -0.3], guidao: [0.22, 0.95, 0.47], pedal: [0, 0.34, 0.02, 0.17, 0.11], curva: 0.62 },
-  moto: { banco: [0, 0.98, -0.3], guidao: [0.3, 1.18, 0.5], pe: [0.19, 0.42, -0.05], curva: 0.42 },
+  moto: { banco: [0, 0.98, -0.13], guidao: [0.3, 1.2, 0.5], pe: [0.19, 0.42, 0.02], curva: 0.6 },
 };
 const _m1 = new THREE.Vector3(), _m2 = new THREE.Vector3(), _mi = new THREE.Matrix4();
 // banco do motorista em cada carro (espaço do veículo): quadril, centro do volante, pedais
@@ -551,6 +551,24 @@ export function montarRB(p, tipo, fase, dt) {
     const a = new THREE.Vector3(); coxa.getWorldPosition(a);
     ik2(coxa, can, pe, alvo, a.clone().addScaledVector(fr, 1).addScaledVector(up, 0.4).addScaledVector(di, -sd * 0.15), 1);
   }
+}
+
+// foto de uma pose (todos os ossos) e mistura com a pose atual: k=0 fica na foto, k=1 fica na pose de agora
+export function fotoPose(p) { const l = []; p.modelo.traverse((b) => { if (b.isBone) l.push(b, b.quaternion.clone(), b.position.clone()); }); return { g: p.grupo.position.clone(), l }; }
+export function misturarPose(p, F, k) {
+  for (let i = 0; i < F.l.length; i += 3) { const b = F.l[i]; _q.copy(b.quaternion); b.quaternion.copy(F.l[i + 1]).slerp(_q, k); _m2.copy(b.position); b.position.copy(F.l[i + 2]).lerp(_m2, k); }
+  _m2.copy(p.grupo.position); p.grupo.position.copy(F.g).lerp(_m2, k); p.grupo.updateMatrixWorld(true);
+}
+// passar a perna por cima da moto: abre a coxa de fora (perna direita quando sobe pela esquerda)
+export function passarPerna(p, lado, k) {
+  const o = p.ossos; p.grupo.parent.getWorldQuaternion(_qq); const fr = new THREE.Vector3(0, 0, 1).applyQuaternion(_qq), la = new THREE.Vector3(1, 0, 0).applyQuaternion(_qq);
+  const c = lado > 0 ? o.coxaD : o.coxaE; girarMundo(c, _q.setFromAxisAngle(fr, -lado * 1.05 * k)); girarMundo(c, _q.setFromAxisAngle(la, 0.55 * k));
+  girarMundo(o.col1, _q.setFromAxisAngle(la, 0.22 * k));
+}
+// as duas mãos agarram um ponto do mundo (maçaneta, camisa do motorista)
+export function maosEm(p, x, y, z, k) {
+  if (k <= 0) return; const o = p.ossos; p.grupo.updateMatrixWorld(true); p.grupo.parent.getWorldQuaternion(_qq); const la = new THREE.Vector3(1, 0, 0).applyQuaternion(_qq), up = new THREE.Vector3(0, 1, 0);
+  for (const [om, cot, mao, sd] of [[o.omD, o.cotD, o.maoD, -1], [o.omE, o.cotE, o.maoE, 1]]) { const a = new THREE.Vector3(); om.getWorldPosition(a); ik2(om, cot, mao, new THREE.Vector3(x, y, z).addScaledVector(la, sd * 0.12), a.clone().addScaledVector(up, -0.6).addScaledVector(la, sd * 0.4), k); }
 }
 
 // cria uma pessoa realista com a mesma "cara" das antigas (para o resto do jogo não mudar)

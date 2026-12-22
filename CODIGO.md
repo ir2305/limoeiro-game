@@ -96,3 +96,9 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - Cidade Alta: `X(px)` e `ZCA` em terreno.js (px = coluna do mapa zoom 17, centro -5.15,-38.14; 0,62 m por px). Em estradas.js, `ca([px, metros ao sul], ...)`. A CE-265 é reta (z = 950) dentro do bairro. Distância de uma quadra à outra é esticada no sentido norte-sul para caber casa.
 - `src/cidadealta.js`: Av. Manoel Fidélis Maia (lado sul), beira norte da pista, faixas de mato com nim, ginásio e piscina do IFCE.
 - casas(): agora testa também o meio da casa (antes uma rua estreita podia passar por dentro dela).
+
+## Parte 28
+- `src/missoes.js`: dinheiro (localStorage `limoeiro-dinheiro`), painel, marcas no chão (`PONTOS`), entregas, táxi/mototáxi, corrida por arcos, frete e moto roubada. Fala com o jogo só pelo objeto X passado em main.js.
+- `src/pizzarias.js`: fachadas (criadas ANTES de criarRuasReais, para reservar o lote) e salas por dentro, fora do mapa (x 2400+, z 2400), sobre `PLATAFORMAS`.
+- Entrar/sair: `fotoEmPe` + `misturar` misturam a pose em pé com a sentada. `sair(true)` é instantâneo (explosão, teleporte); `sair()` anima; acima de 7 m/s o jogador rola e se machuca.
+- Destino de missão (`marcarDestino(p, true)`) não some sozinho ao chegar.

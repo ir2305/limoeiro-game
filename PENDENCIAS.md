@@ -136,3 +136,6 @@ Parte 24 (jogo): polícia com regra; movimento do personagem pelo San Andreas.
 ## FEITO na Parte 27 (22/12, pedido de 11:09)
 - Cidade Alta com as ruas do OpenStreetMap e nomes; bairro Antônio Holanda separado; Av. Manoel Fidélis Maia casa por casa pelas fotos (12 pontos dos dois lados da pista). Caixa d'água, praça, igreja, posto, IFCE, areninha e abatedouro nas posições do mapa.
 - Aproximado: casas das ruas de dentro (modelo geral), nomes de loja, BR-116 só desenhada fora da área, Estrada da Várzea continua saindo depois da ponte.
+
+## FEITO na Parte 28 (22/12, pedido de 11:44)
+Missões com dinheiro na tela, Hey! Burguer e duas pizzarias com interior, física de entrar/sair/puxar motorista. Falta foto de dentro da Hey! para deixar igual.
