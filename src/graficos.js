@@ -324,11 +324,11 @@ export function criarGraficos(renderer, cena, camera) {
   sombraBarata();
   let escala = 1; // escala dinâmica da resolução (cai quando o quadro demora)
   if (!NIVEIS.includes(qualidade)) qualidade = 'alta';
+  // nitidez cheia de cada qualidade; a escala dinâmica baixa sozinha se o aparelho não der conta
+  const nitidez = () => Math.min(devicePixelRatio, qualidade === 'ultra' ? 2 : qualidade === 'alta' ? 1.5 : celular ? 1.35 : 1);
   const aplicar = () => {
     const alta = qualidade !== 'leve', ultra = qualidade === 'ultra';
-    // celular no leve: resolução um pouco menor (a escala dinâmica ajusta sozinha se travar)
-    const baseR = ultra ? Math.min(devicePixelRatio, 2) : alta ? Math.min(devicePixelRatio, 1.5) : celular ? Math.min(devicePixelRatio, 0.85) : 1;
-    renderer.setPixelRatio(baseR * escala);
+    renderer.setPixelRatio(nitidez() * escala);
     ao.enabled = ultra;
     const tipoSombra = alta ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; // no leve usa a sombra de 4 leituras (ambiente.js)
     if (renderer.shadowMap.type !== tipoSombra) { renderer.shadowMap.type = tipoSombra; cena.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); }
@@ -359,15 +359,14 @@ export function criarGraficos(renderer, cena, camera) {
     get celular() { return celular; },
     // chamado 1x por segundo com o tempo médio do quadro: baixa ou sobe a resolução aos poucos
     ajustarEscala(ms) {
-      const min = qualidade === 'leve' ? 0.6 : 0.75;
+      const min = qualidade !== 'leve' ? 0.75 : celular ? 0.55 : 0.6;
       let nova = escala;
-      if (ms > 38) nova = Math.max(min, escala - 0.1);
+      if (ms > 38) nova = Math.max(min, escala - (ms > 55 ? 0.2 : 0.1));
       else if (ms < 24 && escala < 1) nova = Math.min(1, escala + 0.05);
       if (Math.abs(nova - escala) > 0.001) {
         escala = nova;
-        const baseR = qualidade === 'ultra' ? Math.min(devicePixelRatio, 2) : qualidade === 'alta' ? Math.min(devicePixelRatio, 1.5) : celular ? Math.min(devicePixelRatio, 0.85) : 1;
-        renderer.setPixelRatio(baseR * escala); renderer.setSize(innerWidth, innerHeight);
-        composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
+        renderer.setPixelRatio(nitidez() * escala); renderer.setSize(innerWidth, innerHeight);
+        if (qualidade !== 'leve') { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); } // no leve ele nem é usado
       }
       return escala;
     },

@@ -66,7 +66,7 @@ Só mexer no jogo quando ele mandar ("pode fazer").
 - [ ] Praça da Matriz: o redor também parecido. "Hoje em dia não tem mais aquela pista na frente" (confirmar qual pista).
 - [ ] Caixa d'água da Cidade Alta: ficou atrás de umas casas; tem que ficar perto da pista principal, à vista.
 - [ ] Praça da Cidade Alta: refazer pelo real, com o redor.
-- [ ] Celular embaçado: subir a resolução (hoje 0,85) usando a folga ganha na Parte 22, com ajuste automático.
+- [x] (feito 22/12) Celular embaçado: subir a resolução (hoje 0,85) usando a folga ganha na Parte 22, com ajuste automático.
 - [ ] Movimento do personagem estudado pelo GTA San Andreas: velocidade da corrida, jeito de andar, jeito de bater nas coisas.
 - [ ] Polícia com regra: hoje aparece assim que atira. Propor testemunha/denúncia, tempo de chegada e estrelas por gravidade.
 - [ ] (visto por mim) gramado da praça liso; carnaúba de longe parece bolinha no poste.
