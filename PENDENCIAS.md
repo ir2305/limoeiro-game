@@ -150,3 +150,11 @@ Mapa abrindo por partes, simples de longe e completo de perto. Próximo passo po
 Motos e bicicleta novas, pedal no sentido certo, Shift na bicicleta, entrar no carro andando até a porta, batidas com física, carro atropela o jogador, queda de moto com dano, bicicleta não trava mais o carro, radar da polícia.
 - Isaac vai mandar os NOMES DAS RUAS que quer fiéis. Detalhe pequeno: descanso da moto aparece aberto andando.
 - Ideias oferecidas: som de pneu e marcha, vibração no celular, oficina para consertar/pintar, posto com gasolina, roupa e casa para comprar.
+
+## IDEIA (22/12 16:26, só plano, NÃO FAZER até ele mandar): comércios de verdade como ponto de referência
+Substituir as lojas genéricas pelas reais, rua por rua (nome parecido, mesma cor e tipo de fachada, sem logo). Lista achada na internet (pode estar velha; Isaac confirma):
+- Av. Dom Aureliano Matos: 1258 Farmácia Samed; 1457 Batcar (pneu/bateria); 1751 Art Pão; 1759 Escola Normal; 2245 Capitania do Cheiro; 2272 Rober Som; 2389 farmácia veterinária; 2402 Avani Boutique; 2507 Sport Modas; 2508 Drogaria São Luís; 2528 Farmácia FTB; 2534 Limofarma; 2550 Supermercado da Economia; 2740 Superm. Nossa Família; 2755 Nossa Farma.
+- Rua Cônego Bessa: 2415 Casas Bahia; 2473 Pague Menos; 2484 Farm. Limoeirense; 2501 Extrafarma.
+- Rua Cel. Antônio Joaquim: 2121 Prefeitura; 2187 Banco do Brasil; 2328 Beleza & Cia.
+- Rua Sabino Roberto: 2773 Magazine Luiza; 2919 Pague Menos. Caixa: dúvida entre Cel. Malveira 2360 e Serafim Chaves 525.
+- Av. Manoel Fidélis Maia: 1739 Gidin; 3580 Mercadinho Confiança. Casimiro Nunes 2838 mercearia.
