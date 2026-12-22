@@ -80,3 +80,7 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `PLATAFORMAS` aceita `poli` (piso com a forma de um polígono). `livreGirado` testa casa em rua inclinada.
 - `placas.js`: `letreiro` só põe na fila; `montarLetreiros` junta tudo em folhas (não devolve malha).
 - `transito.js`: `virar` monta o caminho novo (curva + faixa); `pos.dono` diz de quem é o obstáculo; `pos.bici` = ciclista.
+
+## Parte 25
+- `casasreais.js`: tipos de casa (muro, sobradoSacada, tijoloEmCima, telheiro, mureta, casarao, armazem) e `MISTURA` por tipo de bairro. `casa(..., estilo)` usa um deles.
+- `bairros.js`: `bairroEm`, `SIMPLES` e `VAZIO` (chance de terreno vazio). `estradas.js`: `CONTORNO` e `dePedra(e)` (rua de paralelepípedo). `plantas.js`: `nim`.

@@ -96,18 +96,14 @@ export function criarTexturas() {
     gr.addColorStop(0, 'rgba(20,20,24,0.35)'); gr.addColorStop(1, 'rgba(20,20,24,0)');
     asf.g.fillStyle = gr; asf.g.fillRect(x - 45, y - 45, 90, 90);
   }
-  // calçada de pedra portuguesa (pedrinhas pretas e brancas em ondas), com sujeira
+  // calçada de cimento como a das ruas daqui: placas de tom diferente, junta de dilatação, rachadura e areia no canto
+  const fcal = fbm(n, 33);
   const cal = canvasDe(N2, (x, y) => {
-    const qx = Math.floor(x / 6), qy = Math.floor(y / 6), bx = x % 6, by = y % 6;
-    const junta = bx === 0 || by === 0 || ((qx * 7 + qy * 3) % 5 === 0 && bx === 5);
-    const u = qx * 6 / N2, v = qy * 6 / N2;
-    const onda = Math.sin(u * Math.PI * 4 + Math.sin(v * Math.PI * 2) * 1.4) * 0.12;
-    const d = Math.abs(((v + onda) * 4) % 1 - 0.5);
-    const preto = d < 0.11;
-    const ruido = ((qx * 928371 + qy * 1237) % 17) / 17;
-    const k = junta ? 125 : preto ? 70 + ruido * 30 : 215 + ruido * 30;
-    return [k, k * 0.985, k * 0.95];
+    const L = N2 / 2, px = Math.floor(x / L), py = Math.floor(y / L), tom = ((px * 5 + py * 3) % 4) * 5;
+    const junta = x % L < 3 || y % L < 3, k = junta ? 128 : 186 + tom + (fcal[(y % n) * n + (x % n)] - 0.5) * 46 + ((x * 31 + y * 17) % 13) - 6;
+    return [k, k * 0.975, k * 0.92];
   });
+  cal.g.strokeStyle = 'rgba(70,60,48,.5)'; for (let i = 0; i < 7; i++) { let x = r() * N2, y = r() * N2; cal.g.lineWidth = 1 + r(); cal.g.beginPath(); cal.g.moveTo(x, y); for (let k = 0; k < 7; k++) { x += (r() - 0.5) * 60; y += (r() - 0.3) * 40; cal.g.lineTo(x, y); } cal.g.stroke(); }
   for (let i = 0; i < 90; i++) { cal.g.fillStyle = `rgba(90,75,55,${0.05 + r() * 0.08})`; cal.g.beginPath(); cal.g.ellipse(r() * N2, r() * N2, 8 + r() * 30, 5 + r() * 18, r() * 3, 0, 7); cal.g.fill(); }
   // estrada de terra
   const ft = fbm(n, 9);

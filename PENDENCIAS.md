@@ -119,3 +119,11 @@ Parte 24 (jogo): polícia com regra; movimento do personagem pelo San Andreas.
 - Rodoviária, Hey! e Escola Normal giraram 90 graus (estavam deitadas como no print). Novos: Câmara, FAFIDAM, Hospital, Teatro, Delegacia, Mercado da Carne, do Peixe, Galpão das Frutas, cemitério, pracinhas.
 - Trânsito vira nas esquinas, respeita mão e semáforo, desvia de carro parado, bicicleta e gente; GPS evita contramão.
 - Aproximado (Isaac pode corrigir): fachadas da Câmara, Hospital, Teatro, FAFIDAM, Delegacia e mercados; nomes "Rua do Cemitério" e "Rua Padre Joaquim"; beira do rio (Rua Inácio Mendes).
+
+## FEITO na Parte 25 (22/12, pedido de 09:14)
+- Bairros na posição do mapa real (Google Maps + OpenStreetMap): Centro, Limoeirinho, Bom Jesus, Luís Alves (Roçado), Santa Luzia, Boa Fé, Bom Nome, Mons. Otávio, João XXIII, Populares, Brotolândia, Socorro, Pitombeira. Contorno maior. As ruas fora do Centro são uma grade aproximada.
+- Casas por modelo visto nas fotos (src/casasreais.js), paralelepípedo nos bairros, calçada de cimento, nim podado na calçada, Câmara e FAFIDAM pelas fotos.
+## COMBINADO (22/12, 09:19)
+- Isaac vai MANDAR NOMES DE RUAS para fazer casa por casa igual à real; as outras ficam com o jeito geral, sem tanto detalhe. (Sem número de casa nem nome de morador.)
+- Fotos de rua: no navegador, `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=LAT,LON&heading=GRAUS&fov=90`. Só olhar e modelar; não copiar a imagem para o jogo.
+- Conversão lat/lon -> jogo: ferramentas/final.py e ferramentas/bai.py (mapa girado 25,5 graus, 0,45; depois ajustes KXN/KXS/KZ).

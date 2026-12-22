@@ -7,7 +7,7 @@ import { ESTRADAS, distRua, pertoDeOutra } from './estradas.js';
 import { chao, alturaTerreno, PLATAFORMAS } from './terreno.js';
 import { addCaixa, addCaixaGirada, reservar, bate } from './colisao.js';
 import { letreiro, placa } from './placas.js';
-import { arvoreRedonda, palmeira, flores, moita } from './plantas.js';
+import { arvoreRedonda, nim, carnauba, palmeira, flores, moita } from './plantas.js';
 import { sombraCasa, sombraRedonda } from './sombras.js';
 import { registrarLampada } from './luzes.js';
 import { rng } from './util.js';
@@ -186,6 +186,29 @@ function predio(cons, cena, o) {
   return L;
 }
 
+// Câmara Municipal, igual à foto: dois andares brancos com moldura azul-clara, sacada no meio, balaústre, brasão e águia em cima
+function camaraMunicipal(cons, cena, x, z) {
+  const W = 19, D = 13, ry = Math.PI / 2, az = '#86b7e0', br = '#f3f4f2', h = chao(x, z).h - 0.1, L = local(cons, x, h, z, ry), f = D / 2, B = 0.5, A2 = 4.3, H = 8.4, C = PECA.caixa;
+  reservar(x - D / 2, z - W / 2 - 1, x + D / 2 + 3, z + W / 2 + 1);
+  for (let k = 0; k < 3; k++) L(C, '#8fa3b5', 0, 0, 0.9 - k * 0.3, { sx: W + 3 - k * 0.7, sy: 0.17 * (k + 1), sz: D + 2.6 - k * 0.6 });
+  L(C, br, 0, 0, 0, { sx: W, sy: B + H, sz: D }); L(C, az, 0, B, 0, { sx: W + 0.08, sy: 1, sz: D + 0.08 }); L(C, az, 0, B + H - 0.75, 0, { sx: W + 0.4, sy: 0.18, sz: D + 0.4 }); L(C, br, 0, B + H - 0.55, 0, { sx: W + 0.3, sy: 0.35, sz: D + 0.3 }); L(C, az, 0, B + H - 0.2, 0, { sx: W + 0.6, sy: 0.2, sz: D + 0.6 });
+  for (const s of [-1, 1]) for (const t of [-1, 1]) L(C, az, s * (W / 2 - 0.2), B, t * (D / 2 - 0.2), { sx: 0.5, sy: H - 0.7, sz: 0.5 });
+  const vao = (F, X, y, w, a, zf, pt) => { F(C, az, X, y - (pt ? 0 : 0.22), zf + 0.02, { sx: w + 0.55, sy: a + (pt ? 0.32 : 0.54), sz: 0.12 }); F(C, az, X, y + a + 0.32, zf + 0.06, { sx: w + 0.95, sy: 0.16, sz: 0.3 }); F(C, pt ? '#3b2a20' : '#dfe3e2', X, y, zf + 0.09, { sx: w, sy: a, sz: 0.05 }); if (!pt) for (let k = 1; k < 7; k++) F(C, '#b9c0c0', X, y + k * a / 7, zf + 0.12, { sx: w, sy: 0.04, sz: 0.02, det: true }); };
+  for (const X of [-7.2, -3.8, 3.8, 7.2]) { vao(L, X, B + A2 + 1, 1.35, 1.9, f, false); if (Math.abs(X) > 5) vao(L, X, B, 1.3, 2.7, f, true); else vao(L, X, B + 1.1, 1.35, 1.7, f, false); }
+  for (const g of [Math.PI / 2, -Math.PI / 2]) { const F = local(cons, x, h, z, ry + g); for (const X of [-4.3, -1.45, 1.45, 4.3]) { vao(F, X, B + A2 + 1, 1.2, 1.9, W / 2, false); vao(F, X, B + 1.1, 1.2, 1.7, W / 2, false); } }
+  // entrada: colunas, arco e a sacada com a placa
+  L(C, az, 0, B, f + 0.02, { sx: 2.5, sy: 3.6, sz: 0.14 }); L(C, '#1d1712', 0, B, f + 0.1, { sx: 1.7, sy: 2.7, sz: 0.06 }); L(PECA.disco, '#26384a', 0, B + 2.75, f + 0.02, { sx: 0.85, sy: 0.12, sz: 0.85, rx: Math.PI / 2 }); for (const s of [-1, 1]) { L(PECA.cilindro, br, s * 1.45, B, f + 0.35, { sx: 0.2, sy: 3.4, sz: 0.2 }); L(C, az, s * 1.45, B, f + 0.35, { sx: 0.52, sy: 0.4, sz: 0.52 }); }
+  L(C, br, 0, B + 3.5, f + 0.5, { sx: 3.8, sy: 0.35, sz: 1.1 }); L(C, '#23262a', 0, B + 3.85, f + 0.98, { sx: 3.2, sy: 1, sz: 0.06 }); L(C, '#23262a', -1.6, B + 3.85, f + 0.5, { sx: 0.06, sy: 1, sz: 1 }); L(C, '#23262a', 1.6, B + 3.85, f + 0.5, { sx: 0.06, sy: 1, sz: 1 }); vao(L, 0, B + A2 + 0.1, 1.5, 2.6, f, true); L(PECA.duasAguas, br, 0, B + A2 + 3.15, f + 0.12, { sx: 3.4, sy: 0.8, sz: 0.3 });
+  const [px, pz] = L.pos(0, f + 1.03); letreiro(cena, ['CÂMARA MUNICIPAL', 'LIMOEIRO DO NORTE'], px, h + B + 4.35, pz, ry, 3, 0.8, { fundo: '#23262a', cor: '#e8d9a8' });
+  // balaústre em volta, brasão no meio e a águia
+  const top = B + H; const bal = (F, c, zf) => { F(C, az, 0, top + 1.0, zf, { sx: c, sy: 0.16, sz: 0.36 }); F(C, br, 0, top, zf, { sx: c, sy: 0.16, sz: 0.32 }); for (let k = -c / 2 + 0.5; k < c / 2 - 0.3; k += 0.42) F(PECA.cilindroFino, br, k, top + 0.14, zf, { sx: 0.11, sy: 0.88, sz: 0.11 }); for (const s of [-1, -0.42, 0.42, 1]) F(C, br, s * (c / 2 - 0.2), top, zf, { sx: 0.5, sy: 1.3, sz: 0.46 }); };
+  bal(L, W, f - 0.2); for (const g of [Math.PI / 2, -Math.PI / 2]) bal(local(cons, x, h, z, ry + g), D, W / 2 - 0.2);
+  L(C, br, 0, top, f - 0.15, { sx: 3, sy: 1.3, sz: 0.5 }); L(PECA.redondo, br, 0, top + 1.3, f - 0.4, { sx: 1.5, sy: 0.5, sz: 1.5, rx: Math.PI / 2 }); L(PECA.redondo, az, 0, top + 1.3, f + 0.08, { sx: 1.15, sy: 0.06, sz: 1.15, rx: Math.PI / 2 }); L(PECA.redondo, '#e0b84a', 0, top + 1.3, f + 0.13, { sx: 0.85, sy: 0.05, sz: 0.85, rx: Math.PI / 2 }); L(PECA.redondo, '#2a7d4f', 0, top + 1.3, f + 0.17, { sx: 0.6, sy: 0.05, sz: 0.6, rx: Math.PI / 2 }); L(PECA.redondo, '#1f4e9b', 0, top + 1.3, f + 0.21, { sx: 0.32, sy: 0.05, sz: 0.32, rx: Math.PI / 2 });
+  L(PECA.bola, '#8d9aa5', 0, top + 3.1, f - 0.1, { sx: 0.28, sy: 0.5, sz: 0.35 }); L(PECA.bola, '#8d9aa5', 0, top + 3.65, f + 0.08, { sx: 0.17, sy: 0.19, sz: 0.24 }); for (const s of [-1, 1]) L(C, '#8d9aa5', s * 0.15, top + 3.25, f - 0.15, { sx: 0.5, sy: 1.15, sz: 0.12, rz: -s * 0.95 }); for (const s of [-1, 1]) L(PECA.bola, az, s * (W / 2 - 0.25), top + 1.55, f - 0.2, { sx: 0.24, sy: 0.4, sz: 0.24 });
+  for (const s of [-1, 0, 1]) L(PECA.cilindroFino, '#26282b', -5.6 + s * 1.3, 0.4, f + 2, { sx: 0.05, sy: s ? 6.2 : 7.4, sz: 0.05 });
+  addCaixaGirada(x, z, W, D, ry); sombraCasa(x, z, W, D, ry); registrarLampada(...(([a, b]) => [a, h + 3.6, b])(L.pos(0, f + 2)));
+}
+
 // Galpão das Frutas: telhado alto em pilares, bancas de fruta embaixo (aberto dos lados)
 function galpaoDasFrutas(cons, cena, x, z, w, d, r) {
   const h = chao(x, z).h; reservar(x - w / 2, z - d / 2, x + w / 2, z + d / 2);
@@ -203,13 +226,17 @@ function galpaoDasFrutas(cons, cena, x, z, w, d, r) {
 export const PREDIOS = { hospital: { x: -48, z: -371 }, camara: { x: -157.5, z: 92 }, fafidam: { x: -150, z: 176 }, teatro: { x: 68, z: 272 }, delegacia: { x: 113, z: 300 }, cemiterio: { x: -146, z: 426 } };
 export function criarPrediosDoCentro(cena, cons) {
   const r = rng(777), Q = PREDIOS;
-  predio(cons, cena, { ...Q.hospital, w: 62, d: 22, h: 7.4, cor: '#f4f3ee', faixa: '#2a8a57', nome: ['HOSPITAL REGIONAL', 'Dr. Deoclécio Lima Verde'], telha: false });
+  predio(cons, cena, { ...Q.hospital, w: 62, d: 22, h: 4.4, cor: '#ecdfb6', faixa: '#a9c08a', nome: ['HOSPITAL REGIONAL', 'Dr. Deoclécio Lima Verde'], telha: false });
   reservar(Q.hospital.x - 33, Q.hospital.z, Q.hospital.x + 33, -344); // pátio da frente
   cons.add(PECA.caixa, '#c4bda9', Q.hospital.x, chao(Q.hospital.x, -352).h - 0.2, -352, { sx: 60, sy: 0.27, sz: 14 }); for (const k of [-24, -12, 12, 24]) arvoreRedonda(cons, Q.hospital.x + k, -350, r, 0.9);
-  { const h = chao(Q.hospital.x, Q.hospital.z + 15).h; cons.add(PECA.caixa, '#c1121f', Q.hospital.x + 17, h + 5.2, Q.hospital.z + 11.2, { sx: 0.6, sy: 1.8, sz: 0.1 }); cons.add(PECA.caixa, '#c1121f', Q.hospital.x + 17, h + 5.8, Q.hospital.z + 11.2, { sx: 1.8, sy: 0.6, sz: 0.1 }); }
-  predio(cons, cena, { ...Q.camara, ry: Math.PI / 2, w: 20, d: 13, h: 7, faixa: '#1d4e89', nome: ['CÂMARA MUNICIPAL'] });
-  predio(cons, cena, { ...Q.fafidam, ry: Math.PI / 2, w: 40, d: 13, h: 4.4, cor: '#f1e6c8', faixa: '#b5532f', nome: ['FAFIDAM', 'UECE'] });
-  predio(cons, cena, { ...Q.teatro, ry: 0, w: 26, d: 16, h: 7.5, cor: '#e9dcc0', faixa: '#7d2230', nome: ['TEATRO MUNICIPAL'] });
+  { const h = chao(Q.hospital.x, Q.hospital.z + 15).h; cons.add(PECA.caixa, '#c1121f', Q.hospital.x + 17, h + 3.0, Q.hospital.z + 11.2, { sx: 0.6, sy: 1.8, sz: 0.1 }); cons.add(PECA.caixa, '#c1121f', Q.hospital.x + 17, h + 3.6, Q.hospital.z + 11.2, { sx: 1.8, sy: 0.6, sz: 0.1 }); }
+  camaraMunicipal(cons, cena, Q.camara.x, Q.camara.z);
+  predio(cons, cena, { ...Q.fafidam, ry: Math.PI / 2, w: 40, d: 13, h: 4.4, cor: '#f4f5f1', faixa: '#7fa88a', nome: ['FAFIDAM', 'UECE'] });
+  { // muro baixo verde com cobogó e a fileira de nim na calçada, como na foto
+    const x = -121.3, h = chao(x, Q.fafidam.z).h; for (let k = -9; k <= 9; k++) { const z = Q.fafidam.z + k * 2.1; if (Math.abs(k) === 1 || k === 0) continue; cons.add(PECA.caixa, '#8fb08c', x, h - 0.1, z, { sx: 0.22, sy: 1.35, sz: 0.4 }); cons.add(PECA.caixa, '#a9c4a2', x, h - 0.1, z + 1.05, { sx: 0.16, sy: 0.5, sz: 1.72 }); cons.add(PECA.caixa, '#a9c4a2', x, h + 1.05, z + 1.05, { sx: 0.2, sy: 0.16, sz: 1.72 }); for (let a = 0; a < 5; a++) for (const y of [0.42, 0.63, 0.84]) cons.add(PECA.caixa, '#e9e6da', x, h + y, z + 0.42 + a * 0.32, { sx: 0.12, sy: 0.13, sz: 0.2, det: true }); } addCaixa(x - 0.15, Q.fafidam.z - 19, x + 0.15, Q.fafidam.z - 2.3); addCaixa(x - 0.15, Q.fafidam.z + 3.2, x + 0.15, Q.fafidam.z + 21); reservar(-143, Q.fafidam.z - 20, x + 0.3, Q.fafidam.z + 21);
+    for (let k = -3; k <= 3; k++) nim(cons, -119.4, Q.fafidam.z + k * 6 + 1, r, h); }
+  predio(cons, cena, { ...Q.teatro, ry: 0, w: 26, d: 16, h: 7.5, cor: '#f3f5f5', faixa: '#6d9fd0', nome: ['TEATRO MUNICIPAL'], telha: false });
+  for (const [x, z] of [[47, 266], [50, 279], [88, 268]]) carnauba(cons, x, z, r, chao(x, z).h);
   predio(cons, cena, { ...Q.delegacia, ry: -Math.PI / 2, w: 18, d: 12, h: 4.4, cor: '#eef0f2', faixa: '#1f2f4a', nome: ['DELEGACIA'], telha: false });
   predio(cons, cena, { x: -164.5, z: -87.5, ry: Math.PI / 2, w: 18, d: 13, h: 4.6, cor: '#f2ece0', faixa: '#a8322a', nome: ['MERCADO DA CARNE'] });
   predio(cons, cena, { x: -166, z: -119, ry: Math.PI / 2, w: 14, d: 13, h: 4.4, cor: '#e8f0f2', faixa: '#1f5f8b', nome: ['MERCADO DO PEIXE'] });

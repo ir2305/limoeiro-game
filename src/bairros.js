@@ -2,36 +2,44 @@
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/jsm/BufferGeometryUtils.js';
 import { PECA, local } from './construtor.js';
-import { chao, alturaTerreno, rioX, BARRAGEM, PONTES, distBanabuiu, distJaguaribe, distVarzea, distRios, zCE265, MUNDO, BORDA, foraDoMundo, naPonte } from './terreno.js';
-import { ESTRADAS, distRua } from './estradas.js';
+import { chao, alturaTerreno, rioX, BARRAGEM, PONTES, distBanabuiu, distJaguaribe, distVarzea, distRios, zCE265, MUNDO, BORDA, foraDoMundo, naPonte, dentroDe } from './terreno.js';
+import { ESTRADAS, CONTORNO, distRua, pertoDeOutra } from './estradas.js';
+import { casaReal, sortearEstilo } from './casasreais.js';
 import { addCaixa, addCaixaGirada, livre, livreDeTudo, livreGirado, reservar } from './colisao.js';
 import { placa, letreiro } from './placas.js';
-import { arvoreRedonda, carnauba, moita as arbusto, FOLHAGEM } from './plantas.js';
+import { arvoreRedonda, nim, carnauba, moita as arbusto, FOLHAGEM } from './plantas.js';
 import { rng } from './util.js';
 import { sombraCasa, sombraRedonda } from './sombras.js';
 import { registrarLampada } from './luzes.js';
 
+// posições conferidas no mapa de verdade (dez/2026)
 export const BAIRROS = [
   { nome: 'Centro', x: 0, z: -40, cor: '#e9c46a' },
   { nome: 'Cidade Alta', x: -985, z: 80, cor: '#e07a5f' },
   { nome: 'Sítio Ilha', x: -420, z: 40, cor: '#5c9b45' },
-  { nome: 'Roçado', x: -20, z: -420, cor: '#6aa6d6' },
-  { nome: 'Bom Nome', x: 300, z: -230, cor: '#8ab17d' },
-  { nome: 'Pitombeira', x: 300, z: 130, cor: '#d4a5c9' },
+  { nome: 'Bom Jesus', x: -370, z: 420, cor: '#b7c17a' },
+  { nome: 'Limoeirinho', x: -165, z: 372, cor: '#d9b06a' },
+  { nome: 'Luís Alves (Roçado)', x: -55, z: -490, cor: '#6aa6d6' },
+  { nome: 'Santa Luzia', x: 150, z: -440, cor: '#9ab6d9' },
+  { nome: 'Boa Fé', x: 70, z: -705, cor: '#7fb0a8' },
+  { nome: 'Bom Nome', x: 420, z: -350, cor: '#8ab17d' },
+  { nome: 'Monsenhor Otávio', x: 395, z: -130, cor: '#c9b57f' },
+  { nome: 'João XXIII', x: 395, z: 150, cor: '#d4a5c9' },
+  { nome: 'Brotolândia', x: 55, z: 510, cor: '#c7a6dd' },
+  { nome: 'Socorro', x: 60, z: 625, cor: '#e0b08a' },
+  { nome: 'Pitombeira', x: 235, z: 600, cor: '#d98f8f' },
+  { nome: 'Populares', x: 420, z: 470, cor: '#a9c4a0' },
   { nome: 'Barragem das Pedrinhas', x: BARRAGEM.x, z: BARRAGEM.z, cor: '#3d8fb0' },
 ];
 // bairros com casas (o resto é rio, sítio ou zona rural)
-export const URBANOS = ['Centro', 'Cidade Alta', 'Bom Nome', 'Roçado', 'Pitombeira'];
+export const URBANOS = BAIRROS.map((b) => b.nome).filter((n) => !/Ilha|Barragem|Bom Jesus/.test(n));
+// bairros mais simples (casas menores, muita sem reboco) e os mais novos, com muito terreno vazio
+const SIMPLES = ['Luís Alves (Roçado)', 'Bom Nome', 'Boa Fé', 'Populares', 'Cidade Alta'];
+const VAZIO = { 'Bom Nome': 0.22, 'Populares': 0.2, 'Boa Fé': 0.3, 'Monsenhor Otávio': 0.24, 'João XXIII': 0.12, 'Socorro': 0.28, 'Brotolândia': 0.2, 'Pitombeira': 0.16, 'Santa Luzia': 0.12, 'Luís Alves (Roçado)': 0.1 };
 
-// x da Av. do Contorno (lado leste) num z: limite de Bom Nome e Pitombeira
-function xContorno(z) {
-  const P = [[95, 482], [270, 470], [405, 300], [452, 60], [435, -200], [335, -450], [150, -590]];
-  for (let i = 0; i < P.length - 1; i++) {
-    const [ax, az] = P[i], [bx, bz] = P[i + 1];
-    if ((z <= az && z >= bz) || (z >= az && z <= bz)) return ax + (bx - ax) * (z - az) / (bz - az);
-  }
-  return 100;
-}
+// distância (com sinal) para dentro da Av. do Contorno: até onde a cidade vai no leste
+const CIDADE = [...CONTORNO, [-110, -645], [-110, 650]];
+const dentroDoContorno = (x, z) => x > -110 && dentroDe(CIDADE, x, z);
 
 export function bairroEm(x, z) {
   if (foraDoMundo(x, z) > 0) return 'Saindo de Limoeiro';
@@ -42,11 +50,19 @@ export function bairroEm(x, z) {
   if (distVarzea(x, z) < 10) return 'Riacho da Ilha';
   if (x < -655 && x > -1300 && z > -100 && z < 250) return 'Cidade Alta';
   if (x >= -655 && x < -250 && z > -150 && z < zCE265(x) - 8) return 'Sítio Ilha';
+  if (x >= -240 && x <= -114 && z > 300 && z < 470) return 'Limoeirinho';
   if (x >= -240 && x <= 234 && z >= -344 && z <= 470) return 'Centro';
-  if (x > -185 && x < 150 && z < -344 && z > -605) return 'Roçado';
-  if (x > 200 && z < -60 && z > -470 && x < xContorno(z) - 5) return 'Bom Nome';
-  if (x > 234 && z >= -60 && z < 470 && x < xContorno(z) - 5) return 'Pitombeira';
-  return 'Zona Rural';
+  if (x < -114 && x > -560 && z > 250 && z < 640) return 'Bom Jesus';
+  if (x > -200 && x <= 0 && z < -344 && z > -648) return 'Luís Alves (Roçado)';
+  if (x > -45 && x < 250 && z <= -630 && z > -748) return 'Boa Fé';
+  if (!dentroDoContorno(x, z)) return 'Zona Rural';
+  if (z < -200) return x > 320 ? 'Bom Nome' : 'Santa Luzia';
+  if (z < 20) return 'Monsenhor Otávio';
+  if (z < 320) return 'João XXIII';
+  if (x > 330) return 'Populares';
+  if (z < 470) return 'João XXIII';
+  if (x > 165) return 'Pitombeira';
+  return z < 562 ? 'Brotolândia' : 'Socorro';
 }
 
 const PAREDES = ['#f5f1e6', '#efe6d2', '#fbf8f0', '#f2d16b', '#f4a7b9', '#9fd3e6', '#b9e3a6', '#ffffff', '#f6c28b', '#c9b6e4', '#f7e7b4', '#8ecae6', '#f28482', '#e9f5db', '#ffd166'];
@@ -185,7 +201,7 @@ function detalhesCasa(L, w, d, h, base, fz, lp, parede, tipoCasa, r, cx, cz, ry)
 }
 
 // Uma casa: frente olhando para a rua
-export function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx, nomeLoja = null, coresLoja = null) {
+export function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx, nomeLoja = null, coresLoja = null, estilo = null) {
   const cs = [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]];
   const c = Math.cos(ry), s = Math.sin(ry);
   let hmin = 1e9, hmax = -1e9;
@@ -196,6 +212,11 @@ export function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx, nomeLoj
   const y0 = hmin - 0.15, desn = hmax - hmin;
   const L = local(cons, cx, y0, cz, ry);
   CASAS.push({ cx, cz, ry, w, d, y0, comercio });
+  if (estilo) { // modelo tirado das fotos da cidade
+    const o = casaReal(estilo, L, { w, d, b: desn, r, cena, centro: bairroEm(cx, cz) === 'Centro', nome: nomeLoja || (lojaIdx >= 0 ? LOJAS[lojaIdx % LOJAS.length] : null), cores: coresLoja }), Q = CASAS[CASAS.length - 1], k = o.dz || 0;
+    Object.assign(Q, { h: o.h, desn, andares: o.andares, parede: o.parede, cx: cx + s * k, cz: cz + c * k, d: o.dd || d, tijolo: o.tijolo, ox: cx, oz: cz });
+    addCaixaGirada(cx, cz, w, d, ry); sombraCasa(cx, cz, w, d, ry); return;
+  }
   const parede = PAREDES[Math.floor(r() * PAREDES.length)];
   const sobrado = !comercio && r() < 0.2; // casa de dois andares com varanda
   const andares = comercio ? 1 + Math.floor(r() * 3) : sobrado ? 2 : 1;
@@ -349,7 +370,11 @@ function casas(cons, cena) {
           if (ok && !livreGirado(cx, cz, w, d, ry, 0.03)) ok = false;
           if (ok) {
             const comercio = (centro && r() < 0.55) || (e.tipo === 'avenida' && r() < (rural ? 0.15 : 0.4));
-            casa(cons, cx, cz, ry, w, d, r, comercio, cena, comercio && r() < 0.45 ? loja++ : -1);
+            if (!centro && !comercio && r() < (VAZIO[bc] || 0)) { t += w + 1; continue; } // terreno vazio (só mato)
+            const est = rural ? null : sortearEstilo(centro ? 'centro' : SIMPLES.includes(bc) ? 'simples' : 'medio', comercio, r);
+            casa(cons, cx, cz, ry, w, d, r, comercio, cena, comercio && r() < 0.45 ? loja++ : -1, null, null, est);
+            // nim podado na calçada, na frente da casa (quase toda rua daqui tem)
+            if (!rural && r() < (centro ? (comercio ? 0.14 : 0.3) : 0.36)) { const k = w * (r() < 0.5 ? 0.12 : 0.88), tx = px + dx * k + nx * lado * (e.w / 2 + 1.35), tz = pz + dz * k + nz * lado * (e.w / 2 + 1.35); if (t + k < L - 7 && livre(tx - 0.6, tz - 0.6, tx + 0.6, tz + 0.6, 0) && !pertoDeOutra(tx, tz, e, 3)) nim(cons, tx, tz, r, chao(tx, tz).h); }
           }
           t += centro && !ok ? 2.2 : w + (centro ? 0.1 : rural ? (ok ? 30 + r() * 60 : 0.3) : r() < 0.25 ? 2.5 + r() * 3 : 0.3);
         }
@@ -575,9 +600,16 @@ function placasDeBairro(cena) {
   P(['ENCONTRO DOS RIOS', 'Jaguaribe e Banabuiú'], -300, -121, Math.PI, '#1f5f8b');
   naCE(['CENTRO', 'Rodoviária ↑'], -185, -1);
   P(['CENTRO'], -89.5, -330, 0);
-  P(['ROÇADO'], -89.5, -350, 0);
-  P(['BOM NOME'], 245, -118, Math.PI / 2);
-  P(['PITOMBEIRA'], 244, 52, Math.PI / 2);
+  P(['ROÇADO'], -89.5, -390, 0);
+  P(['SANTA LUZIA'], 14, -350, 0);
+  P(['BOM NOME'], 377, -278, 0);
+  P(['JOÃO XXIII'], 244, 52, Math.PI / 2);
+  P(['PITOMBEIRA'], 245, 493, 0);
+  P(['SOCORRO'], 27, 577, 0);
+  P(['BROTOLÂNDIA'], 27, 493, 0);
+  P(['POPULARES'], 377, 420, 0);
+  P(['MONS. OTÁVIO'], 246, -52, Math.PI / 2);
+  P(['BOA FÉ'], -36, -690, 0);
   P(['BARRAGEM DAS PEDRINHAS', '↘'], 462, 118, Math.PI / 2, '#1f5f8b');
   P(['LIMOEIRO DO NORTE', 'Bem-vindo!'], -36, -720, 0, '#1f5f8b');
   P(['LIMOEIRO DO NORTE', 'Bem-vindo!'], -31, 920, 0, '#1f5f8b');
@@ -597,7 +629,7 @@ function laterais(cons) {
       if (!livre(qx - 0.7, qz - 0.7, qx + 0.7, qz + 0.7, 0)) continue; // colada na casa do lado: ninguém vê
       const L = local(cons, px, c.y0, pz, ry), topo = c.h - 0.28, base = c.desn;
       // acabamento: muita casa tem o lado sem pintura
-      if (acab < 0.2) L(PECA.caixa, '#c8794f', 0, base + 0.7, 0.012, { sx: comp - 0.1, sy: topo - base - 0.7, sz: 0.03, mat: 'tijolo' });
+      if (acab < 0.2 || c.tijolo) L(PECA.caixa, '#c8794f', 0, base + 0.7, 0.012, { sx: comp - 0.1, sy: topo - base - 0.7, sz: 0.03, mat: 'tijolo' });
       else if (acab < 0.42) L(PECA.caixa, '#aaa59b', 0, base + 0.7, 0.012, { sx: comp - 0.1, sy: topo - base - 0.7, sz: 0.03 });
       const janelinha = (x, y, w, h, grade) => {
         L(PECA.caixa, '#f1ede3', x, y - 0.08, 0.03, { sx: w + 0.18, sy: h + 0.16, sz: 0.07, det: true });

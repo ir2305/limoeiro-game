@@ -18,6 +18,8 @@ const travessa = (x, de, ate) => [[x, Math.round(zCE265(x) + de)], [x, Math.roun
 
 // tipo: avenida (asfalto com faixa), rua (asfalto com calçada), terra, calcamento.
 // principal: true = caminho que o povo mais usa (traçado vermelho dos prints do Isaac): mais largo e bem acabado
+// Av. do Contorno: dá a volta na cidade toda (Socorro, Pitombeira, Populares, João XXIII, Bom Nome), como no mapa
+export const CONTORNO = [[-90, 650], [60, 672], [300, 660], [430, 600], [505, 470], [535, 300], [560, 60], [560, -150], [545, -320], [470, -480], [330, -590], [150, -640], [-45, -645]];
 export const ESTRADAS = [
   // ---------- CE-265: vem da Cidade Alta, desce a curva suave, ponte do Banabuiú, ponte do riacho e rotatória ----------
   { nome: 'CE-265', tipo: 'avenida', w: 12, principal: true, pts: CE265 },
@@ -27,11 +29,11 @@ export const ESTRADAS = [
   { nome: 'CE-377', tipo: 'avenida', w: 12, pts: [naRot(Math.PI / 2), [-90, 650], [-20, 950]] },
   // ---------- Av. do Contorno: contorna o Centro pelo leste e pelo norte ----------
   { nome: 'Av. do Contorno', tipo: 'avenida', w: 11, principal: true,
-    pts: [[95, 482], [270, 470], [405, 300], [452, 60], [435, -200], [335, -450], [150, -590], [-45, -600]] },
+    pts: CONTORNO },
   // ---------- leste: avenida até a ponte do Jaguaribe ----------
-  { nome: 'Estrada do Jaguaribe', tipo: 'avenida', w: 12, principal: true, pts: [[235, 40], [452, 40], [MUNDO.x1, 40]] },
+  { nome: 'Estrada do Jaguaribe', tipo: 'avenida', w: 12, principal: true, pts: [[235, 40], [560, 40], [MUNDO.x1, 40]] },
   // Estrada da Barragem das Pedrinhas: sai da Av. do Contorno e desce até a passagem molhada
-  { nome: 'Estrada das Pedrinhas', tipo: 'rua', w: 9, principal: true, pts: [[445, 100], [560, 160], [600, 300], [565, 440], [RB - 52, BARRAGEM.z]] },
+  { nome: 'Estrada das Pedrinhas', tipo: 'rua', w: 9, principal: true, pts: [[553, 130], [596, 190], [604, 300], [566, 440], [RB - 52, BARRAGEM.z]] },
   { tipo: 'calcamento', w: 8, pts: [[RB - 52, BARRAGEM.z], [RB + 52, BARRAGEM.z]] },
   // do outro lado do Jaguaribe: estrada de terra pela margem até a ponte (dá para voltar por ela)
   { tipo: 'terra', w: 7, pts: [[RB + 52, BARRAGEM.z], bj(450), bj(300), bj(150), bj(40)] },
@@ -44,9 +46,9 @@ export const ESTRADAS = [
   { nome: 'Rua Cel. Antônio Joaquim', tipo: 'avenida', w: 12, principal: true, mao: true, pts: [[-44, 481], [-45, 405], [-45, 252], [-44.5, 150], [-44.5, 92], [-44, 27]] },
   { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 9, principal: true, mao: true, pts: [[-44, 27], [38.5, 27]] },
   { nome: 'Rua Cônego Bessa', tipo: 'avenida', w: 10, principal: true, mao: true, pts: [[38.5, 27], [38.5, -14], [35, -18.5], [-2, -20.2], [-14.2, -27.6], [-44.3, -66], [-70.2, -113], [-90, -152], [-95.8, -181], [-98.9, -216], [-99.4, -240]] },
-  { nome: 'Rua Sabino Roberto de Freitas', tipo: 'avenida', w: 12, principal: true, pts: [[-99.4, -240], [-98.7, -280], [-98.3, -340], [-98, -425], [-80, -510], [-45, -600]] },
+  { nome: 'Rua Sabino Roberto de Freitas', tipo: 'avenida', w: 12, principal: true, pts: [[-99.4, -240], [-98.7, -280], [-98.3, -340], [-98, -425], [-80, -520], [-45, -645]] },
   { tipo: 'avenida', w: 8, mao: true, pts: [[-99.4, -240], [-130, -240]] }, // a volta: quem chega do norte entra aqui para descer a avenida
-  { nome: 'CE-358', tipo: 'avenida', w: 12, principal: true, pts: [[-45, -600], [-45, -750]] },
+  { nome: 'CE-358', tipo: 'avenida', w: 12, principal: true, pts: [[-45, -645], [-45, -750]] },
   { nome: 'Rua Cel. Serafim Chaves', tipo: 'avenida', w: 15, canteiro: 3, pts: [[-145, 23], [-112, 21.5], [-37.8, 22.5]] },
   { nome: 'Rua Cel. Malveira', tipo: 'rua', w: 7, mao: true, pts: [[-112, 116], [-138, 117], [-144, 108], [-145.5, 62], [-145, 33], [-148, -40], [-143, -109], [-142, -136], [-140, -169]] },
   { nome: 'Rua Inácio Mendes', tipo: 'rua', w: 7, pts: [[-165, -341], [-162, -267], [-176, -244], [-184.5, -169], [-185, -106], [-186.5, 40], [-186, 97], [-182, 150], [-178.5, 248], [-174.5, 338], [-171, 402]] },
@@ -57,8 +59,8 @@ export const ESTRADAS = [
   { tipo: 'rua', w: 6, pts: [[-146.5, -69], [-114, -70]] },
   { nome: 'Rua Professor Ricarte', tipo: 'rua', w: 8, pts: [[-78.5, -129], [-11.5, -159], [71, -182], [104, -192], [134, -203], [152, -205.5], [220, -203]] },
   { nome: 'Rua Prof. Joaquim Menezes', tipo: 'rua', w: 8, pts: [[-75, -280], [-41, -210], [-7.4, -158], [48, -68.6], [88, -9], [92, 27], [93.5, 92]] },
-  { nome: 'Rua José Osterne Júnior', tipo: 'avenida', w: 11, pts: [[24.6, -248], [79.5, -186], [115, -103], [141, -14.5], [132.6, 74], [128.5, 92], [111, 150], [96.5, 252], [97.5, 338], [95.5, 482]] },
-  { nome: 'Av. dos Expedicionários', tipo: 'avenida', w: 11, pts: [[24.6, -248], [5.7, -280], [1, -387], [3, -447], [18, -520], [25, -592]] },
+  { nome: 'Rua José Osterne Júnior', tipo: 'avenida', w: 11, pts: [[24.6, -248], [79.5, -186], [115, -103], [141, -14.5], [132.6, 74], [128.5, 92], [111, 150], [96.5, 252], [97.5, 338], [95.5, 482], [95, 668]] },
+  { nome: 'Av. dos Expedicionários', tipo: 'avenida', w: 11, pts: [[24.6, -248], [5.7, -280], [1, -387], [3, -447], [18, -520], [40, -644], [120, -750]] },
   { nome: 'Rua Cel. José Estácio', tipo: 'rua', w: 8, pts: [[105, -270.5], [135, -204], [163, -124], [194, -20]] },
   { tipo: 'rua', w: 7, pts: [[88, -165], [140, -188], [158, -205]] }, // lado de baixo da Praça José Jerônimo
   { tipo: 'rua', w: 8, pts: [[48, -68.6], [119.5, -100], [166, -125], [235.6, -127.6]] },
@@ -66,7 +68,7 @@ export const ESTRADAS = [
   { nome: 'Rua Padre Joaquim', tipo: 'rua', w: 7, pts: [[38.5, 27], [92, 27]] },
   { nome: 'Rua Camilo Brasiliense', tipo: 'rua', w: 8, pts: [[-182, 150], [-112, 152], [-44.5, 151], [31.8, 150], [111, 152], [171.6, 154], [235, 155]] },
   { nome: 'Av. Cel. Francisco Remígio', tipo: 'avenida', w: 16, canteiro: 3.4, principal: true, pts: [[-112, 92], [235, 92]] },
-  { nome: 'Rua Sindulfo Chaves', tipo: 'rua', w: 9, principal: true, pts: [[38.5, 27], [39.5, 84], [42, 118], [31.8, 150], [19.5, 200], [20, 251], [20, 345], [20.5, 405], [17, 481]] },
+  { nome: 'Rua Sindulfo Chaves', tipo: 'rua', w: 9, principal: true, pts: [[38.5, 27], [39.5, 84], [42, 118], [31.8, 150], [19.5, 200], [20, 251], [20, 345], [20.5, 405], [17, 481], [17, 664]] },
   { nome: 'Rua Cel. José Nunes', tipo: 'rua', w: 8, pts: [[-214, 246], [-178.5, 248], [-113, 250], [-45, 252]] },
   { nome: 'Rua Cel. José Nunes', tipo: 'avenida', w: 15, canteiro: 3, principal: true, pts: [[-45, 251.5], [235, 251.5]] },
   { nome: 'Rua Cap. João Eduardo', tipo: 'rua', w: 8, pts: [[-44.7, 198], [19.5, 200], [104, 202], [159, 204], [235, 206]] },
@@ -74,9 +76,9 @@ export const ESTRADAS = [
   { nome: 'Rua do Cemitério', tipo: 'rua', w: 8, pts: [[-171, 402], [-114, 404], [-45, 404], [20.5, 406], [96.5, 407], [159, 407], [235, 408], [298, 408]] },
   { nome: 'Rua Joaquim Rodrigues dos Santos', tipo: 'rua', w: 8, pts: [[-114, 443], [-44.5, 443], [18.7, 443]] },
   { nome: 'Rua José Satino', tipo: 'rua', w: 7, pts: [[20, 294], [97, 296]] },
-  { nome: 'Av. Cel. Clóvis Alexandrino', tipo: 'avenida', w: 12, principal: true, pts: [naRot(0), [17, 481], [95, 482]] },
-  { nome: 'Rua Francisco Bandeira', tipo: 'rua', w: 8, pts: [[179.6, 92], [171.6, 154], [159, 204], [160, 252], [158, 340], [159, 407], [160, 477]] },
-  { nome: 'Rua Estevam Remígio', tipo: 'rua', w: 9, principal: true, pts: [[203, -345], [206, -307], [220, -203], [235.6, -127.6], [238, -22], [235, 40], [235, 440]] },
+  { nome: 'Av. Cel. Clóvis Alexandrino', tipo: 'avenida', w: 12, principal: true, pts: [naRot(0), [17, 481], [95, 482], [235, 484], [500, 480]] },
+  { nome: 'Rua Francisco Bandeira', tipo: 'rua', w: 8, pts: [[179.6, 92], [171.6, 154], [159, 204], [160, 252], [158, 340], [159, 407], [160, 482], [160, 666]] },
+  { nome: 'Rua Estevam Remígio', tipo: 'rua', w: 9, principal: true, pts: [[203, -345], [206, -307], [220, -203], [235.6, -127.6], [238, -22], [235, 40], [235, 662]] },
   { nome: 'Rua Manoel Saraiva', tipo: 'rua', w: 8, pts: [[-130, -280], [-98.7, -280], [208.5, -281]] },
   { nome: 'Rua Raimundo Felipe Neto', tipo: 'rua', w: 8, pts: [[-165, -341], [-98.3, -340], [103, -338], [203, -345]] },
   { nome: 'Rua Padre Custódio', tipo: 'rua', w: 8, pts: [[-98, -204], [-46.7, -224], [25, -247.6], [105, -270.5]] },
@@ -84,27 +86,39 @@ export const ESTRADAS = [
   { tipo: 'calcamento', w: 7.6, pts: [[-20, 334.1], [-20, 318], [-20, 293], [-21.3, 288.4], [-25, 286], [-31, 285.6], [-45, 285.6]] },
   { tipo: 'terra', w: 6, pts: [[-1180, 48], [-1110, 48]] }, // travessa atrás do largo da caixa d'água
 
-  // ---------- Pitombeira (leste do Centro, dentro do Contorno) ----------
-  { tipo: 'rua', w: 8, pts: [[237.5, -40], [444, -40]] },
-  { tipo: 'rua', w: 8, pts: [[235, 92], [442, 95]] },
-  { tipo: 'rua', w: 8, pts: [[235, 155], [432, 155]] },
-  { tipo: 'rua', w: 8, pts: [[235, 206], [418, 215]] },
-  { tipo: 'rua', w: 8, pts: [[235, 251.5], [410, 262]] },
-  { tipo: 'rua', w: 8, pts: [[235, 341], [360, 345]] },
-  { tipo: 'rua', w: 8, pts: [[300, -110], [300, 420]] },
-  { tipo: 'rua', w: 8, pts: [[370, -104], [370, 330]] },
-  // ---------- Bom Nome (nordeste, dentro do Contorno) ----------
-  { tipo: 'rua', w: 8, pts: [[235.6, -127.6], [300, -110], [441, -100]] },
-  { nome: 'Rua do Bom Nome', tipo: 'rua', w: 8, pts: [[227.5, -165], [437, -165]] },
-  { tipo: 'rua', w: 8, pts: [[220, -203], [300, -226], [420, -230]] },
-  { tipo: 'rua', w: 8, pts: [[208.5, -281], [395, -290]] },
-  { tipo: 'rua', w: 8, pts: [[203, -345], [372, -350]] },
-  { tipo: 'rua', w: 8, pts: [[370, -104], [370, -360]] },
-  // ---------- Roçado (norte, ao longo da avenida) ----------
-  { nome: 'Rua do Roçado', tipo: 'rua', w: 8, pts: [[-150, -402], [95, -402]] },
-  { tipo: 'rua', w: 8, pts: [[-150, -460], [95, -460]] },
-  { tipo: 'rua', w: 8, pts: [[-130, -520], [95, -520]] },
-  { tipo: 'rua', w: 8, pts: [[95, -338], [95, -575]] },
+  // ---------- João XXIII e Monsenhor Otávio (leste do Centro) ----------
+  { tipo: 'rua', w: 8, pts: [[237.5, -40], [558, -40]] },
+  { tipo: 'rua', w: 8, pts: [[235, 92], [555, 95]] },
+  { tipo: 'rua', w: 8, pts: [[235, 155], [548, 155]] },
+  { tipo: 'rua', w: 8, pts: [[235, 206], [543, 215]] },
+  { tipo: 'rua', w: 8, pts: [[235, 251.5], [410, 262], [538, 264]] },
+  { tipo: 'rua', w: 8, pts: [[235, 341], [360, 345], [526, 346]] },
+  { nome: 'Rua Joaquim Evaristo Gadelha', tipo: 'rua', w: 8, pts: [[300, -226], [300, -110], [300, 408], [300, 658]] },
+  { tipo: 'rua', w: 8, pts: [[370, -565], [370, -226], [370, 408], [370, 625]] },
+  { tipo: 'rua', w: 8, pts: [[440, -520], [440, -230], [440, 95], [440, 408], [440, 580]] },
+  { tipo: 'rua', w: 8, pts: [[500, -410], [500, -110], [500, 95]] },
+  { tipo: 'rua', w: 8, pts: [[298, 408], [516, 408]] },
+  // ---------- Brotolândia, Socorro, Pitombeira e Populares (sul da Clóvis Alexandrino) ----------
+  { tipo: 'rua', w: 8, pts: [[-106, 535], [467, 535]] },
+  { nome: 'Rua Climério Osterine', tipo: 'rua', w: 8, pts: [[-100, 588], [436, 588]] },
+  // ---------- Santa Luzia e Bom Nome (nordeste) ----------
+  { tipo: 'rua', w: 8, pts: [[235.6, -127.6], [300, -110], [558, -100]] },
+  { tipo: 'rua', w: 8, pts: [[227.5, -165], [557, -165]] },
+  { tipo: 'rua', w: 8, pts: [[220, -203], [300, -226], [420, -230], [551, -230]] },
+  { nome: 'Rua Francisco Nunes Guerreiro', tipo: 'rua', w: 8, pts: [[208.5, -281], [395, -290], [546, -290]] },
+  { tipo: 'rua', w: 8, pts: [[203, -345], [372, -350], [529, -350]] },
+  { nome: 'Rua Manfredo de Oliveira', tipo: 'rua', w: 8, asfalto: true, pts: [[-150, -402], [95, -402], [505, -405]] },
+  { tipo: 'rua', w: 8, pts: [[-150, -460], [95, -460], [477, -462]] },
+  { tipo: 'rua', w: 8, pts: [[95, -338], [95, -575], [95, -640]] },
+  { tipo: 'rua', w: 8, pts: [[203, -345], [203, -625]] },
+  { tipo: 'rua', w: 8, pts: [[300, -350], [300, -600]] },
+  // ---------- Luís Alves de Freitas, que o povo chama de Roçado (noroeste, na beira do rio) ----------
+  { nome: 'Rua João Lopes de Assis', tipo: 'rua', w: 8, pts: [[-150, -520], [95, -520], [412, -522]] },
+  { tipo: 'rua', w: 8, pts: [[-150, -580], [95, -580]] },
+  { tipo: 'rua', w: 8, pts: [[-150, -402], [-150, -640], [-47, -645]] },
+  // ---------- Boa Fé (norte, na saída) ----------
+  { nome: 'Rua da Boa Fé', tipo: 'rua', w: 8, pts: [[-45, -700], [82, -700], [230, -705]] },
+  { tipo: 'rua', w: 8, pts: [[160, -640], [160, -745]] },
 
   // ---------- Cidade Alta (bairro Antônio Holanda): quadras dos dois lados da CE-265 ----------
   { tipo: 'rua', w: 8, pts: paralela(-55, -1250, -880) },
@@ -306,12 +320,26 @@ function malha(pos, cor, uv, offset, mapa, rugosidade = 0.9) {
   return m;
 }
 
+// rua de bairro em Limoeiro é de paralelepípedo (visto nas fotos da Pitombeira, João XXIII, Bom Nome, Roçado e Boa Fé);
+// no Centro só as de asfalto que aparecem no mapa como principais ou as que têm mão marcada
+export const dePedra = (e) => e.tipo === 'rua' && !e.asfalto && !e.principal && !e.mao && !(Math.abs(e.pts[0][0]) < 236 && e.pts[0][1] > -285 && e.pts[0][1] < 260 && e.nome);
+function texturaParalelepipedo() { // pedras cinza-claras em fileira, juntas de areia, algumas falhadas
+  const n = 512, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d');
+  let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = '#b3a284'; g.fillRect(0, 0, n, n); for (let k = 0; k < 3000; k++) { g.fillStyle = r() < 0.5 ? 'rgba(90,78,55,.3)' : 'rgba(226,210,176,.3)'; g.fillRect(r() * n, r() * n, 2, 2); }
+  const F = 26, h = n / F; // fileiras (4 m de rua por desenho)
+  for (let j = 0; j < F; j++) { const m = 15, w = n / m, d = (j % 2) * w / 2 + (r() - 0.5) * 6;
+    for (let i = 0; i < m; i++) { const x = i * w + d + 1.5 + r() * 1.5, y = j * h + 1.5 + r() * 1.5, a = w - 3.5 - r() * 3, b = h - 3.5 - r() * 2, v = 132 + r() * 48, q = r(); if (q < 0.015) continue; const areia = q > 0.8 ? 14 : 4;
+      for (const ox of [0, -n]) { g.fillStyle = 'rgba(60,50,35,.55)'; g.beginPath(); g.roundRect(x + ox, y + 1.5, a, b, 3); g.fill(); g.fillStyle = `rgb(${v + areia},${v + areia * 0.6},${v - areia * 0.6})`; g.beginPath(); g.roundRect(x + ox, y, a, b, 3); g.fill(); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + ox + 2, y + 1, a - 4, 1.5); } } }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
 // quanto a rua (ou a calçada) é mais alta que o chão de terra neste ponto
 export function alturaPiso(x, z) { const d = distRua(x, z); return d <= 0 ? 0.07 : d < 2 ? 0.05 : 0; }
 
 export function criarEstradas(cena, tex) {
   const nova = () => ({ p: [], c: [], u: [] });
-  const pedra = nova();
+  const pedra = nova(), par = nova();
   for (const p of PATIOS) fita(p.pts, p.w, 0.035, '#ffffff', pedra.p, pedra.c, pedra.u);
   const calc = nova(), terra = nova(), asf = nova(), faixa = nova();
   for (const e of [...ESTRADAS, ...ESTRADAS_FORA]) {
@@ -320,7 +348,8 @@ export function criarEstradas(cena, tex) {
     else {
       // asfalto novo nos caminhos principais (mais escuro); calçada só nas ruas com casa
       if (!e.anel) fita(e.pts, e.w + 4, 0.05, '#d9d2c2', calc.p, calc.c, calc.u); // calçada
-      fita(e.pts, e.w, 0.07, e.principal ? '#4f5055' : '#5d5e63', asf.p, asf.c, asf.u);
+      if (dePedra(e)) fita(e.pts, e.w, 0.07, '#ffffff', par.p, par.c, par.u);
+      else fita(e.pts, e.w, 0.07, e.principal ? '#4f5055' : '#5d5e63', asf.p, asf.c, asf.u);
       if (e.tipo === 'avenida' && !e.anel && !e.canteiro) fita(e.pts, e.mao ? 0.2 : 0.35, 0.09, e.mao ? '#eeeeea' : '#f2c230', faixa.p, faixa.c, faixa.u, true, e);
       if (e.principal && e.tipo === 'avenida') { // faixas brancas da beira nos caminhos principais
         for (const s of [-1, 1]) fita(deslocar(e.pts, s * (e.w / 2 - 0.6)), 0.22, 0.09, '#eeeeea', faixa.p, faixa.c, faixa.u, false, e);
@@ -330,6 +359,7 @@ export function criarEstradas(cena, tex) {
   cena.add(malha(calc.p, calc.c, calc.u, 1, tex.calcada, 0.85));
   cena.add(malha(terra.p, terra.c, terra.u, 2, tex.terra, 1));
   cena.add(malha(pedra.p, pedra.c, pedra.u, 3, texturaPedra(), 0.95));
+  cena.add(malha(par.p, par.c, par.u, 3, texturaParalelepipedo(), 0.95));
   cena.add(malha(asf.p, asf.c, asf.u, 3, tex.asfalto, 0.75));
   cena.add(malha(faixa.p, faixa.c, faixa.u, 4, null, 0.6));
 }

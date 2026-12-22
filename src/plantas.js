@@ -152,6 +152,15 @@ export function arvoreRedonda(cons, x, z, r, s = 1, h0) {
   addCaixa(x - 0.4 * s, z - 0.4 * s, x + 0.4 * s, z + 0.4 * s);
   sombraRedonda(x, z, raio * 1.1);
 }
+// Nim podado redondo na calçada: tronco escuro que abre em dois e copa cheia, baixa e larga
+export function nim(cons, x, z, r, h) {
+  const t = 2 + r() * 0.6, q = 1.55 + r() * 0.75, g = r() * 6.28, cor = ['#7fa84a', '#8db552', '#74a046', '#9cc05c'][Math.floor(r() * 4)];
+  cons.add(PECA.cilindroFino, '#4d3a2b', x, h, z, { sx: 0.15, sy: t + 0.4, sz: 0.15, rz: (r() - 0.5) * 0.16 });
+  for (const s of [-1, 1]) cons.add(PECA.cilindroFino, '#4d3a2b', x, h + t * 0.72, z, { sx: 0.08, sy: q, sz: 0.08, rx: Math.cos(g) * 0.7 * s, rz: Math.sin(g) * 0.7 * s, det: true });
+  cons.add(de(ARV, r), cor, x, h + t + q * 0.62, z, { sx: q * 1.08, sy: q * 0.8, sz: q * 1.08, ry: g, mat: 'copa' });
+  cons.add(PECA.caixa, '#8a7a5e', x, h - 0.1, z, { sx: 0.9, sy: 0.17, sz: 0.9 });
+  addCaixa(x - 0.2, z - 0.2, x + 0.2, z + 0.2); sombraRedonda(x, z, q);
+}
 // Flamboyant: copa larga e baixa, verde por baixo e coberta de flor vermelha
 export function flamboyant(cons, x, z, r, h0) {
   const h = h0 ?? chao(x, z).h, t = 2.6 + r() * 0.8, raio = 3.4 + r() * 1.2, g = r() * 6.28;
