@@ -70,3 +70,10 @@ Só mexer no jogo quando ele mandar ("pode fazer").
 - [ ] Movimento do personagem estudado pelo GTA San Andreas: velocidade da corrida, jeito de andar, jeito de bater nas coisas.
 - [ ] Polícia com regra: hoje aparece assim que atira. Propor testemunha/denúncia, tempo de chegada e estrelas por gravidade.
 - [ ] (visto por mim) gramado da praça liso; carnaúba de longe parece bolinha no poste.
+
+### Matriz: prints de 22/12, 02:33 (referencias/matriz_satelite_2212.jpg e matriz_ruas_2212.jpg; NORTE para a ESQUERDA) - NÃO FAZER AINDA
+- Travessa Lucas Carneiro (linha vermelha): caminho SÓ A PÉ, sai do lado do leque/cruzeiro entre as casas e desce em curva. Carro e moto proibidos: sem trânsito, com barreira/pilarete, piso de calçada. Hoje não existe no jogo.
+- Atrás da igreja, seguindo reto (depois do prédio colado no fundo dela e de uma rua): PRAÇA DO XADREZ, pequena, comprida, pontas arredondadas, canteiros e árvores, rua dos dois lados. Hoje não existe no jogo.
+- Igreja: rua dos dois lados; a frente dá para o cruzeiro e o leque. O leque abre a partir do cruzeiro, para o lado da Farmácia/hotel.
+- Depois do cruzeiro, em frente: Rua Cel. Serafim Chaves com canteiro central comprido e plantas, duas pistas, até uma ROTATÓRIA na avenida Dom Aureliano Matos.
+- Fonte que funciona: navegador na nuvem + Google Maps (satélite, fotos e Street View). Rodoviária: -5.1513361,-38.100489, R. Cel. Sindulfo Chaves 590; 103 fotos; cobertura de concreto com pilares, pátio de pedra, quiosques e praça com brinquedos ao lado.
