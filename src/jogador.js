@@ -4,7 +4,7 @@ import { chao } from './terreno.js';
 import { bate } from './colisao.js';
 import { criarPessoa, animarPessoa, suavizar, zerarSuave, USAR3D } from './pessoas.js';
 import { M3D, criarPessoa3D, locomocao3D, locomocaoArmada3D } from './pessoas3d.js';
-import { RB, JOGADOR_RB, criarPessoaRB, locomocaoRB, montarRB, sentarCarroRB, fotoPose, misturarPose, passarPerna, maosEm } from './rocketbox.js';
+import { RB, JOGADOR_RB, criarPessoaRB, locomocaoRB, montarRB, sentarCarroRB, fotoPose, misturarPose, passarPerna, maosEm, corpoMole } from './rocketbox.js';
 
 const _qW = new THREE.Quaternion(), _qD = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _s = new THREE.Vector3();
 const _da = new THREE.Vector3(), _bx = new THREE.Vector3(), _by = new THREE.Vector3(), _bz = new THREE.Vector3(), _mb = new THREE.Matrix4();
@@ -95,7 +95,7 @@ export class Jogador {
     this.modelo.position.copy(v.modelo.position); this.modelo.quaternion.copy(v.modelo.quaternion);
     if (this.suporteArma) this.suporteArma.visible = false;
     this.volante = (this.volante || 0) + ((v.esterco ?? v.direcao ?? 0) - (this.volante || 0)) * Math.min(1, dt * 8);
-    sentarCarroRB(this.boneco3d, v.tipo, this.volante, dt);
+    sentarCarroRB(this.boneco3d, v.tipo, this.volante, dt, v.tranco || 0, v.trancoL || 0);
     this.boneco3d.grupo.rotation.set(0, 0, 0);
     this.pos.set(v.pos.x, v.pos.y, v.pos.z);
     this.montado = true;
@@ -105,15 +105,16 @@ export class Jogador {
   fotoEmPe() { if (!this.boneco3d?.rb) return null; this.modelo.updateMatrixWorld(true); this.boneco3d.grupo.position.set(0, 0, 0); this.pose3d('Idle', 1); return fotoPose(this.boneco3d); }
   misturar(foto, k) { if (foto) misturarPose(this.boneco3d, foto, k); }
   perna(lado, k) { passarPerna(this.boneco3d, lado, k); }
-  maos(x, y, z, k) { if (this.boneco3d?.rb) maosEm(this.boneco3d, x, y, z, k); }
+  mole(t, k) { if (this.boneco3d?.rb) corpoMole(this.boneco3d, t, k); }
+  maos(x, y, z, k, so = 0) { if (this.boneco3d?.rb) maosEm(this.boneco3d, x, y, z, k, so); }
 
   montar(v, dt = 1 / 60) {
     if (this.boneco3d?.rb) { // pessoa realista: sentada, mãos no guidão e pés nos pedais
       this.usar3d(true);
       this.modelo.position.copy(v.modelo.position); this.modelo.quaternion.copy(v.modelo.quaternion);
-      if (v.tipo === 'bicicleta') this.fase += v.vel * dt * 1.9;
+      if (v.tipo === 'bicicleta') { const pd = v.pedalando ?? 1; this.fase += (v.vel < -0.2 ? v.vel * 1.2 : v.vel > 0.3 ? (1.5 + v.vel * 0.95) * pd : 0) * dt; this.pedalPe = (this.pedalPe || 0) + ((v.pressa && pd > 0.5 ? 1 : 0) - (this.pedalPe || 0)) * Math.min(1, dt * 5); if (v.partes?.coroa) v.partes.coroa.rotation.x = this.fase; }
       if (this.suporteArma) this.suporteArma.visible = false;
-      montarRB(this.boneco3d, v.tipo, -this.fase, dt);
+      montarRB(this.boneco3d, v.tipo, this.fase, dt, { giro: v.giroGuidao || 0, pe: this.pedalPe || 0, tranco: v.tranco || 0 });
       this.boneco3d.grupo.rotation.set(0, 0, 0);
       this.pos.set(v.pos.x, v.pos.y, v.pos.z);
       this.montado = true;

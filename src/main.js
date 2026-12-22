@@ -22,8 +22,8 @@ import { Jogador } from './jogador.js';
 import { Controles } from './controles.js';
 import { criarMinimapa } from './minimapa.js';
 import { criarTexturas, criarGraficos } from './graficos.js';
-import { criarVeiculos } from './veiculos.js';
-import { criarTransito } from './transito.js';
+import { criarVeiculos, massa } from './veiculos.js';
+import { criarTransito, porMotorista } from './transito.js';
 import { Som } from './som.js';
 import { ehCelular, criarControleToque } from './toque.js';
 import { criarParticulas } from './particulas.js';
@@ -319,7 +319,7 @@ async function iniciar(salvo) {
     let melhor = null, dm = 1e9;
     for (const v of veiculos) {
       const d = Math.hypot(v.pos.x - jogador.pos.x, v.pos.z - jogador.pos.z);
-      const lim = v.spec.montado ? 2.6 : v.spec.caminhao ? 6 : 3.6;
+      const lim = v.spec.montado ? 3.2 : v.spec.caminhao ? 7 : 4.8;
       if (d < lim && d < dm && Math.abs(v.vel) < 6) { dm = d; melhor = v; }
     }
     return melhor;
@@ -474,7 +474,8 @@ async function iniciar(salvo) {
     const b = jogador.boneco;
     if (!roubo.puxado && !moto) { const [gx, gz] = v.ponto(0.95, -0.1); jogador.modelo.updateMatrixWorld(true); jogador.maos(gx, v.pos.y + 0.95, gz, Math.min(1, roubo.t * 6)); } // mão na porta
     b.bracos.forEach((k) => { k.rotation.x = roubo.puxou ? -0.6 : -1.4; });
-    if (!roubo.puxado && roubo.t > (moto ? 0.2 : 0.45) && v.npc) { // agarra: a pessoa sai do banco pela porta, arrastada, antes de ir ao chão
+    if (!moto && roubo.t > 0.12 && !roubo.som) { roubo.som = true; som.porta?.(); }
+    if (!roubo.puxado && roubo.t > (moto ? 0.2 : pressaAgora ? 0.3 : 0.45) && v.npc) { // agarra: a pessoa sai do banco pela porta, arrastada, antes de ir ao chão
       const npc = v.npc; v.npc = null; const w = new THREE.Vector3(); npc.grupo.getWorldPosition(w); v.modelo.remove(npc.grupo);
       npc.grupo.position.set(0, 0, 0); npc.grupo.rotation.set(0, 0, 0); npc.grupo.scale.setScalar(1); npc.grupo.visible = true;
       const fora = npc.is3d ? npc : criarPessoa(); fora.grupo.position.copy(w); cena.add(fora.grupo);
@@ -531,6 +532,15 @@ async function iniciar(salvo) {
     policia.crime(v.pol ? 4 : 1, v.pol ? 'policial' : 'roubo', q);
     return q;
   };
+  const jogarDaMoto = (v, vx, vz, forca, gira) => {
+    soltarGarupa(v, vx, vz); sair(true); if (emVeiculo) return; v.tombada = true; v.solto = true; v.w += (Math.random() - 0.5) * 5;
+    if (!jogador.boneco3d?.rb || fim) return; const L = Math.hypot(vx, vz); jogador.pos.set(v.pos.x, v.pos.y, v.pos.z);
+    saindo = { tipo: 'voa', v, t: 0, vx, vz, vy: 2.6 + Math.min(3.2, forca * 0.16), y: 0.55, x: 0.35, gira: gira * (0.8 + Math.random() * 0.4), rz: (Math.random() - 0.5) * 0.5, ang: L > 0.5 ? Math.atan2(vx, vz) : v.ang, toques: 0 };
+  };
+  // pessoa do trânsito sai do veículo: solta o boneco do banco e devolve
+  const soltarNpc = (v) => { const npc = v.npc; v.npc = null; const w = new THREE.Vector3(); npc.grupo.getWorldPosition(w); v.modelo.remove(npc.grupo); npc.grupo.position.set(0, 0, 0); npc.grupo.rotation.set(0, 0, 0); npc.grupo.scale.setScalar(1); npc.grupo.visible = true; return [npc.is3d ? npc : criarPessoa(), w]; };
+  const derrubarDaMoto = (v, f) => { const vx = v.vx * 0.9, vz = v.vz * 0.9; soltarGarupa(v, vx, vz); const [p, w] = soltarNpc(v), q = pedestres.adicionarSolto(p, w.x, chao(w.x, w.z).h + 0.5, w.z, vx, vz, 3 + Math.min(3, f * 0.12)); q.vida -= f * 4; if (q.vida <= 0) q.morto = true; pedestres.ganchos.aoFerir?.(q, vx, vz, Math.min(1.5, f / 12)); v.tombada = true; v.solto = true; if (v.acidente?.por === emVeiculo && emVeiculo) policia.crime(q.morto ? 3 : 1, 'atropelo', q); };
+  const descerBravo = (v, A) => { const [p] = soltarNpc(v), [x, z] = v.ponto(v.spec.meioLarg + 0.7, 0), dentro = bate(x, z, 0.3) || !chao(x, z).ok, [x2, z2] = dentro ? v.ponto(-v.spec.meioLarg - 0.7, 0) : [x, z], q = pedestres.adicionarSolto(p, x2, chao(x2, z2).h + 0.05, z2, 0, 0, 0); q.vida -= Math.min(60, A.f * 2.5); q.t = Math.min(q.t ?? 1, 0.6); if (A.por && (A.por === emVeiculo || Math.hypot(jogador.pos.x - x, jogador.pos.z - z) < 14)) { policia.donoBravo(q, v); q.fala = true; } };
   const alvoVoadora = () => {
     const fx = Math.sin(jogador.giro), fz = Math.cos(jogador.giro), px = jogador.pos.x, pz = jogador.pos.z;
     let melhor = null, dm = 6;
@@ -574,35 +584,54 @@ async function iniciar(salvo) {
     if (vo.t > T) { voadora = null; jogador.pos.y = h; jogador.velAtual = 0; }
   };
 
-  // entrar no carro como no San Andreas: anda até a porta, abre, senta ao volante e fecha
-  let entrada = null;
+  // entrar como no San Andreas: dá a volta no carro andando, abre a porta, senta e fecha.
+  // Com Shift (ou ✕), corre até lá e faz tudo mais ligeiro. △/E de novo (ou andar para longe) cancela.
+  let tAtrop = 0, entrada = null, pressaAgora = false, soltouAndar = false;
+  const DURA = { abre: [0.42, 0.22], senta: [0.62, 0.4], fecha: [0.42, 0.2] };
+  const ladoDe = (v, x, z) => { const dx = x - v.pos.x, dz = z - v.pos.z, s = Math.sin(v.ang), c = Math.cos(v.ang); return [dx * c - dz * s, dx * s + dz * c]; };
   const entrar = (v, jaNaPorta = false) => {
-    if (v.npc) { comecarRoubo(v); return; }
+    if (v.npc && !jogador.boneco3d?.rb) { comecarRoubo(v); return; }
     v.tombada = false; // levanta a bicicleta caída
     arma.alternar(false);
     if (!jogador.boneco3d?.rb) { assumir(v); return; }
-    if (v.spec.montado) { // chega do lado mais perto, passa a perna e senta; a moto inclina com o peso
-      const dx = jogador.pos.x - v.pos.x, dz = jogador.pos.z - v.pos.z, lado = dx * Math.cos(v.ang) - dz * Math.sin(v.ang) >= 0 ? 1 : -1;
-      entrada = { v, t: 0, moto: true, lado }; if (v.ia) { v.ia.pausa = 5; v.vel = 0; v.vx = v.vz = 0; } return;
-    }
-    entrada = { v, t: jaNaPorta ? 0.35 : 0 };
-    v.alvoPorta = 1; v.fecharEm = 0;
-    if (v.ia) { v.ia.pausa = 5; v.vel = 0; v.vx = v.vz = 0; }
+    const moto = !!v.spec.montado, [lx] = ladoDe(v, jogador.pos.x, jogador.pos.z);
+    entrada = { v, moto, fase: jaNaPorta ? 'senta' : 'anda', t: 0, total: 0, preso: 0, pressa: pressaAgora || jogador.velAtual > 4.5 || jaNaPorta, lado: moto ? (lx >= 0 ? 1 : -1) : 1 }; soltouAndar = false;
+    if (!moto && !jaNaPorta) { const C = ASSENTO_CARRO[v.tipo] || ASSENTO_CARRO.carro, [px, pz] = v.ponto(v.spec.meioLarg + 0.62, C.banco[2]); if (bate(px, pz, 0.28)) entrada.lado = -1; } // porta do motorista na parede: entra pelo passageiro e pula para o volante
+    if (jaNaPorta) { v.alvoPorta = 1; v.aberta = Math.max(v.aberta, 0.9); }
+    v.fecharEm = 0; if (v.ia) { v.ia.pausa = 5; v.vel = 0; v.vx = v.vz = 0; }
   };
-  const _ePorta = new THREE.Vector3();
+  // caminho até a porta sem atravessar o carro: passa pelas quinas, pelo lado mais curto
+  const rumoPorta = (v, lx, lz, ax, az) => {
+    const W = v.spec.meioLarg + 0.5, L = v.spec.meioComp + 0.5, sg = Math.sign(ax);
+    if (lx * sg > v.spec.meioLarg + 0.12 || v.spec.montado && Math.abs(lz) > L) return [ax, az];
+    if (Math.abs(lz) >= L - 0.25) return [sg * (W + 0.1), Math.sign(lz) * L]; // na frente ou atrás: vai para a quina
+    const f = L - lz + (L - az), t = L + lz + (L + az); return [-sg * W, (f < t ? 1 : -1) * L]; // do outro lado: primeiro sai pela frente ou por trás
+  };
+  const _ePorta = new THREE.Vector3(), _mac = new THREE.Vector3();
+  // ponto da maçaneta (acompanha a porta abrindo); k: 0 = maçaneta, 1 = puxador por dentro
+  const macaneta = (v, dentro) => { if (!v.porta) { const [x, z] = v.ponto(v.spec.meioLarg, 0); return _mac.set(x, v.pos.y + (v.spec.caminhao ? 1.5 : 0.85), z); } if (!v.puxador) { const g = v.porta.children[0].geometry; g.boundingBox || g.computeBoundingBox(); const b = g.boundingBox; v.puxador = [b.max.x, b.max.y - 0.12, b.min.z + 0.14]; } const [a, b, c] = v.puxador; v.modelo.updateMatrixWorld(true); return v.porta.localToWorld(_mac.set(dentro ? a - 0.1 : a, b, dentro ? c * 0.6 : c)); };
+  const cancelarEntrada = () => { const v = entrada.v; entrada = null; v.fecharEm = 0.15; jogador.modelo.position.copy(jogador.pos); jogador.modelo.rotation.set(0, jogador.giro, 0); jogador.velAtual = 0; };
+  const virarPara = (ang, k) => { let d = ang - jogador.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; jogador.giro += d * k; };
   const atualizarEntrada = (dt) => {
-    const e = entrada, v = e.v; e.t += dt;
-    if (e.moto) {
-      const A = 0.28, B = v.tipo === 'moto' ? 0.55 : 0.42, [mx, mz] = v.ponto(e.lado * 0.78, -0.3), incl = 0.17 * e.lado;
-      v.vx = v.vz = v.vel = 0;
-      if (e.t < A) {
-        const k = Math.min(1, dt * 11); jogador.pos.x += (mx - jogador.pos.x) * k; jogador.pos.z += (mz - jogador.pos.z) * k; jogador.pos.y = chao(jogador.pos.x, jogador.pos.z).h;
-        let d = v.ang + e.lado * -0.5 - jogador.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; jogador.giro += d * k;
-        jogador.modelo.position.copy(jogador.pos); jogador.modelo.rotation.set(0, jogador.giro, 0); jogador.pose3d('Walk', dt);
-        v.inclina += (incl - v.inclina) * k; v.modelo.rotation.z = v.inclina; return;
-      }
-      const k = Math.min(1, (e.t - A) / B), s = k * k * (3 - 2 * k), bal = Math.sin(Math.max(0, k - 0.6) / 0.4 * Math.PI) * -0.07 * e.lado;
-      v.inclina = incl * (1 - s) + bal; v.modelo.rotation.z = v.inclina;
+    const e = entrada, v = e.v; e.t += dt; e.total += dt; if (pressaAgora) e.pressa = true; const P = e.pressa ? 1 : 0, C = ASSENTO_CARRO[v.tipo] || ASSENTO_CARRO.carro;
+    if (v.explodiu || v.fogo > 0 && e.fase === 'anda' && v.fogo < 1) { cancelarEntrada(); return; }
+    if (v.ia) v.ia.pausa = 3; else if (!e.moto || e.fase !== 'anda') { v.vx *= 0.8; v.vz *= 0.8; }
+    const ax = e.moto ? e.lado * 0.78 : e.lado * (v.spec.meioLarg + 0.62), az = e.moto ? -0.3 : C.banco[2] + (v.npc ? 0.25 : 0.02), incl = 0.17 * e.lado;
+    if (e.fase === 'anda') {
+      const [lx, lz] = ladoDe(v, jogador.pos.x, jogador.pos.z), [bx, bz] = rumoPorta(v, lx, lz, ax, az), [px, pz] = v.ponto(bx, bz), dx = px - jogador.pos.x, dz = pz - jogador.pos.z, d = Math.hypot(dx, dz), fim0 = bx === ax && bz === az;
+      const vel = P ? 5.0 : 1.75, a = Math.min(d, vel * dt); jogador.vEnt = (jogador.vEnt || 0) + (vel - (jogador.vEnt || 0)) * Math.min(1, dt * 7);
+      if (d > 0.02) { const nx = jogador.pos.x + dx / d * a, nz = jogador.pos.z + dz / d * a; if (!bate(nx, nz, 0.26) || e.preso > 0.5) { jogador.pos.x = nx; jogador.pos.z = nz; } else { e.preso += dt; } }
+      jogador.pos.y = chao(jogador.pos.x, jogador.pos.z).h;
+      const chegou = fim0 && d < 0.09, olhar = e.moto ? v.ang - e.lado * 0.5 : v.ang - e.lado * Math.PI / 2; virarPara(fim0 && d < (P ? 0.7 : 0.35) ? olhar : Math.atan2(dx, dz), Math.min(1, dt * (P ? 14 : 9)));
+      jogador.modelo.position.copy(jogador.pos); jogador.modelo.rotation.set(0, jogador.giro, 0); jogador.pose3d(chegou ? 'Idle' : P ? 'Run' : 'Walk', dt);
+      if (soltouAndar && !e.moto && e.total > 0.3) { cancelarEntrada(); return; }
+      if (Math.hypot(v.pos.x - jogador.pos.x, v.pos.z - jogador.pos.z) > 9 || (v.ia == null && Math.hypot(v.vx, v.vz) > 5)) { cancelarEntrada(); return; } // o carro foi embora
+      if (chegou || e.total > 7) { e.t = 0; if (v.npc) { entrada = null; comecarRoubo(v); return; } e.fase = e.moto ? 'monta' : 'abre'; if (!e.moto) som.porta?.(); }
+      return;
+    }
+    if (e.moto) { // passa a perna por cima e senta; a moto inclina com o peso
+      const B = v.tipo === 'moto' ? (P ? 0.42 : 0.6) : (P ? 0.34 : 0.48), [mx, mz] = v.ponto(ax, az), k = Math.min(1, e.t / B), s = k * k * (3 - 2 * k), bal = Math.sin(Math.max(0, k - 0.6) / 0.4 * Math.PI) * -0.07 * e.lado;
+      v.vx = v.vz = v.vel = 0; v.inclina = incl * Math.min(1, k * 6) * (1 - s) + bal; v.modelo.rotation.z = v.inclina;
       if (!e.foto) e.foto = jogador.fotoEmPe();
       jogador.montar(v, dt); jogador.misturar(e.foto, Math.min(1, s * 1.15)); jogador.perna(e.lado, Math.sin(Math.min(1, k * 1.05) * Math.PI));
       jogador.modelo.position.x += (mx - v.pos.x) * (1 - s); jogador.modelo.position.z += (mz - v.pos.z) * (1 - s); jogador.modelo.position.y += Math.sin(Math.min(1, k * 1.15) * Math.PI) * 0.1 - (k > 0.8 ? Math.sin((k - 0.8) / 0.2 * Math.PI) * 0.05 : 0);
@@ -610,32 +639,29 @@ async function iniciar(salvo) {
       if (k >= 1) { entrada = null; jogador.giro = v.ang; assumir(v); }
       return;
     }
-    const C = ASSENTO_CARRO[v.tipo] || ASSENTO_CARRO.carro;
-    const [px, pz] = v.ponto(C.banco[0] + 1.15, C.banco[2] + 0.25); // em pé, do lado de fora da porta
-    v.alvoPorta = 1;
-    if (e.t < 0.35) { // anda até a porta
-      jogador.pos.x += (px - jogador.pos.x) * Math.min(1, dt * 9);
-      jogador.pos.z += (pz - jogador.pos.z) * Math.min(1, dt * 9);
-      jogador.pos.y = chao(jogador.pos.x, jogador.pos.z).h;
-      const [cx, cz] = v.ponto(0, C.banco[2]);
-      jogador.giro = Math.atan2(cx - jogador.pos.x, cz - jogador.pos.z);
-      jogador.modelo.position.copy(jogador.pos); jogador.modelo.rotation.set(0, jogador.giro, 0);
-      jogador.pose3d('Walk', dt);
-      return;
+    const D = DURA[e.fase][P], k = Math.min(1, e.t / D), s = k * k * (3 - 2 * k);
+    if (e.fase === 'abre') { // mão na maçaneta; puxa e dá um passinho para trás enquanto a porta abre
+      if (k > 0.3 && e.lado > 0) v.alvoPorta = 1;
+      const rec = e.lado > 0 ? Math.sin(Math.max(0, k - 0.25) / 0.75 * Math.PI) * 0.16 : 0, [px, pz] = v.ponto(ax + rec, az - rec * 0.7); jogador.pos.set(px, chao(px, pz).h, pz); virarPara(v.ang - e.lado * Math.PI / 2, Math.min(1, dt * 12));
+      jogador.modelo.position.copy(jogador.pos); jogador.modelo.rotation.set(0, jogador.giro, 0); jogador.pose3d('Idle', dt); jogador.modelo.updateMatrixWorld(true);
+      if (e.lado > 0) { const m = macaneta(v, false); jogador.maos(m.x, m.y, m.z, Math.min(1, k * 5, (1 - k) * 5 + 0.1), 1); }
+      if (k >= 1) { e.fase = 'senta'; e.t = 0; } return;
     }
-    // senta: já na pose de sentado, desliza da porta para o banco
-    const k = Math.min(1, (e.t - 0.35) / 0.55), s = k * k * (3 - 2 * k);
-    if (!e.foto) { e.foto = jogador.fotoEmPe(); e.de = jogador.pos.clone(); e.gi = jogador.giro; }
-    jogador.sentarCarro(v, e.t > 0.4 ? dt : 1); jogador.misturar(e.foto, s);
-    let dg = e.gi - v.ang; while (dg > Math.PI) dg -= Math.PI * 2; while (dg < -Math.PI) dg += Math.PI * 2;
-    _ePorta.set((e.de.x - v.pos.x) * (1 - s), (e.de.y - v.pos.y) * (1 - s) - Math.sin(k * Math.PI) * 0.12, (e.de.z - v.pos.z) * (1 - s)); // abaixa a cabeça para passar na porta
-    jogador.modelo.position.add(_ePorta); jogador.modelo.rotateY(dg * (1 - s));
-    jogador.pos.copy(v.pos);
-    if (!e.pesou && k > 0.75) { e.pesou = true; v.susp.vr += 1.5; v.susp.vp += 0.5; v.tSusp = 1.4; } // o carro afunda com o peso
-    if (e.t > 0.95) { entrada = null; assumir(v); v.fecharEm = 0.25; }
+    if (e.fase === 'senta') { // abaixa a cabeça, entra de lado e escorrega para o banco
+      if (!e.foto) { e.foto = jogador.fotoEmPe(); e.de = jogador.pos.clone(); e.gi = jogador.giro; }
+      jogador.sentarCarro(v, e.t > dt * 1.5 ? dt : 1); jogador.misturar(e.foto, s);
+      let dg = e.gi - v.ang; while (dg > Math.PI) dg -= Math.PI * 2; while (dg < -Math.PI) dg += Math.PI * 2;
+      _ePorta.set((e.de.x - v.pos.x) * (1 - s), (e.de.y - v.pos.y) * (1 - s) - Math.sin(k * Math.PI) * 0.14, (e.de.z - v.pos.z) * (1 - s));
+      jogador.modelo.position.add(_ePorta); jogador.modelo.rotateY(dg * (1 - s)); jogador.pos.copy(v.pos);
+      if (!e.pesou && k > 0.7) { e.pesou = true; v.susp.vr -= 1.3 * e.lado; v.susp.vp += 0.5; v.tSusp = 1.4; } // o carro afunda com o peso
+      if (k >= 1) { e.fase = 'fecha'; e.t = 0; if (P || e.lado < 0) { entrada = null; v.fecharEm = 0.12; v.somPorta = true; assumir(v); } } return;
+    }
+    // já sentado: a mão esquerda puxa a porta
+    jogador.sentarCarro(v, dt); jogador.modelo.updateMatrixWorld(true); const m = macaneta(v, true); jogador.maos(m.x, m.y, m.z, Math.min(1, k * 4, (1 - k) * 4), -1);
+    if (k > 0.3) v.alvoPorta = 0; if (k > 0.72 && !e.bateu) { e.bateu = true; som.porta?.(); v.susp.vr -= 0.35; v.tSusp = 1; }
+    if (k >= 1) { entrada = null; assumir(v); }
   };
   const assumir = (v) => {
-    if (!v.spec.montado && !v.fecharEm) { v.alvoPorta = 1; v.fecharEm = 0.5; }
     emVeiculo = v; v.motorista = jogador;
     if (v.ia) { v.iaOrig = v.ia; v.ia = null; v.vel = 0; v.vx = v.vz = 0; } // pegou um carro do trânsito: agora é seu
     v.solto = false;
@@ -647,6 +673,24 @@ async function iniciar(salvo) {
   let saindo = null;
   const atualizarSaindo = (dt) => {
     const S = saindo, v = S.v, M = jogador.modelo; S.t += dt;
+    if (S.tipo === 'voa') { // jogado da moto: voa por cima do guidão, cai, rola, fica um instante no chão e levanta
+      const nx = jogador.pos.x + S.vx * dt, nz = jogador.pos.z + S.vz * dt, solo = chao(jogador.pos.x, jogador.pos.z).h; S.vy -= 14 * dt; S.y += S.vy * dt; S.x += S.gira * dt;
+      if (chao(nx, nz).ok && !bate(nx, nz, 0.3)) { jogador.pos.x = nx; jogador.pos.z = nz; } else { if (S.quica !== 1) { S.quica = 1; som.batida(7); ferir(Math.min(14, Math.hypot(S.vx, S.vz) * 1.1)); } S.vx *= -0.2; S.vz *= -0.2; }
+      if (S.y <= 0) { if (S.vy < -2 && S.toques < 2) { S.toques++; S.vy *= -0.3; S.vx *= 0.62; S.vz *= 0.62; S.gira *= 0.6; som.batida(5); particulas.poeira(jogador.pos.x, solo, jogador.pos.z, 1); } else { S.vy = 0; const f = Math.exp(-dt * 3.4); S.vx *= f; S.vz *= f; } S.y = 0; S.chao = true; }
+      if (S.y < 0.7) for (const o of veiculos) { // não fica caído dentro da lataria: o carro empurra
+        if (o.spec.montado || Math.abs(o.pos.x - jogador.pos.x) > 5 || Math.abs(o.pos.z - jogador.pos.z) > 5) continue;
+        for (const [a, b, r] of o.circulos()) { const ex = jogador.pos.x - a, ez = jogador.pos.z - b, L = Math.hypot(ex, ez) || 0.01, f = r + 0.45 - L; if (f <= 0) continue; const p = Math.min(f, 7 * dt), px = jogador.pos.x + ex / L * p, pz = jogador.pos.z + ez / L * p; if (chao(px, pz).ok && !bate(px, pz, 0.25)) { jogador.pos.x = px; jogador.pos.z = pz; } }
+      }
+      const vh = Math.hypot(S.vx, S.vz); if (S.chao && vh > 1.5 && Math.random() < 0.5) particulas.poeira(jogador.pos.x, solo, jogador.pos.z, 0.6);
+      if (S.chao && vh < 1.4 && S.fimT == null) { S.fimT = 0; S.x0 = S.x; S.x1 = Math.round((S.x - Math.PI / 2) / (Math.PI * 2)) * Math.PI * 2 + Math.PI / 2; } // assenta de bruços
+      let deita = 1, sobe = 0; if (S.fimT != null) { S.fimT += dt; const q = Math.min(1, S.fimT / 0.3); S.x = S.x0 + (S.x1 - S.x0) * q; const u = Math.max(0, Math.min(1, (S.fimT - 0.75) / 0.6)); sobe = u * u * (3 - 2 * u); deita = 1 - sobe; }
+      jogador.pos.y = chao(jogador.pos.x, jogador.pos.z).h; jogador.giro = S.ang; jogador.pose3d(sobe > 0.05 && sobe < 0.75 ? 'Sit' : 'Idle', dt);
+      const rx = sobe > 0 ? S.x1 - Math.PI / 2 * sobe : S.x, c = 0.9 * deita + 0.0; M.rotation.set(rx, S.ang, S.rz * deita, 'YXZ'); M.position.set(0, c, 0).applyEuler(M.rotation).multiplyScalar(-1);
+      M.position.x += jogador.pos.x; M.position.z += jogador.pos.z; M.position.y += jogador.pos.y + S.y + deita * (0.22 + (S.chao ? 0.18 * Math.abs(Math.cos(S.x)) : 0.55 * Math.abs(Math.cos(S.x))));
+      M.updateMatrixWorld(true); jogador.mole(S.t, S.fimT == null ? Math.min(1, S.t * 5) * (S.chao ? 0.7 : 1) : 0.55 * Math.max(0, 1 - Math.max(0, S.fimT - 0.6) * 3));
+      if (S.fimT > 1.4 || fim) { saindo = null; M.rotation.set(0, jogador.giro, 0); jogador.velAtual = 0; }
+      return;
+    }
     if (S.tipo === 'rola') {
       const T = 0.95, k = Math.min(1, S.t / T), f = Math.exp(-dt * 2.6); S.vx *= f; S.vz *= f;
       const nx = jogador.pos.x + S.vx * dt, nz = jogador.pos.z + S.vz * dt; if (jogador.podeIr(nx, nz, jogador.pos.y + 0.5)) { jogador.pos.x = nx; jogador.pos.z = nz; } else { S.vx *= -0.25; S.vz *= -0.25; }
@@ -663,6 +707,9 @@ async function iniciar(salvo) {
     if (S.tipo === 'moto') { jogador.montar(v, S.t > dt * 1.5 ? dt : 1); jogador.misturar(S.foto, 1 - s); jogador.perna(S.lado, Math.sin(k * Math.PI)); M.position.y += Math.sin(k * Math.PI) * 0.1 + (dy - v.pos.y) * s; M.rotateZ(S.lado * 0.2 * Math.sin(k * Math.PI)); v.inclina = S.lado * 0.13 * Math.sin(k * Math.PI); v.modelo.rotation.z = v.inclina; M.position.x += (dx - bx) * s; M.position.z += (dz - bz) * s; }
     else { jogador.sentarCarro(v, S.t > dt * 1.5 ? dt : 1); jogador.misturar(S.foto, 1 - s); M.rotateY(S.lado * 0.9 * s); const C = ASSENTO_CARRO[v.tipo] || ASSENTO_CARRO.carro, sm = Math.sin(k * Math.PI); void C; M.position.x += (dx - bx) * s; M.position.z += (dz - bz) * s; M.position.y += -sm * 0.12 + (dy - v.pos.y) * s; }
     jogador.pos.set(dx, dy, dz);
+    if (k >= 1 && S.tipo === 'carro' && S.lado > 0 && v.porta && !pressaAgora && !S.solta) { // fora do carro: vira e empurra a porta
+      S.f = (S.f || 0) + dt; const q = Math.min(1, S.f / 0.42); jogador.giro = S.giro; M.position.copy(jogador.pos); M.rotation.set(0, jogador.giro, 0); jogador.pose3d('Idle', dt); M.updateMatrixWorld(true); const m = macaneta(v, false); jogador.maos(m.x, m.y, m.z, Math.min(1, q * 4, (1 - q) * 4), 1); if (q > 0.25) v.alvoPorta = 0; if (q > 0.7 && !S.bateu) { S.bateu = true; som.porta?.(); v.fecharEm = 0; } if (q < 1) return;
+    }
     if (k >= 1) { saindo = null; jogador.giro = S.giro; M.position.copy(jogador.pos); M.rotation.set(0, jogador.giro, 0); jogador.velAtual = 0; jogador.pose3d('Idle', dt); }
   };
   const sair = (forcar = false) => {
@@ -1006,6 +1053,8 @@ async function iniciar(salvo) {
     ctl.dirigindo = !!emVeiculo;
     const ent = ctl.entrada(dt);
     if (fim) { ctl.acoes.clear(); ent.frente = 0; ent.lado = 0; ent.pular = false; }
+    pressaAgora = !!ent.pressa; { const mexe = Math.hypot(ent.frente, ent.lado) > 0.4; if (!mexe) ctl.parouAndar = true; soltouAndar = !!entrada && ctl.parouAndar && mexe; if (!entrada && mexe) ctl.parouAndar = false; }
+    if (entrada && entrada.fase === 'anda' && entrada.total > 0.25 && ctl.acao('KeyE')) cancelarEntrada();
     if (ctl.acao('KeyE') && !roubo && !entrada && !voadora && !saindo && !missoes.dentro) {
       if (emVeiculo) sair();
       else if (jogador.velAtual > 4.2 && !fim && alvoVoadora()) voadora = { t: 0, alvo: alvoVoadora(), acertou: false };
@@ -1138,31 +1187,42 @@ async function iniciar(salvo) {
       if (v.fecharEm > 0) { v.fecharEm -= dt; if (v.fecharEm <= 0) v.alvoPorta = 0; }
       if (v.porta && (v.aberta > 0.001 || v.alvoPorta > 0)) v.animarPorta(dt);
     }
-    // batidas: faíscas e tremor na câmera
-    if (emVeiculo && emVeiculo.batida > 3) {
-      const [fx, fz] = emVeiculo.ponto(0, emVeiculo.spec.meioComp * Math.sign(emVeiculo.vel || 1));
-      particulas.faiscas(fx, emVeiculo.pos.y + 0.6, fz, emVeiculo.batida);
-      tremor = Math.min(1, tremor + emVeiculo.batida / 22);
-      if (emVeiculo.batida > 6) som.batida?.(emVeiculo.batida);
-    }
-    // batidas amassam a lataria; o dano cresce muito com a força (encostar quase não estraga)
-    // força = velocidade perdida no choque (m/s): ~8 = esbarrão, ~20 = batida feia, ~40 = de frente a toda
+    // ---------- batidas ----------
+    // cada pancada conta uma vez: faísca e caco no ponto certo, lata amassada, dano, câmera e gente jogada
     for (const v of veiculos) {
-      const b = v.batida; v.batida = 0; if (v === emVeiculo && b > 5) missoes.bateu(b); // cada pancada conta uma vez só
-      if (v === emVeiculo && v.caiuEmpinando) { // empinou demais: a moto cai para trás
+      const b = v.batida; v.batida = 0; const meu = v === emVeiculo; if (meu && b > 5) missoes.bateu(b);
+      if (v.capotou) { v.capotou = false; danificar(v, 38, null); som.batida(14); particulas.cacos(v.pos.x, v.pos.y + 0.8, v.pos.z, 26); if (meu) { ferir(16); tremor = 1; } }
+      if (v.capota && Math.random() < 0.5) particulas.faiscas(v.pos.x + (Math.random() - 0.5) * 2, v.pos.y + 0.2, v.pos.z + (Math.random() - 0.5) * 2, 2);
+      if (v.tombada && Math.hypot(v.vx, v.vz) > 3 && Math.random() < 0.5) particulas.faiscas(v.pos.x, v.pos.y + 0.1, v.pos.z, 0.5); // moto arrastando no asfalto
+      if (meu && v.caiuEmpinando) { // empinou demais: a moto cai para trás
         v.caiuEmpinando = false; v.emp = 0; v.vemp = 0; v.vx *= 0.5; v.vz *= 0.5;
-        sair(true); ferir(8); v.tombada = true; v.solto = true; som.batida?.(7);
+        jogarDaMoto(v, v.vx, v.vz, 6, -4.5); ferir(8); som.batida?.(7);
         mensagem('Empinou demais e caiu!');
         continue;
       }
-      if (!(b > 5) || v.explodiu || v.tipo === 'bicicleta') continue;
-      const [bx, bz] = v.ponto((Math.random() - 0.5) * 1.3, v.spec.meioComp * (v.ladoBatida || 1));
-      if (v.tipo !== 'moto') v.amassar(bx, bz, Math.min(0.3, (b - 5) * 0.02));
-      const x = b - 5;
-      danificar(v, (0.025 * x * x + 0.25 * x) * (v.spec.caminhao ? 0.6 : 1), null);
-      if (v === emVeiculo && b > 14 && v.spec.montado) { // da moto você cai
-        v.emp = 0; v.vemp = 0;
-        sair(true); ferir(Math.min(40, (b - 12) * 3));
+      if (!(b > 3)) continue;
+      const [bx, bz] = v.pancada || v.contato || v.ponto(0, v.spec.meioComp * (v.ladoBatida || 1)), dj = Math.hypot(bx - camera.position.x, bz - camera.position.z);
+      if (dj < 90) { particulas.faiscas(bx, v.pos.y + 0.6, bz, Math.min(12, b * 0.8)); if (b > 8 && !v.spec.montado) particulas.cacos(bx, v.pos.y + 0.75, bz, Math.min(30, b * 1.6)); if (b > 5) som.batida?.(b * Math.max(0.2, 1 - dj / 90)); }
+      if (meu) tremor = Math.min(1, tremor + b / 20);
+      if (v.explodiu) continue;
+      if (b > 5 && v.tipo !== 'bicicleta') {
+        if (v.tipo !== 'moto') v.amassar(bx, bz, Math.min(0.34, (b - 4) * 0.022));
+        const x = b - 5; danificar(v, (0.025 * x * x + 0.25 * x) * (v.spec.caminhao ? 0.6 : 1), null);
+      }
+      if (meu && v.spec.montado && b > (v.tipo === 'moto' ? 7 : 5)) { // da moto você é jogado para a frente
+        v.emp = 0; v.vemp = 0; const [ax, az] = v.antes || [v.vx, v.vz]; jogarDaMoto(v, ax * 0.62, az * 0.62, b, 5); ferir(Math.min(45, 4 + (b - 7) * 2.4));
+      } else if (meu && !v.spec.montado && b > 17) ferir(Math.min(35, (b - 15) * 1.6)); // sem cinto...
+    }
+    // motorista do trânsito que levou pancada feia: o carro para e ele desce (bravo, se foi você)
+    for (const v of veiculos) {
+      const A = v.acidente; if (!A) continue; A.t += dt;
+      if (v.explodiu || v.motorista) { v.acidente = null; continue; }
+      if (!A.saiu) {
+        if (v.npc && v.spec.montado) { A.saiu = true; derrubarDaMoto(v, A.f); }
+        else if (!v.npc) A.saiu = true;
+        else if (A.t > 1.8 && Math.hypot(v.vx, v.vz) < 0.6 && !v.capota) { A.saiu = true; v.alvoPorta = 1; v.fecharEm = 1.6; descerBravo(v, A); }
+      } else if (Math.hypot(v.pos.x - camera.position.x, v.pos.z - camera.position.z) > 290 && v.iaAc && v !== emVeiculo) { // longe da vista volta a ser um carro do trânsito
+        v.acidente = null; if (!v.npc) porMotorista(v); v.ia = v.iaAc; v.tombada = false; v.solto = false; v.vida = undefined; v.fogo = 0; v.vx = v.vz = v.w = 0;
       }
     }
     // fumaça de pneu na derrapagem e poeira fora do asfalto
@@ -1188,6 +1248,22 @@ async function iniciar(salvo) {
     }
     objetos.atualizar(dt, (x, y, z) => particulas.poeira(x, y, z, 0.6));
     pedestres.atropelar(andando);
+    // carro do trânsito (ou jogado numa batida) acerta VOCÊ: a pé você voa; de moto ou de carro leva a pancada
+    if (!fim && !missoes.dentro && !(tAtrop > 0) && saindo?.tipo !== 'voa') {
+      const alvo = emVeiculo, jx = jogador.pos.x, jz = jogador.pos.z;
+      for (const v of veiculos) {
+        if (v === alvo || v.tipo === 'bicicleta' || Math.abs(v.pos.x - jx) > 9 || Math.abs(v.pos.z - jz) > 9) continue; const vx = v.ia ? Math.sin(v.ang) * v.vel : v.vx, vz = v.ia ? Math.cos(v.ang) * v.vel : v.vz, vel = Math.hypot(vx, vz); if (vel < 3.2) continue;
+        if (!alvo) {
+          if (entrada?.v === v || roubo || v.alt > 1.2) continue; const c = v.circulos().find(([a, b, r]) => Math.hypot(a - jx, b - jz) < r + 0.22); if (!c || (c[0] - jx) * vx + (c[1] - jz) * vz > 0) continue;
+          tAtrop = 1.2; const lx = jx - c[0], lz = jz - c[1], L = Math.hypot(lx, lz) || 1; entrada = null; ferir(Math.min(70, 4 + vel * 3)); som.batida(4 + vel * 0.5); if (v.ia) v.ia.pausa = 3; particulas.ferida(jx, jogador.pos.y + 1, jz, vx / vel, vz / vel, Math.min(1, vel / 12));
+          if (jogador.boneco3d?.rb && !fim) saindo = { tipo: 'voa', v, t: 0, vx: vx * 0.95 + lx / L * 1.5, vz: vz * 0.95 + lz / L * 1.5, vy: 2 + Math.min(3.5, vel * 0.22), y: 0.1, x: 0, gira: -(2.5 + vel * 0.18), rz: (Math.random() - 0.5) * 0.6, ang: Math.atan2(vx, vz) + Math.PI, toques: 0 };
+          break;
+        }
+        const A = v.circulos(), B = alvo.circulos(); let q = null; for (const a of A) for (const b of B) if (!q && Math.hypot(a[0] - b[0], a[1] - b[1]) < a[2] + b[2] + 0.05) q = [a, b]; if (!q) continue;
+        let nx = q[1][0] - q[0][0], nz = q[1][1] - q[0][1]; const L = Math.hypot(nx, nz) || 1; nx /= L; nz /= L; const vn = (vx - alvo.vx) * nx + (vz - alvo.vz) * nz; if (vn < 2.8) continue;
+        const m1 = massa(alvo), m2 = massa(v), d = 1.2 * vn / (1 / m1 + 1 / m2) / m1; tAtrop = 0.7; alvo.apanhou(d, (q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2, vx, vz); alvo.levar(nx * d, nz * d, (q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2); if (v.ia) v.ia.pausa = 3; break;
+      }
+    } if (tAtrop > 0) tAtrop -= dt;
     // carro em alta velocidade derruba ciclista
     for (const v of andando) {
       if (v.tipo === 'bicicleta') continue;
@@ -1326,7 +1402,7 @@ async function iniciar(salvo) {
       if (d < 7 && !destinoMissao) { marcarDestino(null); mensagem('Você chegou ao destino!'); }
     }
     atualizarLuzUnica();
-    const pm = missoes.mapaPos(); minimapa.desenhar(pm ? pm[0] : jogador.pos.x, pm ? pm[1] : jogador.pos.z, ctl.yaw, emVeiculo ? emVeiculo.ang : jogador.giro, rotaAtual, destino, [...policia.pontosMapa(), ...gangues.pontosMapa()]);
+    const pm = missoes.mapaPos(); minimapa.desenhar(pm ? pm[0] : jogador.pos.x, pm ? pm[1] : jogador.pos.z, ctl.yaw, emVeiculo ? emVeiculo.ang : jogador.giro, rotaAtual, destino, [...policia.pontosMapa(), ...gangues.pontosMapa()], policia.radar());
     gfx.desenhar();
   };
 

@@ -163,9 +163,15 @@ export function naPonte(x, z, folga = 0) {
 // está pronta: é onde o pé e o pneu encostam (antes eles ficavam 7 cm enterrados no asfalto)
 let piso = null;
 export function definirPiso(f) { piso = f; }
+export const CANTEIROS = []; // canteiro do meio das avenidas: o pé e o pneu sobem nele (antes ficavam enterrados)
+
 export function chao(x, z) {
   for (const p of PLATAFORMAS) {
     if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1 && (!p.poli || dentroDe(p.poli, x, z))) return { h: Math.max(p.y, alturaTerreno(x, z)), ok: true };
+  }
+  if (piso) for (const c of CANTEIROS) {
+    const ex = x - c.x, ez = z - c.z; if (Math.abs(ex) > c.comp && Math.abs(ez) > c.comp) continue;
+    if (Math.abs(ex * c.dx + ez * c.dz) < c.comp && Math.abs(ex * c.dz - ez * c.dx) < c.larg) return { h: c.y, ok: true };
   }
   const p = naPonte(x, z);
   if (p) return { h: Math.max(alturaPonte(p, _ao), alturaTerreno(x, z)) + (piso ? 0.07 : 0), ok: true };

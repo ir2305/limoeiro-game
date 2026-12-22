@@ -50,6 +50,7 @@ function criarViatura(x, z, ang) {
 
 export function criarPolicia(cena, ctx) {
   const { veiculos, pedestres, particulas, som } = ctx;
+  let busca = null, tVer = 0; // busca = última vez que viram você: { x, z, r }
   let pontos = 0, nivel = 0, tempoFuga = 0, tempoSpawn = 0, piscar = 0, denuncia = null;
   const viaturas = [];
   const rotasSpawn = ESTRADAS.filter((e) => e.tipo === 'avenida' || e.tipo === 'rua');
@@ -281,7 +282,7 @@ export function criarPolicia(cena, ctx) {
       v.ia = ia;
     }
     v.solto = false;
-    ctx.mensagem('O dono tomou o carro de volta!');
+    ctx.mensagem('Te puxaram e tomaram de volta!');
   }
   const donoBravo = (q, v) => {
     q.hostil = true; q.dono = v; q.cerebro = cerebroDono; q.alcance = 1.2; q.velCorre = 5.8; q.apanhou = 0;
@@ -333,24 +334,25 @@ export function criarPolicia(cena, ctx) {
     // a testemunha caiu, morreu ou sumiu antes de ligar: ninguém ficou sabendo
     if (denuncia && (denuncia.q.removido || denuncia.q.morto || !denuncia.q.ligar || denuncia.q.estado === 'caido')) { const d = denuncia; denuncia = null; d.q.ligar = null; pendente = Math.min(8, pendente + d.p * 0.7); if (d.q.morto || d.q.estado === 'caido') crime(0, 'morte', d.q); } // outra pessoa pode ter visto
     if (denuncia && denuncia.q.estado !== 'foge' && denuncia.q.estado !== 'liga' && denuncia.q.estado !== 'levanta') { denuncia.q.estado = 'foge'; denuncia.q.t = 6; denuncia.q.fx = denuncia.x; denuncia.q.fz = denuncia.z; }
-    // a polícia está vendo você?
+    // a polícia está vendo você? Precisa de linha de visão: casa e muro no meio escondem
     let perto = false, dMin = 1e9, viatPerto = null;
+    const alcV = carroJ ? 75 : 60; tVer -= dt; const olha = tVer <= 0; if (olha) tVer = 0.25;
     for (const v of viaturas) {
       const d = Math.hypot(v.pos.x - j.x, v.pos.z - j.z);
       if (v.pol.ativo && d < dMin) { dMin = d; viatPerto = v; }
-      if (d < 60 && (v.pol.dentro.length || v.pol.fora.length)) perto = true;
-      for (const q of v.pol.fora) if (!q.morto && Math.hypot(q.pos.x - j.x, q.pos.z - j.z) < 55) perto = true;
+      if (olha) v.pol.ve = v.pol.ativo && d < alcV && v.pol.dentro.length > 0 && (d < 12 || enxerga(v.pos.x, v.pos.z, j.x, j.z));
+      if (v.pol.ve) perto = true;
+      for (const q of v.pol.fora) { if (olha) { const dq = Math.hypot(q.pos.x - j.x, q.pos.z - j.z); q.ve = !q.morto && !q.removido && dq < 55 && (dq < 8 || enxerga(q.pos.x, q.pos.z, j.x, j.z)); } if (q.ve && !q.morto && !q.removido) perto = true; }
     }
     if (nivel > 0) {
-      if (perto) tempoFuga = 0;
+      if (!busca) busca = { x: j.x, z: j.z, r: 0, some: false }; busca.r = 70 + nivel * 22;
+      if (perto) { tempoFuga = 0; busca.x = j.x; busca.z = j.z; if (busca.some) { busca.some = false; ctx.mensagem('A polícia achou você!'); } }
       else {
-        tempoFuga += dt;
-        if (tempoFuga > 10 + nivel * 4) {
-          nivel--; pontos = PONTOS[nivel]; tempoFuga = 0;
-          ctx.mensagem(nivel === 0 ? 'Você despistou a polícia!' : 'A polícia está perdendo você...');
-        }
+        const fora = Math.hypot(j.x - busca.x, j.z - busca.z) > busca.r; tempoFuga += dt * (fora ? 1.6 : 0.8); // fora da área azul eles desistem mais rápido
+        if (tempoFuga > 2 && !busca.some) { busca.some = true; ctx.mensagem('Perderam você de vista! Saia da área azul do mapa'); }
+        if (tempoFuga > 11 + nivel * 4) { nivel = 0; pontos = 0; tempoFuga = 0; pendente = 0; busca = null; ctx.mensagem('Você despistou a polícia!'); }
       }
-    }
+    } else busca = null;
     // chama mais viaturas
     const ativas = viaturas.filter((v) => v.pol.ativo && !v.explodiu).length;
     tempoSpawn -= dt;
@@ -387,7 +389,10 @@ export function criarPolicia(cena, ctx) {
           dirigir(v, dt, ax, az, false);
           if (d > 160) removerViatura(v);
         } else if (P.fora.length === 0 || P.fora.every((q) => q.removido || q.morto)) {
-          dirigir(v, dt, j.x, j.z, true);
+          if (busca?.some) { // perderam você: cada viatura vasculha um ponto da área
+            if (!P.vasc || Math.hypot(P.vasc[0] - v.pos.x, P.vasc[1] - v.pos.z) < 14 || (P.tVasc -= dt) < 0) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * busca.r * 0.85; P.vasc = [busca.x + Math.sin(a) * r, busca.z + Math.cos(a) * r]; P.tVasc = 14; P.tRota = 0; }
+            dirigir(v, dt, P.vasc[0], P.vasc[1], false);
+          } else { P.vasc = null; dirigir(v, dt, j.x, j.z, true); }
           const parado = !carroJ || Math.abs(carroJ.vel) < 2;
           if (d < 15 && Math.abs(v.vel) < 2 && parado) descer(v);
           // atira de dentro do carro quando está muito procurado
@@ -429,8 +434,11 @@ export function criarPolicia(cena, ctx) {
     return pts;
   };
 
+  // para o radar: área de busca, se estão vendo agora, e para onde cada um olha
+  const radar = () => (nivel > 0 && busca ? { x: busca.x, z: busca.z, r: busca.r, some: busca.some, t: piscar, cones: [...viaturas.filter((v) => v.pol.ativo && v.pol.dentro.length).map((v) => [v.pos.x, v.pos.z, v.ang, 48]), ...viaturas.flatMap((v) => v.pol.fora.filter((q) => !q.morto && !q.removido).map((q) => [q.pos.x, q.pos.z, q.giro, 30]))] } : null);
+
   return {
-    enxerga, crime, atualizar, zerar, donoBravo, pontosMapa, definirNivel,
+    radar, enxerga, crime, atualizar, zerar, donoBravo, pontosMapa, definirNivel,
     get nivel() { return nivel; }, get denuncia() { return denuncia; }, get pontos() { return pontos; }, get pendente() { return pendente; }, get fugindo() { return nivel > 0 && tempoFuga > 2; },
     viaturas,
   };

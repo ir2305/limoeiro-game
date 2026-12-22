@@ -145,3 +145,8 @@ Gangues (Cidade Alta, Bom Nome, Luís Alves/Roçado; nomes inventados), parceiro
 
 ## FEITO na Parte 30 (22/12, pedido de 14:06)
 Mapa abrindo por partes, simples de longe e completo de perto. Próximo passo possível: carregar também os modelos de pessoas sob demanda e aumentar o detalhe de perto com a folga que sobrou.
+
+## FEITO na Parte 31 (22/12, pedidos de 14:44 e 14:56)
+Motos e bicicleta novas, pedal no sentido certo, Shift na bicicleta, entrar no carro andando até a porta, batidas com física, carro atropela o jogador, queda de moto com dano, bicicleta não trava mais o carro, radar da polícia.
+- Isaac vai mandar os NOMES DAS RUAS que quer fiéis. Detalhe pequeno: descanso da moto aparece aberto andando.
+- Ideias oferecidas: som de pneu e marcha, vibração no celular, oficina para consertar/pintar, posto com gasolina, roupa e casa para comprar.

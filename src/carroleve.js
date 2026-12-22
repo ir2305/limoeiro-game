@@ -118,7 +118,7 @@ function molde(tipo, fazer) {
   if (moldes.has(tipo)) return moldes.get(tipo);
   const m = fazer(COR_TINTA), G = m.grupo;
   const escala = G.scale.clone(); G.scale.set(1, 1, 1); G.position.set(0, 0, 0); G.updateMatrixWorld(true);
-  const pular = new Set(m.rodas.map((r) => r.parent)); if (m.porta) pular.add(m.porta);
+  const pular = new Set(m.rodas.map((r) => r.parent)); if (m.porta) pular.add(m.porta); const partes = Object.entries(m.partes || {}); for (const [, k] of partes) pular.add(k);
   const corpo = recolher(G, G, pular), tudo = recolher(G, G, null);
   // vidro escuro e fechado na versão de longe
   for (const v of tudo.vidro) { const a = v.attributes.color; for (let i = 0; i < a.count; i++) a.setXYZ(i, 0.018, 0.026, 0.035); const b = v.attributes.acab; for (let i = 0; i < b.count; i++) b.setXYZW(i, 0.2, 0.3, 0, 0); }
@@ -128,12 +128,13 @@ function molde(tipo, fazer) {
   const T = {
     escala, lata: compactar(fundir(corpo.opaco)), vidro: corpo.vidro.length ? compactar(fundir(corpo.vidro)) : null,
     placas: [...porTex.values()].map(([mt, l]) => [mergeGeometries(l), mt]),
-    longe: simplificar([...tudo.opaco, ...tudo.vidro], tipo === 'moto' || tipo === 'bicicleta' ? 0.09 : m.comp > 6 ? 0.2 : 0.13),
+    longe: simplificar([...tudo.opaco, ...tudo.vidro], tipo.startsWith('moto') || tipo === 'bicicleta' ? 0.075 : m.comp > 6 ? 0.2 : 0.13),
     rodas: m.rodas.map((r) => {
       const piv = r.parent, k = [r.position.x, piv.position.x > 0, r.scale.x, r.scale.y].join();
       if (!geoRodas.has(k)) geoRodas.set(k, compactar(fundir(recolher(r, r, null).opaco)));
       return { p: piv.position.clone(), s: r.scale.clone(), frente: m.frente.includes(piv), geo: geoRodas.get(k) };
     }),
+    partes: partes.map(([nome, k]) => ({ nome, p: k.position.clone(), geo: compactar(fundir(recolher(k, k, null).opaco)) })), // o que gira à parte: guidão com o garfo, pedivela
     porta: null, temCorpo: !!m.corpo,
   };
   if (m.porta) { const p = recolher(m.porta, m.porta, null); T.porta = { p: m.porta.position.clone(), geo: compactar(fundir(p.opaco)), vidro: p.vidro.length ? compactar(fundir(p.vidro)) : null }; }
@@ -155,8 +156,9 @@ export function carroLeve(tipo, cor, fazer) {
     const piv = new THREE.Group(); piv.position.copy(r.p);
     const k = M(r.geo, mt); k.scale.copy(r.s); piv.add(k); perto.add(piv); rodas.push(k); if (r.frente) frente.push(piv);
   }
+  const partes = {}; for (const q of T.partes) { const k = M(q.geo, mt); k.position.copy(q.p); perto.add(k); partes[q.nome] = k; }
   let porta = null;
   if (T.porta) { porta = new THREE.Group(); porta.position.copy(T.porta.p); porta.add(M(T.porta.geo, mt)); if (T.porta.vidro) porta.add(M(T.porta.vidro, matVidro, false)); perto.add(porta); }
   const longe = M(T.longe, mt, false); longe.visible = false; g.add(longe);
-  return { grupo: g, rodas, frente, porta, corpo: T.temCorpo ? lata : null, perto, longe };
+  return { grupo: g, rodas, frente, partes, porta, corpo: T.temCorpo ? lata : null, perto, longe };
 }

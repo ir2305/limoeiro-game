@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { PECA, local } from './construtor.js';
 import { ESTRADAS, distRua, pertoDeOutra } from './estradas.js';
-import { chao, alturaTerreno, PLATAFORMAS } from './terreno.js';
+import { chao, alturaTerreno, PLATAFORMAS, CANTEIROS } from './terreno.js';
 import { addCaixa, addCaixaGirada, reservar, bate } from './colisao.js';
 import { letreiro, placa } from './placas.js';
 import { arvoreRedonda, nim, carnauba, palmeira, flores, moita } from './plantas.js';
@@ -46,6 +46,7 @@ function canteiros(cons, r) {
         const mx = ax + dx * (ini + C / 2), mz = az + dz * (ini + C / 2), h = piso(mx, mz);
         const P = (g, cor, oy, w, comp, alt) => { cons.add(PECA.caixa, cor, mx, h + oy, mz, { sx: w, sy: alt, sz: comp, ry }); for (const s of [-1, 1]) cons.add(PECA.disco, cor, mx + dx * s * comp / 2, h + oy, mz + dz * s * comp / 2, { sx: w / 2, sy: alt, sz: w / 2 }); void g; };
         P(0, '#e6e0d2', -0.15, W, C - W, 0.3); P(0, e.cimento ? '#c6bda9' : '#8c9b58', -0.15, W - 0.5, C - W, 0.33);
+        CANTEIROS.push({ x: mx, z: mz, dx, dz, comp: C / 2 - 0.3, larg: W / 2, y: h + 0.18 });
         if (e.cimento) { canteiroDeCimento(cons, r, ax, az, dx, dz, ry, ini, fim, h); ini = null; continue; }
         for (let q = ini + 3, k = 0; q < fim - 2; q += 4.5 + r() * 1.5, k++) {
           const x = ax + dx * q, z = az + dz * q, t2 = k % 4;

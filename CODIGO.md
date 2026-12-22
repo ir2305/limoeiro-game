@@ -117,3 +117,12 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - Distâncias por qualidade: `raios()` em main.js. Tempo por quadro: `mundo.trabalhar(ms)`. Teleporte: pôr `lodT = 0`.
 - Uma forma passada para `cons.add` não pode ser alterada depois (ela é lida mais tarde).
 - Memória da cidade no celular: de 255 MB para cerca de 70 MB.
+
+## Parte 31: duas rodas novas, batidas e radar da polícia
+- `src/duasrodas.js` monta as motos (rua, trilha, motoneta) e a bicicleta; `carroleve.js` separa guidão e pedal (`partes`).
+- Batida (`veiculos.js`): `levar` = impulso + giro + pulo + capota; `apanhou` = registra a pancada que veio de OUTRO veículo (`leve` impede o quadro seguinte de apagar). Bicicleta e moto vazia voam e o carro perde só 3 a 14%.
+- `tTrava`: acelerando preso numa quina por 0,4 s, o veículo escapa meio palmo para o lado livre.
+- Carro que acerta o jogador: bloco `tAtrop` no `main.js`. Voo e queda: `saindo.tipo === 'voa'`.
+- Entrar no carro: `entrada` (anda, abre, senta, fecha); Shift ou ✕ = pressa.
+- Polícia: `policia.js` só "vê" com linha de visão, checada a cada 0,25 s. `busca` = último lugar visto; `radar()` alimenta o minimapa (borda pisca = estão vendo; círculo azul = procurando). Sumiu o tempo todo: zera as estrelas.
+- `CANTEIROS` (terreno.js): altura do canteiro das avenidas; antes pé e pneu ficavam enterrados.

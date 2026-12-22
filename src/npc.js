@@ -4,33 +4,23 @@ import { ESTRADAS, sortearPontoDeRua } from './estradas.js';
 import { chao, alturaTerreno } from './terreno.js';
 import { rng } from './util.js';
 import { RB, criarPessoaRB, montarRB } from './rocketbox.js';
+import { carroLeve } from './carroleve.js';
+import { modeloBicicleta } from './duasrodas.js';
+
+export const modeloBicicleta0 = (cor) => modeloBicicleta(new THREE.MeshStandardMaterial({ color: cor, roughness: 0.4, metalness: 0.2 }));
 
 const CAMISAS = ['#e63946', '#f1c40f', '#2a9d8f', '#3a86ff', '#ff7f11', '#ffffff', '#8338ec', '#06d6a0'];
 const PELES = ['#8d5524', '#c68642', '#e0ac69', '#5c3a21', '#a86b3c'];
 
+// bicicleta pronta (mesmas malhas divididas por todas): perto = completa, longe = simples
 export function criarBicicleta(corQuadro = '#d62828') {
-  const g = new THREE.Group();
-  const roda = new THREE.TorusGeometry(0.34, 0.045, 6, 14).rotateY(Math.PI / 2);
-  const preto = new THREE.MeshLambertMaterial({ color: '#1e1e1e' });
-  const quadro = new THREE.MeshLambertMaterial({ color: corQuadro });
-  for (const z of [-0.55, 0.55]) { const r = new THREE.Mesh(roda, preto); r.position.set(0, 0.36, z); g.add(r); }
-  const barra = (x, y, z, sx, sy, sz, rx = 0) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), quadro);
-    m.position.set(x, y, z); m.rotation.x = rx; g.add(m); return m;
-  };
-  barra(0, 0.62, 0, 0.06, 0.06, 0.95);
-  barra(0, 0.5, -0.2, 0.06, 0.5, 0.06, 0.35);
-  barra(0, 0.55, 0.45, 0.06, 0.45, 0.06, -0.3);
-  const banco = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.26), preto); banco.position.set(0, 0.86, -0.28); g.add(banco);
-  const guidao = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.05, 0.05), preto); guidao.position.set(0, 0.92, 0.5); g.add(guidao);
-  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  return g;
+  const m = carroLeve('bicicleta', corQuadro, modeloBicicleta0), g = m.grupo; g.userData.bike = m; return g;
 }
 
 function criarCiclista(r) {
   const g = new THREE.Group();
   const corBike = ['#d62828', '#1d3557', '#2a9d8f', '#f4a261', '#6a4c93'][Math.floor(r() * 5)];
-  g.add(criarBicicleta(corBike));
+  const bike = criarBicicleta(corBike); g.add(bike); g.userData.bike = bike.userData.bike;
   g.userData.corBike = corBike;
   const pele = new THREE.MeshLambertMaterial({ color: PELES[Math.floor(r() * PELES.length)] });
   const camisa = new THREE.MeshLambertMaterial({ color: CAMISAS[Math.floor(r() * CAMISAS.length)] });
@@ -143,7 +133,11 @@ export function criarCiclistas(cena, qtd = 34) {
         c.m.position.set(x, Math.max(ch.h, alturaTerreno(x, z)) + 0.05, z);
         c.m.rotation.y = Math.atan2(dx, dz);
         c.vx = dx * c.vel; c.vz = dz * c.vel;
-        c.fase += dt * c.vel * 1.6;
+        c.fase += dt * (1.5 + c.vel * 0.95) * (c.medo > 0 ? 1.5 : 1);
+        if (c.m.visible) { // rodas e pedal giram; de longe a bicicleta é simples
+          const B = c.m.userData.bike, pt = Math.abs(x - (cx ?? 0)) < 45 && Math.abs(z - (cz ?? 0)) < 45; if (B.perto.visible !== pt) { B.perto.visible = pt; B.longe.visible = !pt; }
+          if (pt) { for (const r of B.rodas) r.rotation.x += c.vel * dt / 0.34; B.partes.coroa.rotation.x = c.fase; }
+        }
         // ciclista realista: troca o boneco de caixinhas por uma pessoa de verdade pedalando
         const perto = Math.abs(x - (cx ?? 0)) < 70 && Math.abs(z - (cz ?? 0)) < 70;
         if (RB.pronto && !c.pessoa && perto) {
@@ -151,7 +145,7 @@ export function criarCiclistas(cena, qtd = 34) {
           c.m.children.forEach((k, i) => { if (i > 0) k.visible = false; });
           c.m.add(c.pessoa.grupo);
         }
-        if (c.pessoa) { if (perto && c.m.visible) montarRB(c.pessoa, 'bicicleta', -c.fase * 1.2, dt); continue; }
+        if (c.pessoa) { if (perto && c.m.visible) montarRB(c.pessoa, 'bicicleta', c.fase, dt); continue; }
         const [p1, p2] = c.m.userData.pernas;
         p1.rotation.x = Math.sin(c.fase) * 0.6 - 0.5;
         p2.rotation.x = -Math.sin(c.fase) * 0.6 - 0.5;

@@ -110,3 +110,9 @@ export function segurarCorpo(p, id, dir, w, ik2, duas) {
   const F = V().subVectors(_G, _om).normalize(); rotMao(E, F, _D, _qh); const qE = _qh.clone();
   ik2(o.omE, o.cotE, o.maoE, pulso(E, qE, _G, _p), _po.copy(_om).add(_t.set(0, -0.6, 0)), duas); girarPara(o.maoE, qE, duas); fecharMao(p, -1, 'cabo', duas);
 }
+// mão fechada na manopla do guidão: G = ponto da manopla, fr/up/la = frente, cima e lado (+x) do veículo
+export function segurarGuidao(p, lado, ik2, G, fr, up, la, polo) {
+  const I = mao(p, lado), o = p.ossos, om = lado > 0 ? o.omD : o.omE, cot = lado > 0 ? o.cotD : o.cotE, m = lado > 0 ? o.maoD : o.maoE; if (!I) { ik2(om, cot, m, G, polo, 1); return; }
+  _F.copy(fr).multiplyScalar(0.86).addScaledVector(up, -0.42); _A.copy(la).multiplyScalar(lado); rotMao(I, _F, _A, _qh); const q = _qh.clone();
+  ik2(om, cot, m, pulso(I, q, G, _p), polo, 1); girarPara(m, q, 1); fecharMao(p, lado, 'cabo'); p.maoFechada = true;
+}

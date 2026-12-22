@@ -15,6 +15,16 @@ const segDe = (e) => { // rua em trechos com o comprimento somado
 // faixa do carro: na mão única escolhe a da esquerda ou a da direita; com canteiro, o meio da pista da direita
 const faixaDe = (e, r) => (e.mao ? (e.w > 10.5 ? (r() < 0.5 ? -1 : 1) * e.w / 4 : 0.9) : e.canteiro ? e.w / 4 + 0.7 : e.tipo === 'avenida' ? e.w / 4 : e.w / 4 - 0.4);
 
+// senta um motorista novo no veículo (no começo e quando um carro batido volta para a rua)
+export function porMotorista(v, r = Math.random) {
+  const tipo = v.tipo, npc = criarPessoa({ r, simples: true }); sentar(npc, tipo === 'moto');
+  if (tipo === 'moto') npc.grupo.position.set(0, 0.27, -0.3);
+  else if (['vintao', 'bobEsponja', 'cacambao'].includes(tipo)) npc.grupo.position.set(0.55, 1.05, { vintao: 0.45, bobEsponja: 3.0, cacambao: 2.1 }[tipo]);
+  else if (tipo === 'picape') npc.grupo.position.set(0.4, 0.12, 0.25);
+  else { npc.grupo.position.set(0.36, -0.1, -0.08); npc.grupo.scale.setScalar(0.92); } // sentado baixo: a cabeça não sai pelo teto
+  v.modelo.add(npc.grupo); v.npc = npc;
+}
+
 export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3, semaforos = null) {
   const r = rng(4242);
   const rotas = ESTRADAS.filter((e) => !e.anel && (e.tipo === 'avenida' || (e.tipo === 'rua' && (Math.abs(e.pts[0][0]) < 260 || r() < 0.6))));
@@ -35,14 +45,7 @@ export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3, semafor
     { const p = (() => { let s = v.ia.s, q = seg.find((k) => s >= k.ini && s <= k.ini + k.L) || seg[0]; const u = (s - q.ini) / q.L; return [q.a[0] + (q.b[0] - q.a[0]) * u, q.a[1] + (q.b[1] - q.a[1]) * u, Math.atan2((q.b[0] - q.a[0]) * v.ia.dir, (q.b[1] - q.a[1]) * v.ia.dir)]; })(); v.pos.x = p[0] - Math.cos(p[2]) * v.ia.faixa; v.pos.z = p[1] + Math.sin(p[2]) * v.ia.faixa; v.ang = p[2]; } // já nasce no lugar
     v.ia.prio = i;
     // motorista dentro do carro (ou em cima da moto)
-    const npc = criarPessoa({ r, simples: true });
-    sentar(npc, tipo === 'moto');
-    if (tipo === 'moto') npc.grupo.position.set(0, 0.27, -0.3);
-    else if (['vintao', 'bobEsponja', 'cacambao'].includes(tipo)) npc.grupo.position.set(0.55, 1.05, { vintao: 0.45, bobEsponja: 3.0, cacambao: 2.1 }[tipo]);
-    else if (tipo === 'picape') npc.grupo.position.set(0.4, 0.12, 0.25);
-    else { npc.grupo.position.set(0.36, -0.1, -0.08); npc.grupo.scale.setScalar(0.92); } // sentado baixo: a cabeça não sai pelo teto
-    v.modelo.add(npc.grupo);
-    v.npc = npc;
+    porMotorista(v, r);
     if (tipo === 'moto' && r() < garupaChance) { // garupa
       const g = criarPessoa({ r, simples: true }); sentar(g, true);
       g.grupo.position.set(0, 0.33, -0.72); v.modelo.add(g.grupo); v.garupa = g;

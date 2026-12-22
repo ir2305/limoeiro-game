@@ -56,6 +56,11 @@ export function criarParticulas(cena) {
       }
       for (let k = 0; k < 6; k++) api.poeira(x, y - 0.3, z, 1.2);
     },
+    // cacos de vidro, farol e plástico que voam na batida
+    cacos(x, y, z, n) {
+      for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 5; emitir(x, y + Math.random() * 0.4, z, Math.cos(a) * v, 1.5 + Math.random() * 3.5, Math.sin(a) * v, ['#dfeef2', '#a9c6cf', '#e8f4f6', '#2a2b2e', '#8c2020'][k % 5], 0.7 + Math.random() * 0.5, 0.07 + Math.random() * 0.06, 0, 12); }
+      for (let k = 0; k < 3; k++) api.fumaca(x, y, z);
+    },
     fogo(x, y, z, forca = 1) {
       emitir(x + (Math.random() - 0.5) * 1.2, y, z + (Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 0.8, 2 + Math.random() * 2, (Math.random() - 0.5) * 0.8,
         Math.random() < 0.5 ? '#ffb020' : '#ff5a10', 0.5 + Math.random() * 0.4, 1.1 * forca, 1.5, -2);

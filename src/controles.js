@@ -112,6 +112,7 @@ export class Controles {
     }
     // empinar a moto: Shift no PC (Ctrl+W fecha a aba do navegador) · celular: segurar ✕ e puxar o joystick para trás
     const empinar = this.dirigindo && (teclaCorre || (!!b.x && this.joy.y > 0.45));
-    return { frente: Math.max(-1, Math.min(1, frente)), lado: Math.max(-1, Math.min(1, lado)), correr, sprint, pular, empinar, forca: analogico ? forcaJoy : 1, analogico };
+    const pressa = teclaCorre || !!b.x; // correr de bicicleta e entrar no carro com pressa
+    return { pressa, frente: Math.max(-1, Math.min(1, frente)), lado: Math.max(-1, Math.min(1, lado)), correr, sprint, pular, empinar, forca: analogico ? forcaJoy : 1, analogico };
   }
 }

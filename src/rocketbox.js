@@ -4,7 +4,7 @@
 // por cima da animação, osso por osso: tronco gira para a mira e os braços seguram a arma
 // por cinemática inversa (IK), como nos jogos grandes ("camadas" de animação).
 import * as THREE from 'three';
-import { CABO, CORONHA, segurarFogo, segurarCorpo, armaSolta, fecharMao } from './pegada.js';
+import { CABO, CORONHA, segurarFogo, segurarCorpo, armaSolta, fecharMao, segurarGuidao } from './pegada.js';
 import { GLTFLoader } from '../lib/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../lib/jsm/libs/meshopt_decoder.module.js';
 import { clone as clonarEsqueleto } from '../lib/jsm/utils/SkeletonUtils.js';
@@ -203,7 +203,8 @@ class AnimRB {
     if (fx === 'Interact' || fx === 'Idle_Neutral') alvos = { Idle2: 1 };
     else if (fx === 'Sit') alvos = { Sit: 1 };
     else if (fx === 'Idle') alvos = { Idle: 1 };
-    else if (fx === 'Walk') alvos = { Walk: 1 };
+    else if (fx === 'Walk') { alvos = { WalkFast: 1 }; this.vels.WalkFast = 1.2; }
+    else if (fx === 'Run') { alvos = { Run: 0.35, RunFast: 0.65 }; this.vels.Run = 2.1; this.vels.RunFast = 1.55; }
     else if (caindo || armado || fx === 'HitRecieve') alvos = { Idle: 1 };
     if (fx === 'Punch_Right' || fx === 'Punch_Left' || fx === 'Sword_Slash') { if (this.golpeT <= 0) { this.golpeT = 0.42; this.ladoGolpe = fx === 'Punch_Left' ? 1 : 0; } }
     // girando parado: dá passinhos no lugar (o pé não fica "patinando" enquanto o corpo vira)
@@ -493,8 +494,8 @@ function posLuta(p, A, dt) {
 // montado na bicicleta ou na moto: base sentada (captura) + quadril no banco,
 // mãos no guidão e pés nos pedais por IK. "v" são pontos no espaço do veículo.
 const MONTARIA = {
-  bicicleta: { banco: [0, 0.9, -0.3], guidao: [0.22, 0.95, 0.47], pedal: [0, 0.34, 0.02, 0.17, 0.11], curva: 0.62 },
-  moto: { banco: [0, 0.98, -0.13], guidao: [0.3, 1.2, 0.5], pe: [0.19, 0.42, 0.02], curva: 0.6 },
+  bicicleta: { banco: [0, 0.97, -0.28], guidao: [0.268, 1.0, 0.245], pedal: [0, 0.32, 0.02, 0.17, 0.115], curva: 0.5, eixo: 0.47 },
+  moto: { banco: [0, 0.98, -0.13], guidao: [0.315, 1.2, 0.47], pe: [0.21, 0.42, 0.02], curva: 0.6, eixo: 0.72 },
 };
 const _m1 = new THREE.Vector3(), _m2 = new THREE.Vector3(), _mi = new THREE.Matrix4();
 // banco do motorista em cada carro (espaço do veículo): quadril, centro do volante, pedais
@@ -509,7 +510,7 @@ export const ASSENTO_CARRO = {
 };
 // motorista dentro do carro: sentado, quadril no banco, mãos no volante (girando com a direção), pés nos pedais.
 // k (0..1) mistura com a pose de pé: usado na hora de entrar, sentando aos poucos
-export function sentarCarroRB(p, tipo, giroVolante, dt) {
+export function sentarCarroRB(p, tipo, giroVolante, dt, tranco = 0, trancoL = 0) {
   const C = ASSENTO_CARRO[tipo] || CARRO_PADRAO, A = p.anim, o = p.ossos;
   p.miraForca = 0; p.giroQuadril = 0; p.olharPara = null; p.golpeInfo = null; p.guarda = false; p.porta = null;
   A.fixar('Sit'); A.atualizar(dt, 10);
@@ -522,7 +523,8 @@ export function sentarCarroRB(p, tipo, giroVolante, dt) {
   const mundo = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(pai.matrixWorld);
   pai.getWorldQuaternion(_qq);
   const fr = new THREE.Vector3(0, 0, 1).applyQuaternion(_qq), up = new THREE.Vector3(0, 1, 0).applyQuaternion(_qq), lat = new THREE.Vector3(1, 0, 0).applyQuaternion(_qq);
-  girarMundo(o.col1, _q.setFromAxisAngle(lat, 0.08)); // encosta um pouco no banco
+  girarMundo(o.col1, _q.setFromAxisAngle(lat, 0.08 + tranco * 0.75)); girarMundo(o.col1, _q.setFromAxisAngle(fr, trancoL * 0.5)); // encosta no banco; na batida o corpo vai para a frente e para o lado
+  if (tranco || trancoL) { girarMundo(o.pesc, _q.setFromAxisAngle(lat, tranco * 0.7)); girarMundo(o.cab, _q.setFromAxisAngle(fr, trancoL * 0.5)); }
   const [vx, vy, vz] = C.volante, R = 0.17;
   for (const [om, cot, mao, sd] of [[o.omD, o.cotD, o.maoD, -1], [o.omE, o.cotE, o.maoE, 1]]) {
     // mão na posição "10 e 2" do volante; quando vira, as mãos acompanham o aro
@@ -535,7 +537,8 @@ export function sentarCarroRB(p, tipo, giroVolante, dt) {
     ik2(coxa, can, pe, mundo(C.pe[0] + sd * 0.13, C.pe[1], C.pe[2]), a.clone().addScaledVector(fr, 1).addScaledVector(up, 0.5), 1);
   }
 }
-export function montarRB(p, tipo, fase, dt) {
+// extra: { giro: quanto o guidão está virado, pe: 0..1 em pé no pedal, tranco: solavanco para a frente }
+export function montarRB(p, tipo, fase, dt, extra = {}) {
   const C = MONTARIA[tipo] || MONTARIA.bicicleta, A = p.anim, o = p.ossos;
   p.miraForca = 0; p.giroQuadril = 0; p.olharPara = null;
   A.fixar('Sit'); A.atualizar(dt, 10);
@@ -544,19 +547,21 @@ export function montarRB(p, tipo, fase, dt) {
   _mi.copy(pai.matrixWorld).invert();
   // encaixa o quadril no banco (corrige a posição do corpo inteiro)
   o.pelve.getWorldPosition(_m1).applyMatrix4(_mi);
-  p.grupo.position.x += C.banco[0] - _m1.x; p.grupo.position.y += C.banco[1] - _m1.y; p.grupo.position.z += C.banco[2] - _m1.z;
+  const pe = C.pedal ? extra.pe || 0 : 0, bal = Math.sin(fase) * 0.05 * pe; // em pé no pedal o corpo sobe, vai para a frente e balança
+  p.grupo.position.x += C.banco[0] - _m1.x + bal; p.grupo.position.y += C.banco[1] - _m1.y + pe * 0.13 + pe * Math.abs(Math.cos(fase)) * 0.025; p.grupo.position.z += C.banco[2] - _m1.z + pe * 0.16;
   p.grupo.updateMatrixWorld(true);
   const mundo = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(pai.matrixWorld);
   pai.getWorldQuaternion(_qq);
   const fr = new THREE.Vector3(0, 0, 1).applyQuaternion(_qq), di = new THREE.Vector3(-1, 0, 0).applyQuaternion(_qq), up = new THREE.Vector3(0, 1, 0).applyQuaternion(_qq);
   // tronco inclinado para a frente até o guidão
-  girarMundo(o.col1, _q.setFromAxisAngle(di, -C.curva * 0.5));
-  girarMundo(o.col2, _q.setFromAxisAngle(di, -C.curva * 0.5));
+  const cur = C.curva + pe * 0.12 + (extra.tranco || 0) * 0.5;
+  girarMundo(o.col1, _q.setFromAxisAngle(di, -cur * 0.5));
+  girarMundo(o.col2, _q.setFromAxisAngle(di, -cur * 0.5));
   girarMundo(o.cab, _q.setFromAxisAngle(di, C.curva * 0.8)); // olha para a frente
-  const g = C.guidao;
+  const g = C.guidao, gc = Math.cos(extra.giro || 0), gs = Math.sin(extra.giro || 0); // as mãos acompanham o guidão
   for (const [om, cot, mao, sd] of [[o.omD, o.cotD, o.maoD, -1], [o.omE, o.cotE, o.maoE, 1]]) {
     const a = new THREE.Vector3(); om.getWorldPosition(a);
-    ik2(om, cot, mao, mundo(g[0] * sd, g[1], g[2]), a.clone().addScaledVector(up, -0.5).addScaledVector(di, -sd * 0.6).addScaledVector(fr, -0.3), 1);
+    const hx = g[0] * sd, hz = g[2] - C.eixo; segurarGuidao(p, -sd, ik2, mundo(hx * gc + hz * gs, g[1], C.eixo - hx * gs + hz * gc), fr, up, di.clone().negate(), a.clone().addScaledVector(up, -0.5).addScaledVector(di, -sd * 0.6).addScaledVector(fr, -0.3));
   }
   // pés: nos pedais girando (bicicleta) ou na pedaleira (moto); joelho aponta para a frente
   for (const [coxa, can, pe, sd, ph] of [[o.coxaD, o.canD, o.peD, -1, 0], [o.coxaE, o.canE, o.peE, 1, Math.PI]]) {
@@ -580,10 +585,20 @@ export function passarPerna(p, lado, k) {
   const c = lado > 0 ? o.coxaD : o.coxaE; girarMundo(c, _q.setFromAxisAngle(fr, -lado * 1.05 * k)); girarMundo(c, _q.setFromAxisAngle(la, 0.55 * k));
   girarMundo(o.col1, _q.setFromAxisAngle(la, 0.22 * k));
 }
+// corpo mole no ar: braços abertos balançando e pernas dobrando (k = força, t = tempo)
+export function corpoMole(p, t, k) {
+  if (k <= 0) return; const o = p.ossos; p.grupo.updateMatrixWorld(true); p.grupo.parent.getWorldQuaternion(_qq);
+  const fr = new THREE.Vector3(0, 0, 1).applyQuaternion(_qq), la = new THREE.Vector3(1, 0, 0).applyQuaternion(_qq), g = (b, e, a) => b && girarMundo(b, _q.setFromAxisAngle(e, a * k));
+  g(o.col1, la, 0.25 + Math.sin(t * 6) * 0.2); g(o.pesc, la, Math.sin(t * 8) * 0.3);
+  for (const [om, cot, coxa, can, s, f] of [[o.omD, o.cotD, o.coxaD, o.canD, -1, 0], [o.omE, o.cotE, o.coxaE, o.canE, 1, 1.9]]) {
+    g(om, fr, s * (1.15 + Math.sin(t * 9 + f) * 0.4)); g(om, la, Math.sin(t * 7 + f * 2) * 0.8); g(cot, la, -0.6 - Math.sin(t * 8 + f) * 0.4);
+    const d = 0.55 + Math.sin(t * 7.5 + f) * 0.5; g(coxa, la, -d); g(coxa, fr, s * 0.25); g(can, la, d * 1.4);
+  }
+}
 // as duas mãos agarram um ponto do mundo (maçaneta, camisa do motorista)
-export function maosEm(p, x, y, z, k) {
+export function maosEm(p, x, y, z, k, so = 0) { // so: 1 = só a direita, -1 = só a esquerda
   if (k <= 0) return; const o = p.ossos; p.grupo.updateMatrixWorld(true); p.grupo.parent.getWorldQuaternion(_qq); const la = new THREE.Vector3(1, 0, 0).applyQuaternion(_qq), up = new THREE.Vector3(0, 1, 0);
-  for (const [om, cot, mao, sd] of [[o.omD, o.cotD, o.maoD, -1], [o.omE, o.cotE, o.maoE, 1]]) { const a = new THREE.Vector3(); om.getWorldPosition(a); ik2(om, cot, mao, new THREE.Vector3(x, y, z).addScaledVector(la, sd * 0.12), a.clone().addScaledVector(up, -0.6).addScaledVector(la, sd * 0.4), k); }
+  for (const [om, cot, mao, sd] of [[o.omD, o.cotD, o.maoD, -1], [o.omE, o.cotE, o.maoE, 1]]) { if (so && so !== -sd) continue; const a = new THREE.Vector3(); om.getWorldPosition(a); ik2(om, cot, mao, new THREE.Vector3(x, y, z).addScaledVector(la, so ? 0 : sd * 0.12), a.clone().addScaledVector(up, -0.6).addScaledVector(la, sd * 0.4), k); }
 }
 
 // cria uma pessoa realista com a mesma "cara" das antigas (para o resto do jogo não mudar)

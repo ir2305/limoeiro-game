@@ -154,7 +154,7 @@ export function criarMinimapa(canvas) {
     g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y - 21 * s, 4.5 * s, 0, 7); g.fill();
   };
 
-  function desenhar(px, pz, yaw, giroJogador, rotaPts, destino, pontos = null) {
+  function desenhar(px, pz, yaw, giroJogador, rotaPts, destino, pontos = null, radar = null) {
     const s = canvas.width / (metros * ESC);
     ctx.save();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -166,6 +166,12 @@ export function criarMinimapa(canvas) {
     ctx.translate(-m2p(px), -m2q(pz));
     ctx.drawImage(base, 0, 0); pintarZonas(ctx, 1);
     linhaRota(ctx, rotaPts, 7 / s * 0.9);
+    if (radar) { // procurado: área onde a polícia está procurando (pisca) e o que cada policial enxerga
+      const pis = 0.5 + 0.5 * Math.sin(radar.t * 7), X = m2p(radar.x), Y = m2q(radar.z);
+      if (radar.some) { ctx.fillStyle = pis > 0.5 ? '#2f6bff' : '#6f97ff'; ctx.globalAlpha = 0.16 + pis * 0.2; ctx.beginPath(); ctx.arc(X, Y, radar.r * ESC, 0, 7); ctx.fill(); ctx.globalAlpha = 0.9; ctx.strokeStyle = '#2f6bff'; ctx.lineWidth = 2.5 / s; ctx.stroke(); const v = (radar.t * 0.45) % 1; ctx.globalAlpha = 0.6 * (1 - v); ctx.beginPath(); ctx.arc(X, Y, radar.r * ESC * v, 0, 7); ctx.stroke(); }
+      for (const [wx, wz, a, L] of radar.cones) { const x = m2p(wx), y = m2q(wz), b = Math.atan2(Math.cos(a), Math.sin(a)); ctx.globalAlpha = radar.some ? 0.5 : 0.32; ctx.fillStyle = radar.some ? '#9fc0ff' : '#ff8a8a'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, L * ESC, b - 0.55, b + 0.55); ctx.closePath(); ctx.fill(); }
+      ctx.globalAlpha = 1;
+    }
     ctx.restore();
     // destino (fica na borda se estiver longe)
     if (destino) {
@@ -186,6 +192,8 @@ export function criarMinimapa(canvas) {
       ctx.fillStyle = cor; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(R + x, R + y, 5.5, 0, 7); ctx.fill(); ctx.stroke();
     }
+    // estão vendo você: a borda do mapa pisca vermelho e azul, igual giroflex
+    if (radar && !radar.some) { const az = Math.floor(radar.t * 5) % 2; ctx.lineWidth = 9; for (const k of [0, 1]) { ctx.strokeStyle = (k ^ az) ? '#ff2a2a' : '#2a5bff'; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(R, R, R - 6, k * Math.PI - Math.PI / 2, k * Math.PI + Math.PI / 2); ctx.stroke(); } ctx.globalAlpha = 1; }
     // seta do jogador
     ctx.save();
     ctx.translate(R, R);

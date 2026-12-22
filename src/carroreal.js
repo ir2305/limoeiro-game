@@ -158,7 +158,7 @@ export function carroReal(C, cor) {
   for (const s of [-1, 1]) {
     const mz = V.f0 - 0.24, mx = W * 0.97, my = cint(mz) + 0.06; const c = new THREE.SphereGeometry(1, 12, 8).scale(0.11, 0.07, 0.062).translate(s * (mx + 0.11), my + 0.02, mz); P.push([c, C.retroPreto ? MR.plast : T]); cx(0.1, 0.03, 0.05, s * (mx + 0.01), my - 0.01, mz + 0.01, MR.plast); P.push([new THREE.CircleGeometry(1, 14).scale(0.09, 0.055, 1).rotateY(Math.PI).translate(s * (mx + 0.11), my + 0.02, mz - 0.058), MR.cromo]);
     for (const mzz of C.macanetas || []) {
-      const y = cint(mzz) - 0.115, p = S(W, mzz, y); P.push([new THREE.CapsuleGeometry(0.014, 0.12, 3, 8).rotateX(Math.PI / 2).translate(s * (p[0] + 0.018), y, mzz), C.macPreta ? MR.plast : T]); cx(0.006, 0.05, 0.12, s * (p[0] + 0.002), y - 0.004, mzz, MR.vao); }
+      const y = cint(mzz) - 0.115, p = S(W, mzz, y); const mg = new THREE.CapsuleGeometry(0.014, 0.12, 3, 8).rotateX(Math.PI / 2).translate(s * (p[0] + 0.018), y, mzz), mm = C.macPreta ? MR.plast : T; if (folha && s > 0 && mzz === C.macanetas[0]) folha.add(new THREE.Mesh(mg.translate(-folha.position.x, 0, -folha.position.z), mm)); else P.push([mg, mm]); cx(0.006, 0.05, 0.12, s * (p[0] + 0.002), y - 0.004, mzz, MR.vao); }
     const a = pCab(2, 1), w0 = [s > 0 ? 0.1 : -0.5, a[1] - 0.0, a[2] + 0.02]; P.push([new THREE.BoxGeometry(0.5, 0.012, 0.018).rotateZ(-0.05).translate(w0[0] + 0.22, a[1] + 0.015, a[2] + 0.012), MR.preto]);
   }
   P.push([new THREE.CylinderGeometry(0.026, 0.026, 0.14, 12, 1, false).rotateX(Math.PI / 2).translate(-W * 0.55, (C.saia ?? 0.27) + 0.04, R + 0.02), MR.cromo]);
