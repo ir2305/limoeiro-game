@@ -101,3 +101,6 @@ Só mexer no jogo quando ele mandar ("pode fazer").
 ## PLANO PROPOSTO (22/12, 03:00) - esperando o "pode fazer"
 Parte 23 (cidade): 1 Matriz + travessa a pé + Praça do Xadrez; 2 Rodoviária + Hey Burguer + rua de pedra + praça/quiosques; 3 Cidade Alta: caixa d'água no largo, Bar do Genival/apartamento, casa da tia, praça, igreja, abatedouro. Corrigir junto: poste na pista, leque cobrindo a perna. Medir peso antes/depois.
 Parte 24 (jogo): polícia com regra; movimento do personagem pelo San Andreas.
+
+## Carros mais realistas (perguntou em 22/12, 03:18; sugeri para a atualização SEGUINTE)
+- [ ] Lataria mais arredondada, para-lamas e capô com curva, farol/lanterna com profundidade, roda e pneu melhores, vão das portas, interior; começar por Sapão, Uninho, Bob Esponja, Vintão, Caçambão. Perguntei qual carro incomoda mais.

@@ -84,6 +84,17 @@ export class Som {
     o.connect(og); og.connect(this.saida); o.start(t); o.stop(t + 0.16);
   }
 
+  // estalo de metal: pente, ferrolho, telha da escopeta
+  trinco(forca = 1) {
+    if (!this.ctx || this.mudo) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    for (const [q, fr] of [[0, 2600], [0.055, 1700]]) {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.setValueAtTime(fr, t + q); o.frequency.exponentialRampToValueAtTime(fr * 0.4, t + q + 0.03);
+      g.gain.setValueAtTime(0.0001, t); g.gain.setValueAtTime(0.09 * forca, t + q); g.gain.exponentialRampToValueAtTime(0.0008, t + q + 0.045);
+      o.connect(g); g.connect(this.saida); o.start(t + q); o.stop(t + q + 0.05);
+    }
+  }
+
   explosao() {
     if (!this.ctx || this.mudo) return;
     const ctx = this.ctx, t = ctx.currentTime, dur = 1.6;

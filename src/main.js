@@ -331,7 +331,7 @@ async function iniciar(salvo) {
   function danificar(v, dano, P) {
     if (v.explodiu || v.tipo === 'bicicleta') return;
     v.vida = (v.vida ?? vidaMaxV(v)) - dano;
-    if (v.pol && v.pol.ativo && P) policia.crime(0.6);
+    if (v.pol && v.pol.ativo && P) policia.crime(0.6, 'policial');
     if (v.vida <= -45) explodir(v); // pancada enorme (explosão do lado, muito tiro): vai na hora
     else if (v.vida <= 15 && !v.fogo) {
       v.fogo = 4.5 + Math.random() * 2; // segundos até explodir
@@ -341,7 +341,7 @@ async function iniciar(salvo) {
   function explodir(v) {
     v.explodiu = true;
     const dj = Math.hypot(v.pos.x - jogador.pos.x, v.pos.z - jogador.pos.z);
-    if (dj < 60) policia.crime(v.pol ? 5 : 2);
+    if (dj < 60) policia.crime(v.pol ? 5 : 3, v.pol ? 'policial' : 'explosao');
     if (dj < 8) setTimeout(() => ferir(45 * (1 - dj / 8)), 0);
     v.modelo.traverse((o) => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(() => matQueimado) : matQueimado; });
     if (v.npc) { // motorista sai voando
@@ -466,7 +466,7 @@ async function iniciar(salvo) {
       const q = pedestres.adicionarSolto(fora, w.x, chao(w.x, w.z).h + 0.3, w.z, ox / L * 3.2 * dir, oz / L * 3.2 * dir, 2.5);
       if (moto) soltarGarupa(v, ox / L * 3 * dir, oz / L * 3 * dir);
       roubo.puxou = true;
-      policia.crime(v.pol ? 4 : 1.2);
+      policia.crime(v.pol ? 4 : 1.2, v.pol ? 'policial' : 'roubo', q);
       // alguns donos não aceitam e vêm pegar o carro de volta
       if (!v.pol && Math.random() < 0.4) { policia.donoBravo(q, v); setTimeout(() => mensagem('O dono ficou bravo e vem pegar o carro de volta!'), 900); }
       som.batida(6);
@@ -496,7 +496,7 @@ async function iniciar(salvo) {
     q.vida -= 20;
     if (v.ia) v.ia = null; // a moto fica sem dono, caída na rua
     v.vx *= 0.4; v.vz *= 0.4; v.vel = 0; v.solto = true; v.tombada = true;
-    policia.crime(v.pol ? 4 : 1);
+    policia.crime(v.pol ? 4 : 1, v.pol ? 'policial' : 'roubo', q);
     return q;
   };
   const alvoVoadora = () => {
@@ -651,8 +651,8 @@ async function iniciar(salvo) {
     tremer: (k) => { tremor = Math.min(1, tremor + k); }, dia: () => gfx.hora.dia,
     roubando: () => roubo && roubo.v,
   });
-  pedestres.ganchos.aoAtingir = (q) => { if (q.dono) q.apanhou = (q.apanhou || 0) + 1; if (!fim) policia.crime(q.policial ? 4 : 1.5); };
-  pedestres.ganchos.aoAtropelar = (q, v) => { if (v === emVeiculo) policia.crime(q.policial ? 3 : 1.2); };
+  pedestres.ganchos.aoAtingir = (q) => { if (q.dono) q.apanhou = (q.apanhou || 0) + 1; if (!fim) { const j1 = !q.jaBatido; q.jaBatido = true; policia.crime(q.policial ? (q.morto ? 9 : 4) : q.morto ? 3 : j1 ? 1 : 0.25, q.policial ? 'policial' : q.morto ? 'morte' : 'agressao', q); } };
+  pedestres.ganchos.aoAtropelar = (q, v) => { if (v === emVeiculo) policia.crime(q.policial ? 4 : q.morto ? 3 : 1, q.policial ? 'policial' : q.morto ? 'morte' : 'agressao', q); };
 
   // ---------- Câmera ----------
   const alvoCam = new THREE.Vector3(), foco = new THREE.Vector3(), focoV = new THREE.Vector3();
@@ -746,7 +746,7 @@ async function iniciar(salvo) {
   // quem mira é a pessoa; se ela levar a mira para outra pessoa, a trava passa para essa.
   // PC: segurar o botão direito com soco/taco/facão trava (com arma de fogo continua sendo a mira livre).
   const trava = { alvo: null, pc: false, el: $('trava') };
-  let tiroT = 0;
+  let tiroT = 0, voltaMira = 0;
   const _pa = new THREE.Vector3(), _pv = new THREE.Vector3();
   const alvoValido = (t) => t && (t.tipo === 'p' ? !t.o.removido && !t.o.morto && t.o.estado !== 'caido' && t.o.p.grupo.visible : !t.o.caiu && t.o.m.visible);
   const posAlvo = (t, out) => t.tipo === 'p' ? out.set(t.o.pos.x, t.o.pos.y + 1.25, t.o.pos.z) : out.set(t.o.m.position.x, t.o.m.position.y + 1.4, t.o.m.position.z);
@@ -775,7 +775,8 @@ async function iniciar(salvo) {
   }
   function soltarTrava() { trava.alvo = null; trava.pc = false; ctl.travaAtiva = false; jogador.alvoTrava = null; trava.el.classList.remove('ve'); }
   function atualizarTrava(dt) {
-    tiroT = Math.max(0, tiroT - dt);
+    tiroT = Math.max(0, tiroT - dt); if (arma.estado.recarga > 0 && tiroT > 0) tiroT = Math.max(tiroT, 0.4); // recarrega com a arma na mão
+    if (voltaMira > 1e-4) { const k = voltaMira * (1 - Math.exp(-dt * 7)); voltaMira -= k; ctl.pitch = Math.min(1.25, ctl.pitch + k); }
     const pode = !emVeiculo && !fim && !roubo && !entrada && !voadora && !roda.aberta && arma.estado.armado;
     if (!pode) { if (trava.alvo) soltarTrava(); ctl.acoes.delete('Trava'); ctl.acoes.delete('TrocaDir'); ctl.acoes.delete('TrocaEsq'); return; }
     const corpo = arma.arma.tipo === 'corpo';
@@ -905,7 +906,7 @@ async function iniciar(salvo) {
         if (v) entrar(v);
         else if (c) { // empurra o ciclista e pega a bicicleta
           ciclistas.derrubar(c, Math.sin(jogador.giro) * 3, Math.cos(jogador.giro) * 3);
-          if (c.bike) { c.bike.solto = false; c.bike.vx = c.bike.vz = 0; entrar(c.bike); policia.crime(0.6); }
+          if (c.bike) { c.bike.solto = false; c.bike.vx = c.bike.vz = 0; entrar(c.bike); policia.crime(0.6, 'roubo'); }
           som.batida(6);
         }
       }
@@ -986,11 +987,13 @@ async function iniciar(salvo) {
       jogador.armado = arma.estado.armado && arma.arma.tipo !== 'corpo';
       jogador.pitchMira = ctl.pitch * 0.9 - 0.08;
       jogador.atualizar(dt, ent, ctl.yaw);
+      if (jogador.trombou) { som.batida(jogador.trombou); tremor = Math.min(1, tremor + 0.12); jogador.trombou = 0; } // deu de cara na parede
       // esbarrão: andando a pessoa dá licença, correndo ela cai
       if (jogador.velAtual > 1.5) for (const q of pedestres.lista) {
         if (Math.abs(q.pos.x - jogador.pos.x) > 0.8 || Math.abs(q.pos.z - jogador.pos.z) > 0.8) continue;
         if (Math.hypot(q.pos.x - jogador.pos.x, q.pos.z - jogador.pos.z) < 0.75) {
-          const forte = jogador.velAtual > 7;
+          const forte = jogador.velAtual > 6.8;
+          if (!q.encT || performance.now() - q.encT > 700) { if (jogador.velAtual > 3.2) { som.batida(2.5); if (jogador.boneco3d?.anim) { jogador.boneco3d.anim.tranco = 0.22; jogador.boneco3d.anim.trancoF = -1; jogador.boneco3d.anim.trancoL = Math.random() < 0.5 ? 1 : -1; } jogador.velAtual *= forte ? 0.8 : 0.62; } q.encT = performance.now(); }
           pedestres.esbarrar(q, Math.sin(jogador.giro) * jogador.velAtual, Math.cos(jogador.giro) * jogador.velAtual, forte);
           if (forte) som.batida(4);
         }
@@ -1120,10 +1123,10 @@ async function iniciar(salvo) {
         const m = $('marca'); m.classList.remove('acerto', 'abate'); void m.offsetWidth; m.classList.add(morto ? 'abate' : 'acerto');
       },
       aoAtirar: (a) => {
-        tremor = Math.min(1, tremor + (a.tipo === 'longa' ? 0.2 : 0.12)); policia.crime(0.35);
+        tremor = Math.min(1, tremor + (a.tipo === 'longa' ? 0.2 : 0.12)); policia.crime(0.34, 'tiro');
         // coice na câmera: a mira sobe um pouquinho
-        const kick = a.id === 'sniper' ? 0.035 : a.id === 'escopeta' || a.id === 'revolver' ? 0.02 : a.tipo === 'longa' ? 0.009 : 0.012;
-        ctl.pitch = Math.max(-0.1, ctl.pitch - kick); ctl.yaw += (Math.random() - 0.5) * kick * 0.6;
+        const kick = (a.sobe || 0.012) * (arma.estado.ads ? 0.75 : 1); voltaMira += kick * 0.55; // metade do coice a mira devolve sozinha
+        ctl.pitch = Math.max(-0.1, ctl.pitch - kick); ctl.yaw += (Math.random() - 0.5) * kick * 0.8;
       },
     });
     const a = arma.arma;

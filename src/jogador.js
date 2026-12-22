@@ -60,6 +60,13 @@ export class Jogador {
     return true;
   }
 
+  // coice: a força entra de uma vez numa mola; arma pesada sobe mais e demora mais para voltar
+  coice(f) { this.vRecuo = (this.vRecuo || 0) + 9 * f; this.kRecuo = 260 - 130 * Math.min(1.2, f); }
+  molaRecuo(dt) {
+    const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n, K = this.kRecuo || 220;
+    for (let i = 0; i < n; i++) { this.vRecuo = (this.vRecuo || 0) + (-K * (this.recuo || 0) - 19 * (this.vRecuo || 0)) * h; this.recuo = Math.max(-0.03, Math.min(0.75, (this.recuo || 0) + this.vRecuo * h)); }
+  }
+
   podeIr(x, z, yAtual) {
     const c = chao(x, z);
     if (!c.ok) return false;
@@ -124,15 +131,16 @@ export class Jogador {
     const fx = -Math.sin(yawCam), fz = -Math.cos(yawCam); // para frente (para onde a câmera olha)
     const rx = Math.cos(yawCam), rz = -Math.sin(yawCam); // para a direita
     let mx = fx * ent.frente + rx * ent.lado, mz = fz * ent.frente + rz * ent.lado;
+    if (this.trombada > 0) { this.trombada -= dt; mx = mz = 0; }
     const len = Math.hypot(mx, mz);
     const correndo = ent.correr;
     // igual ao San Andreas: com arma na mão ele anda normal (arma baixa); só vira para a mira quando está mirando
     const rb = this.boneco3d?.rb, comArma = this.armado && this.tipoArma !== 'corpo' && this.mirando !== false;
     const trava = this.alvoTrava && !comArma; // travado num alvo com soco/facão: anda de lado olhando para ele
     // velocidades de gente: mirando de perto anda devagar; armado, passo firme; correndo, arrancada
-    const alvo = len > 0.01 ? (rb ? (comArma ? (this.ads ? 1.5 : correndo ? 3.6 : 2.6) : trava && !correndo ? 2.4 : correndo ? (ent.analogico ? 5.8 + 1.8 * Math.min(1, ent.sprint) : 4.8 + 2.8 * Math.min(1, ent.sprint ?? 0.65)) : ent.analogico ? (ent.forca < 0.8 ? 1.0 + 1.4 * ent.forca / 0.8 : 4.3) : 3.4) : (this.armado ? 4.2 : correndo ? 10 : 5)) : 0;
+    const alvo = len > 0.01 ? (rb ? (comArma ? (this.ads ? 1.5 : correndo ? 3.6 : 2.6) : trava && !correndo ? 2.4 : correndo ? (ent.analogico ? 6.0 + 1.9 * Math.min(1, ent.sprint) : 5.6 + 2.3 * Math.min(1, ent.sprint ?? 0.65)) : ent.analogico ? (ent.forca < 0.8 ? 1.0 + 1.4 * ent.forca / 0.8 : 4.5) : 4.2) : (this.armado ? 4.2 : correndo ? 10 : 5)) : 0;
     // arranca e para com peso: sem tecla ele ainda dá uns passos até parar (nada de parar seco)
-    this.velAtual += (alvo - this.velAtual) * (1 - Math.exp(-dt * (alvo < this.velAtual ? (rb ? 7 : 9) : (rb ? 4.5 : 6))));
+    this.velAtual += (alvo - this.velAtual) * (1 - Math.exp(-dt * (alvo < this.velAtual ? (rb ? (alvo > 0 ? 3.2 : 8) : 9) : (rb ? (this.velAtual < 4 ? 7.5 : 3.4) : 6))));
     if (len > 0.01) {
       mx /= len; mz /= len;
       // a direção do passo também tem inércia: mudar de lado faz uma curva curta, não um corte
@@ -148,16 +156,19 @@ export class Jogador {
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
       // virar tem limite de velocidade (corpo tem peso): correndo vira mais aberto
-      const kGiro = rb && !comArma && !trava ? (this.velAtual > 5 ? 6 : 9) : 11;
+      const kGiro = rb && !comArma && !trava ? (this.velAtual > 5 ? 8 : 12) : 11;
       this.giro += d * (1 - Math.exp(-dt * kGiro));
     }
     if (this.dmx !== undefined && this.velAtual > 0.02) {
       const passo = this.velAtual * dt;
       const nx = this.pos.x + this.dmx * passo, nz = this.pos.z + this.dmz * passo;
-      let andou = false;
+      let andou = false; const antX = this.pos.x, antZ = this.pos.z;
       if (this.podeIr(nx, this.pos.z, this.pos.y)) { this.pos.x = nx; andou = true; }
       if (this.podeIr(this.pos.x, nz, this.pos.y)) { this.pos.z = nz; andou = true; }
-      if (!andou) this.velAtual *= 0.5; // bateu de frente: perde o embalo
+      if (!andou) { // bateu de frente: correndo forte ele dá com o corpo e volta; devagar só para
+        if (this.velAtual > 5.2 && this.noChao && rb) { this.trombada = 0.42; this.trombou = this.velAtual; this.velAtual = 0; this.boneco3d.anim.tranco = 0.3; this.boneco3d.anim.trancoF = -1; }
+        else this.velAtual *= 0.5;
+      } else if (this.velAtual > 4 && Math.hypot(this.pos.x - antX, this.pos.z - antZ) < passo * 0.75) this.velAtual *= Math.exp(-dt * 2.5); // raspando na parede
     }
     // pulo e gravidade
     const solo = chao(this.pos.x, this.pos.z).h;
@@ -324,7 +335,7 @@ export class Jogador {
     p.guarda = corpo && (this.guarda > 0 || !!this.alvoTrava) && v < 5;
     p.golpeInfo = corpo && this.golpe > 0 ? { tipo: this.armaId || 'soco', n: this.golpeN || 0, t: 1 - this.golpe / (this.golpeDur || 0.4) } : null;
     if (!corpo) this.guarda = 0;
-    this.recuo = Math.max(0, (this.recuo || 0) - dt * 4);
+    this.molaRecuo(dt); p.recargaK = comArma ? this.recargaK ?? null : null; p.bombaK = comArma ? this.bombaK ?? null : null; p.armaId = this.armaId;
     // inclinação na arrancada/freada e nas curvas (peso do corpo)
     const sg = Math.sin(this.giro), cg = Math.cos(this.giro);
     const vxAg = sg * v, vzAg = cg * v;
@@ -349,7 +360,9 @@ export class Jogador {
       this.modelo.updateMatrixWorld(true);
       p.mao.getWorldQuaternion(_qW);
       if (comArma) {
-        _e.set(-Math.PI / 2 + (this.pitchMira || 0), this.giro, 0, 'YXZ');
+        // o cano sobe com o coice; recarregando, a arma vem para perto e vira de lado para trocar o pente
+        const rk = p.recargaK, inc = rk != null ? Math.min(1, rk / 0.15, (1 - rk) / 0.15) : 0;
+        _e.set(-Math.PI / 2 + (this.pitchMira || 0) + (this.recuo || 0) * (this.tipoArma === 'longa' ? 0.28 : 0.75) + inc * 0.35, this.giro + inc * 0.35, 0, 'YXZ');
         _qD.setFromEuler(_e); this.qArma = null;
       } else {
         // sem mirar: a arma aponta para uma direção que depende do jeito de segurar

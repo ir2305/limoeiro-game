@@ -75,6 +75,8 @@ export function criarParticulas(cena) {
       }
       api.faiscas(x, y + 0.5, z, 30);
     },
+    // cartucho da bala: pula para o lado e cai
+    capsula(x, y, z, lx, lz, cor) { emitir(x, y, z, lx * (1.4 + Math.random() * 0.7), 1.6 + Math.random() * 0.7, lz * (1.4 + Math.random() * 0.7), cor, 0.6, 0.045, 0, 9); },
     // acerto em gente: borrifo vermelho-escuro curto (sem exagero)
     sangue(x, y, z, dx = 0, dz = 0, forca = 1) {
       const n = Math.round(5 * forca);
