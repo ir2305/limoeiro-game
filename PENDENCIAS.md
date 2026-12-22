@@ -90,3 +90,14 @@ Só mexer no jogo quando ele mandar ("pode fazer").
 - Forma: tambor redondo de concreto branco, baixo e largo, manchado de preto escorrido; 4 pilares quadrados finos, com viga de amarração a mais ou menos 1/3 da altura; embaixo, base/casinha baixa de alvenaria entre os pilares; canteirinho de pedra em volta.
 - Atrás, do outro lado da travessa: APARTAMENTO onde Isaac morou na infância (era o Bar do Genival): sobrado, frente vermelha em cima com varanda recuada e grade, lado branco manchado, telha de barro, antena parabólica grande, 2 comércios embaixo (lanchonete e mercadinho). Colada à direita: CASA BRANCA da tia: térrea, telhado de duas águas com a ponta para a rua, portão preto de grade largo, calçada larga de cimento, planta em cercado de madeira.
 - Não pôr número de casa. Em volta: árvores redondas podadas, coqueiro, postes; travessas ligando a pista à rua de trás.
+
+### Cidade Alta: pesquisa no Google Maps (22/12) - NÃO FAZER AINDA
+- A caixa d'água REAL já foi derrubada; no jogo ela fica (memória do Isaac). O Bar do Genival: pelo áudio (cortado) parece ser do PAI do Isaac; confirmar.
+- PRAÇA (-5.1495,-38.1436): quina da Av. Manoel Fidelis Maia (paralela e colada na CE-265, separada por faixa de árvores) com a R. Raimundo Tomás de Aquino (larga, canteiro central com árvores). Retangular, caminhos em curva/estrela, muitas árvores redondas, busto numa rodela na quina que dá para a pista. Ao lado, no mesmo quarteirão: posto de saúde (branco em cima, azulejo azul embaixo, rampa com corrimão amarelo, motos na sombra) e galpão amarelo de telha (associação). Atrás: escola e loja maçônica.
+- IGREJA do Divino Espírito Santo (-5.15037,-38.14351): 2 ruas atrás da praça, na R. Raimundo Tomás de Aquino esquina com R. Rosa Tereza de Jesus. Moderna: torre quadrada inclinada no topo com abertura, corpo comprido e baixo, janelinhas em pares, portas de madeira em espinha, calçada alta com degraus. Mar/2024 = branca/bege manchada; foto do perfil mostra avermelhada/tijolo (perguntar). Rua de pedra do lado. Do outro lado da rua: IFCE.
+- ABATEDOURO (-5.1507,-38.1286): indo ao Centro, lado DIREITO da CE-265, logo depois da entrada da Estr. da Várzea (que fica à ESQUERDA) e antes da ponte. Muro branco baixo, prédio branco com azul, portão azul, árvores, pátio de terra.
+- Posto de gasolina em frente à praça, do outro lado da CE-265.
+
+## PLANO PROPOSTO (22/12, 03:00) - esperando o "pode fazer"
+Parte 23 (cidade): 1 Matriz + travessa a pé + Praça do Xadrez; 2 Rodoviária + Hey Burguer + rua de pedra + praça/quiosques; 3 Cidade Alta: caixa d'água no largo, Bar do Genival/apartamento, casa da tia, praça, igreja, abatedouro. Corrigir junto: poste na pista, leque cobrindo a perna. Medir peso antes/depois.
+Parte 24 (jogo): polícia com regra; movimento do personagem pelo San Andreas.
