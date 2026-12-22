@@ -77,3 +77,10 @@ Só mexer no jogo quando ele mandar ("pode fazer").
 - Igreja: rua dos dois lados; a frente dá para o cruzeiro e o leque. O leque abre a partir do cruzeiro, para o lado da Farmácia/hotel.
 - Depois do cruzeiro, em frente: Rua Cel. Serafim Chaves com canteiro central comprido e plantas, duas pistas, até uma ROTATÓRIA na avenida Dom Aureliano Matos.
 - Fonte que funciona: navegador na nuvem + Google Maps (satélite, fotos e Street View). Rodoviária: -5.1513361,-38.100489, R. Cel. Sindulfo Chaves 590; 103 fotos; cobertura de concreto com pilares, pátio de pedra, quiosques e praça com brinquedos ao lado.
+
+### Rodoviária: prints de 22/12, 02:43 (referencias/rodoviaria_1 a 5; NORTE para a ESQUERDA) - NÃO FAZER AINDA
+- Prédio: cobertura reta comprida, testeira AZUL larga com "RODOVIÁRIA DE LIMOEIRO DO NORTE" em branco; pilares metade azul (embaixo) e metade branco; lanchonetes com porta de enrolar azul/branca, mesas e cadeiras de plástico; plataformas em "dedos" arredondados de cimento com meio-fio branco e placas; ônibus encostado (branco e verde, sem marca).
+- Chão: rua de PEDRA TOSCA (escura, irregular, areia no meio) na frente das plataformas; mão única, faz a curva e sai na rua de baixo; meio-fio AMARELO com mato; ônibus estacionados debaixo das árvores no pátio.
+- Praça: piso de placas grandes de cimento com capim nas juntas, árvores redondas podadas, área oval grande, canteiro redondo de árvores, 3 a 4 quiosques sextavados pretos/escuros com telhado de barro, postes de luz duplos.
+- Em frente, do outro lado da R. João Maria de Freitas: Hey! Burguer (fachada preta, porta de enrolar preta), no térreo de um sobrado com varanda de grade branca em cima e telha de barro; loja vermelha de um lado, loja branca (conserto de eletrodoméstico) do outro. Torre de antena vermelha e branca atrás.
+- Ruas em volta: Cel. Sindulfo Chaves, João Maria de Freitas, Cel. José Nunes (duas pistas com canteiro) e a de baixo; do outro lado dela, Escola Normal Rural (blocos em volta de pátio com árvores) e galpão/quadra coberta grande.
