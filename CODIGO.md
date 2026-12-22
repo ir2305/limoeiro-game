@@ -131,3 +131,8 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `ferramentas/comercio.py` (lista com rua, lado, posição no mapa real, nome parecido, cores) gera `src/dadoscomercio.js`. Rodar: `python3 ferramentas/comercio.py src/dadoscomercio.js` (precisa de bai.py, final.py e ruas.py em /tmp/osm).
 - `src/comercio.js` coloca cada loja no lado certo e na ordem real; `prio` escolhe o lugar primeiro, `em` fixa a posição na rua, `icone` aparece no mapa. Roda depois de `criarPrediosDoCentro`. Teste: `jogo._lojas()` (LOJAS_REAIS e FORA = não coube).
 - Nomes parecidos, sem logo. Nada de nome de morador nem número de casa.
+
+## Parte 33: João Maria de Freitas, Clóvis (oeste), Dom Aureliano pelas fotos e relevo
+- `ruasreais.js`: `joaoMaria()` e `clovisOeste()` (casa por casa, fotos de 2024). `testeira: true` na `fachada` = letreiro em caixa saltada.
+- `terreno.js` `aterro(x, z)`: a CE-265 fica mais alta que os lados (0,45 m na Cidade Alta, 2,2 m perto da ponte do Banabuiú, ~1,3 m até a rotatória). `relevo.js`: guard-rail e placas da cabeceira. Ciclofaixa vermelha na Cidade Alta em `criarEstradas`.
+- `jogo._lojas().SOBROU` = lotes que não couberam.

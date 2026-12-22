@@ -397,6 +397,8 @@ export function criarEstradas(cena, tex) {
       }
     }
   }
+  // ciclofaixa vermelha da CE-265 na Cidade Alta, do lado da Av. Manoel Fidélis Maia
+  fita([[-1990, ZCA + 7.4], [-1195, ZCA + 7.4]], 2.4, 0.075, '#a2424e', asf.p, asf.c, asf.u); fita([[-1990, ZCA + 6.1], [-1195, ZCA + 6.1]], 0.3, 0.09, '#eeeeea', faixa.p, faixa.c, faixa.u, true);
   cena.add(malha(calc.p, calc.c, calc.u, 1, tex.calcada, 0.85));
   cena.add(malha(terra.p, terra.c, terra.u, 2, tex.terra, 1));
   cena.add(malha(pedra.p, pedra.c, pedra.u, 3, texturaPedra(), 0.95));

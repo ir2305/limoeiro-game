@@ -18,6 +18,7 @@ export const POSTOS = [
   { x: -304, z: 881, ry: Math.PI, w: 34, d: 28, cor: '#1f8a4c', cor2: '#e8a24a', nome: 'POSTO DA SAÍDA' },
   { x: -66, z: 561.5, ry: Math.PI / 2, w: 30, d: 28, cor: '#1d4e89', cor2: '#f4c430', nome: 'POSTO LIMOEIRO' },
   { x: 77, z: 117, ry: Math.PI, w: 30, d: 23, cor: '#1f8a4c', cor2: '#e8a24a', nome: 'POSTO DO CENTRO' },
+  { x: -133.4, z: 421, ry: Math.PI / 2, w: 27, d: 22, cor: '#d8363c', cor2: '#2a4fae', nome: 'POSTO SÃO MATHEUS' },
   { x: 335, z: 505, ry: Math.PI, w: 32, d: 30, cor: '#e2672f', cor2: '#1f8a4c', nome: 'POSTO SÃO LUÍS', oficina: 'AUTO CENTER' },
 ];
 const reservaG = (x, z, ry, w, d) => { const g = Math.abs(Math.sin(ry)) > 0.5, a = (g ? d : w) / 2, b = (g ? w : d) / 2; reservar(x - a, z - b, x + a, z + b); };

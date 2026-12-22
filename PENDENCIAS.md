@@ -162,3 +162,8 @@ Substituir as lojas genéricas pelas reais, rua por rua (nome parecido, mesma co
 ## FEITO na Parte 32 (22/12, "pode ir fazendo" das 16:31)
 122 comércios no lugar real (Google Maps e fotos de rua de 2024 a 2026): Dom Aureliano, Cônego Bessa, Sabino Roberto, Cel. Antônio Joaquim, Malveira, Serafim Chaves; nomes da Cidade Alta, da Matriz e perto da rodoviária trocados.
 - Não couberam: Neto Cell, Odonto Limo, KDM, Guaraná e Vitaminas. Vistas em foto de rua: Dom Aureliano (Madean até Mix Cell, Ótica Veja/Luciano, Centro das Sacolas), Cônego Bessa (Espaço da Moda até Leleo, São Raimundo, Casas Bahia), Magazine Luiza/Top 20/Casa do Celular. As outras: lugar certo, fachada aproximada.
+
+## FEITO na Parte 33 (22/12, pedido de 16:54)
+João Maria de Freitas (do rio à José Osterne e além), Clóvis Alexandrino da Dom Aureliano até a Sindulfo, 14 fachadas da Dom Aureliano pelas fotos, Posto São Mateus com bomba, Banco do Nordeste, aterro da CE-265 com guard-rail e ciclofaixa.
+- PERGUNTAR: o que é o "Demarce"? Não achei no mapa (será o Detran, ao lado da rodoviária? não coube onde fica).
+- Possível depois: calçada mais alta que a rua na cidade toda; aterro nas outras pontes; ladeiras.

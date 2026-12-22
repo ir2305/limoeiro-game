@@ -240,7 +240,7 @@ function galpaoDasFrutas(cons, cena, x, z, w, d, r) {
   letreiro(cena, ['GALPÃO DAS FRUTAS'], x + w / 2 + 0.75, h + 4.3, z, Math.PI / 2, 6, 0.8, { fundo: '#f4efe2', cor: '#2a7d4f' }); sombraCasa(x, z, w, d, 0); registrarLampada(x, h + 4, z);
 }
 
-export const PREDIOS = { hospital: { x: -48, z: -371 }, camara: { x: -157.5, z: 92 }, fafidam: { x: -150, z: 176 }, teatro: { x: 68, z: 272 }, delegacia: { x: 113, z: 300 }, cemiterio: { x: -146, z: 426 } };
+export const PREDIOS = { hospital: { x: -48, z: -371 }, camara: { x: -157.5, z: 92 }, fafidam: { x: -150, z: 176 }, teatro: { x: 68, z: 272 }, delegacia: { x: 113, z: 300 }, cemiterio: { x: -166, z: 426 } };
 export function criarPrediosDoCentro(cena, cons) {
   const r = rng(777), Q = PREDIOS;
   predio(cons, cena, { ...Q.hospital, w: 62, d: 22, h: 4.4, cor: '#ecdfb6', faixa: '#a9c08a', nome: ['HOSPITAL REGIONAL', 'Dr. Deoclécio Lima Verde'], telha: false });

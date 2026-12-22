@@ -161,6 +161,39 @@ function gaspar(cons, cena, r) {
   for (const [a, b] of [[-32, 34], [50, 74], [108, 148], [162, 199], [213, 246], [272, 338], [352, 402], [416, 474], [488, 528]]) { o.nims(a, b, 7.5); l.nims(a + 3, b, 8.5); }
 }
 
+// Rua João Maria de Freitas, a do Hey! Burguer (fotos de 2024): x = distância ao longo da rua, do rio para o leste
+function joaoMaria(cons, cena, r) {
+  const n = lado(cons, cena, r, { ox: 0, oz: 331.6, ux: 1, uz: 0, ry: N }), s = lado(cons, cena, r, { ox: 0, oz: 344.4, ux: 1, uz: 0, ry: S });
+  // entre a Dom Aureliano e a Cel. Antônio Joaquim: mato e casas de muro cinza no lado sul
+// (do lado norte fica o muro comprido da Escola Normal)
+  s.vazio(-91, 10); s.casa(-80.6, 11, { cor: '#f0efea', pav: ['g-p', 'jj'], teto: 'telha', recuo: true, sacada: [1], faixa: '#5d6673', altFaixa: 2.6 }); s.casa(-69.2, 13, { cor: '#efeeea', pav: ['-pg', 'jjj'], teto: 'telha', faixa: '#5d6673', altFaixa: 2.5 }); s.nims(-79, -57, 11);
+  // quarteirão do Hey!: rádio azul e laranja, Hey!, cookies, sobrado verde de grade branca e o boteco na esquina
+  s.casa(-36.6, 5, { cor: '#24346f', pav: ['VV'], platibanda: 1.6, corPlat: '#c9ced2', cor2: '#c9ced2', quadro: '#e2622a', testeira: true, nome: ['RÁDIO', 'UIRAPURÚ'], fundo: '#f2f4f6', letra: '#24346f', altNome: 3.6, hNome: 1.3, wNome: 4.4 });
+  s.casa(-8.2, 5.4, { cor: '#f3e4c6', pav: ['V'], platibanda: 0.9, testeira: true, nome: 'COOKIES', fundo: '#5a3420', letra: '#ffd9a0', altNome: 3.45 }); s.casa(-2.7, 7.4, { cor: '#8f9a84', pav: ['gg', 'bb'], teto: 'telha', recuo: true, sacada: [1], portao: '#f1f1ee', corGrade: '#f4f4f1' }); s.casa(4.8, 7.8, { cor: '#e7b95c', pav: ['GG'], teto: 'telha', testeira: true, nome: 'BOTECO DO MAGÃO', fundo: '#7a2318', letra: '#ffe3a3', altNome: 3.15, hNome: 0.8 }); s.nims(-3.2, -3, 9);
+  // depois da Sindulfo Chaves: sobrado comprido bege, terreno de mato e a loja de estética de carro; no norte o sobrado cor de barro e o galpão velho
+  s.casa(26.8, 17, { cor: '#e6dcc6', pav: ['pggp', 'jjjj'], teto: 'telha', portao: '#eceff0', d: 15 }); s.vazio(44.2, 35, { d: 14 }); s.casa(80, 9.4, { cor: '#e9e6dd', pav: ['GG'], platibanda: 1.3, testeira: true, nome: 'ESTÉTICA DE CARRO', fundo: '#17181c', letra: '#f4c430' });
+  n.casa(26.8, 14, { cor: '#b98c6c', pav: ['pgj', 'j-j'], teto: 'telha', portao: '#6b4a34' }); n.casa(44, 18, { cor: '#e4e2dc', pav: ['-G-'], pe: 3.4, teto: 'oitao', queda: 2, telha: '#8d8d88' }); n.vazio(62.4, 27, { d: 14 }); n.nims(28, 40, 6);
+  // depois da José Osterne: Vara do Trabalho (prédio baixo, grade e nim podado), galpões brancos e a escola; no sul a clínica e o mato
+  { const q = n.casa(106, 17, { cor: '#a9805c', pav: ['jjpj'], platibanda: 0.9, corPlat: '#f3f0e8', cor2: '#ffffff', testeira: true, nome: ['VARA DO TRABALHO', 'DE LIMOEIRO DO NORTE'], fundo: '#f3f0e8', letra: '#5a3a22', altNome: 4, hNome: 1.1, wNome: 9 }); void q; } n.nims(108, 122, 3.6);
+  n.casa(123.6, 15, { cor: '#f2f3f1', pav: ['-G-p'], pe: 4.2, platibanda: 0.6, testeira: true, nome: 'CENTRO DE TREINO', fundo: '#1f7a45', letra: '#ffffff', altNome: 4.3, wNome: 9 }); n.casa(138.9, 11, { cor: '#f3efdd', pav: ['jjpjj'], teto: 'telha', faixa: '#2b63b0', altFaixa: 1.2, testeira: true, nome: 'ESCOLA MUNICIPAL', fundo: '#2b63b0', letra: '#ffffff', altNome: 3.15, wNome: 9 });
+  n.casa(166, 8.6, { cor: '#e8e4d6', pav: ['GV'], platibanda: 1, testeira: true, nome: 'ELETRÔNICA MOURA', fundo: '#1d4e89', letra: '#ffe14a', altNome: 3.5 });
+  s.casa(106, 11.5, { cor: '#f4f6f6', pav: ['VpV'], platibanda: 1.4, testeira: true, nome: 'CLÍNICA DE IMAGEM', fundo: '#1a7f8a', letra: '#ffffff', altNome: 3.5 }); 
+}
+
+// Clóvis Alexandrino, das duas avenidas até a Sindulfo (fotos de 2024)
+function clovisOeste(cons, cena, r) {
+  const n = lado(cons, cena, r, { ox: 0, oz: 471.4, ux: 1, uz: 0, ry: N }), s = lado(cons, cena, r, { ox: 0, oz: 490.6, ux: 1, uz: 0, ry: S });
+  // clínica de painel de madeira com o miolo cinza
+  { const q = n.casa(-91, 17, { cor: '#efe6d3', pav: ['VV--p-'], pe: 5.2, platibanda: 0.7, d: 12 }); if (q) { const { L, b, f } = q; for (const [lx, w] of [[-5, 6.4], [5.4, 5.4]]) for (let k = 0; k < 6; k++) L(C, k % 2 ? '#a9714c' : '#b57c55', lx, b + (lx < 0 ? 3.1 : 0.2) + k * (lx < 0 ? 0.42 : 0.9), f + 0.09, { sx: w, sy: lx < 0 ? 0.41 : 0.88, sz: 0.1 }); L(C, '#9ba0a4', 0.4, 0, f + 0.2, { sx: 4.4, sy: b + 6.6, sz: 0.5 }); const [x1, z1] = L.pos(0.4, f + 0.47); letreiro(cena, ['BIO LAB', 'análises clínicas'], x1, q.y0 + b + 3.9, z1, N, 3.4, 0.95, { fundo: '#f4f6f8', cor: '#1d3f8a' }); letreiro(cena, ['CLIMED', 'especialidades'], x1, q.y0 + b + 2.4, z1, N, 3.2, 1.2, { fundo: '#2f8a45', cor: '#ffffff' }); } }
+  n.casa(-73.6, 11, { cor: '#d8c89e', pav: ['VG'], pe: 3.3, platibanda: 1.9, faixa: '#1b1c1f', altFaixa: 1, testeira: true, nome: 'PRÉ-MOLDADOS', fundo: '#17181b', letra: '#ffffff', altNome: 3.4, hNome: 0.8 }); n.casa(-62.2, 8.6, { cor: '#efe3cd', pav: ['gj'], teto: 'telha' });
+  s.muro(-90, 19, { cor: '#a5573c', verde: 7, alt: 2.3, d: 11 }); s.nims(-88, -70, 6);
+  // da Cel. Antônio Joaquim até a Sindulfo: muros com nim grande; casas de grade em leque e a loja de construção preta e vermelha
+  n.muro(-21, 13, { cor: '#efece2', portao: 9 }); n.muro(-7.6, 17, { cor: '#d9a585', verde: 2 }); n.nims(-19, 8, 5.2);
+  s.casa(-34, 10.5, { cor: '#ece7da', pav: ['gg'], platibanda: 0.8, portao: '#f1f1ee' }); s.casa(-23.2, 8.6, { cor: '#f1f0ea', pav: ['g-'], platibanda: 0.9 }); s.casa(-14.4, 5.6, { cor: '#8a3440', pav: ['g'], platibanda: 0.6, portao: '#1f2023', cor2: '#c4673f' });
+  s.casa(-8.6, 10, { cor: '#7a2f3a', pav: ['VV', 'b-b'], platibanda: 0.4, corPlat: '#8f979c', recuo: true, sacada: [1], corGrade: '#e9e9e4', quadro: null, testeira: true, nome: ['INOVVA', 'construções'], fundo: '#16171a', letra: '#e8323a', altNome: 3.55, hNome: 1.35, wNome: 9.6 }); s.vazio(1.8, 8);
+  s.nims(-31, -26, 6);
+}
+
 function clovis(cons, cena, r) {
   const n = lado(cons, cena, r, { ox: 0, oz: 471.4, ux: 1, uz: 0, ry: N }), s = lado(cons, cena, r, { ox: 0, oz: 491.6, ux: 1, uz: 0, ry: S });
   // entre a Sindulfo e a José Osterne: muros compridos com propaganda velha de um lado e chácara arborizada do outro
@@ -182,7 +215,7 @@ function clovis(cons, cena, r) {
 // nas duas entradas da avenida: palmeiras e a placa com o nome da rua
 export function criarRuasReais(cena, cons) {
   const r = rng(9092);
-  remigio(cons, cena, r); gaspar(cons, cena, r); clovis(cons, cena, r);
-  for (const [t, x, z, ry] of [['AV. CEL. FRANCISCO REMÍGIO', -100, 104, Math.PI / 2], ['RUA DR. GASPAR DE OLIVEIRA', 431.5, 106, Math.PI], ['RUA CEL. CLÓVIS ALEXANDRINO', -104, 472, Math.PI / 2]]) placa(cena, [t], x, z, ry, { w: 3.4, h: 0.5, alt: 2.3, fundo: '#1d3f8a' });
+  remigio(cons, cena, r); gaspar(cons, cena, r); clovis(cons, cena, r); joaoMaria(cons, cena, r); clovisOeste(cons, cena, r);
+  for (const [t, x, z, ry] of [['AV. CEL. FRANCISCO REMÍGIO', -100, 104, Math.PI / 2], ['RUA DR. GASPAR DE OLIVEIRA', 431.5, 106, Math.PI], ['RUA CEL. CLÓVIS ALEXANDRINO', -104, 472, Math.PI / 2], ['RUA JOÃO MARIA DE FREITAS', -53, 331, Math.PI / 2]]) placa(cena, [t], x, z, ry, { w: 3.4, h: 0.5, alt: 2.3, fundo: '#1d3f8a' });
   void coroaDePalmeira;
 }

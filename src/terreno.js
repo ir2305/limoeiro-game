@@ -120,6 +120,13 @@ export function nivelAgua(x, z) {
 // Cidade Alta: terreno mais alto, comprido ao longo da CE-265, descendo antes da ponte
 export const CIDADE_ALTA = { x0: -2060, x1: -1030, z: 1010, altura: 5 };
 
+// Aterro da CE-265: a pista corre mais alta que o mato dos lados, e sobe mais perto da ponte (fotos de rua de 2026)
+export function aterro(x, z) {
+  if (x < -2095 || x > -258) return 0; const zc = zCE265(x), dz = Math.abs(z - zc); if (dz > 34) return 0;
+  const inc = (zCE265(x + 3) - zCE265(x - 3)) / 6, d = dz / Math.hypot(1, inc);
+  const h = 0.45 + 1.75 * sm(-1060, -985, x) * (1 - 0.42 * sm(-830, -740, x)), lado = 0.45 + (h - 0.45) * 1;
+  return lado * (1 - sm(9.2, 11.5 + h * 4.2, d)) * sm(-2095, -2050, x) * (1 - sm(-315, -262, x));
+}
 export function alturaTerreno(x, z) {
   const dc = Math.hypot(x, z);
   let h = 0.7 * Math.sin(x / 55) * Math.cos(z / 70) * sm(160, 260, dc);
@@ -136,6 +143,7 @@ export function alturaTerreno(x, z) {
     const riacho = 1 - sm(3, 7, dv);
     h = h * (1 - riacho) + -2.3 * riacho;
   }
+  h += aterro(x, z);
   // calha do Banabuiú (rio e braço)
   const db = distBanabuiu(x, z);
   if (db < 30) { const mb = sm(14, 30, db); h = h * mb + -4.2 * (1 - mb); }

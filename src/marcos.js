@@ -27,9 +27,9 @@ export const HAMBURGUERIAS = [];
 // hamburguerias pertinho da rodoviária
 function hamburguerias(cons, cena, r) {
   const lojas = [
-    { nome: 'FÁBRICA DE COOKIE', x: 33, z: 268, ry: -Math.PI / 2, cores: ['#2a9d8f', '#ffffff'] },
-    { nome: 'BOTECO DO MAGÃO', x: 33, z: 281, ry: -Math.PI / 2, cores: ['#ffb703', '#3a2410'] },
-    { nome: 'PASTÉIS PÔR DO SOL', x: 33, z: 312, ry: -Math.PI / 2, cores: ['#1d3557', '#ffffff'] },
+    { nome: 'TRIO BOMBA LANCHES', x: 33, z: 268, ry: -Math.PI / 2, cores: ['#2a9d8f', '#ffffff'] },
+    { nome: 'BAGUETES E PASTÉIS', x: 33, z: 281, ry: -Math.PI / 2, cores: ['#ffb703', '#3a2410'] },
+    { nome: 'BURGUER DA PRAÇA', x: 33, z: 312, ry: -Math.PI / 2, cores: ['#1d3557', '#ffffff'] },
   ];
   for (const l of lojas) {
     reservar(l.x - 6, l.z - 6, l.x + 6, l.z + 6);

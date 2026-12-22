@@ -9,8 +9,11 @@ DA|L|0|224|577|ELETRO DO VALE|#e9e4d6|#1f4f8f|#ffffff|GG|8|
 DA|L|0|248|700|STILOSA/MODA FEMININA|#f3efe9|#1b1b1d|#f2b7c9|VV|7|
 DA|O|1|428|175|SUPER AMIGÃO/SUPERMERCADO|#f4f4f1|#d6241f|#ffe14a|GVG|13|quadro:'#d6241f',prio:2,icone:'🛒'
 DA|L|1|480|215|DROGARIA NOSSA|#f7f7f4|#1f8a4c|#ffffff|VV|8|quadro:'#1f8a4c'
-DA|O|1|328|314|MOTO PEÇAS MICHEL|#dcdad2|#141518|#f4c430|Gp|8|
-DA|O|1|346|346|CREDI FÁCIL|#f2f5f6|#0f7fb5|#ffffff|V|6|
+DA|L|1|440|330|BANCO DO NORDESTE|#9aa2ac|#f4f4f2|#a3262b|jjpjj|17|andar:2,azulejo:true,d:14,prio:2,corPlat:'#b4bac2',icone:'$'
+DA|O|1|328|314|MOTO PEÇAS MICHEL|#dd2b30|#c21f26|#ffffff|GG|9|andar:2,corPlat:'#dd2b30'
+DA|O|1|366|326|CREDI FÁCIL|#eadfce|#1f7fd0|#ffffff|GV|6.5|andar:2,sacada:[1],recuo:true,portao:'#e08a2a'
+DA|O|1|385|305|SINDICATO RURAL|#e9efc9|#f4f5ee|#3f7a3a|Vj|8|platibanda:1.1,hNome:0.7
+DA|O|1|408|270|SALÃO DE BELEZA|#e8d3a6|#f1e3e0|#a3223a|pV|7|andar:2
 DA|O|1|316|440|MERCADINHO SILVA|#f0dfb0|#c1121f|#ffffff|GG|9|
 DA|O|1|232|620|NETO CELL/ASSISTÊNCIA|#e8ebee|#1b2f6b|#5fd0ff|V|6|
 DA|L|1|293|690|MANIA KIDS|#fbeef3|#f06a9b|#ffffff|VV|7|
@@ -20,14 +23,15 @@ DA|O|2|600|230|NATIVO/PRODUTOS NATURAIS|#3f7a44|#6d5a3d|#e9d28a|G|6|
 DA|O|2|567|288|NAIA DESIGN|#f4f2ec|#20242a|#ffffff|VV|7|
 DA|O|2|547|345|COMERCIAL ZÉ DINO/MAT. DE CONSTRUÇÃO|#e3dccb|#f4c21f|#1d3f8a|GG|9|
 DA|O|2|581|410|MERCANTIL PAGUE POUCO|#f1ead9|#c1121f|#ffe14a|GG|8|
-DA|O|2|487|498|VIP MODA|#eceae6|#111214|#e8c15a|VV|7|
+DA|O|2|494|478|ÓTICA ANNI|#8fb6cf|#17181b|#f0963a|V|6|andar:2,sacada:[1],recuo:true,azulejo:true
+DA|O|2|487|498|VIP MODA|#efeadb|#2a4f86|#ffffff|pG|6.5|andar:2
 DA|L|2|651|312|KARAJÁ MODAS|#c9474c|#e7e4dc|#a3222b|GG|8|
 DA|L|2|595|364|MADEÃ|#b9aa98|#b9aa98|#ffffff|VV|9|platibanda:2.8,altNome:4.1,cor2:'#a99a88'
 DA|L|2|583|385|ÓTICA OZANA|#efeeea|#2546a8|#f4c430|V|6|quadro:'#e0a21f',andar:1
 DA|L|2|574|402|ÓTICAS VIANNA|#efeadf|#4a4540|#d9b45a|VV|8|andar:2
 DA|L|2|566|422|MIX CELL/ATACAREJO|#1b3f9a|#1b46ad|#ffffff|VG|7|
 DA|L|2|563|455|INFO GAMES|#e8e6ef|#3b1d78|#7dff9a|V|6|
-DA|L|2|484|636|ESPORTE MODAS|#f0efec|#d11f2f|#ffffff|VVV|11|quadro:'#d11f2f',prio:2
+DA|L|2|484|636|ESPORTE MODAS|#c4685a|#cf1f2e|#f1d9a0|VVVVV|18|andar:2,d:14,prio:2,quadro:'#c22a34'
 DA|L|2|470|690|J. M. VESTUÁRIO|#e7e2d4|#26408a|#ffffff|GG|8|
 DA|O|2|400|682|ÓTICA VEJO|#eef1f2|#7cc79a|#24489c|VVV|10|andar:3,quadro:'#2f9a5c'
 DA|O|2|387|715|LUCIANO'S ÓTICA|#f5f5f3|#121212|#d9b45a|pV|8|andar:2
@@ -43,7 +47,8 @@ DA|O|4|554|91|PIZZARIA DONATTO|#e9d8b6|#8a1f1a|#ffe3a3|GG|8|
 DA|O|4|563|128|AUTO ESCOLA SIGA|#f3f3f0|#f4c21f|#15181c|V|7|
 DA|O|4|554|167|BICICLETAS E PEÇAS|#dbe4ea|#1f6fb0|#ffffff|GG|8|
 DA|O|4|483|253|INGLÊS E ESPANHOL/CURSO DE IDIOMAS|#f4f4f2|#d3202c|#ffffff|Vp|9|andar:1
-DA|O|4|434|398|AÇAÍ LIM|#5b2a86|#4a1d73|#c9f26b|G|7|
+DA|O|4|440|412|OTTO'S/VARIEDADES|#3a6fc4|#8577c6|#f2903a|VG|8|andar:2,sacada:[1],recuo:true
+DA|O|4|434|398|AÇAÍ LIM|#e3ec62|#c9dc3a|#b5262e|G|6.5|
 DA|O|4|391|487|INOX MOOV/MOTO ELÉTRICA|#e9eef0|#0b8f6a|#ffffff|VV|8|
 DA|O|4|383|521|VALORIZA MOTOS|#eceae4|#1b2a6b|#f2f2f2|GV|8|
 DA|O|4|338|573|BARBEARIA CRAVO E ROSA|#e8d9cf|#17181d|#e25a6a|V|6|
@@ -53,11 +58,13 @@ DA|O|5|427|249|CURSO DE MATEMÁTICA|#eef3f7|#2f9ad6|#ffffff|Vj|8|
 DA|O|5|402|290|CARENA/AGROPECUÁRIA|#e6ead9|#2f7a38|#ffffff|GG|8|
 DA|L|5|562|216|FACULDADE EAD|#eef1f6|#173a86|#ffffff|VV|8|
 DA|L|5|502|252|DANNA BRONZE|#f6e7d6|#c98a3a|#ffffff|V|6|
-DA|O|5|371|383|NOVA ERA|#e9e9e4|#40464c|#ffffff|G|6|
+DA|O|5|406|352|CANTO DO CHEIRO|#f2f3ee|#1e2a24|#cfd6d0|VG|8|andar:2,sacada:[1],recuo:true,quadro:'#2f9a5c'
+DA|O|5|384|372|BORRACHARIA|#d79aa0|#b5653f|#ffffff|G|5.5|
+DA|O|5|371|383|NOVA ERA|#2b3a9c|#1d2658|#e8c15a|GG|7.5|
 DA|L|5|424|418|PLANTÃO DA ADEGA|#2b2d33|#f4c21f|#15181c|G|7|
 DA|O|5|310|514|ODONTO LIMO|#f4f7f7|#1fa39a|#ffffff|V|7|
-DA|O|5|283|562|CONVENIÊNCIA|#f1f1ee|#1b7a43|#ffe14a|GV|13|quadro:'#1b7a43'
 DA|L|5|372|624|INVESTE CAR/CARROS USADOS|#e9ebee|#c1121f|#ffffff|VV|10|
+DA|L|5|330|650|PNEUS E RODAS|#93a5c6|#ecd3a0|#d6241f|G|10|andar:2,quadro:'#b52a3a'
 DA|L|5|376|782|BORRACHARIA PRINCESA|#d6cfbd|#15181c|#f4c430|G|7|
 DA|O|5|167|783|SAAE/ÁGUA E ESGOTO|#f2f4f5|#1c6fb8|#ffffff|jpj|11|
 DA|O|6|338|183|LIMO FRUTAS|#f0ead0|#3f9a3a|#ffe14a|GG|9|
