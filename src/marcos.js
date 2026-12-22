@@ -11,15 +11,11 @@ import { sombraCasa } from './sombras.js';
 import { rng } from './util.js';
 
 // Rodoviária: mais para o sul, no caminho da rotatória (Rua Sindulfo Chaves), com espaço em volta
-export const RODOVIARIA = { x: -2, z: 313 };
 export const CAMPO = { x: 138, z: 122 };
 // Cidade Alta (ao longo da CE-265): praça no meio, do lado direito de quem vai para o Centro (sul),
 // a Igreja do Divino Espírito Santo duas ruas atrás dela, e o abatedouro depois da curva suave, antes da ponte
-export const PRACA_CA = { x: -985, z: 90 };
-export const IGREJA_CA = { x: -985, z: 182 };
 export const ARENINHA = { x: -910, z: 92 };
 export const IFCE = { x: -1145, z: 268 };
-export const ABATEDOURO = { x: -688, z: 138 };
 // lojas de moto (concessionárias sem nome) na Av. Dom Aureliano Matos, entre a rotatória e a Matriz
 export const LOJAS_MOTO = [
   { x: -28, z: 240, ry: -Math.PI / 2, cor: '#c1121f', cor2: '#ffffff' },
@@ -28,71 +24,12 @@ export const LOJAS_MOTO = [
 ];
 export const HAMBURGUERIAS = [];
 
-// ônibus de viagem parado na plataforma
-function onibus(cons, x, z, ry, cor) {
-  const L = local(cons, x, chao(x, z).h, z, ry);
-  L(PECA.caixa, '#f4f4f2', 0, 0.45, 0, { sx: 2.5, sy: 3.1, sz: 12 });
-  L(PECA.caixa, cor, 0, 0.6, 0, { sx: 2.52, sy: 0.7, sz: 12.02 });
-  L(PECA.caixa, cor, 0, 2.6, 0, { sx: 2.52, sy: 0.15, sz: 12.02 });
-  L(PECA.caixa, '#1c2733', 0, 1.6, 0.3, { sx: 2.54, sy: 0.95, sz: 10.6, mat: 'vidro' });
-  L(PECA.caixa, '#1c2733', 0, 1.2, 6.02, { sx: 2.3, sy: 1.8, sz: 0.06, mat: 'vidro' });
-  for (const lz of [-4, 4]) for (const lx of [-1.15, 1.15]) L(PECA.cilindro, '#1a1a1a', lx, 0.55, lz, { sx: 0.5, sy: 0.3, sz: 0.5, rz: Math.PI / 2 });
-  addCaixaGirada(x, z, 2.6, 12.2, ry);
-}
-
-function rodoviaria(cons, cena, r) {
-  const { x, z } = RODOVIARIA;
-  const h = chao(x, z).h;
-  reservar(x - 37, z - 25, x + 38, z + 22);
-  // pátio
-  cons.add(PECA.caixa, '#cfcac0', x, h - 0.2, z, { sx: 74, sy: 0.34, sz: 46 });
-  // prédio do terminal (com lanchonete e guichês)
-  const L = local(cons, x, h - 0.1, z + 10, Math.PI); // frente para a plataforma (norte)
-  L(PECA.caixa, '#f1efe6', 0, 0, 0, { sx: 40, sy: 5, sz: 12 });
-  L(PECA.caixa, '#2c66b8', 0, 4.6, 0, { sx: 40.4, sy: 0.6, sz: 12.4 });
-  for (let lx = -16; lx <= 16; lx += 4) L(PECA.caixa, '#26384a', lx, 0.9, 6.03, { sx: 2.6, sy: 2.2, sz: 0.08, mat: 'vidro' });
-  addCaixa(x - 20, z + 4, x + 20, z + 16);
-  sombraCasa(x, z + 10, 40, 12, 0);
-  // cobertura da plataforma, com colunas
-  cons.add(PECA.caixa, '#f4f3ef', x, h + 4.4, z - 2, { sx: 44, sy: 0.5, sz: 12 });
-  cons.add(PECA.caixa, '#2c66b8', x, h + 4.9, z - 7.9, { sx: 44, sy: 1.3, sz: 0.25 }); // faixa azul na frente
-  for (let lx = -20; lx <= 20; lx += 8) for (const lz of [-7, 3]) {
-    cons.add(PECA.caixa, '#f4f3ef', x + lx, h, z + lz, { sx: 0.5, sy: 4.4, sz: 0.5 });
-    cons.add(PECA.caixa, '#2c66b8', x + lx, h, z + lz, { sx: 0.56, sy: 0.9, sz: 0.56 });
-    addCaixa(x + lx - 0.3, z + lz - 0.3, x + lx + 0.3, z + lz + 0.3);
-  }
-  for (let lx = -18; lx <= 18; lx += 9) { // bancos de espera
-    cons.add(PECA.caixa, '#3a6fa0', x + lx, h, z + 1.5, { sx: 4, sy: 0.5, sz: 0.6 });
-  }
-  // baias e ônibus
-  for (let i = 0; i < 4; i++) cons.add(PECA.caixa, '#f2f2ee', x - 15 + i * 10, h + 0.02, z - 12, { sx: 0.25, sy: 0.05, sz: 12 });
-  onibus(cons, x - 10, z - 14, 0, '#1f7a4b');
-  onibus(cons, x + 10, z - 14, 0, '#1d4e89');
-  letreiro(cena, ['TERMINAL RODOVIÁRIO', 'LIMOEIRO DO NORTE'], x, h + 5.4, z + 3.75, Math.PI, 14, 1.5, { fundo: '#2c66b8', cor: '#ffffff' });
-  letreiro(cena, ['RODOVIÁRIA DE LIMOEIRO DO NORTE'], x, h + 5.55, z - 8.06, Math.PI, 20, 1.1, { fundo: '#2c66b8', cor: '#ffffff' });
-  // academia ao ar livre (aparelhos amarelos e azuis) na praça da rodoviária
-  for (let i = 0; i < 4; i++) {
-    const ax = x + 14 + (i % 2) * 4, az = z - 20 + Math.floor(i / 2) * 3.5;
-    cons.add(PECA.cilindroFino, '#2c66b8', ax, h, az, { sx: 0.1, sy: 1.8, sz: 0.1 });
-    cons.add(PECA.cilindroFino, '#2c66b8', ax + 1.4, h, az, { sx: 0.1, sy: 1.8, sz: 0.1 });
-    cons.add(PECA.caixa, '#f2c230', ax + 0.7, h + 1.7, az, { sx: 1.6, sy: 0.12, sz: 0.12 });
-    cons.add(PECA.caixa, '#f2c230', ax + 0.7, h + 0.5, az + 0.4, { sx: 0.6, sy: 0.1, sz: 0.5 });
-    addCaixa(ax - 0.2, az - 0.3, ax + 1.6, az + 0.6);
-  }
-  // canteiros com árvores (praças em volta da rodoviária)
-  for (const [ax, az] of [[-32, -18], [28, -18], [-32, 18], [28, 18]]) {
-    cons.add(PECA.caixa, '#87965a', x + ax, h, z + az, { sx: 9, sy: 0.4, sz: 7 });
-    arvoreRedonda(cons, x + ax, z + az, r, 0.9, h + 0.3);
-  }
-}
-
 // hamburguerias pertinho da rodoviária
 function hamburguerias(cons, cena, r) {
   const lojas = [
-    { nome: 'HEY BURGUER', x: -60, z: 300, ry: Math.PI / 2, cores: ['#c1121f', '#ffd166'], parede: '#1b1b1b' },
+    { nome: 'LANCHES & BURGUER', x: -60, z: 300, ry: Math.PI / 2, cores: ['#2a9d8f', '#ffffff'] },
     { nome: 'BURGUER DO VALE', x: -60, z: 314, ry: Math.PI / 2, cores: ['#ffb703', '#3a2410'] },
-    { nome: 'SMASH BURGUER', x: 51, z: 297, ry: -Math.PI / 2, cores: ['#1d3557', '#ffffff'] },
-    { nome: 'LANCHES & BURGUER', x: 51, z: 315, ry: -Math.PI / 2, cores: ['#2a9d8f', '#ffffff'] },
+    { nome: 'SMASH BURGUER', x: 51, z: 298, ry: -Math.PI / 2, cores: ['#1d3557', '#ffffff'] },
   ];
   for (const l of lojas) {
     reservar(l.x - 6, l.z - 6, l.x + 6, l.z + 6);
@@ -134,82 +71,6 @@ function campo(cons, r) {
 
 // Cidade Alta: praça, areninha e o IFCE
 function cidadeAlta(cons, cena, r) {
-  {
-    // Praça da Cidade Alta: piso, canteiros, bancos, árvores e um coreto pequeno
-    const { x, z } = PRACA_CA;
-    const h = chao(x, z).h;
-    reservar(x - 16, z - 13, x + 16, z + 13);
-    cons.add(PECA.caixa, '#dcd4c2', x, h - 0.2, z, { sx: 30, sy: 0.36, sz: 24 });
-    cons.add(PECA.caixa, '#c9b79a', x, h, z, { sx: 30, sy: 0.2, sz: 2.5 });
-    cons.add(PECA.caixa, '#c9b79a', x, h, z, { sx: 2.5, sy: 0.2, sz: 24 });
-    for (const s of [-1, 1]) for (const t of [-1, 1]) {
-      cons.add(PECA.caixa, '#87965a', x + s * 8, h, z + t * 6.5, { sx: 10, sy: 0.4, sz: 7.5 });
-      if (t < 0) flamboyant(cons, x + s * 8, z + t * 6.5, r, h + 0.3);
-      else arvoreRedonda(cons, x + s * 8, z + t * 6.5, r, 0.85, h + 0.3);
-      cons.add(PECA.caixa, '#f0ede6', x + s * 3, h, z + t * 2.6, { sx: 2.2, sy: 0.45, sz: 0.6 });
-    }
-    // coreto no meio
-    cons.add(PECA.oito, '#e9e4d8', x, h, z, { sx: 2.6, sy: 0.5, sz: 2.6 });
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; cons.add(PECA.cilindroFino, '#ffffff', x + Math.cos(a) * 2.2, h + 0.5, z + Math.sin(a) * 2.2, { sx: 0.1, sy: 2.6, sz: 0.1 }); }
-    cons.add(PECA.cone, '#b4583c', x, h + 3.1, z, { sx: 3.1, sy: 1.3, sz: 3.1, mat: 'telha' });
-    addCaixa(x - 2.4, z - 2.4, x + 2.4, z + 2.4);
-    placa(cena, ['PRAÇA DA CIDADE ALTA'], x, z - 12, 0, { w: 6.5, h: 1.2, alt: 1.6, fundo: '#7a4a1e' });
-  }
-  {
-    // Igreja do Divino Espírito Santo (duas ruas atrás da praça), frente virada para a praça (norte)
-    const { x, z } = IGREJA_CA;
-    const h = chao(x, z).h;
-    reservar(x - 11, z - 16, x + 11, z + 15);
-    cons.add(PECA.caixa, '#d9d2c2', x, h - 0.2, z - 12, { sx: 16, sy: 0.4, sz: 6 }); // adro
-    const L = local(cons, x, h - 0.1, z + 2, Math.PI); // frente para o norte
-    const branco = '#f6f3ec', azul = '#3f6fb5';
-    L(PECA.caixa, branco, 0, 0, 0, { sx: 11, sy: 7.5, sz: 22 });
-    L(PECA.caixa, azul, 0, 0, 0, { sx: 11.06, sy: 0.8, sz: 22.06 });
-    L(PECA.duasAguas, '#b5573b', 0, 7.5, 0, { sx: 12, sy: 3.4, sz: 23, mat: 'telha' });
-    L(PECA.caixa, branco, 0, 0, 11, { sx: 12, sy: 10, sz: 1 });              // fachada
-    L(PECA.duasAguas, branco, 0, 10, 11, { sx: 12, sy: 3, sz: 1 });
-    L(PECA.caixa, '#5b3320', 0, 0, 11.52, { sx: 2.2, sy: 3.6, sz: 0.08 }); // porta
-    L(PECA.disco, azul, 0, 7.4, 11.5, { sx: 1, sy: 0.1, sz: 1, rx: Math.PI / 2 }); // óculo
-    L(PECA.caixa, '#3a3a3a', 0, 13, 11, { sx: 0.18, sy: 2, sz: 0.18, mat: 'metal' }); // cruz
-    L(PECA.caixa, '#3a3a3a', 0, 14.2, 11, { sx: 1.1, sy: 0.18, sz: 0.18, mat: 'metal' });
-    // torre do sino do lado
-    L(PECA.caixa, branco, 7.6, 0, 8, { sx: 3.6, sy: 14, sz: 3.6 });
-    L(PECA.caixa, azul, 7.6, 10.6, 8, { sx: 3.7, sy: 0.4, sz: 3.7 });
-    L(PECA.caixa, '#2a2630', 7.6, 11.2, 9.82, { sx: 1.3, sy: 1.8, sz: 0.06 });
-    L(PECA.quatro, '#b5573b', 7.6, 14, 8, { sx: 4.4, sy: 2.4, sz: 4.4, mat: 'telha' });
-    for (let lz = -8; lz <= 6; lz += 4.5) for (const sd of [-1, 1]) L(PECA.caixa, azul, sd * 5.56, 3, lz, { sx: 0.06, sy: 2.4, sz: 1.2 });
-    addCaixa(x - 9.5, z - 9.5, x + 6, z + 13.5);
-    sombraCasa(x, z + 2, 12, 22, 0);
-    letreiro(cena, ['Igreja do Divino Espírito Santo'], x, h + 4.5, z - 9.62, Math.PI, 5.2, 0.6, { fundo: '#f6f3ec', cor: '#3f6fb5' });
-  }
-  {
-    // Abatedouro público: galpão de telha de amianto, curral de madeira e a placa
-    const { x, z } = ABATEDOURO;
-    const h = chao(x, z).h;
-    reservar(x - 22, z - 18, x + 22, z + 20);
-    cons.add(PECA.caixa, '#cfc8b8', x, h - 0.3, z, { sx: 40, sy: 0.4, sz: 30 });
-    const L = local(cons, x - 5, h - 0.1, z - 2, Math.PI); // frente para a pista (norte)
-    L(PECA.caixa, '#eeeae0', 0, 0, 0, { sx: 26, sy: 5.2, sz: 14 });
-    L(PECA.caixa, '#8a2c2c', 0, 0, 0, { sx: 26.06, sy: 1.1, sz: 14.06 });
-    L(PECA.duasAguas, '#b9bcb8', 0, 5.2, 0, { sx: 15, sy: 2.2, sz: 27, ry: Math.PI / 2, mat: 'metal' });
-    for (const lx of [-8, 0, 8]) L(PECA.caixa, '#5c6166', lx, 0, 7.04, { sx: 3.2, sy: 3.6, sz: 0.08, mat: 'metal' }); // portões
-    for (const lx of [-11, -4, 4, 11]) L(PECA.caixa, '#26384a', lx, 3.4, 7.04, { sx: 1.6, sy: 0.9, sz: 0.06, mat: 'vidro' });
-    addCaixa(x - 18, z - 9, x + 8, z + 5);
-    sombraCasa(x - 5, z - 2, 26, 14, 0);
-    // curral do lado
-    const cx = x + 14, cz = z + 4;
-    for (let a = -6; a <= 6; a += 2) for (const [px, pz] of [[cx + a, cz - 7], [cx + a, cz + 7], [cx - 6, cz + a], [cx + 6, cz + a]]) {
-      cons.add(PECA.caixa, '#6b4a2f', px, h, pz, { sx: 0.2, sy: 1.6, sz: 0.2 });
-    }
-    for (const y of [0.6, 1.3]) {
-      cons.add(PECA.caixa, '#7b5b3a', cx, h + y, cz - 7, { sx: 12, sy: 0.12, sz: 0.08 });
-      cons.add(PECA.caixa, '#7b5b3a', cx, h + y, cz + 7, { sx: 12, sy: 0.12, sz: 0.08 });
-      cons.add(PECA.caixa, '#7b5b3a', cx - 6, h + y, cz, { sx: 0.08, sy: 0.12, sz: 14 });
-      cons.add(PECA.caixa, '#7b5b3a', cx + 6, h + y, cz, { sx: 0.08, sy: 0.12, sz: 14 });
-    }
-    for (const [ax, az, bx, bz] of [[cx - 6, cz - 7, cx + 6, cz - 7], [cx - 6, cz + 7, cx + 6, cz + 7], [cx - 6, cz - 7, cx - 6, cz + 7], [cx + 6, cz - 7, cx + 6, cz + 7]]) addCaixa(ax - 0.15, az - 0.15, bx + 0.15, bz + 0.15);
-    placa(cena, ['ABATEDOURO PÚBLICO', 'Limoeiro do Norte'], x - 5, z - 16, 0, { w: 6, h: 1.4, alt: 1.6, fundo: '#7a4a1e' });
-  }
   {
     // Areninha (campinho de grama sintética com alambrado)
     const { x, z } = ARENINHA;
@@ -315,7 +176,6 @@ function rotatoria(cons, cena, r) {
 export function criarMarcos(cena, cons) {
   const r = rng(4321);
   rotatoria(cons, cena, r);
-  rodoviaria(cons, cena, r);
   hamburguerias(cons, cena, r);
   campo(cons, r);
   cidadeAlta(cons, cena, r);

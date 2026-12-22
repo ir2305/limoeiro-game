@@ -443,66 +443,9 @@ function postes(cons) {
   }
 }
 
-// ---------- Começo da Cidade Alta (indo para o Centro): caixa d'água antiga de concreto do lado esquerdo (norte),
-// atrás do prédio de apartamentos (o antigo Bar do Genival); do outro lado da pista, uns mercantis ----------
-export const CAIXA_DAGUA = { x: -1145, z: 40 };
-function caixaDagua(cons, cena) {
-  const r = rng(2024);
-  const { x, z } = CAIXA_DAGUA, h = chao(x, z).h;
-  const conc = '#b9b4a8', conc2 = '#a8a296', mancha = '#8f897c';
-  reservar(x - 8, z - 8, x + 8, z + 8);
-  // casinha embaixo (casa de bombas), com porta de ferro
-  cons.add(PECA.caixa, '#e8e2d4', x, h - 0.1, z, { sx: 4.2, sy: 2.9, sz: 3.6 });
-  cons.add(PECA.caixa, conc2, x, h + 2.8, z, { sx: 4.6, sy: 0.25, sz: 4.0 });
-  cons.add(PECA.caixa, '#4a5a66', x, h, z + 1.81, { sx: 1.0, sy: 2.1, sz: 0.06, mat: 'metal' });
-  addCaixa(x - 2.1, z - 1.8, x + 2.1, z + 1.8);
-  // 4 colunas de concreto com duas cintas (vigas) amarrando
-  const H = 16, A = 3.2;
-  for (const [a, b] of [[-A, -A], [A, -A], [-A, A], [A, A]]) {
-    cons.add(PECA.caixa, conc, x + a, h - 0.3, z + b, { sx: 0.7, sy: H + 0.3, sz: 0.7 });
-    cons.add(PECA.caixa, mancha, x + a, h - 0.3, z + b, { sx: 0.72, sy: 1.2, sz: 0.72 }); // pé sujo de barro
-    addCaixa(x + a - 0.4, z + b - 0.4, x + a + 0.4, z + b + 0.4);
-  }
-  for (const y of [5.5, 11]) {
-    cons.add(PECA.caixa, conc2, x, h + y, z - A, { sx: 2 * A + 0.7, sy: 0.5, sz: 0.5 });
-    cons.add(PECA.caixa, conc2, x, h + y, z + A, { sx: 2 * A + 0.7, sy: 0.5, sz: 0.5 });
-    cons.add(PECA.caixa, conc2, x - A, h + y, z, { sx: 0.5, sy: 0.5, sz: 2 * A + 0.7 });
-    cons.add(PECA.caixa, conc2, x + A, h + y, z, { sx: 0.5, sy: 0.5, sz: 2 * A + 0.7 });
-  }
-  // a caixa lá em cima: laje, reservatório de concreto (manchado de chuva) e tampa
-  cons.add(PECA.caixa, conc2, x, h + H, z, { sx: 2 * A + 1.6, sy: 0.6, sz: 2 * A + 1.6 });
-  cons.add(PECA.oito, conc, x, h + H + 0.6, z, { sx: 4.6, sy: 5.2, sz: 4.6 });
-  cons.add(PECA.oito, mancha, x, h + H + 0.6, z, { sx: 4.63, sy: 0.9, sz: 4.63 });
-  cons.add(PECA.oito, '#9d978b', x, h + H + 5.8, z, { sx: 4.8, sy: 0.35, sz: 4.8 });
-  cons.add(PECA.quatro, '#9d978b', x, h + H + 6.1, z, { sx: 2.2, sy: 0.7, sz: 2.2 });
-  // escada de marinheiro numa coluna
-  for (let y = 0.5; y < H; y += 0.45) cons.add(PECA.caixa, '#5b5f63', x + A + 0.45, h + y, z + A, { sx: 0.5, sy: 0.04, sz: 0.04, mat: 'metal', det: true });
-  for (const s of [-0.24, 0.24]) cons.add(PECA.caixa, '#5b5f63', x + A + 0.45, h, z + A + s, { sx: 0.04, sy: H, sz: 0.04, mat: 'metal' });
-  sombraCasa(x, z, 8, 8, 0);
-
-  // prédio de apartamentos na frente da pista (no térreo, onde era o bar)
-  const zp = Math.round(zCE265(x) - 6.5 - 2.3 - 7), L = local(cons, x, chao(x, zp).h - 0.15, zp, 0);
-  reservar(x - 9, zp - 8, x + 9, zp + 8);
-  const parede = '#efe3c4', W = 16, D = 14;
-  L(PECA.caixa, parede, 0, 0, 0, { sx: W, sy: 10.4, sz: D });
-  L(PECA.caixa, '#d8c9a3', 0, 0, 0, { sx: W + 0.06, sy: 0.8, sz: D + 0.06 });
-  L(PECA.caixa, '#ffffff', 0, 10.4, 0, { sx: W + 0.3, sy: 0.7, sz: D + 0.3 }); // platibanda
-  for (const andar of [1, 2]) {
-    const y = andar * 3.5;
-    L(PECA.caixa, '#d9d2c2', 0, y - 0.2, D / 2 + 0.6, { sx: W - 2, sy: 0.2, sz: 1.2 }); // varanda
-    for (let k = -6; k <= 6; k += 0.4) L(PECA.caixa, '#2b2b2b', k, y, D / 2 + 1.15, { sx: 0.04, sy: 1.0, sz: 0.04, mat: 'metal', det: true });
-    L(PECA.caixa, '#2b2b2b', 0, y + 1.0, D / 2 + 1.15, { sx: W - 2, sy: 0.05, sz: 0.06, mat: 'metal' });
-    for (const lx of [-5, -1.7, 1.7, 5]) janela(L, lx, y + 0.9, D / 2, 1.3, 1.3, false, r, parede);
-  }
-  // térreo: portas de aço do antigo bar e a entrada do prédio
-  L(PECA.caixa, '#8c9096', -3, 0, D / 2 + 0.04, { sx: 7, sy: 2.8, sz: 0.08, mat: 'metal' });
-  L(PECA.caixa, '#3a2c22', 4.5, 0, D / 2 + 0.04, { sx: 1.4, sy: 2.3, sz: 0.08 });
-  L(PECA.caixa, '#c4673f', 0, 3.0, D / 2 + 0.7, { sx: W, sy: 0.12, sz: 1.4, rx: 0.15 });
-  addCaixa(x - W / 2, zp - D / 2, x + W / 2, zp + D / 2);
-  sombraCasa(x, zp, W, D, 0);
-  CASAS.push({ cx: x, cz: zp, ry: 0, w: W, d: D, y0: L.y0, comercio: true });
-
-  // mercantis do outro lado da pista (lado direito de quem vai para o Centro)
+// ---------- Começo da Cidade Alta (indo para o Centro): mercantis do lado direito da pista (a caixa d'água está em lugares.js)
+function mercantis(cons, cena) {
+  const r = rng(2024), x = -1145;
   const zm = Math.round(zCE265(x) + 6.5 + 2.3 + 8);
   [[x - 18, 12], [x - 3, 11], [x + 12, 13]].forEach(([mx, w], i) => {
     reservar(mx - w / 2, zm - 8, mx + w / 2, zm + 8);
@@ -682,7 +625,7 @@ function laterais(cons) {
 }
 
 export function criarBairros(cena, cons) {
-  caixaDagua(cons, cena);
+  mercantis(cons, cena);
   sitio(cons, cena);
   postes(cons);
   placasDeBairro(cena);

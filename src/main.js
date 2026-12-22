@@ -8,6 +8,7 @@ import { criarRio } from './rio.js';
 import { criarCentro } from './centro.js';
 import { CASAS, ASSENTOS, criarBairros, bairroEm } from './bairros.js';
 import { criarMarcos } from './marcos.js';
+import { criarLugares } from './lugares.js';
 import { criarCiclistas, criarBicicleta } from './npc.js';
 import { Jogador } from './jogador.js';
 import { Controles } from './controles.js';
@@ -155,6 +156,7 @@ async function iniciar(salvo) {
   status('Erguendo a Catedral e a Praça da Matriz...'); await pausa();
   const atualizarRelogio = criarCentro(cena, cons);
   criarMarcos(cena, cons);
+  criarLugares(cena, cons);
   const atualizarRio = criarRio(cena, cons, tex);
 
   status('Construindo as casas dos bairros...'); await pausa();

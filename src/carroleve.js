@@ -28,7 +28,7 @@ function matCarro(cor) {
   materiais.set(cor, m);
   return m;
 }
-const matVidro = new THREE.MeshStandardMaterial({ color: '#1b252e', metalness: 0.15, roughness: 0.1, envMapIntensity: 1.1, transparent: true, opacity: 0.5, depthWrite: false });
+const matVidro = new THREE.MeshStandardMaterial({ color: '#1b252e', metalness: 0.15, roughness: 0.1, envMapIntensity: 1.2, transparent: true, opacity: 0.62, depthWrite: false });
 
 // copia um pedaço de geometria (um grupo de material) para o espaço do carro, já com cor e acabamento
 function pedaco(geo, ini, n, mat, M) {
@@ -37,7 +37,7 @@ function pedaco(geo, ini, n, mat, M) {
   const v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(M);
   const tinta = mat.color.getHex() === HEX_TINTA, brilho = mat.emissive ? Math.max(mat.emissive.r, mat.emissive.g, mat.emissive.b) * (mat.emissiveIntensity ?? 1) : 0;
   const c = brilho > 0.9 ? mat.emissive : mat.color;
-  const rug = tinta ? 0.42 : Math.max(0.12, mat.roughness ?? 0.9), met = Math.min(0.9, tinta ? 0.12 : mat.metalness ?? 0);
+  const rug = tinta ? 0.36 : Math.max(0.12, mat.roughness ?? 0.9), met = Math.min(0.9, tinta ? 0.12 : mat.metalness ?? 0);
   const inverte = M.determinant() < 0 || mat.side === THREE.BackSide;
   for (let i = 0; i < n; i++) {
     const t = i - i % 3, o = inverte ? t + 2 - i % 3 : i, k = I ? I.getX(ini + o) : ini + o;

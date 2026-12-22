@@ -2,6 +2,7 @@
 // São modelos inspirados nos carros comuns da cidade, sem marca nem logo.
 import * as THREE from 'three';
 import { extrudar, juntar, roda, tinta, MAT, caixa } from './veiculos.js';
+import { carroReal } from './carroreal.js';
 import { RoundedBoxGeometry } from '../lib/jsm/geometries/RoundedBoxGeometry.js';
 // caixa com cantos arredondados (nada de quina viva)
 const rcaixa = (w, h, d, x, y, z, r = 0.06) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.2, h / 2.2, d / 2.2)).translate(x, y, z);
@@ -127,125 +128,35 @@ function texturaPlaca(txt) {
 }
 
 // ---------- Sapão: hatch de 5 portas arredondado, verde (o "sapo"), sem marca ----------
-function sapao(cor = '#3f8f3a') {
-  const g = new THREE.Group(), p = tintaF(cor);
-  const FR = 1.95, TR = -1.95, ZF = 1.26, ZT = -1.22, RA = 0.4; // eixos e raio do recorte da roda
-  // ---- lataria de baixo (até a linha da cintura) ----
-  const W = (z) => {
-    let w = 0.83;
-    if (z > 1.3) w -= 0.1 * ((z - 1.3) / 0.65) ** 2;
-    if (z < -1.5) w -= 0.05 * ((-1.5 - z) / 0.45) ** 2;
-    if (z > 1.84) w *= 1 - 0.22 * ((z - 1.84) / 0.11) ** 2;
-    if (z < -1.88) w *= 1 - 0.12 * ((-1.88 - z) / 0.07) ** 2;
-    return w;
-  };
-  const topo = (z) => z >= 1.0 ? 0.93 - 0.21 * Math.pow((z - 1.0) / 0.95, 1.6) : z >= -1.6 ? 0.93 + 0.03 * (1.0 - z) / 2.6 : 0.96 - 0.08 * ((-1.6 - z) / 0.35) ** 2;
-  const base = (z) => {
-    let y = 0.3;
-    if (z > 1.65) y += 0.14 * ((z - 1.65) / 0.3) ** 2;
-    if (z < -1.7) y += 0.12 * ((-1.7 - z) / 0.25) ** 2;
-    for (const zw of [ZF, ZT]) { const d = z - zw; if (Math.abs(d) < RA) y = Math.max(y, 0.31 + Math.sqrt(RA * RA - d * d)); }
-    return y;
-  };
-  const n = 6, Mseg = 48;
-  const secaoBaixo = (z) => {
-    const w = W(z), y0 = base(z), y1 = topo(z), yc = (y0 + y1) / 2, hy = (y1 - y0) / 2, pts = [];
-    for (let j = 0; j < Mseg; j++) { const a = j / (Mseg - 1) * Math.PI * 2 - Math.PI / 2; pts.push([pot(Math.cos(a), 2 / n) * w, yc + pot(Math.sin(a), 2 / n) * hy]); }
-    return pts;
-  };
-  const est = []; for (let i = 0; i <= 90; i++) { const t = i / 90; est.push(FR + (TR - FR) * t); }
-  const baixo = costurar(est, secaoBaixo, () => 0);
-  // ---- cabine (vidro + colunas + teto) ----
-  const ZP = 0.98, ZTr = -1.86;
-  const teto = (z) => z > 0.15 ? 0.93 + 0.52 * Math.pow((ZP - z) / (ZP - 0.15), 0.8) : z > -1.2 ? 1.45 - 0.02 * (0.15 - z) / 1.35 : 1.43 - 0.45 * Math.pow((-1.2 - z) / (-1.2 - ZTr), 1.25);
-  const nc = 5, Mc = 44;
-  const secaoCab = (z) => {
-    const yb = topo(z) - 0.01, H = Math.max(0.004, teto(z) - yb), wb = W(z) - 0.035, wt = wb - 0.17, pts = [];
-    for (let j = 0; j < Mc; j++) {
-      const th = Math.PI * (j / (Mc - 1)), c = Math.cos(th), sn = Math.sin(th);
-      const e = pot(sn, 2 / nc);
-      pts.push([pot(c, 2 / nc) * (wt + (wb - wt) * (1 - e)), yb + H * e]);
-    }
-    return pts;
-  };
-  const estC = []; for (let i = 0; i <= 120; i++) estC.push(ZP + (ZTr - ZP) * i / 120);
-  const classeCab = (zc, xc, yc, u) => {
-    const lado = Math.abs(Math.cos(Math.PI * u)) > 0.5;
-    const v = (yc - topo(zc)) / Math.max(0.01, teto(zc) - topo(zc));
-    if (lado) {
-      if (v < 0.1 || v > 0.9) return 0;
-      if (zc > 0.86 || zc < -1.18) return 0;            // coluna A e coluna C (larga, como no hatch)
-      if (zc < -0.3 && zc > -0.44) return 0;            // coluna do meio
-      return 1;
-    }
-    if (Math.abs(Math.cos(Math.PI * u)) > 0.36) return 0; // contorno do para-brisa
-    if (zc > 0.17 || zc < -1.3) return 1;               // para-brisa e vidro traseiro
-    return 0;                                           // teto
-  };
-  const cab = costurar(estC, secaoCab, classeCab, false);
-  const lata = new THREE.Mesh(baixo, p); lata.castShadow = true; lata.receiveShadow = true; g.add(lata);
-  const cabine = new THREE.Mesh(cab, [p, vidroF]); cabine.castShadow = true; g.add(cabine);
-  // ---- acabamentos ----
-  const P = [];
-  const lat = (z, y, f = 0) => { // ponto na lateral da lata (x na superfície)
-    const w = W(z), y0 = base(z), y1 = topo(z), hy = (y1 - y0) / 2, yc = (y0 + y1) / 2;
-    const t = Math.min(1, Math.abs((y - yc) / hy));
-    return w * Math.pow(1 - Math.pow(t, n), 1 / n) + f;
-  };
-  // vincos das portas, frisos e maçanetas
-  for (const s of [-1, 1]) {
-    for (const zc of [0.93, -0.37, -1.2]) for (let y = 0.5; y < 0.93; y += 0.05) P.push([caixa(0.012, 0.052, 0.012, s * lat(zc, y, 0.002), y, zc), M.grade]);
-    for (let z = 0.85; z > -1.15; z -= 0.1) P.push([caixa(0.02, 0.05, 0.102, s * lat(z, 0.5, 0.006), 0.5, z), MAT.plastico]); // friso de borracha
-    for (const zc of [0.12, -1.02]) P.push([caixa(0.03, 0.035, 0.16, s * lat(zc, 0.83, 0.012), 0.83, zc), MAT.plastico]); // maçanetas
-    // retrovisor
-    P.push([caixa(0.06, 0.06, 0.07, s * (W(0.84) + 0.02), 0.97, 0.84), MAT.plastico]);
-    P.push([caixa(0.17, 0.12, 0.09, s * (W(0.84) + 0.13), 1.0, 0.82), p]);
-    P.push([caixa(0.005, 0.1, 0.07, s * (W(0.84) + 0.13), 1.0, 0.775), MAT.vidro]);
-    // faróis grandes puxados para trás
-    const far = new RoundedBoxGeometry(0.4, 0.13, 0.14, 2, 0.04); far.rotateY(-s * 0.42); far.translate(s * 0.48, 0.665, 1.9);
-    P.push([far, M.lente]);
-    const moldura = new RoundedBoxGeometry(0.43, 0.155, 0.13, 2, 0.05); moldura.rotateY(-s * 0.42); moldura.translate(s * 0.48, 0.665, 1.892);
-    P.push([moldura, M.grade]);
-    P.push([new THREE.CylinderGeometry(0.05, 0.05, 0.03, 16).rotateX(Math.PI / 2).translate(s * 0.55, 0.43, 1.955), M.lente]); // farol de neblina
-    // lanternas traseiras em pé
-    const lt = new RoundedBoxGeometry(0.3, 0.15, 0.08, 2, 0.03); lt.rotateY(s * 0.2); lt.translate(s * 0.52, 0.83, -1.915);
-    P.push([lt, MAT.lanterna]);
-    P.push([caixa(0.09, 0.05, 0.05, s * 0.6, 0.62, -1.93), M.lente]); // luz de ré
-    // limpadores
-    P.push([new THREE.BoxGeometry(0.55, 0.015, 0.02).rotateZ(s * 0.08).translate(s * 0.28, 0.96, 0.9), M.grade]);
-    // estribo/saia preta entre as rodas
-    P.push([caixa(0.04, 0.08, 1.9, s * (lat(0, 0.34) - 0.005), 0.35, 0.02), MAT.plastico]);
-  }
-  P.push([caixa(0.7, 0.07, 0.04, 0, 0.71, 1.955), M.grade]);          // grade de cima fininha
-  P.push([caixa(0.66, 0.015, 0.03, 0, 0.73, 1.97), MAT.cromo]);
-  P.push([caixa(0.95, 0.17, 0.04, 0, 0.47, 1.955), M.grade]);         // entrada de ar de baixo
-  for (let y = 0.41; y < 0.55; y += 0.035) P.push([caixa(0.9, 0.008, 0.02, 0, y, 1.975), MAT.plastico]);
-  P.push([caixa(0.04, 0.03, 0.08, 0, 1.455, -1.0), MAT.plastico]);     // antena (base)
-  P.push([new THREE.BoxGeometry(0.006, 0.006, 0.36).rotateX(-0.5).translate(0, 1.53, -1.14), M.grade]);
-  P.push([new THREE.BoxGeometry(0.98, 0.04, 0.16).translate(0, 1.42, -1.27), p]); // aerofólio no teto
-  P.push([caixa(0.95, 0.008, 0.02, 0, 0.93, -1.9), M.grade]);          // vinco da tampa traseira
-  P.push([new THREE.CylinderGeometry(0.03, 0.03, 0.15, 10).rotateX(Math.PI / 2).translate(-0.45, 0.32, -1.92), MAT.cromo]); // escapamento
-  g.add(juntar(P));
-  // placas
-  const tp = texturaPlaca('SAP 0G5');
-  for (const [z, ry] of [[1.98, 0], [-1.965, Math.PI]]) {
-    const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.13), new THREE.MeshStandardMaterial({ map: tp, roughness: 0.4 }));
-    pl.position.set(0, z > 0 ? 0.6 : 0.62, z); pl.rotation.y = ry; g.add(pl);
-  }
-  // rodas
-  const rodas = [], frente = [];
-  for (const [x, z] of [[0.72, ZF], [-0.72, ZF], [0.72, ZT], [-0.72, ZT]]) {
-    const piv = new THREE.Group(); piv.position.set(x, 0.315, z);
-    const rd = rodaDetalhada(x > 0 ? 1 : -1); piv.add(rd); g.add(piv); rodas.push(rd); if (z > 0) frente.push(piv);
-  }
-  // caixa de roda escura (por dentro do recorte)
-  for (const zw of [ZF, ZT]) {
-    const arco = new THREE.Mesh(new THREE.CylinderGeometry(RA - 0.01, RA - 0.01, 1.5, 24, 1, true, Math.PI / 2 - 1.3, 2.6).rotateZ(Math.PI / 2), mat('#141414', { side: THREE.BackSide }));
-    arco.position.set(0, 0.31, zw); arco.rotation.x = 0; g.add(arco);
-  }
-  g.scale.set(1.04, 0.99, 1.06); // medidas do hatch médio (4,15 m)
-  return { grupo: g, rodas, frente, corpo: lata, comp: 4.15, alt: 1.45 };
-}
+const SAPAO = {
+  F: 2.06, R: -2.06, W: 0.865, rf: 0.36, rr: 0.26, bojoF: 0.13, bojoR: 0.06, ef: 1.29, er: -1.25, raio: 0.318, arco: 0.375, larg: 0.205, roda: 'liga',
+  cintura: [[-2.06, 0.9], [-1.7, 0.97], [-1.0, 0.965], [0, 0.93], [0.95, 0.9], [1.3, 0.87], [1.7, 0.795], [2.06, 0.69]],
+  perfil: [[0.2, -0.055], [0.38, -0.012], [0.6, 0.004], [0.75, 0], [0.86, -0.018], [1.0, -0.05]], paralama: 0.02,
+  frente: [[0.25, -0.05], [0.36, 0.0], [0.5, 0.0], [0.58, -0.035], [0.7, -0.09]], tras: [[0.25, 0.06], [0.4, 0], [0.55, 0], [0.62, 0.035], [0.95, 0.075]],
+  coroa: [[-2.06, 0.0], [-1.8, 0.01], [0.95, 0.03], [1.6, 0.05], [2.06, 0.03]], vinco: 0.008,
+  portas: [0.86, -0.3, -1.03], macanetas: [-0.13, -0.88], saiaPreta: true,
+  vidro: { f0: 1.05, f1: 0.2, r0: -1.93, r1: -1.38, y1: 1.435, w0: 0.79, w1: 0.575, cai: 0.055, lados: [[0.13, 0.4, 6], [0.44, 0.69, 5]], colPreta: true, barC: 0.05 },
+  pecas(q, M, T) {
+    // farol grande de quatro refletores atrás da lente, puxado para o para-lama
+    q([[0.4, 0.565], [0.93, 0.605], [1.02, 0.735], [0.43, 0.68]], M.preto, 0.004, { r: 0.35, nx: 16 }); q([[0.415, 0.577], [0.915, 0.615], [0.995, 0.722], [0.445, 0.669]], M.fundoFarol, 0.01, { r: 0.35, nx: 16 });
+    q([[0.45, 0.583], [0.555, 0.59], [0.555, 0.672], [0.45, 0.668]], M.lampada, 0.016, { r: 1, bojo: 0.02, nx: 8, ny: 8 }); q([[0.585, 0.59], [0.7, 0.602], [0.7, 0.692], [0.585, 0.682]], M.lampada, 0.016, { r: 1, bojo: 0.022, nx: 8, ny: 8 });
+    q([[0.76, 0.615], [0.9, 0.625], [0.96, 0.712], [0.76, 0.695]], M.seta, 0.015, { r: 0.4 });
+    // grade fina com friso, tomada de ar com colmeia e faróis de milha
+    q([[-0.36, 0.585], [0.36, 0.585], [0.38, 0.662], [-0.38, 0.662]], M.preto, 0.004, { um: 1, nx: 14, r: 0.12 }); for (const y of [0.603, 0.625, 0.647]) q([[-0.35, y - 0.004], [0.35, y - 0.004], [0.35, y + 0.004], [-0.35, y + 0.004]], M.plast, 0.014, { um: 1, nx: 14, ny: 3 });
+    q([[-0.385, 0.664], [0.385, 0.664], [0.385, 0.674], [-0.385, 0.674]], T, 0.012, { um: 1, nx: 14, ny: 3 });
+    q([[-0.42, 0.335], [0.42, 0.335], [0.46, 0.43], [-0.46, 0.43]], M.vao, 0.004, { um: 1, nx: 14, r: 0.12 }); for (const y of [0.355, 0.38, 0.405]) q([[-0.42, y - 0.003], [0.42, y - 0.003], [0.42, y + 0.003], [-0.42, y + 0.003]], M.plast, 0.012, { um: 1, nx: 14, ny: 3 });
+    q([[0.53, 0.345], [0.78, 0.36], [0.8, 0.43], [0.52, 0.425]], M.vao, 0.004, { r: 0.3 }); q([[0.59, 0.352], [0.67, 0.356], [0.67, 0.42], [0.59, 0.418]], M.lampada, 0.012, { r: 1, nx: 8, ny: 8, bojo: 0.012 });
+    // vinco do para-choque e friso de borracha
+    q([[0, 0.55], [1.02, 0.585], [1.02, 0.591], [0, 0.556]], M.vao, 0.002, { liso: 1, nx: 20, ny: 2 }); q([[0, 0.47], [1.0, 0.485], [1.0, 0.52], [0, 0.505]], M.plast, 0.012, { nx: 20, r: 0.02 });
+    q([[0, 0.5], [0.95, 0.5], [0.95, 0.535], [0, 0.535]], M.plast, 0.012, { tras: 1, nx: 20, r: 0.02 }); q([[0, 0.585], [0.95, 0.585], [0.95, 0.591], [0, 0.591]], M.vao, 0.002, { tras: 1, liso: 1, nx: 20, ny: 2 });
+    // lanterna que abraça a quina, com pisca e luz de ré; tampa traseira e vão da placa
+    q([[0.5, 0.67], [1.0, 0.69], [1.02, 0.86], [0.52, 0.865]], M.preto, 0.004, { tras: 1, r: 0.25, nx: 16 }); q([[0.515, 0.765], [1.005, 0.775], [1.01, 0.85], [0.53, 0.855]], M.verm, 0.012, { tras: 1, r: 0.2, nx: 14, bojo: 0.008 }); q([[0.72, 0.685], [0.995, 0.697], [1.0, 0.762], [0.72, 0.755]], M.vermEsc, 0.012, { tras: 1, r: 0.2, nx: 12 }); q([[0.52, 0.682], [0.7, 0.685], [0.7, 0.755], [0.525, 0.752]], M.re, 0.012, { tras: 1, r: 0.3, nx: 8 });
+    q([[0.47, 0.6], [0.476, 0.6], [0.476, 0.88], [0.47, 0.88]], M.vao, 0.003, { tras: 1, liso: 1, nx: 2, ny: 8 }); q([[-0.3, 0.64], [0.3, 0.64], [0.3, 0.8], [-0.3, 0.8]], M.vao, 0.003, { tras: 1, um: 1, nx: 10, r: 0.15 }); q([[-0.08, 0.82], [0.08, 0.82], [0.08, 0.86], [-0.08, 0.86]], M.plast, 0.012, { tras: 1, um: 1, nx: 6, r: 0.5 });
+  },
+  extras(P, cx, M, T) { cx(1.02, 0.03, 0.17, 0, 1.405, -1.47, T, 0.1); cx(0.3, 0.02, 0.02, 0, 1.385, -1.55, M.verm); for (const s of [-1, 1]) cx(0.02, 0.055, 1.5, s * 0.884, 0.52, 0.02, M.plast); },
+  placa: { txt: 'SAP 0G5', yF: 0.46, yT: 0.72, tex: texturaPlaca },
+};
+function sapao(cor = '#3f8f3a') { return carroReal(SAPAO, cor); }
 
 // ---------- Uninho da Escada: hatch quadradinho de 4 portas, para-choques pretos, escada laranja no bagageiro ----------
 function escadinha(cor = '#eeeeea', escada = true) {

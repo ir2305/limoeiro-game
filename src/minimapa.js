@@ -1,8 +1,9 @@
 // Minimapa no canto da tela (gira junto com a câmera, estilo GTA) e o mapa grande
 import { MUNDO, alturaTerreno, nivelAgua, rioX, PONTES, BARRAGEM, BANABUIU, BRACO } from './terreno.js';
-import { RODOVIARIA, HAMBURGUERIAS, CAMPO, PRACA_CA, IFCE, ARENINHA, IGREJA_CA, ABATEDOURO, LOJAS_MOTO } from './marcos.js';
+import { HAMBURGUERIAS, CAMPO, IFCE, ARENINHA, LOJAS_MOTO } from './marcos.js';
+import { RODOVIARIA, PRACA_CA, IGREJA_CA, ABATEDOURO, CAIXA_DAGUA, HEY, XADREZ, POSTO } from './lugares.js';
 import { ESTRADAS, ESTRADAS_FORA } from './estradas.js';
-import { BAIRROS, bairroEm, CAIXA_DAGUA } from './bairros.js';
+import { BAIRROS, bairroEm } from './bairros.js';
 import { CAIXAS } from './colisao.js';
 import { CATEDRAL, MERCADO, COLUNA, PRACA, PRACA_COLUNA } from './centro.js';
 
@@ -73,7 +74,7 @@ export function criarMinimapa(canvas) {
   g.fillRect(m2p(BARRAGEM.x - 42), m2q(BARRAGEM.z - 4.5), 84 * ESC, 9 * ESC);
   g.fillStyle = '#7fbf5a';
   for (const q of [PRACA, PRACA_COLUNA]) g.fillRect(m2p(q.x0), m2q(q.z0), (q.x1 - q.x0) * ESC, (q.z1 - q.z0) * ESC);
-  g.fillRect(m2p(PRACA_CA.x - 15), m2q(PRACA_CA.z - 12), 30 * ESC, 24 * ESC);
+  for (const [q, w, d] of [[PRACA_CA, 26, 27], [XADREZ, 46, 15], [{ x: -27, z: 313 }, 21, 53]]) g.fillRect(m2p(q.x - w / 2), m2q(q.z - d / 2), w * ESC, d * ESC);
   g.fillStyle = '#4fae5a';
   g.fillRect(m2p(CAMPO.x - 23), m2q(CAMPO.z - 16), 46 * ESC, 32 * ESC);
   g.fillRect(m2p(ARENINHA.x - 14), m2q(ARENINHA.z - 8), 28 * ESC, 16 * ESC);
@@ -94,6 +95,7 @@ export function criarMinimapa(canvas) {
   icone(CAIXA_DAGUA.x, CAIXA_DAGUA.z, '#6c757d', '▣', 11);
   icone(ABATEDOURO.x, ABATEDOURO.z, '#8a2c2c', 'A', 11);
   for (const l of LOJAS_MOTO) icone(l.x, l.z, '#d1495b', 'MO', 10);
+  icone(HEY.x, HEY.z, '#1a1a1b', 'H!', 12); icone(XADREZ.x, XADREZ.z, '#5b2c20', '♞', 11); icone(POSTO.x, POSTO.z, '#c1121f', 'P', 10);
   for (const h of HAMBURGUERIAS) icone(h.x, h.z, '#c1121f', 'H', 10);
   // nomes dos bairros
   g.font = 'bold 24px sans-serif'; g.textAlign = 'center';

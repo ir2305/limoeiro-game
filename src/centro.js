@@ -20,7 +20,7 @@ import { registrarLampada } from './luzes.js';
 // (o lado da balaustrada), e não passa rua na frente da igreja
 export const PRACA = { x0: -34, x1: 30, z0: -66, z1: 21 };
 export const CATEDRAL = { x: 12, z: 4 };
-export const CRUZEIRO = { x: -17, z: 4 };
+export const CRUZEIRO = { x: -23.5, z: 9 };
 // adro: patamar uns 90 cm acima da praça (5 degraus), em volta da igreja
 export const ADRO = { x0: -9, x1: 29, z0: -10, z1: 19 };
 const H_PRACA = chao(-2, -22).h;
@@ -187,8 +187,12 @@ function praca(cons, r) {
   reservar(x0, z0, x1, z1);
   cons.add(PECA.caixa, '#ddd3c0', cx, h - 0.2, cz, { sx: x1 - x0, sy: 0.38, sz: z1 - z0 });
   // leque de pedra portuguesa: sai do semicírculo do Santo Cruzeiro e abre para a praça (longe da igreja)
-  const { x: kx, z: kz } = CRUZEIRO, N = 26, R = 21, abre = -2.356 - Math.PI / 2;
-  for (let i = 0; i < N; i++) cons.addPronta(setor(R, abre + i / N * Math.PI, Math.PI / N, 0.2).translate(kx, h, kz), i % 2 ? '#b8553e' : '#efe6d4', kx, kz);
+  const { x: kx, z: kz } = CRUZEIRO, N = 26, R = 25, LEQUE = 2.75, abre = -2.97 - LEQUE / 2; // abre para o norte (lado da farmácia), não para a igreja
+  for (let i = 0; i < N; i++) {
+    const a = abre + (i + 0.5) / N * LEQUE, sx = Math.sin(a), cz2 = Math.cos(a); // cada raio vai até a beira da praça ou até o adro
+    const lim = Math.min(R, sx < 0 ? (kx - x0 - 0.8) / -sx : (ADRO.x0 - 2 - kx) / Math.max(sx, 1e-3) > 0 && kz + cz2 * 12 > ADRO.z0 - 2 ? (ADRO.x0 - 2.2 - kx) / Math.max(sx, 1e-3) : R);
+    cons.addPronta(setor(Math.max(5, lim), abre + i / N * LEQUE, LEQUE / N, 0.2).translate(kx, h, kz), i % 2 ? '#b8553e' : '#efe6d4', kx, kz);
+  }
   cons.add(PECA.disco, '#b8553e', kx, h, kz, { sx: 4.8, sy: 0.22, sz: 4.8 });
   cons.add(PECA.disco, '#efe6d4', kx, h, kz, { sx: 4.3, sy: 0.23, sz: 4.3 });
   // canteiros com árvores e bancos na parte norte da praça
@@ -205,10 +209,10 @@ function praca(cons, r) {
     }
   }
   // árvores e palmeiras-imperiais na borda (fora do leque)
-  for (const [px, pz] of [[-31, -16], [-31, -4], [-6, -46], [6, -46], [27, -14], [27, -42]]) palmeira(cons, px, pz, r, h);
-  for (const [px, pz] of [[-30, 14], [24, -22], [-3, -62]]) arvoreRedonda(cons, px, pz, r, 1.2, h);
+  for (const [px, pz] of [[-6, -46], [6, -46], [27, -14], [27, -42]]) palmeira(cons, px, pz, r, h);
+  for (const [px, pz] of [[24, -22], [-3, -62]]) arvoreRedonda(cons, px, pz, r, 1.2, h);
   // poste-torre alto da praça (iluminação de estádio)
-  const [tx, tz] = [-27, -26];
+  const [tx, tz] = [-31.5, -24];
   cons.add(PECA.cilindro, '#c9ccd1', tx, h, tz, { sx: 0.35, sy: 18, sz: 0.35, mat: 'metal' });
   cons.add(PECA.disco, '#9aa0a8', tx, h + 18, tz, { sx: 1.4, sy: 0.25, sz: 1.4, mat: 'metal' });
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; cons.add(PECA.bola, '#fff4cf', tx + Math.cos(a) * 1.1, h + 17.8, tz + Math.sin(a) * 1.1, { sx: 0.3, sy: 0.2, sz: 0.3, mat: 'lampada' }); }

@@ -153,7 +153,7 @@ export function criarMato(cena, qtd = 9000) {
     if (dRua0 > 45 && dr > 60) continue;
     const rural = x > rioX(z) || dr < 70 || Math.hypot(x, z) > 330;
     if (!rural && r() > 0.25) continue;
-    if (distRua(x, z) < 0.8 || bate(x, z, 0.4)) continue;
+    if (distRua(x, z) < 0.8 || bate(x, z, 0.4) || !livreDeTudo(x, z, x, z, 0)) continue; // nada de capim nascendo no piso das praças
     const s = 0.5 + r() * 0.8;
     e.set(0, r() * Math.PI, 0); q.setFromEuler(e);
     m.compose(v.set(x, c.h - 0.05, z), q, sc.set(s, s * (0.7 + r() * 0.6), s));

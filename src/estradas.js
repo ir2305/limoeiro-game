@@ -41,7 +41,11 @@ export const ESTRADAS = [
   { tipo: 'terra', w: 7, pts: [bj(40), bj(-300), bj(-700)] },
 
   // ---------- Centro (a grade antiga; na frente da igreja não passa rua, é tudo praça até o Cruzeiro) ----------
-  { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 8, pts: [[-45, 27], [40, 27]] },
+  { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 8, pts: [[-45, 27], [105, 27]] },
+  { nome: 'Rua Padre Joaquim de Menezes', tipo: 'rua', w: 7, pts: [[40, -4], [105, -4]] }, // com a de cima, contorna a Praça do Xadrez
+  // rua de pedra tosca na frente da rodoviária (mão única: entra em frente à Hey! Burguer e sai na rua de baixo)
+  { tipo: 'calcamento', w: 7.6, pts: [[40, 320], [20, 320], [-5, 320], [-9.6, 321.3], [-12, 325], [-12.4, 331], [-12.4, 345]] },
+  { tipo: 'terra', w: 6, pts: [[-1180, 48], [-1110, 48]] }, // travessa atrás do largo da caixa d'água
   { nome: 'Rua Cônego Bessa', tipo: 'rua', w: 8, pts: [[40, -150], [40, 215]] },
   { tipo: 'rua', w: 8, pts: [[105, -150], [105, 215]] },
   { nome: 'Rua Padre Custódio', tipo: 'rua', w: 8, pts: [[-80, -150], [170, -150]] },
@@ -123,6 +127,9 @@ export const ESTRADAS_FORA = [
   { tipo: 'terra', w: 7, pts: [bj(-700), bj(-900), bj(-1130)] },
   { tipo: 'terra', w: 6, pts: [[-820, 520], [-760, 760], [-700, 1000], [-690, 1320]] },
 ];
+
+// pátios de pedra tosca (só desenho)
+const PATIOS = [{ w: 13.5, pts: [[6, 331.4], [35.5, 331.4]] }, { w: 6, pts: [[-9, 313.4], [28, 313.4]] }];
 
 // Transforma o anel em pontos
 for (const e of ESTRADAS) {
@@ -258,6 +265,22 @@ function fita(pts, w, dy, cor, posArr, corArr, uvArr, tracejado = false) {
   }
 }
 
+// pedra tosca: pedras escuras de todo tamanho, encaixadas, com areia no meio (como na frente da rodoviária)
+function texturaPedra() {
+  const n = 512, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d');
+  let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = '#a8987c'; g.fillRect(0, 0, n, n);
+  for (let k = 0; k < 2500; k++) { g.fillStyle = r() < 0.5 ? 'rgba(80,70,50,.25)' : 'rgba(220,205,170,.25)'; g.fillRect(r() * n, r() * n, 2, 2); }
+  const C = 17, L = n / C;
+  for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) {
+    const x = (i + 0.5 + (j % 2) * 0.5 + (r() - 0.5) * 0.45) * L, y = (j + 0.5 + (r() - 0.5) * 0.45) * L, m = 5 + Math.floor(r() * 3), a0 = r() * 6, v = 62 + r() * 52, rr = L * (0.4 + r() * 0.16), el = 0.75 + r() * 0.5;
+    const pts = []; for (let k = 0; k < m; k++) { const a = a0 + k / m * 6.283, q = rr * (0.8 + r() * 0.35); pts.push([Math.cos(a) * q * el, Math.sin(a) * q / el]); }
+    for (const [ox, oy] of [[0, 0], [n, 0], [-n, 0], [0, n], [0, -n]]) for (const [d, cor] of [[2, 'rgba(50,42,30,.55)'], [0, `rgb(${v},${v + 3},${v + 9})`]]) { g.fillStyle = cor; g.beginPath(); pts.forEach(([a, b], k) => (k ? g.lineTo(x + ox + a + d, y + oy + b + d) : g.moveTo(x + ox + a + d, y + oy + b + d))); g.fill(); }
+    g.strokeStyle = `rgba(${v + 45},${v + 46},${v + 50},.5)`; g.lineWidth = 1.2; g.beginPath(); pts.slice(0, 3).forEach(([a, b], k) => (k ? g.lineTo(x + a, y + b) : g.moveTo(x + a, y + b))); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
 function malha(pos, cor, uv, offset, mapa, rugosidade = 0.9) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -278,10 +301,12 @@ export function alturaPiso(x, z) { const d = distRua(x, z); return d <= 0 ? 0.07
 
 export function criarEstradas(cena, tex) {
   const nova = () => ({ p: [], c: [], u: [] });
+  const pedra = nova();
+  for (const p of PATIOS) fita(p.pts, p.w, 0.035, '#ffffff', pedra.p, pedra.c, pedra.u);
   const calc = nova(), terra = nova(), asf = nova(), faixa = nova();
   for (const e of [...ESTRADAS, ...ESTRADAS_FORA]) {
     if (e.tipo === 'terra') fita(e.pts, e.w, 0.05, '#b98f5e', terra.p, terra.c, terra.u);
-    else if (e.tipo === 'calcamento') fita(e.pts, e.w, 0.06, '#9c9a92', asf.p, asf.c, asf.u);
+    else if (e.tipo === 'calcamento') fita(e.pts, e.w, 0.06, '#ffffff', pedra.p, pedra.c, pedra.u);
     else {
       // asfalto novo nos caminhos principais (mais escuro); calçada só nas ruas com casa
       if (!e.anel) fita(e.pts, e.w + 4, 0.05, '#d9d2c2', calc.p, calc.c, calc.u); // calçada
@@ -294,6 +319,7 @@ export function criarEstradas(cena, tex) {
   }
   cena.add(malha(calc.p, calc.c, calc.u, 1, tex.calcada, 0.85));
   cena.add(malha(terra.p, terra.c, terra.u, 2, tex.terra, 1));
+  cena.add(malha(pedra.p, pedra.c, pedra.u, 3, texturaPedra(), 0.95));
   cena.add(malha(asf.p, asf.c, asf.u, 3, tex.asfalto, 0.75));
   cena.add(malha(faixa.p, faixa.c, faixa.u, 4, null, 0.6));
 }

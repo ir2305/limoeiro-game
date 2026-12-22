@@ -31,6 +31,13 @@ export const PECA = {
   disco: prep(new THREE.CylinderGeometry(1, 1, 1, 16).translate(0, 0.5, 0)),
   agulha: plano(new THREE.ConeGeometry(1, 1, 8).rotateY(Math.PI / 8).translate(0, 0.5, 0)),
   oito: plano(new THREE.CylinderGeometry(1, 1, 1, 8).rotateY(Math.PI / 8).translate(0, 0.5, 0)),
+  seis: plano(new THREE.CylinderGeometry(1, 1, 1, 6).translate(0, 0.5, 0)),
+  seisCone: plano(new THREE.ConeGeometry(1, 1, 6).translate(0, 0.5, 0)),
+  redondo: prep(new THREE.CylinderGeometry(1, 1, 1, 28).translate(0, 0.5, 0)),
+  tambor: prep(new THREE.CylinderGeometry(1, 0.8, 1, 28).translate(0, 0.5, 0)), // fundo que afina
+  anel: prep(new THREE.TorusGeometry(1, 0.09, 4, 14)),
+  prato: prep(new THREE.SphereGeometry(1, 14, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).translate(0, 1, 0)), // antena parabólica (boca para cima)
+  vies: plano(new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-0.5, 0), new THREE.Vector2(0.5, 0), new THREE.Vector2(-0.5, 1)]), { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5)), // topo cortado
   quatro: plano(new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0)),
 };
 

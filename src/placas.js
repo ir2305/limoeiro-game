@@ -40,7 +40,7 @@ export function placa(cena, linhas, x, z, ry, o = {}) {
 // Letreiro grudado na fachada de um prédio
 export function letreiro(cena, linhas, x, y, z, ry, w, h, o = {}) {
   const tex = texturaTexto(linhas, { w: 512, h: Math.round(512 * h / w), fundo: o.fundo || '#ffffff', cor: o.cor || '#1b3a6b', borda: o.borda ?? false });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: tex }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.28 })); // na sombra e à noite dá para ler
   m.position.set(x, y, z);
   m.rotation.y = ry;
   cena.add(m);
