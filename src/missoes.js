@@ -246,7 +246,7 @@ export function criarMissoes(cena, X) {
   $('missao').children[3].addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (M) falhar('Você desistiu'); });
 
   return {
-    atualizar, ganhar, fecharPainel,
+    atualizar, ganhar, fecharPainel, painel, festa,
     tecla(n) { if (!opcoes || !opcoes[n - 1]) return false; const f = opcoes[n - 1][1]; fecharPainel(); f(); return true; },
     bateu(b) { M?.bateu?.(b); },
     multa(tipo) { const v = Math.min(dinheiro, tipo === 'preso' ? 60 : 30); if (v > 0) ganhar(-v); return v; },

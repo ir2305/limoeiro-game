@@ -341,6 +341,7 @@ export class Jogador {
     p.guarda = corpo && (this.guarda > 0 || !!this.alvoTrava) && v < 5;
     p.golpeInfo = corpo && this.golpe > 0 ? { tipo: this.armaId || 'soco', n: this.golpeN || 0, t: 1 - this.golpe / (this.golpeDur || 0.4) } : null;
     if (!corpo) this.guarda = 0;
+    p.suporte = this.suporteMao; p.saqueK = this.saqueK ?? null; p.saqueCostas = this.saqueCostas;
     this.molaRecuo(dt); p.recargaK = comArma ? this.recargaK ?? null : null; p.bombaK = comArma ? this.bombaK ?? null : null; p.armaId = this.armaId;
     // inclinação na arrancada/freada e nas curvas (peso do corpo)
     const sg = Math.sin(this.giro), cg = Math.cos(this.giro);
@@ -362,39 +363,5 @@ export class Jogador {
     this.modelo.rotation.set(0, this.giro, 0);
     this.modelo.updateMatrixWorld(true);
     p.anim.atualizar(dt, 9);
-    if (this.suporteMao) {
-      this.modelo.updateMatrixWorld(true);
-      p.mao.getWorldQuaternion(_qW);
-      if (comArma) {
-        // o cano sobe com o coice; recarregando, a arma vem para perto e vira de lado para trocar o pente
-        const rk = p.recargaK, inc = rk != null ? Math.min(1, rk / 0.15, (1 - rk) / 0.15) : 0;
-        _e.set(-Math.PI / 2 + (this.pitchMira || 0) + (this.recuo || 0) * (this.tipoArma === 'longa' ? 0.28 : 0.75) + inc * 0.35, this.giro + inc * 0.35, 0, 'YXZ');
-        _qD.setFromEuler(_e); this.qArma = null;
-      } else {
-        // sem mirar: a arma aponta para uma direção que depende do jeito de segurar
-        _fw.set(Math.sin(this.giro), 0, Math.cos(this.giro)); _ri.set(-_fw.z, 0, _fw.x); // direita do corpo
-        const id = this.armaId;
-        if (p.porta === 'longa') _da.copy(_UP).multiplyScalar(0.75).addScaledVector(_ri, -0.55).addScaledVector(_fw, 0.35);
-        else if (p.porta) _da.copy(_fw).multiplyScalar(0.75).addScaledVector(_UP, -0.65);
-        else if (p.golpeInfo && p.golpeInfo.t > 0.15 && p.golpeInfo.t < 0.8) { // no golpe a lâmina segue o braço
-          p.ossos.omD.getWorldPosition(_om); p.mao.getWorldPosition(_mp);
-          _da.subVectors(_mp, _om).normalize().addScaledVector(_UP, 0.3);
-        } else if (p.guarda) { if (id === 'taco') _da.copy(_UP).multiplyScalar(0.8).addScaledVector(_fw, -0.5); else _da.copy(_fw).multiplyScalar(0.7).addScaledVector(_UP, 0.7); }
-        else _da.copy(_UP).multiplyScalar(-0.85).addScaledVector(_fw, id === 'facao' ? -0.45 : 0.4); // facão de lâmina para trás
-        _da.normalize();
-        // base: o eixo -y da arma vai na direção; o "topo" (+z) fica para a frente
-        _by.copy(_da).negate();
-        _bz.copy(_fw).addScaledVector(_by, -_fw.dot(_by));
-        if (_bz.lengthSq() < 1e-4) _bz.copy(_UP).addScaledVector(_by, -_UP.dot(_by));
-        _bz.normalize(); _bx.crossVectors(_by, _bz);
-        _mb.makeBasis(_bx, _by, _bz); _qD.setFromRotationMatrix(_mb);
-        // troca suave (sem pulo de um jeito de segurar para o outro)
-        if (!this.qArma) this.qArma = _qD.clone(); else this.qArma.slerp(_qD, Math.min(1, dt * 18));
-        _qD.copy(this.qArma);
-      }
-      this.suporteMao.quaternion.copy(_qW.invert().multiply(_qD));
-      p.mao.getWorldScale(_s);
-      this.suporteMao.scale.set(1 / _s.x, 1 / _s.y, 1 / _s.z);
-    }
   }
 }

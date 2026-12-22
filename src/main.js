@@ -15,6 +15,7 @@ import { criarRuasReais } from './ruasreais.js';
 import { criarCidadeAlta } from './cidadealta.js';
 import { criarPizzarias } from './pizzarias.js';
 import { criarMissoes } from './missoes.js';
+import { criarGangues } from './gangues.js';
 import { criarRuasDoCentro, criarPrediosDoCentro } from './ruascentro.js';
 import { criarCiclistas, criarBicicleta } from './npc.js';
 import { Jogador } from './jogador.js';
@@ -735,7 +736,7 @@ async function iniciar(salvo) {
     tremer: (k) => { tremor = Math.min(1, tremor + k); }, dia: () => gfx.hora.dia,
     roubando: () => roubo && roubo.v,
   });
-  pedestres.ganchos.aoAtingir = (q) => { if (q.dono) q.apanhou = (q.apanhou || 0) + 1; if (!fim) { const j1 = !q.jaBatido; q.jaBatido = true; policia.crime(q.policial ? (q.morto ? 9 : 4) : q.morto ? 3 : j1 ? 1 : 0.25, q.policial ? 'policial' : q.morto ? 'morte' : 'agressao', q); } };
+  pedestres.ganchos.aoAtingir = (q) => { gangues.apanhou(q); if (gangues.npcAtira) return; if (q.dono) q.apanhou = (q.apanhou || 0) + 1; if (!fim) { const j1 = !q.jaBatido; q.jaBatido = true; policia.crime((q.policial ? (q.morto ? 9 : 4) : q.morto ? 3 : j1 ? 1 : 0.25) * (q.gangue ? gangues.policiaMenos() : 1), q.policial ? 'policial' : q.morto ? 'morte' : 'agressao', q); } };
   // mochila térmica de entregador: aparece nas costas durante a entrega
   const mochila = new THREE.Group(); { const m = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }); const a = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.34), m('#c1272d')); const b = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.05, 0.35), m('#f1ede2')); a.castShadow = true; mochila.add(a, b); mochila.visible = false; cena.add(mochila); }
   const _mo = new THREE.Vector3(), _mq = new THREE.Quaternion();
@@ -745,6 +746,12 @@ async function iniciar(salvo) {
     curar: () => { vida = 100; }, mochila: (l) => { mochila.lig = l; if (!l) mochila.visible = false; }, brigar: (q, v) => policia.donoBravo(q, v),
     por: (x, z, giro, yaw) => { jogador.pos.set(x, chao(x, z).h, z); jogador.giro = giro; jogador.velAtual = 0; jogador.modelo.position.copy(jogador.pos); jogador.modelo.rotation.set(0, giro, 0); ctl.yaw = yaw; ctl.pitch = 0.16; focoIni = false; distCam = 2.6; arma.alternar(false); },
   });
+  const gangues = criarGangues(cena, {
+    jogador, pedestres, som, particulas, leve: celLeve, veiculo: () => emVeiculo, fim: () => fim, dentro: () => missoes.dentro, missao: () => missoes.ativa, ocupado: () => !!(roubo || entrada || voadora || saindo),
+    armado: () => arma.estado.armado && arma.arma.id !== 'soco', ferir, danificar: (v, d) => danificar(v, d, null), tremer: (k) => { tremor = Math.min(1, tremor + k); }, enxerga: policia.enxerga,
+    mensagem: (t) => mensagem(t), marcar: marcarDestino, ganhar: (v) => missoes.ganhar(v), festa: (...a) => missoes.festa(...a), painel: (...a) => missoes.painel(...a), fecharPainel: () => missoes.fecharPainel(),
+  });
+  minimapa.definirZonas(gangues.zonas()); let tZonas = 1;
   const sangue = criarSangue(cena);
   pedestres.ganchos.aoFerir = (q, vx, vz, f) => { const L = Math.hypot(vx, vz) || 1; particulas.ferida(q.pos.x, q.pos.y + 1, q.pos.z, vx / L, vz / L, f); sangue.respingo(q.pos.x, q.pos.z, vx, vz, f); };
   pedestres.ganchos.aoArrastar = (q) => sangue.rastro(q.pos.x, q.pos.z, q.vx, q.vz);
@@ -868,7 +875,7 @@ async function iniciar(salvo) {
       for (let k = 2; k < d - 0.8; k += 2) { const f = k / d; if (bateParede(px + dx * f, pz + dz * f)) return; } // parede no meio
       nota = n; melhor = t;
     };
-    for (const q of pedestres.lista) testar({ tipo: 'p', o: q });
+    for (const q of pedestres.lista) if (!q.aliado || q.bravoJog) testar({ tipo: 'p', o: q });
     for (const c of ciclistas.lista) testar({ tipo: 'c', o: c });
     return melhor;
   }
@@ -1007,7 +1014,7 @@ async function iniciar(salvo) {
           ciclistas.derrubar(c, Math.sin(jogador.giro) * 3, Math.cos(jogador.giro) * 3);
           if (c.bike) { c.bike.solto = false; c.bike.vx = c.bike.vz = 0; entrar(c.bike); policia.crime(0.6, 'roubo'); }
           som.batida(6);
-        }
+        } else gangues.conversar();
       }
     }
     // roda de armas: segure Q (ou toque em ARMA no celular); o tempo fica lento enquanto escolhe
@@ -1191,7 +1198,7 @@ async function iniciar(salvo) {
     }
     atualizarDanos(dt);
     { const c = emVeiculo ? emVeiculo.pos : jogador.pos; pedestres.atualizar(dt, relogio.elapsedTime, c.x, c.z); }
-    policia.atualizar(dt); missoes.atualizar(dt); seguirMochila();
+    policia.atualizar(dt); missoes.atualizar(dt); gangues.atualizar(dt); if ((tZonas -= dt) < 0) { tZonas = 1; minimapa.definirZonas(gangues.zonas()); } seguirMochila();
     tempoDano += dt;
     if (tempoDano > 6 && vida < 100 && !fim) vida = Math.min(100, vida + dt * 5);
     particulas.atualizar(dt); sangue.atualizar(dt);
@@ -1315,7 +1322,7 @@ async function iniciar(salvo) {
         $('dica-txt').textContent = (v.spec.montado ? 'subir na ' : 'entrar no ') + v.spec.nome.toLowerCase();
         $('dica-tecla').textContent = ctl.botoes ? '△' : 'E';
         $('dica').classList.add('ve');
-      } else $('dica').classList.remove('ve');
+      } else { const g = gangues.alvoConversa(); if (g) { $('dica-txt').textContent = g.modo === 'segue' ? 'liberar parceiros' : 'chamar parceiro'; $('dica-tecla').textContent = ctl.botoes ? '△' : 'E'; } $('dica').classList.toggle('ve', !!g); }
       document.body.classList.toggle('perto-veiculo', !!v);
     }
     if (destino) {
@@ -1328,7 +1335,7 @@ async function iniciar(salvo) {
       if (d < 7 && !destinoMissao) { marcarDestino(null); mensagem('Você chegou ao destino!'); }
     }
     atualizarLuzUnica();
-    const pm = missoes.mapaPos(); minimapa.desenhar(pm ? pm[0] : jogador.pos.x, pm ? pm[1] : jogador.pos.z, ctl.yaw, emVeiculo ? emVeiculo.ang : jogador.giro, rotaAtual, destino, policia.pontosMapa());
+    const pm = missoes.mapaPos(); minimapa.desenhar(pm ? pm[0] : jogador.pos.x, pm ? pm[1] : jogador.pos.z, ctl.yaw, emVeiculo ? emVeiculo.ang : jogador.giro, rotaAtual, destino, [...policia.pontosMapa(), ...gangues.pontosMapa()]);
     gfx.desenhar();
   };
 
@@ -1350,7 +1357,7 @@ async function iniciar(salvo) {
     _casas() { return CASAS; },
     _verCasa(i, dist = 7, alt = 1.7, lado = 0.35) { const c = CASAS[i]; const fx = Math.sin(c.ry), fz = Math.cos(c.ry); const px = c.cx + fx * (c.d / 2 + dist) + Math.cos(c.ry) * lado * dist, pz = c.cz + fz * (c.d / 2 + dist) - Math.sin(c.ry) * lado * dist; jogador.pos.set(px, c.y0 + 0.2, pz); for (let k = 0; k < 6; k++) quadro(1 / 30); camera.position.set(px, c.y0 + alt, pz); camera.lookAt(c.cx + fx * c.d / 2, c.y0 + 2.2, c.cz + fz * c.d / 2); gfx.desenhar(); return [c.cx, c.cz, c.comercio]; },
     _vei() { return emVeiculo; },
-    _veics() { return veiculos; }, _entrada: () => entrada, _saindo: () => saindo, _roubo: () => roubo, _mis: () => missoes, _sair: (f) => sair(f), _voadora: () => voadora, _alvoVoa: () => alvoVoadora(),
+    _veics() { return veiculos; }, _entrada: () => entrada, _saindo: () => saindo, _roubo: () => roubo, _mis: () => missoes, _gan: () => gangues, _pol: () => policia, _sair: (f) => sair(f), _voadora: () => voadora, _alvoVoa: () => alvoVoadora(),
     _sync() { const gl = renderer.getContext(), px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return px[0]; }, // (teste) espera a placa de vídeo terminar
     _fotoEm(x, y, z, tx, ty, tz) { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); gfx.desenhar(); },
     // (teste) névoa mais fraca para as fotos aéreas e sem cortar o que está longe

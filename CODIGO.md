@@ -102,3 +102,10 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `src/pizzarias.js`: fachadas (criadas ANTES de criarRuasReais, para reservar o lote) e salas por dentro, fora do mapa (x 2400+, z 2400), sobre `PLATAFORMAS`.
 - Entrar/sair: `fotoEmPe` + `misturar` misturam a pose em pé com a sentada. `sair(true)` é instantâneo (explosão, teleporte); `sair()` anima; acima de 7 m/s o jogador rola e se machuca.
 - Destino de missão (`marcarDestino(p, true)`) não some sozinho ao chegar.
+
+## Parte 29
+- `src/pegada.js`: como a mão segura a arma. `CABO` (onde fica o cabo de cada arma), `APOIO` (mão esquerda) e `CORONHA`; medidas em [f, u] no espaço da arma. A arma fica presa na PALMA (`p.suporte`), não no pulso. Arma nova = pôr as medidas ali.
+- `posFogo` (rocketbox.js) monta a pose da arma de fogo; `pegaCorpo` a do facão, taco e punho. `armarPessoa(p, id)` arma um NPC.
+- Saque: `arma.estado.saque` → `jogador.saqueK` (0 a 1). A arma só aparece/some no meio (0,5) e não atira durante o saque.
+- `src/gangues.js`: turmas, brigas, parceiros, guerra por bairro. Membro = agente de pedestre com `estado: 'gangue'` e `q.vive`. Salvo em `limoeiro-gangue`. `npcAtira` evita que tiro de NPC vire crime do jogador.
+- `pedestres.remover` agora solta a memória dos ossos (antes vazava textura).

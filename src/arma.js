@@ -94,7 +94,7 @@ function modelo(id) {
     cil(0.011, 0.014, 0.62, 0, -0.93, 0.07, M.metal); cil(0.017, 0.017, 0.07, 0, -1.25, 0.07, M.metal); cil(0.017, 0.017, 0.26, 0, -0.45, 0.07, M.metal);
     perfil([[0.24, 0.028], [0.75, 0.04], [0.76, 0.06], [0.24, 0.07], [0.2, 0.062], [0.14, 0.04], [0.02, 0.07], [-0.14, 0.062], [-0.145, -0.06], [0.0, -0.045], [0.14, 0.0], [0.2, -0.05], [0.245, -0.055], [0.262, 0.0]], 0.042, M.cabo, 0.009);
     box(0.044, 0.014, 0.125, 0, 0.152, 0.0, M.metal); g.userData.pente = box(0.024, 0.07, 0.04, 0, -0.42, 0.018, M.metal); guarda(0.315, 0.008, 0.025); luneta(0.42, 0.125, 0.34);
-    const b = new THREE.Group(); g.add(b); g.userData.trinco = b; cil(0.005, 0.005, 0.05, 0.035, -0.3, 0.066, M.aco, b).rotation.z = Math.PI / 2; const e = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), M.aco); por(e, M.aco, 0.062, -0.3, 0.06, b); ponta = -1.29; pz = 0.07;
+    const b = new THREE.Group(); g.add(b); g.userData.trinco = b; cil(0.005, 0.005, 0.05, -0.035, -0.3, 0.066, M.aco, b).rotation.z = Math.PI / 2; const e = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), M.aco); por(e, M.aco, -0.062, -0.3, 0.06, b); ponta = -1.29; pz = 0.07;
   }
   if (id === 'taco') { // torneado: cabo fino, punho na ponta e barriga grossa
     const pts = [[0, 0], [0.026, 0.002], [0.026, 0.016], [0.0145, 0.03], [0.0145, 0.26], [0.02, 0.4], [0.032, 0.58], [0.036, 0.72], [0.034, 0.82], [0.02, 0.85], [0, 0.853]].map(([r, y]) => new THREE.Vector2(r, y));
@@ -141,8 +141,15 @@ export function criarArma(cena, jogador) {
   const arma = () => ARMAS[estado.atual];
   const O = new THREE.Vector3(), D = new THREE.Vector3(), P = new THREE.Vector3(), boca = new THREE.Vector3(), Dd = new THREE.Vector3();
 
+  const trocarVis = (id) => { estado.vis = id; for (const [k, m] of Object.entries(modelos)) m.visible = k === id; };
   const mostrar = () => {
-    for (const [id, m] of Object.entries(modelos)) m.visible = estado.armado && arma().id === id;
+    // saque: a mão vai na cintura (arma curta) ou nas costas (longa, taco, facão) e só ali a arma troca
+    const quer = estado.armado && arma().id !== 'soco' ? arma().id : null, tem = estado.vis || null;
+    if (quer !== tem) {
+      const g = ARMAS.find((q) => q.id === (quer || tem)), curta = g.tipo === 'curta';
+      if (jogador.boneco3d?.rb && !jogador.montado) estado.saque = { t: estado.saque && estado.saque.t < 0.5 ? estado.saque.t : 0, T: curta ? 0.42 : 0.6, costas: !curta, id: quer };
+      else { estado.saque = null; trocarVis(quer); }
+    } else if (estado.saque) estado.saque.id = quer;
     const a = arma();
     jogador.tipoArma = estado.armado ? a.tipo : null; jogador.armaId = estado.armado ? a.id : null;
     estado.zoom = estado.armado && !!a.zoom;
@@ -261,7 +268,7 @@ export function criarArma(cena, jogador) {
     const kb = a.bomba && t > 0.16 && t < 0.16 + a.bomba * 0.75 ? (t - 0.16) / (a.bomba * 0.75) : null;
     jogador.bombaK = estado.recarga > 0 ? null : kb;
     if (u.bomba) u.bomba.position.y = kb !== null ? Math.sin(kb * Math.PI) * 0.1 : 0;
-    if (u.trinco) { u.trinco.position.y = kb !== null ? Math.sin(kb * Math.PI) * 0.09 : 0; u.trinco.rotation.y = kb !== null ? -Math.min(1, Math.sin(kb * Math.PI) * 3) * 0.9 : 0; }
+    if (u.trinco) { u.trinco.position.y = kb !== null ? Math.sin(kb * Math.PI) * 0.09 : 0; u.trinco.rotation.y = kb !== null ? Math.min(1, Math.sin(kb * Math.PI) * 3) * 0.9 : 0; }
     if (u.tambor) u.tambor.rotation.y += ((estado.balas || 0) * 1.047 - u.tambor.rotation.y) * Math.min(1, dt * 25);
     const rk = estado.recarga > 0 ? 1 - estado.recarga / (a.recarga || 1) : null;
     jogador.recargaK = rk;
@@ -301,6 +308,11 @@ export function criarArma(cena, jogador) {
     // ctx = { camera, pedestres, ciclistas, veiculos, objetos, particulas, som, distJogador, danificar }
     atualizar(dt, atirar, ctx) {
       ctxA = ctx;
+      if (estado.saque) {
+        const s = estado.saque, k0 = s.t; s.t += dt / s.T; if (jogador.montado) s.t = 1;
+        if (k0 < 0.5 && s.t >= 0.5) { trocarVis(s.id); if (s.id) ctx.som.trinco?.(0.5); }
+        if (s.t >= 1) { trocarVis(s.id); estado.saque = null; jogador.saqueK = null; } else { jogador.saqueK = s.t; jogador.saqueCostas = s.costas; }
+      }
       estado.espera -= dt;
       estado.calor = Math.max(0, (estado.calor || 0) - dt * 2.2); // o cano "esquenta": rajada comprida abre o tiro
       animarPecas(dt);
@@ -320,7 +332,7 @@ export function criarArma(cena, jogador) {
         if (estado.recarga <= 0) { estado.balas = arma().pente; balas[estado.atual] = estado.balas; }
         return;
       }
-      if (!estado.armado || !atirar || estado.espera > 0) return;
+      if (!estado.armado || !atirar || estado.espera > 0 || estado.saque) return;
       const a = arma();
       estado.espera = a.cad;
       if (a.tipo === 'corpo') {

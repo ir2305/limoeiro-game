@@ -143,6 +143,10 @@ export function criarMinimapa(canvas) {
     g.strokeStyle = '#c86bff'; g.lineWidth = largura;
     g.stroke();
   };
+  // áreas das gangues: círculo na cor de quem manda e um bonezinho na base
+  let zonas = [];
+  const pintarZonas = (g, k) => { for (const q of zonas) { g.globalAlpha = 0.2; g.fillStyle = q.cor; g.beginPath(); g.arc(m2p(q.x), m2q(q.z), q.r * ESC, 0, 7); g.fill(); g.globalAlpha = 0.75; g.strokeStyle = q.cor; g.lineWidth = 3 * k; g.stroke(); g.globalAlpha = 1;
+    const x = m2p(q.base.x), y = m2q(q.base.z), r = 13 * k; g.fillStyle = q.cor; g.strokeStyle = '#fff'; g.lineWidth = 2.5 * k; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x - r * 0.1, y + r * 0.15, r * 0.52, Math.PI, 0); g.lineTo(x + r * 0.75, y + r * 0.15); g.lineTo(x + r * 0.75, y + r * 0.35); g.lineTo(x - r * 0.62, y + r * 0.35); g.fill(); } };
   const pino = (g, x, y, s) => {
     g.fillStyle = '#c86bff'; g.strokeStyle = '#fff'; g.lineWidth = 3 * s;
     g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 14 * s, y - 16 * s, x - 10 * s, y - 32 * s, x, y - 32 * s);
@@ -160,7 +164,7 @@ export function criarMinimapa(canvas) {
     ctx.rotate(yaw);
     ctx.scale(s, s);
     ctx.translate(-m2p(px), -m2q(pz));
-    ctx.drawImage(base, 0, 0);
+    ctx.drawImage(base, 0, 0); pintarZonas(ctx, 1);
     linhaRota(ctx, rotaPts, 7 / s * 0.9);
     ctx.restore();
     // destino (fica na borda se estiver longe)
@@ -223,7 +227,7 @@ export function criarMinimapa(canvas) {
     g.imageSmoothingEnabled = zm.zoom < 3;
     g.drawImage(base, 0, 0);
     const k = 1 / Math.sqrt(zm.zoom); // ícones não crescem demais com o zoom
-    linhaRota(g, rotaPts, 7 * k);
+    pintarZonas(g, k); linhaRota(g, rotaPts, 7 * k);
     if (destino) pino(g, m2p(destino[0]), m2q(destino[1]), 1.6 * k);
     g.translate(m2p(px), m2q(pz));
     g.rotate(-giro + Math.PI);
@@ -253,5 +257,5 @@ export function criarMinimapa(canvas) {
   }
   function centrar(x, z, zoom) { zm.cx = x; zm.cz = z; if (zoom) zm.zoom = zoom; limitar(); }
 
-  return { desenhar, desenharGrande, telaParaMundo, zoomEm, arrastar, centrar, zm };
+  return { definirZonas(z) { zonas = z; }, desenhar, desenharGrande, telaParaMundo, zoomEm, arrastar, centrar, zm };
 }

@@ -430,7 +430,7 @@ export function criarPolicia(cena, ctx) {
   };
 
   return {
-    crime, atualizar, zerar, donoBravo, pontosMapa, definirNivel,
+    enxerga, crime, atualizar, zerar, donoBravo, pontosMapa, definirNivel,
     get nivel() { return nivel; }, get denuncia() { return denuncia; }, get pontos() { return pontos; }, get pendente() { return pendente; }, get fugindo() { return nivel > 0 && tempoFuga > 2; },
     viaturas,
   };

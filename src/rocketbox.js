@@ -4,6 +4,7 @@
 // por cima da animação, osso por osso: tronco gira para a mira e os braços seguram a arma
 // por cinemática inversa (IK), como nos jogos grandes ("camadas" de animação).
 import * as THREE from 'three';
+import { CABO, CORONHA, segurarFogo, segurarCorpo, armaSolta, fecharMao } from './pegada.js';
 import { GLTFLoader } from '../lib/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../lib/jsm/libs/meshopt_decoder.module.js';
 import { clone as clonarEsqueleto } from '../lib/jsm/utils/SkeletonUtils.js';
@@ -167,6 +168,12 @@ export function ik2(ombro, cotovelo, mao, alvo, polo, peso = 1) {
 
 // ---------------------------------------------------------------------------------------
 // mistura de animações com pesos suaves (igual ao Anim3D, mas com as poses por cima)
+// põe uma arma na mão de um personagem (polícia e gangues)
+export function armarPessoa(p, id) {
+  if (p.armaMao) p.armaMao.removeFromParent();
+  const h = new THREE.Object3D(), m = modeloArma(id); m.visible = true; h.add(m); p.ossos.maoD.add(h);
+  p.armaMao = p.suporte = h; p.armaId = id; p.tipoArma = id === 'facao' || id === 'taco' ? 'corpo' : id === 'pistola' || id === 'revolver' ? 'curta' : 'longa'; p.armaCorpo = p.tipoArma === 'corpo' ? id : null;
+}
 class AnimRB {
   constructor(p) {
     this.p = p; this.mixer = new THREE.AnimationMixer(p.modelo);
@@ -236,9 +243,9 @@ class AnimRB {
     this.mira += ((armado ? 1 : (p.miraForca || 0)) - this.mira) * Math.min(1, dt * 12);
     // policial saca a pistola do coldre para mirar
     if (armado && !p.armaMao) {
-      p.armaMao = new THREE.Object3D(); const m = modeloArma('pistola'); m.position.y = 0.27; p.armaMao.add(m); p.ossos.maoD.add(p.armaMao);
+      armarPessoa(p, 'pistola');
     }
-    if (p.armaMao) { p.armaMao.visible = this.mira > 0.5; p.modelo.traverse((m) => { if (m.isMesh && /pistol/i.test(m.material?.name || '')) m.visible = !p.armaMao.visible; }); }
+    if (p.armaMao && !p.armaFixa) { p.armaMao.visible = this.mira > 0.3; if (!p.armaMao.visible && p.maoFechada) { fecharMao(p, 1, null); fecharMao(p, -1, null); p.maoFechada = false; } p.tipoArma = p.armaMao.visible ? 'curta' : null; p.modelo.traverse((m) => { if (m.isMesh && /pistol/i.test(m.material?.name || '')) m.visible = !p.armaMao.visible; }); }
     this.golpeT = Math.max(0, this.golpeT - dt);
     posCamadas(p, this, dt);
   }
@@ -278,47 +285,8 @@ function posCamadas(p, A, dt) {
     const lim = Math.max(-1.1, Math.min(1.1, ang)) * A.olhar;
     if (Math.abs(ang) < 2.2) { girarMundo(o.pesc, _q.setFromAxisAngle(_up, lim * 0.35)); girarMundo(o.cab, _q.setFromAxisAngle(_up, lim * 0.45)); }
   } else A.olhar *= 1 - Math.min(1, dt * 3);
-  // mira: tronco inclina para cima/baixo em três vértebras, braços pegam a arma por IK
-  if (A.mira > 0.01 && A.queda < 0.1) {
-    const pit = (p.pitch || 0) * A.mira;
-    for (const s of [o.col1, o.col2]) girarMundo(s, _q.setFromAxisAngle(_di, -pit * 0.4));
-    girarMundo(o.cab, _q.setFromAxisAngle(_di, -pit * 0.16));
-    const dir = new THREE.Vector3().copy(_fr).applyAxisAngle(_di, -(p.pitch || 0));
-    const omD = new THREE.Vector3(), omE = new THREE.Vector3(); o.omD.getWorldPosition(omD); o.omE.getWorldPosition(omE);
-    const centro = omD.clone().add(omE).multiplyScalar(0.5); // meio do peito, na altura dos ombros
-    const rec = p.recuo || 0, longa = p.tipoArma === 'longa';
-    // o ombro absorve o coice: o tronco vai para trás e gira um pouco
-    if (Math.abs(rec) > 0.005) { girarMundo(o.col1, _q.setFromAxisAngle(_di, rec * (longa ? 0.22 : 0.12))); girarMundo(o.col2, _q.setFromAxisAngle(_up, -rec * (longa ? 0.2 : 0.06))); }
-    const rk = p.recargaK, inc = rk != null ? Math.min(1, rk / 0.15, (1 - rk) / 0.15) : 0;
-    // pistola: braços quase esticados, mãos juntas no meio (cotovelos levemente dobrados)
-    // fuzil: coronha no ombro direito, mão direita no gatilho, esquerda lá na frente
-    const maoAlvo = centro.clone();
-    if (longa) maoAlvo.addScaledVector(dir, 0.24 - rec * 0.05).addScaledVector(_di, 0.1).addScaledVector(_up, -0.1);
-    else maoAlvo.addScaledVector(dir, 0.44 - rec * 0.1).addScaledVector(_di, 0.03).addScaledVector(_up, -0.06 + rec * 0.06);
-    const poloD = omD.clone().addScaledVector(_up, -0.7).addScaledVector(_di, longa ? 0.6 : 0.35).addScaledVector(dir, -0.2);
-    if (inc > 0) maoAlvo.addScaledVector(dir, longa ? -0.02 : -0.16 * inc).addScaledVector(_up, -0.1 * inc).addScaledVector(_di, 0.04 * inc);
-    if (p.bombaK != null && p.armaId === 'sniper') maoAlvo.addScaledVector(_di, 0.05 * Math.sin(p.bombaK * Math.PI)).addScaledVector(dir, -0.1 * Math.sin(p.bombaK * Math.PI)).addScaledVector(_up, 0.04); // puxa o trinco
-    ik2(o.omD, o.cotD, o.maoD, maoAlvo, poloD, A.mira);
-    const maoE = longa
-      ? centro.clone().addScaledVector(dir, 0.52 - rec * 0.05).addScaledVector(_di, 0.06).addScaledVector(_up, -0.08)
-      : maoAlvo.clone().addScaledVector(_di, -0.045).addScaledVector(_up, -0.025).addScaledVector(dir, -0.01);
-    if (p.bombaK != null && p.armaId === 'escopeta') maoE.addScaledVector(dir, -0.11 * Math.sin(p.bombaK * Math.PI)); // corre a telha
-    if (rk != null) { // recarga: a mão esquerda tira o pente, busca outro na cintura, encaixa e volta
-      const pente = maoAlvo.clone().addScaledVector(dir, longa ? 0.13 : 0).addScaledVector(_up, -0.12).addScaledVector(_di, -0.03);
-      const cinto = omE.clone().addScaledVector(_up, -0.5).addScaledVector(_fr, 0.12).addScaledVector(_di, -0.02), volta = maoE.clone();
-      const et = [[0, volta], [0.16, pente], [0.28, pente.clone().addScaledVector(_up, -0.1)], [0.44, cinto], [0.6, pente.clone().addScaledVector(_up, -0.08)], [0.66, pente], [0.8, pente.clone().addScaledVector(_up, 0.12).addScaledVector(dir, 0.04)], [0.9, pente.clone().addScaledVector(_up, 0.12).addScaledVector(dir, -0.05)], [1, volta]];
-      for (let i = 0; i < et.length - 1; i++) if (rk >= et[i][0] && rk <= et[i + 1][0]) { const x = (rk - et[i][0]) / (et[i + 1][0] - et[i][0]); maoE.copy(et[i][1]).lerp(et[i + 1][1], x * x * (3 - 2 * x)); break; }
-    }
-    const poloE = omE.clone().addScaledVector(_up, -0.7).addScaledVector(_di, -0.45);
-    ik2(o.omE, o.cotE, o.maoE, maoE, poloE, A.mira * (p.umaMao ? 0 : 1));
-  }
-  if (p.armaMao?.visible) { // cano na direção da mira
-    const yaw = Math.atan2(_fr.x, _fr.z);
-    o.maoD.getWorldQuaternion(_q2);
-    _q.setFromEuler(new THREE.Euler(-Math.PI / 2 + (p.pitch || 0), yaw, 0, 'YXZ'));
-    p.armaMao.quaternion.copy(_q2.invert().multiply(_q));
-    o.maoD.getWorldScale(_e); p.armaMao.scale.set(1 / _e.x, 1 / _e.y, 1 / _e.z);
-  }
+  // arma de fogo: baixa (andando) ou na mira, com troca suave entre as duas; a pegada das mãos fica em pegada.js
+  posFogo(p, A, dt);
   posLuta(p, A, dt);
   // soco antigo (NPC): braço vai à frente por IK e o tronco gira junto
   if (!p.golpeInfo && A.golpeT > 0 && A.queda < 0.1) {
@@ -386,6 +354,54 @@ function posCamadas(p, A, dt) {
   }
 }
 
+const _D0 = new THREE.Vector3(), _G0 = new THREE.Vector3(), _U0 = new THREE.Vector3(), _D1 = new THREE.Vector3(), _G1 = new THREE.Vector3(), _U1 = new THREE.Vector3(), _pD = new THREE.Vector3(), _pE = new THREE.Vector3(), _oD = new THREE.Vector3(), _oE = new THREE.Vector3(), _cen = new THREE.Vector3(), _mv = new THREE.Vector3(), _ext = { alvo: new THREE.Vector3(), k: 0 };
+function posFogo(p, A, dt) {
+  const o = p.ossos, id = p.armaId, fogo = p.suporte && p.tipoArma && p.tipoArma !== 'corpo' && CABO[id];
+  const m = fogo && A.queda < 0.1 ? ease(Math.max(0, Math.min(1, A.mira))) : 0, longa = p.tipoArma === 'longa';
+  // saque: 0 → 0,5 a mão vai buscar (na cintura ou nas costas), 0,5 → 1 traz a arma
+  const sk = p.saqueK != null && A.queda < 0.1 ? Math.sin(Math.min(1, p.saqueK) * Math.PI) : 0;
+  if (m > 0.01) {
+    const pit = (p.pitch || 0) * m;
+    for (const s of [o.col1, o.col2]) girarMundo(s, _q.setFromAxisAngle(_di, -pit * 0.4));
+    // arma longa: o corpo fica meio de lado, ombro direito atrás, e a cabeça volta para a mira encostando o rosto na coronha
+    if (longa) { girarMundo(o.col0, _q.setFromAxisAngle(_up, -0.3 * m)); girarMundo(o.col1, _q.setFromAxisAngle(_up, -0.5 * m)); girarMundo(o.col2, _q.setFromAxisAngle(_up, -0.28 * m)); girarMundo(o.claE, _q.setFromAxisAngle(_up, -0.5 * m)); girarMundo(o.pesc, _q.setFromAxisAngle(_up, 0.95 * m)); girarMundo(o.cab, _q.setFromAxisAngle(_fr, 0.16 * m)); girarMundo(o.cab, _q.setFromAxisAngle(_di, -0.14 * m)); }
+    girarMundo(o.cab, _q.setFromAxisAngle(_di, -pit * 0.16));
+    const rec = p.recuo || 0; if (Math.abs(rec) > 0.005) { girarMundo(o.col1, _q.setFromAxisAngle(_di, rec * (longa ? 0.22 : 0.12))); girarMundo(o.col2, _q.setFromAxisAngle(_up, -rec * (longa ? 0.2 : 0.06))); }
+  }
+  if (fogo) {
+    o.omD.getWorldPosition(_oD); o.omE.getWorldPosition(_oE); _cen.addVectors(_oD, _oE).multiplyScalar(0.5);
+    const rec = p.recuo || 0, rk = p.recargaK, inc = rk != null ? Math.min(1, rk / 0.15, (1 - rk) / 0.15) : 0, [hf, hu] = CABO[id];
+    if (longa || m > 0.01) {
+      // na mira
+      _D1.copy(_fr).applyAxisAngle(_di, -(p.pitch || 0)); _U1.crossVectors(_di, _D1);
+      if (longa) { const [cf, cu] = CORONHA[id]; _G1.copy(_oD).addScaledVector(_D1, -0.005 + hf - cf - rec * 0.05).addScaledVector(_U1, hu - cu + 0.045).addScaledVector(_di, -0.045); }
+      else _G1.copy(_cen).addScaledVector(_D1, 0.5 - rec * 0.1 - inc * 0.17).addScaledVector(_up, 0.09 + rec * 0.06 - inc * 0.14).addScaledVector(_di, 0.02 + inc * 0.05);
+      if (p.bombaK != null && id === 'sniper') _G1.addScaledVector(_D1, -0.05 * Math.sin(p.bombaK * Math.PI)).addScaledVector(_di, 0.02 * Math.sin(p.bombaK * Math.PI));
+      _D1.applyAxisAngle(_di, rec * (longa ? 0.28 : 0.75) + inc * 0.4).applyAxisAngle(_up, inc * 0.3); _U1.crossVectors(_di, _D1).normalize(); // o cano sobe no coice e na recarga
+      // baixa: atravessada na frente do corpo
+      _D0.copy(_up).multiplyScalar(0.62).addScaledVector(_di, -0.68).addScaledVector(_fr, 0.38).normalize(); _U0.copy(_up).multiplyScalar(0.7).addScaledVector(_di, 0.7);
+      _G0.copy(_oD).addScaledVector(_up, -0.37).addScaledVector(_fr, 0.17).addScaledVector(_di, -0.02);
+      _G1.lerpVectors(_G0, _G1, longa ? m : 1); _D1.lerpVectors(_D0, _D1, longa ? m : 1).normalize(); _U1.lerpVectors(_U0, _U1, longa ? m : 1);
+      _pD.copy(_oD).addScaledVector(_up, -0.7).addScaledVector(_di, longa ? 0.55 : 0.3).addScaledVector(_fr, longa ? -0.35 : -0.1); _pE.copy(_oE).addScaledVector(_up, -0.7).addScaledVector(_di, -0.3);
+      let ext = null;
+      if (rk != null) { // recarga: a mão esquerda tira o pente, busca outro na cintura, encaixa e volta
+        const pent = new THREE.Vector3().copy(_G1).addScaledVector(_D1, longa ? 0.2 : -0.02).addScaledVector(_U1, longa ? -0.15 : -0.19), cinto = _oE.clone().addScaledVector(_up, -0.5).addScaledVector(_fr, 0.12), baixo = pent.clone().addScaledVector(_up, -0.1), cima = pent.clone().addScaledVector(_U1, 0.2);
+        const et = [[0, pent, 0], [0.16, pent, 1], [0.28, baixo, 1], [0.44, cinto, 1], [0.6, baixo, 1], [0.66, pent, 1], [0.8, cima, 1], [0.9, cima, 1], [1, cima, 0]];
+        for (let i = 0; i < et.length - 1; i++) if (rk >= et[i][0] && rk <= et[i + 1][0]) { const x = ease((rk - et[i][0]) / (et[i + 1][0] - et[i][0])); _ext.alvo.lerpVectors(et[i][1], et[i + 1][1], x); _ext.k = et[i][2] + (et[i + 1][2] - et[i][2]) * x; ext = _ext; break; }
+      } p.telha = p.bombaK != null && id === 'escopeta' ? Math.sin(p.bombaK * Math.PI) * 0.1 : 0;
+      const w = (longa ? 1 : m) * (1 - sk);
+      segurarFogo(p, id, ik2, _G1, _D1, _U1, w, w * (p.umaMao ? 0 : 1), _pD, _pE, ext);
+    } else { armaSolta(p, id, 0); fecharMao(p, -1, null); }
+  } else if (p.maoFechada && !p.armaCorpo) { fecharMao(p, 1, null); fecharMao(p, -1, null); p.maoFechada = false; }
+  if (fogo) p.maoFechada = true;
+  if (sk > 0.01) {
+    o.omD.getWorldPosition(_oD);
+    if (p.saqueCostas) { _mv.copy(_oD).addScaledVector(_fr, -0.13).addScaledVector(_up, 0.14).addScaledVector(_di, -0.06); _pD.copy(_oD).addScaledVector(_up, 0.6).addScaledVector(_di, 0.35).addScaledVector(_fr, 0.35); }
+    else { o.pelve.getWorldPosition(_mv); _mv.addScaledVector(_di, 0.2).addScaledVector(_fr, -0.1).addScaledVector(_up, 0.1); _pD.copy(_oD).addScaledVector(_fr, -0.7).addScaledVector(_di, 0.35).addScaledVector(_up, -0.3); }
+    ik2(o.omD, o.cotD, o.maoD, _mv, _pD, sk);
+  }
+}
+
 // ---------------------------------------------------------------------------------------
 // luta e porte de arma (jogador): arma baixa andando, guarda de briga e golpes em combo.
 // Posições em relação ao ombro: f = frente, u = cima, d = para fora do lado do braço.
@@ -412,9 +428,20 @@ const GOLPES = {
 GOLPES.taco = GOLPES.facao;
 const ease = (x) => x * x * (3 - 2 * x), saida = (x) => 1 - (1 - x) * (1 - x);
 const mistura = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+// facão, taco e punho fechado: depois que o braço está no lugar, a mão segura o cabo e a lâmina acompanha
+const _la = new THREE.Vector3(), _lb = new THREE.Vector3();
+function pegaCorpo(p, A, gi, noGolpe = false) {
+  if (gi && !noGolpe) return; const o = p.ossos, id = p.armaCorpo, arma = p.suporte && (id === 'facao' || id === 'taco'), g = Math.max(A.guardaW || 0, gi ? 1 : 0);
+  if (!arma) { if (id === 'soco' || gi) { if (g > 0.03) { fecharMao(p, 1, 'punho', g); fecharMao(p, -1, 'punho', g); p.maoFechada = true; } else if (p.maoFechada && !p.tipoArmaFogo) { fecharMao(p, 1, null); fecharMao(p, -1, null); p.maoFechada = false; } } return; }
+  p.maoFechada = true;
+  if (g < 0.03) { armaSolta(p, id, id === 'taco' ? 0.95 : 0.55); fecharMao(p, -1, null); return; }
+  if (gi && gi.t > 0.12 && gi.t < 0.85) { o.omD.getWorldPosition(_la); o.maoD.getWorldPosition(_lb); _la.subVectors(_lb, _la).normalize(); _la.addScaledVector(_up, gi.t < 0.3 ? 0.9 : 0.25); } // no golpe a lâmina segue o braço
+  else if (id === 'taco') _la.copy(_up).multiplyScalar(0.85).addScaledVector(_fr, -0.35).addScaledVector(_di, 0.2); else _la.copy(_fr).multiplyScalar(0.55).addScaledVector(_up, 0.8).addScaledVector(_di, -0.15);
+  segurarCorpo(p, id, _la, g, ik2, id === 'taco' ? g : 0); if (id === 'facao') fecharMao(p, -1, 'punho', g);
+}
 function posLuta(p, A, dt) {
   const o = p.ossos;
-  if (A.queda >= 0.1) { A.portaW = 0; A.guardaW = 0; return; }
+  if (A.queda >= 0.1) { A.guardaW = 0; return; }
   // voadora: corpo deitando para trás, perna direita esticada no peito do alvo, a outra dobrada, braços abertos
   if (p.voadora != null) {
     const k = p.voadora, w = Math.min(1, k / 0.2) * (k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1);
@@ -426,18 +453,8 @@ function posLuta(p, A, dt) {
     for (const [om, cot, mao, s] of [[o.omD, o.cotD, o.maoD, 1], [o.omE, o.cotE, o.maoE, -1]]) {
       ik2(om, cot, mao, relOmbro(_g1, om, -0.1, 0.15, 0.5, s), relOmbro(_g2, om, -0.3, -0.2, 0.3, s), w);
     }
-    A.portaW = 0; A.guardaW = 0;
+    A.guardaW = 0;
     return;
-  }
-  // 1) arma baixa andando (sem mirar): pistola ao lado da perna, arma longa atravessada no peito
-  if (p.porta) A.portaTipo = p.porta;
-  A.portaW = (A.portaW || 0) + ((p.porta && A.mira < 0.5 ? 1 : 0) - (A.portaW || 0)) * Math.min(1, dt * 8);
-  if (A.portaW > 0.01) {
-    const w = A.portaW;
-    if (A.portaTipo === 'longa') {
-      ik2(o.omD, o.cotD, o.maoD, relOmbro(_g1, o.omD, 0.16, -0.36, -0.02, 1), relOmbro(_g2, o.omD, -0.3, -0.6, 0.4, 1), w);
-      ik2(o.omE, o.cotE, o.maoE, relOmbro(_g1, o.omE, 0.3, -0.12, -0.2, -1), relOmbro(_g2, o.omE, -0.2, -0.6, 0.5, -1), w);
-    } else ik2(o.omD, o.cotD, o.maoD, relOmbro(_g1, o.omD, 0.1, -0.5, 0.06, 1), relOmbro(_g2, o.omD, -0.3, -0.4, 0.3, 1), w * 0.9);
   }
   // 2) guarda: punhos na altura do rosto, cotovelos dobrados, corpo meio de lado, balançando
   const tipo = GUARDA[p.armaCorpo] ? p.armaCorpo : 'soco';
@@ -453,6 +470,7 @@ function posLuta(p, A, dt) {
   }
   // 3) golpe do combo: arma o braço (antecipa), bate rápido, segura um instante e volta para a guarda
   const gi = p.golpeInfo;
+  pegaCorpo(p, A, gi);
   if (!gi) return;
   const L = (GOLPES[gi.tipo] || GOLPES.soco)[gi.n] || GOLPES.soco[0];
   const [lado, S, E, tw0, tw1, pl] = L, t = Math.max(0, Math.min(1, gi.t));
@@ -468,10 +486,7 @@ function posLuta(p, A, dt) {
   const [om, cot, mao] = lado > 0 ? [o.omD, o.cotD, o.maoD] : [o.omE, o.cotE, o.maoE];
   relOmbro(_g1, om, pos[0], pos[1], pos[2], lado);
   ik2(om, cot, mao, _g1, relOmbro(_g2, om, pl[0], pl[1], pl[2], lado), k);
-  if (gi.tipo === 'taco') { // taco: a mão esquerda segura logo abaixo da direita
-    o.maoD.getWorldPosition(_g3); _g3.addScaledVector(_up, -0.1).addScaledVector(_di, -0.04);
-    ik2(o.omE, o.cotE, o.maoE, _g3, relOmbro(_g2, o.omE, 0, -0.6, 0.4, -1), k);
-  }
+  pegaCorpo(p, A, gi, true);
 }
 
 // ---------------------------------------------------------------------------------------

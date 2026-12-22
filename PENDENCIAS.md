@@ -139,3 +139,6 @@ Parte 24 (jogo): polícia com regra; movimento do personagem pelo San Andreas.
 
 ## FEITO na Parte 28 (22/12, pedido de 11:44)
 Missões com dinheiro na tela, Hey! Burguer e duas pizzarias com interior, física de entrar/sair/puxar motorista. Falta foto de dentro da Hey! para deixar igual.
+
+## FEITO na Parte 29 (22/12, pedido de 12:19)
+Gangues (Cidade Alta, Bom Nome, Luís Alves/Roçado; nomes inventados), parceiros, tomada de bairro e pegada das armas refeita. Ideias se ele pedir: rival tentar retomar o bairro, parceiro atirar de dentro do carro, roupa da turma no jogador, pichação.
