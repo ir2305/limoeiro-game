@@ -24,7 +24,7 @@ const feminino = (n) => /Female/.test(n);
 const VEL = { WalkSlow: 0.95, Walk: 1.15, WalkFast: 1.45, Run: 2.2, RunFast: 3.2 };
 const CLIPES = {
   m: { Idle: 'm_idle_neutral_01', Idle2: 'm_idle_look_around_01', WalkSlow: 'm_walk_slow_01', Walk: 'm_walk_neutral_01', WalkFast: 'm_walk_fast_01', Run: 'm_run_neutral_01', RunFast: 'm_run_fast_01', Sit: 'm_sit_chair_idle_neutral_01' },
-  f: { Idle: 'f_idle_neutral_01', Idle2: 'f_idle_look_around_01', WalkSlow: 'f_walk_slow_01', Walk: 'f_walk_neutral_01', WalkFast: 'f_walk_neutral_01', Run: 'f_run_neutral_01', RunFast: 'f_run_neutral_01', Sit: 'm_sit_chair_idle_neutral_01' },
+  f: { Idle: 'f_idle_neutral_01', Idle2: 'f_idle_look_around_01', WalkSlow: 'f_walk_slow_01', Walk: 'f_walk_neutral_01', WalkFast: 'f_walk_neutral_01', Run: 'f_run_neutral_01', RunFast: 'm_run_fast_01', Sit: 'm_sit_chair_idle_neutral_01' },
 };
 
 export const RB = { pronto: false, bases: {}, clipes: { m: {}, f: {} }, civis: [], escala: 0.01, vel: VEL, carregando: 0 };
@@ -52,6 +52,29 @@ function prepararBase(c) {
   return c;
 }
 
+// acha, em cada passo capturado, o instante em que o pé direito está mais à frente. Com isso andar e correr
+// ficam no mesmo compasso na hora de misturar (fora de compasso as pernas se anulavam e a pessoa deslizava)
+const PASSOS = ['WalkSlow', 'Walk', 'WalkFast', 'Run', 'RunFast'];
+function medirPassos() {
+  const a = new THREE.Vector3(), b = new THREE.Vector3();
+  for (const [s, base] of [['m', RB.bases[CIVIS_RB[0]]], ['f', RB.bases[CIVIS_RB[1]] || RB.bases[CIVIS_RB[0]]]]) {
+    const m = clonarEsqueleto(base), mix = new THREE.AnimationMixer(m);
+    const pd = m.getObjectByName('Bip01_R_Foot'), pe = m.getObjectByName('Bip01_L_Foot');
+    for (const n of PASSOS) {
+      const c = RB.clipes[s][n]; if (!c || !pd || !pe) continue;
+      const ac = mix.clipAction(c); ac.play();
+      let co = 0, se = 0; // primeira harmônica da distância entre os pés: dá o compasso sem ruído
+      for (let i = 0; i < 24; i++) {
+        ac.time = c.duration * i / 24; mix.update(0); m.updateMatrixWorld(true);
+        pd.getWorldPosition(a); pe.getWorldPosition(b); const f = a.z - b.z, w = i / 24 * Math.PI * 2;
+        co += f * Math.cos(w); se += f * Math.sin(w);
+      }
+      ac.stop(); mix.uncacheAction(c);
+      c.userData = { ...(c.userData || {}), fase0: ((Math.atan2(se, co) / (Math.PI * 2)) % 1 + 1) % 1 };
+    }
+  }
+}
+
 // baixa primeiro as animações e um punhado de corpos (o jogo já começa), o resto vem depois
 export async function carregarRB(primeiros = 10) {
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
@@ -73,7 +96,12 @@ export async function carregarRB(primeiros = 10) {
       for (let i = 0; i < v.length; i += 3) v[i + 2] = 0;
       c.userData = { vel: (z1 - z0) / Math.max(0.1, c.duration) };
     }
-    for (const s of ['m', 'f']) for (const [k, v] of Object.entries(CLIPES[s])) if (v === nome) RB.clipes[s][k] = c;
+    for (const s of ['m', 'f']) for (const [k, v] of Object.entries(CLIPES[s])) if (v === nome) {
+      // a mesma captura em dois nomes (andar e andar rápido) precisa ser uma cópia: com o mesmo clipe o three.js
+      // devolve a mesma ação e um nome apagava o peso do outro. A pessoa corria sem mexer as pernas ("alma")
+      const rep = Object.values(RB.clipes[s]).includes(c), k2 = rep ? c.clone() : c; if (rep) k2.userData = c.userData;
+      RB.clipes[s][k] = k2;
+    }
   }
   const corpo = async (n) => {
     const j = await ler(n);
@@ -86,6 +114,7 @@ export async function carregarRB(primeiros = 10) {
   const b0 = RB.bases[CIVIS_RB[0]]; b0.updateMatrixWorld(true);
   const bx = new THREE.Box3().setFromObject(b0, true);
   RB.escala = 1.76 / Math.max(0.1, bx.max.y - bx.min.y);
+  medirPassos();
   RB.civis = CIVIS_RB.filter((n) => RB.bases[n]);
   RB.pronto = true;
   // o resto chega aos poucos, sem travar o jogo
@@ -187,6 +216,14 @@ class AnimRB {
       if (w < 0.002 && alvo === 0) w = 0;
       this.pesos[n] = w; a.setEffectiveWeight(w);
       a.timeScale = this.vels[n] ?? 1;
+    }
+    // todos os passos no mesmo compasso: uma fase só para o corpo, cada captura entra no ponto certo dela
+    let pw = 0, vf = 0;
+    for (const n of PASSOS) { const w = this.pesos[n]; if (w > 0) { pw += w; vf += w * this.acoes[n].timeScale / this.clipes[n].duration; } }
+    if (pw > 0) this.fasePasso = (((this.fasePasso ?? Math.random()) + dt * vf / pw) % 1 + 1) % 1;
+    for (const n of PASSOS) {
+      const a = this.acoes[n]; if (!a) continue;
+      a.timeScale = 0; a.time = (((this.fasePasso ?? 0) + (this.clipes[n].userData?.fase0 || 0)) % 1) * this.clipes[n].duration;
     }
     this.mixer.update(dt);
     // ----- camadas por cima da animação capturada -----
