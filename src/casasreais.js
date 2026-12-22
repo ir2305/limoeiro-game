@@ -113,7 +113,7 @@ const ESTILOS = {
   // armazém do Centro: fachada branca em degraus, pilares de cimento e três portas de aço (Rua Cel. Malveira)
   armazem(L, q) {
     const { w, d, b, r } = q, [cor, pil] = um([['#f4f5f6', '#a7a297'], ['#a9cfa6', '#e9f2e6'], ['#f2c94c', '#ffffff'], ['#efe3cd', '#b5533c'], ['#dfe3ea', '#2f4f8a'], ['#f0e9da', '#8a8478']], r), f = d / 2, H = b + 4.9, fz = f + 0.02;
-    L(C, cor, 0, 0, 0, { sx: w, sy: H - 0.5, sz: d }); L(C, '#8f979c', 0, H - 0.5, -0.3, { sx: w - 0.2, sy: 0.3, sz: d - 0.8, mat: 'metal' }); L(C, cor, 0, H - 0.6, f - 0.14, { sx: w, sy: 1.3, sz: 0.28 }); L(C, cor, 0, H + 0.7, f - 0.14, { sx: w * 0.58, sy: 0.7, sz: 0.28 });
+    L(C, cor, 0, 0, 0, { sx: w, sy: H - 0.5, sz: d }); L(C, '#8f979c', 0, H - 0.5, -0.3, { sx: w - 0.2, sy: 0.3, sz: d - 0.8, mat: 'metal' }); if (r() < 0.7) telhadoEscondido(L, H - 0.45, w, d, cor, r()); L(C, cor, 0, H - 0.6, f - 0.14, { sx: w, sy: 1.3, sz: 0.28 }); L(C, cor, 0, H + 0.7, f - 0.14, { sx: w * 0.58, sy: 0.7, sz: 0.28 });
     L(C, '#ffffff', 0, H + 0.62, f - 0.12, { sx: w + 0.12, sy: 0.12, sz: 0.4 }); L(C, '#ffffff', 0, H + 1.36, f - 0.12, { sx: w * 0.6, sy: 0.12, sz: 0.4 }); L(C, '#ffffff', 0, b + 3.55, fz, { sx: w, sy: 0.1, sz: 0.12 }); L(C, '#ffffff', 0, b + 4.5, fz, { sx: w, sy: 0.1, sz: 0.12 });
     const V = [-0.5, -0.17, 0.17, 0.5]; V.forEach((x, i) => L(C, pil, x * (w - 0.35), 0, fz + 0.03, { sx: 0.36, sy: b + (i === 1 || i === 2 ? 6.35 : 5.6), sz: 0.16 }));
     for (let i = 0; i < 3; i++) { const x0 = V[i] * (w - 0.35) + 0.2, x1 = V[i + 1] * (w - 0.35) - 0.2, x = (x0 + x1) / 2, gw = x1 - x0, ab = r() < 0.45 ? 1.2 + r() : 0; L(C, '#1b1a18', x, b, fz - 0.005, { sx: gw, sy: 2.9, sz: 0.03 }); if (ab) for (let k = 0; k < 3; k++) L(C, um(['#d62828', '#f4a261', '#2a9d8f', '#e9c46a', '#457b9d', '#efe9dc'], r), x - gw / 2 + 0.35 + k * (gw - 0.7) / 2, b, fz + 0.02, { sx: 0.5, sy: 0.6 + r() * 0.8, sz: 0.06 }); L(C, '#7d848b', x, b + ab, fz + 0.03, { sx: gw, sy: 2.9 - ab, sz: 0.05, mat: 'metal' }); for (let y = b + ab + 0.08; y < b + 2.85; y += 0.13) L(C, '#98a0a7', x, y, fz + 0.065, { sx: gw, sy: 0.04, sz: 0.03, mat: 'metal', det: true }); }
@@ -130,6 +130,12 @@ const MISTURA = {
 export function sortearEstilo(tipo, comercio, r) {
   const t = r(); if (comercio) return tipo === 'centro' && t < 0.42 ? 'armazem' : null;
   let s = 0; for (const [n, p] of MISTURA[tipo]) if (t < (s += p)) return n; return null; // null = os modelos de antes
+}
+// telhado de barro atrás da platibanda: da rua quase não se vê, do alto a cidade fica laranja como na foto de satélite
+export function telhadoEscondido(L, y, w, d, parede, s) {
+  const rh = Math.min(2.1, 0.75 + d * 0.085), cor = TELHA[Math.floor(s * 97) % TELHA.length], dd = d - 0.35;
+  L(PECA.duasAguas, cor, 0, y, -0.16, { sx: dd, sy: rh, sz: w - 0.1, ry: Math.PI / 2, mat: 'telha' });
+  for (const q of [-1, 1]) L(PECA.duasAguas, parede, q * (w / 2 - 0.05), y + 0.06, -0.16, { sx: dd, sy: rh, sz: 0.1, ry: Math.PI / 2 });
 }
 export { garagem, janelaGrade, porta, gradeSacada, telhado, mofo, esc };
 export const casaReal = (estilo, L, q) => ESTILOS[estilo](L, q);

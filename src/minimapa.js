@@ -1,7 +1,7 @@
 // Minimapa no canto da tela (gira junto com a câmera, estilo GTA) e o mapa grande
 import { LOJAS_REAIS } from './comercio.js';
-import { MUNDO, alturaTerreno, nivelAgua, rioX, PONTES, BARRAGEM } from './terreno.js';
-import { HAMBURGUERIAS, CAMPO, IFCE, ARENINHA, LOJAS_MOTO } from './marcos.js';
+import { MUNDO, alturaTerreno, nivelAgua, rioX, PONTES, BARRAGEM, MATO, matoN, matoS } from './terreno.js';
+import { HAMBURGUERIAS, IFCE, ARENINHA, LOJAS_MOTO } from './marcos.js';
 import { RODOVIARIA, PRACA_CA, IGREJA_CA, ABATEDOURO, CAIXA_DAGUA, HEY, XADREZ, POSTO } from './lugares.js';
 import { ESTRADAS, ESTRADAS_FORA } from './estradas.js';
 import { BAIRROS, bairroEm } from './bairros.js';
@@ -82,7 +82,7 @@ export function criarMinimapa(canvas) {
   for (const q of [PRACA_COLUNA]) g.fillRect(m2p(q.x0), m2q(q.z0), (q.x1 - q.x0) * ESC, (q.z1 - q.z0) * ESC);
   for (const [q, w, d] of [[PRACA_CA, 26, 27], [XADREZ, 40, 15], [{ x: -13, z: 271 }, 53, 21]]) g.fillRect(m2p(q.x - w / 2), m2q(q.z - d / 2), w * ESC, d * ESC);
   g.fillStyle = '#4fae5a';
-  g.fillRect(m2p(CAMPO.x - 23), m2q(CAMPO.z - 16), 46 * ESC, 32 * ESC);
+  g.fillStyle = '#2f7a3a'; g.beginPath(); [[MATO.x0, matoN(MATO.x0)], [MATO.x1, matoN(MATO.x1)], [MATO.x1, matoS(MATO.x1)], [MATO.x0, matoS(MATO.x0)]].forEach(([x, z], i) => (i ? g.lineTo(m2p(x), m2q(z)) : g.moveTo(m2p(x), m2q(z)))); g.fill(); g.fillStyle = '#4fae5a';
   g.fillRect(m2p(ARENINHA.x - 14), m2q(ARENINHA.z - 8), 28 * ESC, 16 * ESC);
   // ícones
   const icone = (x, z, cor, letra, r = 13) => {
@@ -92,6 +92,7 @@ export function criarMinimapa(canvas) {
     g.fillText(letra, m2p(x), m2q(z) + 1);
   };
   icone(CATEDRAL.x, CATEDRAL.z, '#3d6fb4', '✝');
+  icone(-20.5, 115.5, '#c08a2e', '✝', 11); icone(MATO.px, 296, '#1f5e2c', '♣', 12); icone(251, 356, '#17181a', 'DM', 10); icone(-184, 829, '#2f8fc4', '♥', 11); // Santo Antônio, Campo Florestal, Demacia e praça da fonte
   icone(MERCADO.x, MERCADO.z, '#c0662b', 'M');
   icone(COLUNA.x, COLUNA.z - 10, '#6a4c93', '◷');
   icone(BARRAGEM.x, BARRAGEM.z - 22, '#1f5f8b', '≈');

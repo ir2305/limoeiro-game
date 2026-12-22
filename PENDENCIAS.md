@@ -175,3 +175,6 @@ João Maria de Freitas (do rio à José Osterne e além), Clóvis Alexandrino da
 4. Matriz: Farmácia Bons Amigos está em (-31,40), lado leste da Cel. Antônio Joaquim; o certo é a esquina OESTE, (-46,36), de cara para o cruzeiro e a frente da igreja. A Serafim passa dos dois lados da igreja e atrás tem a Praça Raimundo Estácio. Ruas da Matriz são tortas e desencontradas.
 5. Praça do Bom Nome (499,-368), Policlínica, Fórum, Colégio Diocesano, hospital, Bandeirão (estádio).
 6. Geral: telhado de barro na maioria das casas (satélite quase todo laranja), nim podado, muro com portão, calçada alta.
+
+## FEITO na Parte 34 (22/12, "pode começar" das 18:52): itens 1, 2, 3 e telhados do plano + Igreja de Santo Antônio
+Falta do plano: 4 (ruas da Matriz e Bons Amigos), 5 (Praça do Bom Nome, Policlínica, Fórum, Diocesano, Bandeirão), calçada alta. CREA e churrascaria da rotatória não foram feitos.

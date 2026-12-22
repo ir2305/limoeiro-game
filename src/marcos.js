@@ -11,7 +11,6 @@ import { sombraCasa } from './sombras.js';
 import { rng } from './util.js';
 
 // Rodoviária: mais para o sul, no caminho da rotatória (Rua Sindulfo Chaves), com espaço em volta
-export const CAMPO = { x: 267, z: 301 }; // Campo Florestal, a leste da Rua Estevam Remígio
 // Cidade Alta (ao longo da CE-265): praça no meio, do lado direito de quem vai para o Centro (sul),
 // a Igreja do Divino Espírito Santo duas ruas atrás dela, e o abatedouro depois da curva suave, antes da ponte
 export const ARENINHA = { x: X(690), z: ZCA + 178 };
@@ -46,27 +45,6 @@ function hamburguerias(cons, cena, r) {
       cons.add(PECA.cone, l.cores[0], mx, h + 2.2, mz, { sx: 1.3, sy: 0.5, sz: 1.3 }); // guarda-sol
     }
   }
-}
-
-// Campo de futebol de terra batida com grama nas bordas
-function campo(cons, r) {
-  const { x, z } = CAMPO;
-  const h = chao(x, z).h;
-  reservar(x - 26, z - 21, x + 26, z + 21);
-  cons.add(PECA.caixa, '#7da344', x, h - 0.25, z, { sx: 52, sy: 0.33, sz: 41 });
-  cons.add(PECA.caixa, '#b59466', x, h - 0.2, z, { sx: 46, sy: 0.33, sz: 32 });
-  const linha = (lx, lz, sx, sz) => cons.add(PECA.caixa, '#f2f2ee', x + lx, h + 0.1, z + lz, { sx, sy: 0.04, sz });
-  linha(0, -15.8, 44, 0.25); linha(0, 15.8, 44, 0.25); linha(-21.8, 0, 0.25, 31.6); linha(21.8, 0, 0.25, 31.6); linha(0, 0, 0.25, 31.6);
-  for (const s of [-1, 1]) {
-    const gx = x + s * 21.8;
-    cons.add(PECA.caixa, '#ffffff', gx, h, z - 3, { sx: 0.15, sy: 2.2, sz: 0.15 });
-    cons.add(PECA.caixa, '#ffffff', gx, h, z + 3, { sx: 0.15, sy: 2.2, sz: 0.15 });
-    cons.add(PECA.caixa, '#ffffff', gx, h + 2.2, z, { sx: 0.15, sy: 0.15, sz: 6.15 });
-    addCaixa(gx - 0.2, z - 3.2, gx + 0.2, z - 2.8); addCaixa(gx - 0.2, z + 2.8, gx + 0.2, z + 3.2);
-  }
-  // arquibancada simples
-  for (let i = 0; i < 3; i++) cons.add(PECA.caixa, '#bdb7aa', x, h, z + 17 + i * 0.8, { sx: 30, sy: 0.45 + i * 0.45, sz: 0.8 });
-  addCaixa(x - 15, z + 16.5, x + 15, z + 19.5);
 }
 
 // Cidade Alta: praça, areninha e o IFCE
@@ -177,7 +155,6 @@ export function criarMarcos(cena, cons) {
   const r = rng(4321);
   rotatoria(cons, cena, r);
   hamburguerias(cons, cena, r);
-  campo(cons, r);
   cidadeAlta(cons, cena, r);
   lojasDeMoto(cons, cena, r);
 }

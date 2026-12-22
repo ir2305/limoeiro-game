@@ -89,7 +89,8 @@ export const ESTRADAS = [
   { tipo: 'rua', w: 8, pts: [[235, 206], [543, 215]] },
   { tipo: 'rua', w: 8, pts: [[235, 251.5], [410, 262], [538, 264]] },
   { tipo: 'rua', w: 8, pts: [[235, 341], [360, 345], [526, 346]] },
-  { nome: 'Rua Joaquim Evaristo Gadelha', tipo: 'rua', w: 8, pts: [[300, -226], [300, -110], [300, 408], [300, 934]] },
+  { nome: 'Rua Joaquim Evaristo Gadelha', tipo: 'rua', w: 8, pts: [[300, -226], [300, -110], [300, 255.4]] }, // para no Campo Florestal
+  { nome: 'Rua Joaquim Evaristo Gadelha', tipo: 'rua', w: 8, pts: [[300, 343.1], [300, 408], [300, 934]] },
   { tipo: 'rua', w: 8, pts: [[370, -565], [370, -226], [370, 408], [370, 875]] },
   { tipo: 'rua', w: 8, pts: [[440, -520], [440, -230]] },
   { nome: 'Rua Dr. Gaspar de Oliveira', tipo: 'avenida', w: 10, pts: [[440, -230], [440, 92], [440, 408], [440, 741]] },

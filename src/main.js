@@ -11,6 +11,7 @@ import { criarMarcos } from './marcos.js';
 import { montarLetreiros } from './placas.js';
 import { criarLugares } from './lugares.js';
 import { criarSaida } from './saida.js';
+import { criarLugares2 } from './lugares2.js';
 import { criarRelevo } from './relevo.js';
 import { criarRuasReais, SOBROU } from './ruasreais.js';
 import { criarComercio, LOJAS_REAIS, FORA } from './comercio.js';
@@ -167,6 +168,7 @@ async function iniciar(salvo) {
   status('Erguendo a Catedral e a Praça da Matriz...'); await pausa();
   const atualizarRelogio = criarCentro(cena, cons);
   criarMarcos(cena, cons);
+  criarLugares2(cena, cons);
   criarLugares(cena, cons);
   criarSaida(cena, cons);
   criarPizzarias(cena, cons);

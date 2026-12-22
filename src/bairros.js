@@ -4,7 +4,7 @@ import { mergeGeometries } from '../lib/jsm/BufferGeometryUtils.js';
 import { PECA, local } from './construtor.js';
 import { chao, alturaTerreno, rioX, BARRAGEM, PONTES, distBanabuiu, distJaguaribe, distVarzea, distRios, zCE265, ZCA, X, MUNDO, BORDA, foraDoMundo, naPonte, dentroDe } from './terreno.js';
 import { ESTRADAS, CONTORNO, distRua, pertoDeOutra } from './estradas.js';
-import { casaReal, sortearEstilo } from './casasreais.js';
+import { casaReal, sortearEstilo, telhadoEscondido } from './casasreais.js';
 import { addCaixa, addCaixaGirada, livre, livreDeTudo, livreGirado, reservar } from './colisao.js';
 import { placa, letreiro } from './placas.js';
 import { arvoreRedonda, nim, carnauba, moita as arbusto, FOLHAGEM } from './plantas.js';
@@ -263,6 +263,7 @@ export function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx, nomeLoj
   } else {
     L(PECA.caixa, parede, 0, h, 0, { sx: w, sy: 0.7, sz: d });
     L(PECA.caixa, '#ffffff', 0, h + 0.55, d / 2 + 0.02, { sx: w, sy: 0.2, sz: 0.1 });
+    const sb = Math.abs(Math.sin(cx * 12.9898 + cz * 78.233) * 43758.5453) % 1; if (sb < 0.86) telhadoEscondido(L, h + 0.35, w, d, parede, sb); // quase todo telhado da cidade é de barro
     if (!comercio && r() < 0.35) L(PECA.cilindro, '#2f5fa0', w * 0.2, h + 0.7, -d * 0.2, { sx: 0.7, sy: 1.2, sz: 0.7 }); // caixa d'água
   }
   const fz = d / 2 + 0.04, base = desn;

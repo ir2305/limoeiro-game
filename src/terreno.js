@@ -155,6 +155,9 @@ export function alturaTerreno(x, z) {
 
 // Onde o jogador pisa (inclui pontes e barragem). ok=false: água funda ou longe demais
 // pisos elevados feitos à mão (adro da Matriz, degraus): retângulos com altura absoluta
+// Campo Florestal: a quadra de mata fechada entre a Cel. José Nunes e a João Maria de Freitas (px = a entrada)
+export const MATO = { x0: 242.4, x1: 363.2, px: 298 };
+export const matoN = (x) => 258.2 + (x - 235) * 0.06, matoS = (x) => 334.6 + (x - 235) * 0.03;
 export const PLATAFORMAS = []; // (com 'poli' = lista de pontos, o piso tem a forma dela)
 export function dentroDe(P, x, z) { let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, az] = P[i], [bx, bz] = P[j]; if (az > z !== bz > z && x < (bx - ax) * (z - az) / (bz - az) + ax) d = !d; } return d; }
 let _ao = 0;
@@ -225,6 +228,7 @@ function corChao(x, z, h, out) {
   const n = hash2(Math.floor(x / 6), Math.floor(z / 6));
   if (h < -2) out.copy(CORES.leito);
   else if (dr < 30) out.copy(CORES.areia);
+  else if (x > MATO.x0 && x < MATO.x1 && z > matoN(x) && z < matoS(x)) out.copy(CORES.varzea).lerp(CORES.arado, 0.35 + n * 0.3);
   else if (dv < 25) out.copy(CORES.varzea).lerp(CORES.grama, n * 0.5);
   else if (dr < 55) out.copy(CORES.grama).lerp(CORES.seco, (dr - 30) / 40 * 0.6);
   else if (x > -600 && x < -245 && z > -140 && z < 300) out.copy(CORES.sitio).lerp(CORES.grama, n * 0.5); // Sítio Ilha: verde

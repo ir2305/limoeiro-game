@@ -136,3 +136,7 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `ruasreais.js`: `joaoMaria()` e `clovisOeste()` (casa por casa, fotos de 2024). `testeira: true` na `fachada` = letreiro em caixa saltada.
 - `terreno.js` `aterro(x, z)`: a CE-265 fica mais alta que os lados (0,45 m na Cidade Alta, 2,2 m perto da ponte do Banabuiú, ~1,3 m até a rotatória). `relevo.js`: guard-rail e placas da cabeceira. Ciclofaixa vermelha na Cidade Alta em `criarEstradas`.
 - `jogo._lojas().SOBROU` = lotes que não couberam.
+
+## Parte 34: Campo Florestal, Demacia, praça da fonte, Igreja de Santo Antônio e telhados de barro
+- `src/lugares2.js`: `campoFlorestal` (limites em `MATO`, `matoN`, `matoS` no terreno.js; a Rua Joaquim Evaristo para na mata), `demacia`, `pracaDaFonte` (piso segue a beira das duas pistas com `distRua`; `FONTE`; `jato` = gotas na placa de vídeo), `igrejaSantoAntonio` (chamada em ruasreais.js; adro alto e escada em `PLATAFORMAS`).
+- `telhadoEscondido` (casasreais.js): telha de barro atrás da platibanda em ~86% dos prédios de teto reto. `laje: true` na `fachada` deixa o teto reto.

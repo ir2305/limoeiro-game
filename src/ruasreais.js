@@ -10,12 +10,15 @@ import { sombraCasa } from './sombras.js';
 import { registrarLampada } from './luzes.js';
 import { distRua } from './estradas.js';
 import { CASAS, PINTURAS } from './bairros.js';
-import { garagem, janelaGrade, porta, gradeSacada, telhado, mofo, esc } from './casasreais.js';
+import { telhadoEscondido, garagem, janelaGrade, porta, gradeSacada, telhado, mofo, esc } from './casasreais.js';
+import { igrejaSantoAntonio } from './lugares2.js';
 import { rng } from './util.js';
 
 const C = PECA.caixa;
 export const SOBROU = []; // lotes que não couberam (para teste)
 const base = (x, z, ry, w, d) => { let a = 1e9, b = -1e9; const c = Math.cos(ry), s = Math.sin(ry); for (const [p, q] of [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]]) { const h = alturaTerreno(x + p * c + q * s, z - p * s + q * c); a = Math.min(a, h); b = Math.max(b, h); } return [a - 0.15, b - a + 0.15]; };
+
+const barro = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); }; // sorteio fixo pelo lugar (não mexe no resto da cidade)
 
 // Fachada montada por andares. pav: uma palavra por andar, uma letra por vão:
 //  g portão de garagem · G porta de aço de loja · V vitrine · p porta · j janela com grade · b porta de sacada · - parede
@@ -42,7 +45,7 @@ export function fachada(cons, cena, r, o) {
   if (o.teto === 'telha') telhado(L, H, o.recuo ? 0.2 : 0, w, d, o.queda || 1.6, o.telha || '#c4673f', cor, 0.6);
   else if (o.teto === 'oitao') { L(PECA.duasAguas, '#b5573b', 0, H, -0.2, { sx: w + 0.3, sy: o.queda || 1.7, sz: d, mat: 'telha' }); L(PECA.duasAguas, cor, 0, H, f - 0.08, { sx: w + 0.5, sy: (o.queda || 1.7) + 0.25, sz: 0.24 }); }
   else if (o.teto === 'quatro') { L(C, '#5b3d28', 0, H - 0.05, 0, { sx: w + 0.9, sy: 0.08, sz: d + 0.9 }); L(PECA.telhado, '#c4623c', 0, H, 0, { sx: w + 1.2, sy: 2, sz: d + 1.2, mat: 'telha' }); }
-  else { const a = o.platibanda ?? 0.9; L(C, o.corPlat || cor, 0, H, f - 0.1, { sx: w, sy: a, sz: 0.24 }); L(C, o.corPlat || cor, 0, H, 0, { sx: w, sy: Math.min(a, 0.4), sz: d }); L(C, cor2, 0, H + a, f - 0.1, { sx: w + 0.12, sy: 0.12, sz: 0.36 }); top = H + a; }
+  else { const a = o.platibanda ?? 0.9; L(C, o.corPlat || cor, 0, H, f - 0.1, { sx: w, sy: a, sz: 0.24 }); L(C, o.corPlat || cor, 0, H, 0, { sx: w, sy: Math.min(a, 0.4), sz: d }); L(C, cor2, 0, H + a, f - 0.1, { sx: w + 0.12, sy: 0.12, sz: 0.36 }); top = H + a; if (!o.laje && barro(x, z) < 0.86) telhadoEscondido(L, H + Math.min(a, 0.4) - 0.35, w, d, cor, barro(z, x)); }
   if (o.faixa) L(C, o.faixa, 0, b, 0, { sx: w + 0.05, sy: o.altFaixa || 1, sz: d + 0.05 });
   if (o.quadro) { for (const s of [-1, 1]) L(C, o.quadro, s * (w / 2 - 0.2), 0, f + 0.05, { sx: 0.42, sy: top, sz: 0.24 }); L(C, o.quadro, 0, top - 0.35, f + 0.05, { sx: w, sy: 0.42, sz: 0.24 }); }
   if (o.telheiro) { L(C, o.telheiro, 0, b + 2.75, f + 0.95, { sx: w + 0.2, sy: 0.1, sz: 2.2, rx: 0.16, mat: 'metal' }); for (const s of [-0.48, 0, 0.48]) L(C, '#d9d5cb', s * w, b, f + 1.9, { sx: 0.12, sy: 2.65, sz: 0.12 }); }
@@ -84,20 +87,6 @@ export function lado(cons, cena, r, { ox, oz, ux, uz, ry }) {
   return A;
 }
 
-// igreja branca do lado sul da Remígio: frontão, óculo redondo, portas altas e o largo de cimento com o busto
-function igrejaDaRemigio(cons, cena, x, z) {
-  const W = 15, D = 25, A = 8.4, ry = Math.PI, [y0, b] = base(x, z, ry, W, D), L = local(cons, x, y0, z, ry), f = D / 2, cr = '#f6f0e0', br = '#ffffff';
-  if (!livreGirado(x, z, W, D, ry, 0)) { SOBROU.push(['igreja', x, z]); return; }
-  L(C, '#cfc7b6', 0, 0, 1, { sx: W + 3, sy: b + 0.35, sz: D + 3 }); L(C, cr, 0, 0, 0, { sx: W, sy: b + A, sz: D });
-  L(PECA.duasAguas, '#b5613f', 0, b + A, -0.3, { sx: W + 0.4, sy: 3.4, sz: D - 0.6, mat: 'telha' }); L(PECA.duasAguas, cr, 0, b + A, f - 0.15, { sx: W + 0.6, sy: 3.9, sz: 0.5 });
-  for (const [y, s] of [[b + A - 0.15, 0.5], [b + 4.2, 0.3]]) L(C, br, 0, y, 0, { sx: W + s, sy: 0.32, sz: D + s });
-  for (const s of [-1, 1]) { L(C, br, s * 3.75, b + A + 1.85, f + 0.18, { sx: 8.3, sy: 0.3, sz: 0.3, rz: -s * 0.475 }); L(C, br, s * (W / 2 - 0.35), b, f + 0.05, { sx: 0.7, sy: A, sz: 0.25 }); L(C, br, s * 2.6, b, f + 0.04, { sx: 0.45, sy: A, sz: 0.2 }); }
-  L(PECA.disco, br, 0, b + A + 1.5, f + 0.1, { sx: 1.05, sy: 0.2, sz: 1.05, rx: Math.PI / 2 }); L(PECA.disco, '#3b5a74', 0, b + A + 1.5, f + 0.22, { sx: 0.8, sy: 0.12, sz: 0.8, rx: Math.PI / 2 });
-  for (const lx of [-5.1, 0, 5.1]) { const g = lx ? 1.5 : 2.1, a = lx ? 3 : 3.5; L(C, br, lx, b, f + 0.08, { sx: g + 0.7, sy: a + 0.35, sz: 0.16 }); L(C, '#efe7d2', lx, b, f + 0.15, { sx: g, sy: a, sz: 0.1 }); L(C, '#d8cba8', lx, b, f + 0.21, { sx: 0.07, sy: a, sz: 0.04 }); L(C, br, lx, b + a + 0.4, f + 0.15, { sx: g + 1.1, sy: 0.2, sz: 0.4 }); L(C, br, lx, b + 5.1, f + 0.08, { sx: g + 0.5, sy: 2.4, sz: 0.14 }); L(C, '#e6dcc2', lx, b + 5.3, f + 0.15, { sx: g, sy: 2, sz: 0.08 }); L(C, '#3a4650', lx, b + 6.7, f + 0.18, { sx: g, sy: 0.6, sz: 0.06, mat: 'vidro' }); }
-  for (const s of [-1, 1]) { const S = local(cons, x, y0, z, ry + s * Math.PI / 2); for (const k of [-8, -3, 2, 7]) { S(C, br, k, b + 1.2, W / 2 + 0.05, { sx: 1.9, sy: 2.7, sz: 0.14 }); S(C, '#d9ccaa', k, b + 1.4, W / 2 + 0.11, { sx: 1.4, sy: 2.3, sz: 0.08 }); S(C, br, k, b + 5.2, W / 2 + 0.05, { sx: 1.9, sy: 1.9, sz: 0.12 }); S(C, '#3a4650', k, b + 5.4, W / 2 + 0.1, { sx: 1.4, sy: 1.5, sz: 0.06, mat: 'vidro' }); } L(PECA.agulha, br, s * (W / 2 - 0.4), b + A + 0.2, f - 0.3, { sx: 0.4, sy: 1.9, sz: 0.4 }); }
-  L(C, br, 0, b + A + 3.8, f - 0.1, { sx: 0.16, sy: 1.7, sz: 0.16 }); L(C, br, 0, b + A + 4.8, f - 0.1, { sx: 0.95, sy: 0.16, sz: 0.16 });
-  addCaixaGirada(x, z, W, D, ry); reservar(x - W / 2 - 1.5, z - D / 2 - 2.5, x + W / 2 + 1.5, z + D / 2 + 1); sombraCasa(x, z, W, D, ry); registrarLampada(x, y0 + 5, z - f - 2);
-}
 function largo(cons, cena, x0, x1, z0, z1, r) {
   const x = (x0 + x1) / 2, z = (z0 + z1) / 2, h = chao(x, z).h; if (!livre(x0, z0, x1, z1, 0)) { SOBROU.push(['largo', x, z]); return; } reservar(x0, z0, x1, z1);
   cons.add(C, '#c9c2b2', x, h - 0.35, z, { sx: x1 - x0, sy: 0.46, sz: z1 - z0 }); for (let k = x0 + 2.4; k < x1; k += 2.4) cons.add(C, '#aba493', k, h + 0.112, z, { sx: 0.05, sy: 0.01, sz: z1 - z0 - 0.4, det: true }); for (let k = z0 + 2.4; k < z1; k += 2.4) cons.add(C, '#aba493', x, h + 0.112, k, { sx: x1 - x0 - 0.4, sy: 0.01, sz: 0.05, det: true });
@@ -133,7 +122,7 @@ function remigio(cons, cena, r) {
 
   // lado sul (olham para o norte): u anda para o oeste; frente em z 104,4
   const s = lado(cons, cena, r, { ox: 0, oz: 104.4, ux: 1, uz: 0, ry: S }), k = (...a) => s.casa(...a);
-  igrejaDaRemigio(cons, cena, -27.5, 120.5); largo(cons, cena, -17.5, 5, 105, 128, r);
+  if (!igrejaSantoAntonio(cons, cena)) SOBROU.push(['igreja']); largo(cons, cena, -5.5, 5, 105, 125, r);
   k(6, 17, { cor: '#dc9a35', d: 14, pav: ['jpjj'], teto: 'telha', faixa: '#a08d6e', altFaixa: 0.7, porta: '#6b3420', nome: 'PÃO DE SANTO ANTÔNIO', fundo: '#dc9a35', letra: '#f4ecd8', altNome: 2.75, wNome: 9, hNome: 0.7 }); k(23.6, 10, { cor: '#f4f4f1', pav: ['jpj', 'jjj'], platibanda: 0.6 });
   k(93.5, 11, { cor: '#f3f3ef', pav: ['jpg', 'jjj'], platibanda: 0.7, porta: '#4a3020' }); k(104.8, 10, { cor: '#e8b89a', pav: ['gp', 'jb'], teto: 'telha', sacada: [1], recuo: true });
   // outdoor vermelho, academia com varanda, telheiro baixo e as casas claras
