@@ -11,25 +11,25 @@ import { sombraCasa } from './sombras.js';
 import { rng } from './util.js';
 
 // Rodoviária: mais para o sul, no caminho da rotatória (Rua Sindulfo Chaves), com espaço em volta
-export const CAMPO = { x: 138, z: 122 };
+export const CAMPO = { x: 267, z: 301 }; // Campo Florestal, a leste da Rua Estevam Remígio
 // Cidade Alta (ao longo da CE-265): praça no meio, do lado direito de quem vai para o Centro (sul),
 // a Igreja do Divino Espírito Santo duas ruas atrás dela, e o abatedouro depois da curva suave, antes da ponte
 export const ARENINHA = { x: -910, z: 92 };
 export const IFCE = { x: -1145, z: 268 };
 // lojas de moto (concessionárias sem nome) na Av. Dom Aureliano Matos, entre a rotatória e a Matriz
 export const LOJAS_MOTO = [
-  { x: -28, z: 240, ry: -Math.PI / 2, cor: '#c1121f', cor2: '#ffffff' },
-  { x: -62, z: 250, ry: Math.PI / 2, cor: '#1d4e89', cor2: '#e9eef5' },
-  { x: -62, z: 377, ry: Math.PI / 2, cor: '#d62828', cor2: '#1b1b1b' },
+  { x: -27.5, z: 175, ry: -Math.PI / 2, cor: '#c1121f', cor2: '#ffffff' },
+  { x: -61, z: 224, ry: Math.PI / 2, cor: '#1d4e89', cor2: '#e9eef5' },
+  { x: -61, z: 372, ry: Math.PI / 2, cor: '#d62828', cor2: '#1b1b1b' },
 ];
 export const HAMBURGUERIAS = [];
 
 // hamburguerias pertinho da rodoviária
 function hamburguerias(cons, cena, r) {
   const lojas = [
-    { nome: 'LANCHES & BURGUER', x: -60, z: 300, ry: Math.PI / 2, cores: ['#2a9d8f', '#ffffff'] },
-    { nome: 'BURGUER DO VALE', x: -60, z: 314, ry: Math.PI / 2, cores: ['#ffb703', '#3a2410'] },
-    { nome: 'SMASH BURGUER', x: 51, z: 298, ry: -Math.PI / 2, cores: ['#1d3557', '#ffffff'] },
+    { nome: 'LANCHES & BURGUER', x: 33, z: 268, ry: -Math.PI / 2, cores: ['#2a9d8f', '#ffffff'] },
+    { nome: 'BURGUER DO VALE', x: 33, z: 281, ry: -Math.PI / 2, cores: ['#ffb703', '#3a2410'] },
+    { nome: 'SMASH BURGUER', x: 33, z: 312, ry: -Math.PI / 2, cores: ['#1d3557', '#ffffff'] },
   ];
   for (const l of lojas) {
     reservar(l.x - 6, l.z - 6, l.x + 6, l.z + 6);

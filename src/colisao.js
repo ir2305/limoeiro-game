@@ -62,6 +62,25 @@ export function livreDeTudo(x0, z0, x1, z1, folga = 1) {
 }
 
 // Só paredes grandes (para a câmera não entrar dentro das casas)
+// a mesma pergunta para uma casa girada (rua inclinada): compara os retângulos girados de verdade
+export function livreGirado(x, z, w, d, ry, folga = 0.1) {
+  const A = { x, z, c: Math.cos(ry), s: Math.sin(ry), hw: w / 2 + folga, hd: d / 2 + folga };
+  const R = Math.abs(A.c) * A.hw + Math.abs(A.s) * A.hd, S = Math.abs(A.s) * A.hw + Math.abs(A.c) * A.hd;
+  const separa = (P, Q) => { // P e Q separados num dos dois eixos de P?
+    for (const [ux, uz, h] of [[P.c, -P.s, P.hw], [P.s, P.c, P.hd]]) {
+      const dist = Math.abs((Q.x - P.x) * ux + (Q.z - P.z) * uz), r = Math.abs(Q.c * ux - Q.s * uz) * Q.hw + Math.abs(Q.s * ux + Q.c * uz) * Q.hd;
+      if (dist >= h + r) return true;
+    } return false;
+  };
+  const cai = (c) => {
+    if (x + R < c.x0 || x - R > c.x1 || z + S < c.z0 || z - S > c.z1) return false;
+    const B = c.obb || { x: (c.x0 + c.x1) / 2, z: (c.z0 + c.z1) / 2, c: 1, s: 0, hw: (c.x1 - c.x0) / 2, hd: (c.z1 - c.z0) / 2 };
+    return !separa(A, B) && !separa(B, A);
+  };
+  for (const c of CAIXAS) if (cai(c)) return false;
+  for (const c of RESERVAS) if (cai(c)) return false;
+  return true;
+}
 export function bateParede(x, z) {
   const l = grade.get(Math.floor(x / CEL) + ',' + Math.floor(z / CEL));
   if (!l) return false;

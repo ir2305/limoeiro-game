@@ -128,7 +128,7 @@ export class Veiculo {
     // (uma malha só por tipo, com cores nos vértices; some quando o carro está longe)
     if (INTERIOR[tipo]) { this.interior = new THREE.Mesh(geoInterior(tipo), MAT_INT); this.interior.visible = false; this.modelo.add(this.interior); }
     this.rodas = m.rodas; this.frente = m.frente; this.corpo = m.corpo || null; this.porta = m.porta || null; this.aberta = 0; this.alvoPorta = 0;
-    this.pos = new THREE.Vector3(x, 0, z);
+    this.pos = new THREE.Vector3(x, 0, z); this.pos.dono = this; // (o trânsito precisa saber de quem é o obstáculo)
     this.ang = ang; this.vel = 0; this.esterco = 0; this.inclina = 0;
     this.vx = 0; this.vz = 0; this.w = 0; this.deriva = 0; this.solto = false;
     this.susp = { p: 0, vp: 0, r: 0, vr: 0 }; this.velAnt = 0;
@@ -161,7 +161,14 @@ export class Veiculo {
     const meus = Veiculo.prototype.circulos.call(eu);
     for (const o of outros) {
       if (o === this || Math.abs(o.pos.x - x) > 8 || Math.abs(o.pos.z - z) > 8) continue;
-      for (const [ax, az, ar] of meus) for (const [bx, bz, br] of o.circulos()) if (Math.hypot(ax - bx, az - bz) < ar + br) return o;
+      // já estavam encostados um dentro do outro (bicicleta que caiu embaixo, carro empurrado): só conta se estiver ENTRANDO mais.
+      // Sem isso o carro "batia" de novo a cada quadro e ficava preso
+      const antes = this.circulos ? this.circulos() : null, dele = o.circulos();
+      for (let i = 0; i < meus.length; i++) for (const [bx, bz, br] of dele) {
+        const [ax, az, ar] = meus[i], d = Math.hypot(ax - bx, az - bz); if (d >= ar + br) continue;
+        if (antes) { const d0 = Math.hypot(antes[i][0] - bx, antes[i][1] - bz); if (d0 < ar + br - 0.02 && d >= d0 - 0.002) continue; }
+        return o;
+      }
     }
     return null;
   }
@@ -264,10 +271,22 @@ export class Veiculo {
     s = Math.sin(novoAng); c = Math.cos(novoAng);
     const nvx = s * vf - c * vl, nvz = c * vf + s * vl;
     const nx = this.pos.x + nvx * dt, nz = this.pos.z + nvz * dt;
-    const bateu = this.colisao(nx, nz, novoAng, outros);
-    this.batida = 0; this.tBat -= dt;
+    let fl = 1, bateu = this.colisao(nx, nz, novoAng, outros);
+    // bicicleta e moto sem ninguém em cima são leves: o carro joga para o lado e segue, perdendo pouca velocidade
+    for (let k = 0; k < 3 && bateu && bateu !== 'parede' && !sp.montado && bateu.spec.montado && !bateu.motorista && !bateu.ia; k++) {
+      const o = bateu, moto = o.tipo === 'moto', imp = Math.hypot(nvx, nvz);
+      if (imp > 1.2) {
+        let lx = o.pos.x - this.pos.x, lz = o.pos.z - this.pos.z; const ld = -lx * c + lz * s >= 0 ? 1 : -1;
+        const ux = -c * ld, uz = s * ld, emp = Math.max(0, sp.meioLarg + 0.75 - Math.abs(-lx * c + lz * s));
+        const px = o.pos.x + ux * Math.min(emp, 0.9), pz = o.pos.z + uz * Math.min(emp, 0.9); if (!bate(px, pz, 0.3)) { o.pos.x = px; o.pos.z = pz; }
+        o.vx = nvx * 0.75 + ux * (2 + imp * 0.18); o.vz = nvz * 0.75 + uz * (2 + imp * 0.18); o.w += (Math.random() - 0.5) * imp * 0.5; o.solto = true; o.tombada = true;
+        if (!(o.tPas > 0)) { fl *= moto ? 0.8 : 0.94; o.tPas = 0.6; if (this.tBat <= 0) { this.batida = imp * (moto ? 0.32 : 0.16); this.leve = true; this.tBat = 0.35; } }
+      }
+      const resto = outros.filter((q) => q !== o); bateu = this.colisao(nx, nz, novoAng, resto); if (bateu && bateu !== 'parede' && bateu !== o) continue; break;
+    }
+    if (!this.leve) this.batida = 0; this.leve = false; this.tBat -= dt;
     if (!bateu) {
-      this.pos.x = nx; this.pos.z = nz; this.ang = novoAng; this.vx = nvx; this.vz = nvz;
+      this.pos.x = nx; this.pos.z = nz; this.ang = novoAng; this.vx = nvx * fl; this.vz = nvz * fl;
     } else {
       const impacto = Math.hypot(nvx, nvz);
       this.ladoBatida = Math.sign(vf) || 1;
@@ -371,16 +390,16 @@ export function criarVeiculos(cena) {
   const lista = [];
   const add = (tipo, cor, x, z, ang) => { const v = new Veiculo(tipo, cor, x, z, ang); cena.add(v.modelo); lista.push(v); return v; };
   // os primeiros ficam pertinho do começo do jogo (Praça da Matriz)
-  add('carro', '#c1121f', 36.6, -45, 0);
-  add('moto', '#1d1f24', 36.6, -36, 0);
-  add('bicicleta', '#2a9d8f', 36.7, -31, 0);
-  add('picape', '#f4f4f2', 36.6, -56, 0);
+  add('carro', '#c1121f', -22, 23.9, Math.PI / 2);
+  add('moto', '#1d1f24', -14.5, 23.9, Math.PI / 2);
+  add('bicicleta', '#2a9d8f', -10.5, 23.7, Math.PI / 2);
+  add('picape', '#f4f4f2', -29.5, 23.9, Math.PI / 2);
   // a frota com apelido, estacionada perto do começo
-  add('sapao', '#3f8f3a', 44.6, -45, Math.PI);
-  add('escadinha', '#eeeeea', 44.6, -56, Math.PI);
-  add('vintao', null, -50.5, -95, Math.PI);
-  add('bobEsponja', null, -50.5, 160, 0);
-  add('cacambao', null, 175.5, 250, Math.PI);
+  add('sapao', '#3f8f3a', -2, 30.2, Math.PI / 2);
+  add('escadinha', '#eeeeea', 6, 30.2, Math.PI / 2);
+  add('vintao', null, -109.6, -96, 0);
+  add('bobEsponja', null, -39.6, 212, Math.PI);
+  add('cacambao', null, 103, 226, Math.PI);
   for (const e of ESTRADAS) {
     if (e.tipo !== 'rua' && e.tipo !== 'avenida') continue;
     for (let i = 0; i < e.pts.length - 1; i++) {
@@ -395,7 +414,8 @@ export function criarVeiculos(cena) {
         if (!URBANOS.includes(bairroEm(x, z))) continue; // só estaciona onde tem casa
         if (pertoDeOutra(x, z, e, 4) || !chao(x, z).ok) continue;
         if (lista.some((v) => Math.hypot(v.pos.x - x, v.pos.z - z) < 7)) continue;
-        const ang = Math.atan2(dx * lado, dz * lado); // segue a mão da rua
+        if (e.canteiro && lista.length > 60) continue;
+        const ang = e.mao ? Math.atan2(dx, dz) : Math.atan2(dx * lado, dz * lado); // segue a mão da rua
         const q = r();
         const tipo = q < 0.3 ? 'popular' : q < 0.5 ? 'carro' : q < 0.58 ? 'sapao' : q < 0.65 ? 'escadinha' : q < 0.76 ? 'picape' : q < 0.9 ? 'moto' : 'bicicleta';
         const v = add(tipo, CORES_CARRO[Math.floor(r() * CORES_CARRO.length)], x, z, ang);

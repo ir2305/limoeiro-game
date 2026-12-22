@@ -2,20 +2,40 @@
 // Hey! Burguer, Escola Normal, travessa a pé e Praça do Xadrez (Matriz), caixa d'água, Bar do Genival, casa da tia,
 // praça, posto de saúde, igreja, posto de gasolina e abatedouro da Cidade Alta.
 import { PECA, local } from './construtor.js';
-import { chao, alturaTerreno, PLATAFORMAS, zCE265 } from './terreno.js';
-import { addCaixa, addCaixaGirada, reservar } from './colisao.js';
-import { letreiro } from './placas.js';
-import { arvoreRedonda, palmeira, flores, moita } from './plantas.js';
+import * as T0 from './terreno.js';
+import * as C0 from './colisao.js';
+import * as L0 from './placas.js';
+import * as P0 from './plantas.js';
+import * as S0 from './sombras.js';
+import { registrarLampada as lampada0 } from './luzes.js';
 import { casa, ASSENTOS } from './bairros.js';
-import { sombraCasa, sombraRedonda } from './sombras.js';
-import { registrarLampada } from './luzes.js';
 import { rng } from './util.js';
 
-export const RODOVIARIA = { x: 9, z: 300 };
-export const HEY = { x: 53.6, z: 320 };
-export const XADREZ = { x: 72, z: 12 };
+// ---------- quarteirão girado ----------
+// A rodoviária, a Hey! e a Escola Normal foram desenhadas "deitadas", como no print do mapa (norte para a esquerda).
+// Dentro de girado(...) tudo que elas põem no mundo roda 90 graus e cai no lugar certo: x' = GX - z, z' = GZ + x
+const GX = 300, GZ = 298, M90 = Math.PI / 2;
+let gira = false;
+const G = (x, z) => (gira ? [GX - z, GZ + x] : [x, z]), gr = (ry) => (gira ? ry - M90 : ry);
+const { alturaTerreno, zCE265 } = T0;
+const chao = (x, z) => T0.chao(...G(x, z));
+const PLATAFORMAS = { push(p) { const [a, b] = G(p.x0, p.z0), [c, d] = G(p.x1, p.z1); T0.PLATAFORMAS.push({ x0: Math.min(a, c), x1: Math.max(a, c), z0: Math.min(b, d), z1: Math.max(b, d), y: p.y }); } };
+const addCaixa = (x0, z0, x1, z1) => C0.addCaixa(...G(x0, z0), ...G(x1, z1)), reservar = (x0, z0, x1, z1) => C0.reservar(...G(x0, z0), ...G(x1, z1));
+const addCaixaGirada = (x, z, w, d, ry) => C0.addCaixaGirada(...G(x, z), w, d, gr(ry));
+const letreiro = (cena, t, x, y, z, ry, w, h, o) => { const [a, b] = G(x, z); return L0.letreiro(cena, t, a, y, b, gr(ry), w, h, o); };
+const sombraCasa = (x, z, w, d, ry) => S0.sombraCasa(...G(x, z), w, d, gr(ry)), sombraRedonda = (x, z, r) => S0.sombraRedonda(...G(x, z), r);
+const registrarLampada = (x, y, z) => { const [a, b] = G(x, z); lampada0(a, y, b); };
+const planta = (f) => (cons, x, z, ...o) => f(gira ? cons.real : cons, ...G(x, z), ...o); // (a planta põe a própria caixa de batida: já vai no lugar girado)
+const arvoreRedonda = planta(P0.arvoreRedonda), palmeira = planta(P0.palmeira), moita = planta(P0.moita);
+const flores = (cons, cor, x, y, z, s) => { const [a, b] = G(x, z); P0.flores(gira ? cons.real : cons, cor, a, y, b, s); };
+function girado(cons, f) { gira = true; f({ real: cons, add(p, c, x, y, z, o = {}) { const [a, b] = G(x, z); cons.add(p, c, a, y, b, { ...o, ry: (o.ry || 0) - M90 }); } }); gira = false; }
+
+export const RODOVIARIA = { x: GX - 300, z: GZ + 9 };
+const HEY0 = { x: 53.6, z: 320 };
+export const HEY = { x: GX - HEY0.z, z: GZ + HEY0.x };
+export const XADREZ = { x: 65.5, z: 8.5 };
 // a travessa sai em frente à praça, do outro lado da avenida, e desce em curva entre as casas até a Cel. Antônio Joaquim
-export const TRAVESSA = [[-52, -2], [-60, -4], [-68, -9], [-75, -17], [-82, -26], [-88.5, -34]];
+export const TRAVESSA = [[-54.5, -4], [-62, -7], [-71, -13], [-80, -22], [-91, -33.5], [-104, -47]];
 export const CAIXA_DAGUA = { x: -1143, z: 60 };
 export const PRACA_CA = { x: -959, z: 90 };
 export const IGREJA_CA = { x: -962, z: 182 };
@@ -196,7 +216,7 @@ function brinquedos(cons, x, z, h) { // escorregador e balanço
 
 // ---------- HEY! BURGUER: térreo de um sobrado de varanda, de frente para a rua de pedra ----------
 function heyBurguer(cons, cena, r) {
-  const { x, z } = HEY, W = 23, D = 12, ry = -Math.PI / 2, h = chao(x, z).h - 0.1;
+  const { x, z } = HEY0, W = 23, D = 12, ry = -Math.PI / 2, h = chao(x, z).h - 0.1;
   reservar(x - D / 2, z - W / 2, x + D / 2 + 1, z + W / 2);
   const L = local(cons, x, h, z, ry), f = D / 2;
   // de quem olha da rua: esquerda = -lx? (frente para o oeste: lx cresce para o norte)
@@ -282,7 +302,7 @@ function travessa(cons, cena) {
   cons.add(PECA.cilindroFino, '#8b8f94', P[0][0] + 0.8, chao(...P[0]).h, P[0][1] + 2.6, { sx: 0.05, sy: 2.8, sz: 0.05, mat: 'metal' });
 }
 function pracaXadrez(cons, cena, r) {
-  const { x, z } = XADREZ, h = chao(x, z).h, R = 7.6, m = 17;
+  const { x, z } = XADREZ, h = chao(x, z).h, R = 7.6, m = 12.6;
   reservar(x - m - R, z - R - 0.5, x + m + R, z + R + 0.5);
   const base = (g, cor, y) => { cons.add(PECA.caixa, cor, x, h - 0.2, z, { sx: m * 2, sy: 0.2 + y, sz: (R - g) * 2 }); for (const s of [-1, 1]) cons.add(PECA.disco, cor, x + s * m, h - 0.2, z, { sx: R - g, sy: 0.2 + y, sz: R - g }); };
   base(0, '#efece2', 0.13); base(0.2, '#b9614a', 0.15); base(1.5, '#d9d0bd', 0.17); // calçada de borda vermelha e pontas arredondadas
@@ -297,28 +317,28 @@ function pracaXadrez(cons, cena, r) {
     if (tipo === 'rei') { cons.add(PECA.caixa, cor, px, y + alt, pz, { sx: 0.05, sy: 0.24, sz: 0.05 }); cons.add(PECA.caixa, cor, px, y + alt + 0.12, pz, { sx: 0.16, sy: 0.05, sz: 0.05 }); } addCaixa(px - 0.2, pz - 0.2, px + 0.2, pz + 0.2); };
   for (const [i, j, c, a, t] of [[0, 0, 0, 0.95, 'torre'], [0, 7, 0, 0.95, 'torre'], [0, 4, 0, 1.35, 'rei'], [2, 3, 0, 0.75], [1, 6, 0, 0.75], [7, 0, 1, 0.95, 'torre'], [7, 5, 1, 1.35, 'rei'], [5, 2, 1, 0.75], [6, 6, 1, 0.75]]) peca(i, j, c ? '#35312f' : '#f4f1e8', a, t);
   // mesinhas de xadrez de cimento com quatro banquinhos
-  for (const [a, b] of [[-15, -3], [-15, 3], [-9.5, 0], [9.5, 0], [15, -3], [15, 3]]) {
+  for (const [a, b] of [[-12, -3], [-12, 3], [-7.5, 0], [7.5, 0], [12, -3], [12, 3]]) {
     const px = x + a, pz = z + b;
     cons.add(PECA.cilindro, '#cfc9bb', px, y, pz, { sx: 0.16, sy: 0.7, sz: 0.16 }); cons.add(PECA.caixa, '#e9e5da', px, y + 0.7, pz, { sx: 0.95, sy: 0.08, sz: 0.95 });
     for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) cons.add(PECA.caixa, '#26272b', px - 0.35 + i * 0.1, y + 0.775, pz - 0.35 + j * 0.1, { sx: 0.1, sy: 0.01, sz: 0.1, det: true });
     for (let k = 0; k < 4; k++) { const g = k * Math.PI / 2; cons.add(PECA.cilindro, '#d8d2c4', px + Math.cos(g) * 0.95, y, pz + Math.sin(g) * 0.95, { sx: 0.2, sy: 0.45, sz: 0.2 }); if (k % 2 === 0) ASSENTOS.push({ x: px + Math.cos(g) * 0.95, z: pz, y: y - 0.02, ry: Math.cos(g) > 0 ? -Math.PI / 2 : Math.PI / 2 }); }
     addCaixa(px - 0.5, pz - 0.5, px + 0.5, pz + 0.5);
   }
-  for (const [a, b] of [[-20.5, 0], [20.5, 0], [-12, -5.2], [-12, 5.2], [12, -5.2], [12, 5.2], [-5.8, -5.6], [5.8, 5.6]]) { cons.add(PECA.disco, '#87965a', x + a, y - 0.1, z + b, { sx: 1.2, sy: 0.16, sz: 1.2 }); arvoreRedonda(cons, x + a, z + b, r, 0.75, y); }
-  for (const [a, b] of [[-17.5, 5], [17.5, -5]]) for (let k = 0; k < 3; k++) flores(cons, ['#d24a6a', '#f2c230', '#e86e2c'][k], x + a + k * 0.8 - 0.8, y, z + b);
+  for (const [a, b] of [[-16.5, 0], [16.5, 0], [-9, -5.4], [-9, 5.4], [9, -5.4], [9, 5.4], [-5.2, -5.8], [5.2, 5.8]]) { cons.add(PECA.disco, '#87965a', x + a, y - 0.1, z + b, { sx: 1.2, sy: 0.16, sz: 1.2 }); arvoreRedonda(cons, x + a, z + b, r, 0.75, y); }
+  for (const [a, b] of [[-13.5, 5.6], [13.5, -5.6]]) for (let k = 0; k < 3; k++) flores(cons, ['#d24a6a', '#f2c230', '#e86e2c'][k], x + a + k * 0.8 - 0.8, y, z + b);
   for (const [a, b] of [[-3, -5.9], [3, 5.9], [-8, 5.9], [8, -5.9]]) banco(cons, x + a, z + b, 0, y);
-  for (const a of [-18, -6.5, 6.5, 18]) { const pz = z + (a > 0 ? 4.8 : -4.8), px = x + a * 0.97; cons.add(PECA.cilindroFino, '#2c2c2c', px, y, pz, { sx: 0.08, sy: 3.8, sz: 0.08 }); cons.add(PECA.bola, '#fff4cf', px, y + 3.95, pz, { sx: 0.3, sy: 0.3, sz: 0.3, mat: 'lampada' }); registrarLampada(px, y + 3.8, pz); }
+  for (const a of [-14, -6.5, 6.5, 14]) { const pz = z + (a > 0 ? 4.8 : -4.8), px = x + a * 0.97; cons.add(PECA.cilindroFino, '#2c2c2c', px, y, pz, { sx: 0.08, sy: 3.8, sz: 0.08 }); cons.add(PECA.bola, '#fff4cf', px, y + 3.95, pz, { sx: 0.3, sy: 0.3, sz: 0.3, mat: 'lampada' }); registrarLampada(px, y + 3.8, pz); }
   letreiro(cena, ['PRAÇA DO XADREZ'], x - m - R + 1.0, y + 0.85, z, -Math.PI / 2, 2.6, 0.5, { fundo: '#efece2', cor: '#5b2c20' });
   cons.add(PECA.caixa, '#efece2', x - m - R + 1.2, y, z, { sx: 0.3, sy: 1.2, sz: 2.9 }); addCaixa(x - m - R + 1.05, z - 1.45, x - m - R + 1.35, z + 1.45);
 }
-function comercioDaMatriz(cons, cena, r) { // do outro lado da avenida, de frente para a praça
-  const lojas = [['FARMÁCIA', ['#1d4e89', '#ffffff']], ['AÇAÍ DA PRAÇA', ['#5a189a', '#ffffff']], null, ['SORVETERIA', ['#ff7aa8', '#ffffff']], ['PIZZARIA', ['#c1121f', '#ffd166']], ['HOTEL', ['#f4efe2', '#7a4a1e']], ['RESTAURANTE', ['#2a7d4f', '#ffffff']]];
-  let z = 22;
-  for (const l of lojas) {
-    if (!l) { z -= 12.5; continue; } // vão da travessa
-    const w = 9.4, x = -45 - 6.5 - 2.4 - 7; reservar(x - 7, z - w / 2, x + 7, z + w / 2);
-    casa(cons, x, z, Math.PI / 2, w, 13.8, r, true, cena, -1, l[0], l[1]); z -= w + 0.1;
-  }
+function comercioDaMatriz(cons, cena, r) { // lado oeste da praça: as lojas dão direto para ela, sem rua na frente
+  const P = [[-52.8, 11], [-55.2, 0], null, [-58.6, -13], [-59.6, -19], [-65.4, -45]];
+  const lojas = [['FARMÁCIA', ['#1d4e89', '#ffffff']], ['AÇAÍ DA PRAÇA', ['#5a189a', '#ffffff']], ['HOTEL', ['#f4efe2', '#7a4a1e']], ['PIZZARIA', ['#c1121f', '#ffd166']], ['SORVETERIA', ['#ff7aa8', '#ffffff']]]; void P;
+  // do sul para o norte: [x da beira da praça, z do meio, giro]
+  [[-54.6, 5, 0.14], [-60.6, -23.5, 0.22], [-62.9, -33.2, 0.22], [-65.1, -42.8, 0.22]].forEach(([bx, z, inc], i) => {
+    const ry = Math.PI / 2 + inc, D = i ? 14 : 12.5, x = bx - Math.sin(ry) * (D / 2 + 1.6), zz = z - Math.cos(ry) * (D / 2 + 1.6);
+    casa(cons, x, zz, ry, i ? 9.6 : 8.6, D, r, true, cena, -1, lojas[i][0], lojas[i][1]);
+  });
 }
 
 // ---------- CIDADE ALTA: caixa d'água sozinha no largo, na beira da pista; atrás, o Bar do Genival e a casa da tia ----------
@@ -467,7 +487,7 @@ function abatedouro(cons, cena, r) {
 
 export function criarLugares(cena, cons) {
   const r = rng(2212);
-  rodoviaria(cons, cena, r); heyBurguer(cons, cena, r); escolaNormal(cons, cena, r);
+  girado(cons, (g) => { rodoviaria(g, cena, r); heyBurguer(g, cena, r); escolaNormal(g, cena, r); });
   travessa(cons, cena); pracaXadrez(cons, cena, r); comercioDaMatriz(cons, cena, r);
   caixaDagua(cons, cena, r); pracaCA(cons, cena, r); igrejaCA(cons, cena, r); posto(cons, cena, r); abatedouro(cons, cena, r);
 }

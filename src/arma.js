@@ -204,7 +204,7 @@ export function criarArma(cena, jogador) {
       if (a.cai) dano *= Math.max(0.25, 1 - tm / a.cai);
       const empurra = a.dano >= 30 ? 2 : 1;
       ctx.pedestres.atingir(q, dx * empurra, dz * empurra, dano, dano >= 45 || cabeca && q.vida - dano <= 0, cabeca ? 'cabeca' : perna ? 'perna' : 'peito', a.coice || 0.5);
-      ctx.particulas.sangue?.(P.x, P.y, P.z, dx, dz, cabeca ? 1.6 : 1);
+      { const f = Math.min(1.8, 0.5 + dano / 60) * (a.balas ? 0.45 : 1); ctx.particulas.ferida(P.x, P.y, P.z, dx, dz, f * (cabeca ? 1.4 : 1)); if (!a.balas || iRastro === 0) ctx.sangue.respingo(q.pos.x, q.pos.z, dx, dz, f * (a.balas ? 1.6 : 1)); }
       ctx.aoAcertar?.(q.morto);
     }
     else if (alvo?.tipo === 'ciclista') ctx.ciclistas.derrubar(alvo.c, dx * 4, dz * 4);
@@ -233,7 +233,8 @@ export function criarArma(cena, jogador) {
       const travado = q === trava && Math.hypot(q.pos.x - jogador.pos.x, q.pos.z - jogador.pos.z) < a.alcance + 0.8;
       if (perto || travado) {
         ctx.pedestres.atingir(q, fx * emp, fz * emp, dano, forte, 'corpo', forte ? 0.6 : 0.05);
-        if (a.id === 'facao') ctx.particulas.sangue?.(q.pos.x, q.pos.y + 1.2, q.pos.z, fx, fz, 0.8);
+        if (a.id === 'facao') { ctx.particulas.ferida(q.pos.x, q.pos.y + 1.2, q.pos.z, fx * 0.5 + (n === 1 ? fz : -fz) * 0.6, fz * 0.5 - (n === 1 ? fx : -fx) * 0.6, forte ? 1.3 : 0.8); ctx.sangue.respingo(q.pos.x, q.pos.z, fx, fz, forte ? 1.2 : 0.7); }
+        else if (forte || a.id === 'taco') { ctx.particulas.ferida(q.pos.x, q.pos.y + 1.55, q.pos.z, fx, fz, a.id === 'taco' ? 0.6 : 0.3); if (a.id === 'taco' && forte) ctx.sangue.respingo(q.pos.x, q.pos.z, fx, fz, 0.5); }
         ctx.aoAcertar?.(q.morto); acertou = true;
       }
     }

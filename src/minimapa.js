@@ -5,7 +5,8 @@ import { RODOVIARIA, PRACA_CA, IGREJA_CA, ABATEDOURO, CAIXA_DAGUA, HEY, XADREZ, 
 import { ESTRADAS, ESTRADAS_FORA } from './estradas.js';
 import { BAIRROS, bairroEm } from './bairros.js';
 import { CAIXAS } from './colisao.js';
-import { CATEDRAL, MERCADO, COLUNA, PRACA, PRACA_COLUNA } from './centro.js';
+import { CATEDRAL, MERCADO, COLUNA, PRACA_FORMA, PRACA_COLUNA } from './centro.js';
+import { PREDIOS } from './ruascentro.js';
 
 // o desenho é um quadrado que cobre o mundo todo (que é retangular) e um pouco da borda
 const MARGEM = 140;
@@ -73,8 +74,9 @@ export function criarMinimapa(canvas) {
   g.fillStyle = '#6f6f6f';
   g.fillRect(m2p(BARRAGEM.x - 42), m2q(BARRAGEM.z - 4.5), 84 * ESC, 9 * ESC);
   g.fillStyle = '#7fbf5a';
-  for (const q of [PRACA, PRACA_COLUNA]) g.fillRect(m2p(q.x0), m2q(q.z0), (q.x1 - q.x0) * ESC, (q.z1 - q.z0) * ESC);
-  for (const [q, w, d] of [[PRACA_CA, 26, 27], [XADREZ, 46, 15], [{ x: -27, z: 313 }, 21, 53]]) g.fillRect(m2p(q.x - w / 2), m2q(q.z - d / 2), w * ESC, d * ESC);
+  g.beginPath(); PRACA_FORMA.forEach(([x, z], i) => (i ? g.lineTo(m2p(x), m2q(z)) : g.moveTo(m2p(x), m2q(z)))); g.fill();
+  for (const q of [PRACA_COLUNA]) g.fillRect(m2p(q.x0), m2q(q.z0), (q.x1 - q.x0) * ESC, (q.z1 - q.z0) * ESC);
+  for (const [q, w, d] of [[PRACA_CA, 26, 27], [XADREZ, 40, 15], [{ x: -13, z: 271 }, 53, 21]]) g.fillRect(m2p(q.x - w / 2), m2q(q.z - d / 2), w * ESC, d * ESC);
   g.fillStyle = '#4fae5a';
   g.fillRect(m2p(CAMPO.x - 23), m2q(CAMPO.z - 16), 46 * ESC, 32 * ESC);
   g.fillRect(m2p(ARENINHA.x - 14), m2q(ARENINHA.z - 8), 28 * ESC, 16 * ESC);
@@ -97,12 +99,21 @@ export function criarMinimapa(canvas) {
   for (const l of LOJAS_MOTO) icone(l.x, l.z, '#d1495b', 'MO', 10);
   icone(HEY.x, HEY.z, '#1a1a1b', 'H!', 12); icone(XADREZ.x, XADREZ.z, '#5b2c20', '♞', 11); icone(POSTO.x, POSTO.z, '#c1121f', 'P', 10);
   for (const h of HAMBURGUERIAS) icone(h.x, h.z, '#c1121f', 'H', 10);
+  icone(PREDIOS.hospital.x, PREDIOS.hospital.z, '#1f8a57', '+', 13); icone(PREDIOS.delegacia.x, PREDIOS.delegacia.z, '#1f2f4a', 'D', 10); icone(PREDIOS.camara.x, PREDIOS.camara.z, '#1d4e89', 'C', 10); icone(PREDIOS.teatro.x, PREDIOS.teatro.z, '#7d2230', 'T', 10);
+  // setas de mão única e canteiros
+  g.fillStyle = '#6f8f4a'; for (const e of ESTRADAS) if (e.canteiro) { g.strokeStyle = '#7f9f58'; g.lineWidth = 2; linha(e); }
+  for (const e of ESTRADAS) if (e.mao) for (let i = 0; i < e.pts.length - 1; i++) { const [ax, az] = e.pts[i], [bx, bz] = e.pts[i + 1], L = Math.hypot(bx - ax, bz - az); for (let t = 20; t < L; t += 55) { g.save(); g.translate(m2p(ax + (bx - ax) * t / L), m2q(az + (bz - az) * t / L)); g.rotate(Math.atan2(bz - az, bx - ax)); g.fillStyle = '#7a6a4a'; g.beginPath(); g.moveTo(5, 0); g.lineTo(-3, -3.4); g.lineTo(-3, 3.4); g.fill(); g.restore(); } }
+  // nomes das ruas do Centro (aparecem quando aproxima)
+  g.font = 'bold 8.5px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const postos = [];
+  for (const e of ESTRADAS) { if (!e.nome || Math.abs(e.pts[0][0]) > 260 || e.anel) continue; let mel = 0, k = 0; for (let i = 0; i < e.pts.length - 1; i++) { const L = Math.hypot(e.pts[i + 1][0] - e.pts[i][0], e.pts[i + 1][1] - e.pts[i][1]); if (L > mel) { mel = L; k = i; } } if (mel * ESC < 40) continue; const [ax, az] = e.pts[k], [bx, bz] = e.pts[k + 1]; let a = Math.atan2(bz - az, bx - ax); if (a > Math.PI / 2 || a < -Math.PI / 2) a += Math.PI; const f = 0.42, x = m2p(ax + (bx - ax) * f), y = m2q(az + (bz - az) * f); if (postos.some(([p, q]) => Math.hypot(p - x, q - y) < 26)) continue; postos.push([x, y]); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#4a3f2c'; g.fillText(e.nome.replace('Rua ', 'R. ').replace('Travessa', 'Tv.'), 0, 0); g.restore(); }
+  g.font = '11px sans-serif'; g.fillStyle = 'rgba(60,50,40,0.8)'; g.textAlign = 'left'; g.fillText('Ruas do Centro: © colaboradores do OpenStreetMap', m2p(MUNDO.x0) + 8, m2q(MUNDO.z1) - 10); g.textAlign = 'center';
   // nomes dos bairros
   g.font = 'bold 24px sans-serif'; g.textAlign = 'center';
   for (const b of BAIRROS) {
     if (b.nome === 'Barragem das Pedrinhas') continue;
     g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.fillStyle = '#2b2b2b';
-    const y = b.nome === 'Centro' ? -125 : 0;
+    const y = b.nome === 'Centro' ? 20 : 0;
     g.strokeText(b.nome.toUpperCase(), m2p(b.x), m2q(b.z + y)); g.fillText(b.nome.toUpperCase(), m2p(b.x), m2q(b.z + y));
   }
   const rotulo = (txt, x, z, ang) => {

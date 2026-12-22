@@ -23,16 +23,13 @@ export const ESTRADAS = [
   { nome: 'CE-265', tipo: 'avenida', w: 12, principal: true, pts: CE265 },
   // rotatória na entrada do Centro
   { nome: 'Rotatória', tipo: 'avenida', w: 9, anel: { x: R.x, z: R.z, r: R.r } },
-  // ---------- as duas avenidas do Centro (ida e volta) ----------
-  { nome: 'Av. Dom Aureliano Matos', tipo: 'avenida', w: 12, principal: true, pts: [naRot(-Math.PI / 2), [-45, 215], [-45, -215], [-45, -600], [-45, -750]] },
-  { nome: 'Rua Cel. Antônio Joaquim', tipo: 'avenida', w: 11, principal: true, pts: [[-95, 410], [-95, -150]] },
   // ---------- CE-377: sai da rotatória para o sul ----------
-  { nome: 'CE-377', tipo: 'avenida', w: 12, pts: [naRot(Math.PI / 2), [-40, 650], [-20, 950]] },
+  { nome: 'CE-377', tipo: 'avenida', w: 12, pts: [naRot(Math.PI / 2), [-90, 650], [-20, 950]] },
   // ---------- Av. do Contorno: contorna o Centro pelo leste e pelo norte ----------
   { nome: 'Av. do Contorno', tipo: 'avenida', w: 11, principal: true,
-    pts: [naRot(0), [100, 525], [270, 470], [405, 300], [452, 60], [435, -200], [335, -450], [150, -590], [-45, -600]] },
+    pts: [[95, 482], [270, 470], [405, 300], [452, 60], [435, -200], [335, -450], [150, -590], [-45, -600]] },
   // ---------- leste: avenida até a ponte do Jaguaribe ----------
-  { nome: 'Estrada do Jaguaribe', tipo: 'avenida', w: 12, principal: true, pts: [[-95, 40], [452, 40], [MUNDO.x1, 40]] },
+  { nome: 'Estrada do Jaguaribe', tipo: 'avenida', w: 12, principal: true, pts: [[235, 40], [452, 40], [MUNDO.x1, 40]] },
   // Estrada da Barragem das Pedrinhas: sai da Av. do Contorno e desce até a passagem molhada
   { nome: 'Estrada das Pedrinhas', tipo: 'rua', w: 9, principal: true, pts: [[448, 100], [560, 160], [600, 300], [565, 440], [RB - 52, BARRAGEM.z]] },
   { tipo: 'calcamento', w: 8, pts: [[RB - 52, BARRAGEM.z], [RB + 52, BARRAGEM.z]] },
@@ -40,61 +37,74 @@ export const ESTRADAS = [
   { tipo: 'terra', w: 7, pts: [[RB + 52, BARRAGEM.z], bj(450), bj(300), bj(150), bj(40)] },
   { tipo: 'terra', w: 7, pts: [bj(40), bj(-300), bj(-700)] },
 
-  // ---------- Centro (a grade antiga; na frente da igreja não passa rua, é tudo praça até o Cruzeiro) ----------
-  { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 8, pts: [[-45, 27], [105, 27]] },
-  { nome: 'Rua Padre Joaquim de Menezes', tipo: 'rua', w: 7, pts: [[40, -4], [105, -4]] }, // com a de cima, contorna a Praça do Xadrez
-  // rua de pedra tosca na frente da rodoviária (mão única: entra em frente à Hey! Burguer e sai na rua de baixo)
-  { tipo: 'calcamento', w: 7.6, pts: [[36.1, 320], [20, 320], [-5, 320], [-9.6, 321.3], [-12, 325], [-12.4, 331], [-12.4, 345]] },
+  // ---------- CENTRO: as ruas de verdade (forma, nome e mão tirados do OpenStreetMap, © colaboradores do OpenStreetMap) ----------
+  // O mapa foi girado uns 25 graus para as avenidas ficarem de pé, e a distância entre os lugares é mais ou menos a metade da real.
+  // mao: true = mão única no sentido em que os pontos estão escritos; canteiro = largura do canteiro do meio (duas pistas)
+  { nome: 'Av. Dom Aureliano Matos', tipo: 'avenida', w: 12, principal: true, mao: true, pts: [[-134, -341], [-130, -280], [-130, -240], [-127, -200], [-122, -168], [-116, -102], [-113.5, -60], [-112, 0], [-112, 150], [-113, 250], [-114, 400], naRot(-Math.PI / 2)] },
+  { nome: 'Rua Cel. Antônio Joaquim', tipo: 'avenida', w: 12, principal: true, mao: true, pts: [[-44, 481], [-45, 405], [-45, 252], [-44.5, 150], [-44.5, 92], [-44, 27]] },
+  { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 9, principal: true, mao: true, pts: [[-44, 27], [38.5, 27]] },
+  { nome: 'Rua Cônego Bessa', tipo: 'avenida', w: 10, principal: true, mao: true, pts: [[38.5, 27], [38.5, -14], [35, -18.5], [-2, -20.2], [-14.2, -27.6], [-44.3, -66], [-70.2, -113], [-90, -152], [-95.8, -181], [-98.9, -216], [-99.4, -240]] },
+  { nome: 'Rua Sabino Roberto de Freitas', tipo: 'avenida', w: 12, principal: true, pts: [[-99.4, -240], [-98.7, -280], [-98.3, -340], [-98, -425], [-80, -510], [-45, -600]] },
+  { tipo: 'avenida', w: 8, mao: true, pts: [[-99.4, -240], [-130, -240]] }, // a volta: quem chega do norte entra aqui para descer a avenida
+  { nome: 'CE-358', tipo: 'avenida', w: 12, principal: true, pts: [[-45, -600], [-45, -750]] },
+  { nome: 'Rua Cel. Serafim Chaves', tipo: 'avenida', w: 15, canteiro: 3, pts: [[-145, 23], [-112, 21.5], [-44, 22.5]] },
+  { nome: 'Rua Cel. Malveira', tipo: 'rua', w: 7, mao: true, pts: [[-112, 116], [-138, 117], [-144, 108], [-145.5, 62], [-145, 33], [-148, -40], [-143, -109], [-142, -136], [-140, -169]] },
+  { nome: 'Rua Inácio Mendes', tipo: 'rua', w: 7, pts: [[-165, -341], [-162, -267], [-176, -244], [-184.5, -169], [-185, -106], [-186.5, 40], [-186, 97], [-182, 150], [-178.5, 248], [-174.5, 338], [-171, 402]] },
+  { nome: 'Travessa Patrício Roberto', tipo: 'rua', w: 7, pts: [[-184.5, -169], [-94, -172]] },
+  { tipo: 'rua', w: 6, pts: [[-184.5, -169], [-204, -152], [-218, -120], [-227, -108]] }, // desce para a pontezinha da Ilha
+  { nome: 'Rua Anísio Batista', tipo: 'rua', w: 6.5, pts: [[-142, -132], [-80, -133]] },
+  { tipo: 'rua', w: 6.5, pts: [[-185, -106], [-143, -104]] },
+  { tipo: 'rua', w: 6, pts: [[-146.5, -69], [-114, -70]] },
+  { nome: 'Rua Professor Ricarte', tipo: 'rua', w: 8, pts: [[-78.5, -129], [-11.5, -159], [71, -182], [104, -192], [134, -203], [152, -205.5], [220, -203]] },
+  { nome: 'Rua Prof. Joaquim Menezes', tipo: 'rua', w: 8, pts: [[-75, -280], [-41, -210], [-7.4, -158], [48, -68.6], [88, -9], [92, 27], [93.5, 92]] },
+  { nome: 'Rua José Osterne Júnior', tipo: 'avenida', w: 11, pts: [[24.6, -248], [79.5, -186], [115, -103], [141, -14.5], [132.6, 74], [128.5, 92], [111, 150], [96.5, 252], [97.5, 338], [95.5, 482]] },
+  { nome: 'Av. dos Expedicionários', tipo: 'avenida', w: 11, pts: [[24.6, -248], [5.7, -280], [1, -387], [3, -447], [18, -520], [25, -592]] },
+  { nome: 'Rua Cel. José Estácio', tipo: 'rua', w: 8, pts: [[105, -270.5], [135, -204], [163, -124], [194, -20]] },
+  { tipo: 'rua', w: 7, pts: [[88, -165], [140, -188], [158, -205]] }, // lado de baixo da Praça José Jerônimo
+  { tipo: 'rua', w: 8, pts: [[48, -68.6], [119.5, -100], [166, -125], [235.6, -127.6]] },
+  { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 8, pts: [[38, -16], [88, -9], [145, -14.5], [194, -19.5], [238, -22.5]] },
+  { nome: 'Rua Padre Joaquim', tipo: 'rua', w: 7, pts: [[38.5, 27], [92, 27]] },
+  { nome: 'Rua Camilo Brasiliense', tipo: 'rua', w: 8, pts: [[-182, 150], [-112, 152], [-44.5, 151], [31.8, 150], [111, 152], [171.6, 154], [235, 155]] },
+  { nome: 'Av. Cel. Francisco Remígio', tipo: 'avenida', w: 16, canteiro: 3.4, principal: true, pts: [[-112, 92], [235, 92]] },
+  { nome: 'Rua Sindulfo Chaves', tipo: 'rua', w: 9, principal: true, pts: [[38.5, 27], [39.5, 84], [42, 118], [31.8, 150], [19.5, 200], [20, 251], [20, 345], [20.5, 405], [17, 481]] },
+  { nome: 'Rua Cel. José Nunes', tipo: 'rua', w: 8, pts: [[-214, 246], [-178.5, 248], [-113, 250], [-45, 252]] },
+  { nome: 'Rua Cel. José Nunes', tipo: 'avenida', w: 15, canteiro: 3, principal: true, pts: [[-45, 251.5], [235, 251.5]] },
+  { nome: 'Rua Cap. João Eduardo', tipo: 'rua', w: 8, pts: [[-44.7, 198], [19.5, 200], [104, 202], [159, 204], [235, 206]] },
+  { nome: 'Rua João Maria de Freitas', tipo: 'rua', w: 8, principal: true, pts: [[-207, 337], [-113.7, 338], [-45, 338], [97.5, 338], [158, 340], [235, 341]] },
+  { nome: 'Rua do Cemitério', tipo: 'rua', w: 8, pts: [[-171, 402], [-114, 404], [-45, 404], [20.5, 406], [96.5, 407], [159, 407], [235, 408], [298, 408]] },
+  { nome: 'Rua Joaquim Rodrigues dos Santos', tipo: 'rua', w: 8, pts: [[-114, 443], [-44.5, 443], [18.7, 443]] },
+  { nome: 'Rua José Satino', tipo: 'rua', w: 7, pts: [[20, 294], [97, 296]] },
+  { nome: 'Av. Cel. Clóvis Alexandrino', tipo: 'avenida', w: 12, principal: true, pts: [naRot(0), [17, 481], [95, 482]] },
+  { nome: 'Rua Francisco Bandeira', tipo: 'rua', w: 8, pts: [[179.6, 92], [171.6, 154], [159, 204], [160, 252], [158, 340], [159, 407], [160, 477]] },
+  { nome: 'Rua Estevam Remígio', tipo: 'rua', w: 9, principal: true, pts: [[203, -345], [206, -307], [220, -203], [235.6, -127.6], [238, -22], [235, 40], [235, 440]] },
+  { nome: 'Rua Manoel Saraiva', tipo: 'rua', w: 8, pts: [[-130, -280], [-98.7, -280], [208.5, -281]] },
+  { nome: 'Rua Raimundo Felipe Neto', tipo: 'rua', w: 8, pts: [[-165, -341], [-98.3, -340], [103, -338], [203, -345]] },
+  { nome: 'Rua Padre Custódio', tipo: 'rua', w: 8, pts: [[-98, -204], [-46.7, -224], [25, -247.6], [105, -270.5]] },
+  // rua de pedra tosca na frente da rodoviária (sai em frente à Hey! Burguer e dá a volta até a Cel. Antônio Joaquim)
+  { tipo: 'calcamento', w: 7.6, pts: [[-20, 334.1], [-20, 318], [-20, 293], [-21.3, 288.4], [-25, 286], [-31, 285.6], [-45, 285.6]] },
   { tipo: 'terra', w: 6, pts: [[-1180, 48], [-1110, 48]] }, // travessa atrás do largo da caixa d'água
-  { nome: 'Rua Cônego Bessa', tipo: 'rua', w: 8, pts: [[40, -150], [40, 215]] },
-  { tipo: 'rua', w: 8, pts: [[105, -150], [105, 215]] },
-  { nome: 'Rua Padre Custódio', tipo: 'rua', w: 8, pts: [[-80, -150], [170, -150]] },
-  { nome: 'Rua Cel. José Nunes', tipo: 'rua', w: 8, pts: [[-95, 95], [170, 95]] },
-  { nome: 'Rua João Maria de Freitas', tipo: 'rua', w: 8, pts: [[-95, 150], [170, 150]] },
-  { tipo: 'rua', w: 8, pts: [[-160, 215], [452, 215]] },
-  { tipo: 'rua', w: 8, pts: [[-45, -215], [170, -215]] },
-  { tipo: 'rua', w: 7, pts: [[105, -215], [105, -150]] },
-  { tipo: 'rua', w: 8, pts: [[40, -40], [170, -40]] },
-  // Rua Inácio Mendes: sai da avenida a noroeste da Matriz e vai até a pontezinha da Ilha
-  { nome: 'Rua Inácio Mendes', tipo: 'rua', w: 7, pts: [[-45, -108], [-227, -108]] },
-  // oeste do Centro, entre a Rua Cel. Antônio Joaquim e o riacho
-  { tipo: 'rua', w: 7, pts: [[-165, -40], [-165, 215]] },
-  { tipo: 'rua', w: 7, pts: [[-210, 40], [-95, 40]] },
-  { tipo: 'rua', w: 7, pts: [[-215, 150], [-95, 150]] },
-  // sul do Centro (caminho da rotatória até a Rodoviária, com mais espaço)
-  { nome: 'Rua Sindulfo Chaves', tipo: 'rua', w: 9, principal: true, pts: [[-150, 280], [170, 280]] },
-  { tipo: 'rua', w: 8, pts: [[-120, 345], [170, 345]] },
-  { tipo: 'rua', w: 8, pts: [[-95, 410], [160, 410]] },
-  { tipo: 'rua', w: 8, pts: [[40, 215], [40, 410]] },
-  { tipo: 'rua', w: 8, pts: [[105, 215], [105, 410]] },
-  { nome: 'Av. Evaldo Holanda Maia', tipo: 'avenida', w: 12, pts: [[170, -300], [170, 410]] },
-  { nome: 'Av. dos Expedicionários', tipo: 'avenida', w: 11, pts: [[40, -150], [170, -300], [335, -450]] },
 
   // ---------- Pitombeira (leste do Centro, dentro do Contorno) ----------
-  { tipo: 'rua', w: 8, pts: [[170, -40], [444, -40]] },
-  { tipo: 'rua', w: 8, pts: [[170, 95], [442, 95]] },
-  { tipo: 'rua', w: 8, pts: [[170, 155], [432, 155]] },
-  { tipo: 'rua', w: 8, pts: [[170, 290], [395, 290]] },
-  { tipo: 'rua', w: 8, pts: [[170, 360], [345, 360]] },
-  { tipo: 'rua', w: 8, pts: [[235, -100], [235, 440]] },
-  { tipo: 'rua', w: 8, pts: [[300, -100], [300, 420]] },
-  { tipo: 'rua', w: 8, pts: [[370, -100], [370, 330]] },
+  { tipo: 'rua', w: 8, pts: [[237.5, -40], [444, -40]] },
+  { tipo: 'rua', w: 8, pts: [[235, 92], [442, 95]] },
+  { tipo: 'rua', w: 8, pts: [[235, 155], [432, 155]] },
+  { tipo: 'rua', w: 8, pts: [[235, 206], [418, 215]] },
+  { tipo: 'rua', w: 8, pts: [[235, 251.5], [410, 262]] },
+  { tipo: 'rua', w: 8, pts: [[235, 341], [360, 345]] },
+  { tipo: 'rua', w: 8, pts: [[300, -110], [300, 420]] },
+  { tipo: 'rua', w: 8, pts: [[370, -104], [370, 330]] },
   // ---------- Bom Nome (nordeste, dentro do Contorno) ----------
-  { tipo: 'rua', w: 8, pts: [[170, -100], [441, -100]] },
-  { nome: 'Rua do Bom Nome', tipo: 'rua', w: 8, pts: [[170, -165], [437, -165]] },
-  { tipo: 'rua', w: 8, pts: [[170, -230], [420, -230]] },
-  { tipo: 'rua', w: 8, pts: [[170, -290], [395, -290]] },
-  { tipo: 'rua', w: 8, pts: [[225, -350], [372, -350]] },
-  { tipo: 'rua', w: 8, pts: [[370, -100], [370, -360]] },
+  { tipo: 'rua', w: 8, pts: [[235.6, -127.6], [300, -110], [441, -100]] },
+  { nome: 'Rua do Bom Nome', tipo: 'rua', w: 8, pts: [[227.5, -165], [437, -165]] },
+  { tipo: 'rua', w: 8, pts: [[220, -203], [300, -226], [420, -230]] },
+  { tipo: 'rua', w: 8, pts: [[208.5, -281], [395, -290]] },
+  { tipo: 'rua', w: 8, pts: [[203, -345], [372, -350]] },
+  { tipo: 'rua', w: 8, pts: [[370, -104], [370, -360]] },
   // ---------- Roçado (norte, ao longo da avenida) ----------
-  { tipo: 'rua', w: 8, pts: [[-140, -280], [95, -280]] },
-  { nome: 'Rua do Roçado', tipo: 'rua', w: 8, pts: [[-140, -340], [95, -340]] },
-  { tipo: 'rua', w: 8, pts: [[-140, -400], [95, -400]] },
-  { tipo: 'rua', w: 8, pts: [[-140, -460], [95, -460]] },
-  { tipo: 'rua', w: 8, pts: [[-120, -520], [95, -520]] },
-  { tipo: 'rua', w: 8, pts: [[-110, -250], [-110, -560]] },
-  { tipo: 'rua', w: 8, pts: [[25, -230], [25, -592]] },
-  { tipo: 'rua', w: 8, pts: [[95, -215], [95, -575]] },
+  { nome: 'Rua do Roçado', tipo: 'rua', w: 8, pts: [[-150, -402], [95, -402]] },
+  { tipo: 'rua', w: 8, pts: [[-150, -460], [95, -460]] },
+  { tipo: 'rua', w: 8, pts: [[-130, -520], [95, -520]] },
+  { tipo: 'rua', w: 8, pts: [[95, -338], [95, -575]] },
 
   // ---------- Cidade Alta (bairro Antônio Holanda): quadras dos dois lados da CE-265 ----------
   { tipo: 'rua', w: 8, pts: paralela(-55, -1250, -880) },
@@ -129,7 +139,7 @@ export const ESTRADAS_FORA = [
 ];
 
 // pátios de pedra tosca (só desenho)
-const PATIOS = [{ w: 13.5, pts: [[6, 331.4], [35.5, 331.4]] }, { w: 6, pts: [[-9, 313.4], [28, 313.4]] }];
+const PATIOS = [{ w: 13.5, pts: [[-31.4, 304], [-31.4, 333.5]] }, { w: 6, pts: [[-13.4, 289], [-13.4, 326]] }];
 
 // Transforma o anel em pontos
 for (const e of ESTRADAS) {
@@ -311,7 +321,7 @@ export function criarEstradas(cena, tex) {
       // asfalto novo nos caminhos principais (mais escuro); calçada só nas ruas com casa
       if (!e.anel) fita(e.pts, e.w + 4, 0.05, '#d9d2c2', calc.p, calc.c, calc.u); // calçada
       fita(e.pts, e.w, 0.07, e.principal ? '#4f5055' : '#5d5e63', asf.p, asf.c, asf.u);
-      if (e.tipo === 'avenida' && !e.anel) fita(e.pts, 0.35, 0.09, '#f2c230', faixa.p, faixa.c, faixa.u, true);
+      if (e.tipo === 'avenida' && !e.anel && !e.canteiro) fita(e.pts, e.mao ? 0.2 : 0.35, 0.09, e.mao ? '#eeeeea' : '#f2c230', faixa.p, faixa.c, faixa.u, true);
       if (e.principal && e.tipo === 'avenida') { // faixas brancas da beira nos caminhos principais
         for (const s of [-1, 1]) fita(deslocar(e.pts, s * (e.w / 2 - 0.6)), 0.22, 0.09, '#eeeeea', faixa.p, faixa.c, faixa.u);
       }

@@ -93,12 +93,12 @@ export function criarCiclistas(cena, qtd = 34) {
       return melhor ? { c: melhor, t: tm } : null;
     },
     // a pessoa cai da bicicleta
-    derrubar(c, vx, vz) {
+    derrubar(c, vx, vz, vel) {
       if (c.caiu) return;
       c.caiu = true; c.volta = 25 + Math.random() * 15;
       c.m.visible = false;
       const p = c.m.position;
-      aoDerrubar?.(c, p.x, p.y, p.z, c.m.rotation.y, vx, vz);
+      aoDerrubar?.(c, p.x, p.y, p.z, c.m.rotation.y, vx, vz, vel);
     },
     assustar(x, z, raio) {
       for (const c of lista) if (!c.caiu && Math.hypot(c.m.position.x - x, c.m.position.z - z) < raio) c.medo = 5;

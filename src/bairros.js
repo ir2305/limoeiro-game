@@ -4,7 +4,7 @@ import { mergeGeometries } from '../lib/jsm/BufferGeometryUtils.js';
 import { PECA, local } from './construtor.js';
 import { chao, alturaTerreno, rioX, BARRAGEM, PONTES, distBanabuiu, distJaguaribe, distVarzea, distRios, zCE265, MUNDO, BORDA, foraDoMundo, naPonte } from './terreno.js';
 import { ESTRADAS, distRua } from './estradas.js';
-import { addCaixa, addCaixaGirada, livre, livreDeTudo, reservar } from './colisao.js';
+import { addCaixa, addCaixaGirada, livre, livreDeTudo, livreGirado, reservar } from './colisao.js';
 import { placa, letreiro } from './placas.js';
 import { arvoreRedonda, carnauba, moita as arbusto, FOLHAGEM } from './plantas.js';
 import { rng } from './util.js';
@@ -25,7 +25,7 @@ export const URBANOS = ['Centro', 'Cidade Alta', 'Bom Nome', 'Roçado', 'Pitombe
 
 // x da Av. do Contorno (lado leste) num z: limite de Bom Nome e Pitombeira
 function xContorno(z) {
-  const P = [[100, 525], [270, 470], [405, 300], [452, 60], [435, -200], [335, -450], [150, -590]];
+  const P = [[95, 482], [270, 470], [405, 300], [452, 60], [435, -200], [335, -450], [150, -590]];
   for (let i = 0; i < P.length - 1; i++) {
     const [ax, az] = P[i], [bx, bz] = P[i + 1];
     if ((z <= az && z >= bz) || (z >= az && z <= bz)) return ax + (bx - ax) * (z - az) / (bz - az);
@@ -42,10 +42,10 @@ export function bairroEm(x, z) {
   if (distVarzea(x, z) < 10) return 'Riacho da Ilha';
   if (x < -655 && x > -1300 && z > -100 && z < 250) return 'Cidade Alta';
   if (x >= -655 && x < -250 && z > -150 && z < zCE265(x) - 8) return 'Sítio Ilha';
-  if (x >= -240 && x <= 182 && z >= -228 && z <= 425) return 'Centro';
-  if (x > -185 && x < 120 && z < -228 && z > -605) return 'Roçado';
-  if (x > 182 && z < -60 && z > -470 && x < xContorno(z) - 5) return 'Bom Nome';
-  if (x > 182 && z >= -60 && z < 470 && x < xContorno(z) - 5) return 'Pitombeira';
+  if (x >= -240 && x <= 234 && z >= -344 && z <= 470) return 'Centro';
+  if (x > -185 && x < 150 && z < -344 && z > -605) return 'Roçado';
+  if (x > 200 && z < -60 && z > -470 && x < xContorno(z) - 5) return 'Bom Nome';
+  if (x > 234 && z >= -60 && z < 470 && x < xContorno(z) - 5) return 'Pitombeira';
   return 'Zona Rural';
 }
 
@@ -346,12 +346,12 @@ function casas(cons, cena) {
             const hs = cantos.map(([qx, qz]) => alturaTerreno(qx, qz));
             if (Math.max(...hs) - Math.min(...hs) > 2.2) ok = false;
           }
-          if (ok && !livreDeTudo(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), 0.15)) ok = false;
+          if (ok && !livreGirado(cx, cz, w, d, ry, 0.03)) ok = false;
           if (ok) {
             const comercio = (centro && r() < 0.55) || (e.tipo === 'avenida' && r() < (rural ? 0.15 : 0.4));
             casa(cons, cx, cz, ry, w, d, r, comercio, cena, comercio && r() < 0.45 ? loja++ : -1);
           }
-          t += w + (centro ? 0.1 : rural ? (ok ? 30 + r() * 60 : 0.3) : r() < 0.25 ? 2.5 + r() * 3 : 0.3);
+          t += centro && !ok ? 2.2 : w + (centro ? 0.1 : rural ? (ok ? 30 + r() * 60 : 0.3) : r() < 0.25 ? 2.5 + r() * 3 : 0.3);
         }
       }
     }
@@ -425,7 +425,7 @@ function vegetacao(cons) {
 
 function postes(cons) {
   for (const e of ESTRADAS) {
-    if (e.tipo !== 'avenida') continue;
+    if (e.tipo !== 'avenida' || e.canteiro) continue;
     for (let i = 0; i < e.pts.length - 1; i++) {
       const [ax, az] = e.pts[i], [bx, bz] = e.pts[i + 1];
       const L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L;
@@ -573,11 +573,11 @@ function placasDeBairro(cena) {
   naCE(['SÍTIO ILHA', '← Estrada da Várzea'], -505, -1);
   // onde o Banabuiú encontra o rio que sobe para o norte, a noroeste da Ilha
   P(['ENCONTRO DOS RIOS', 'Jaguaribe e Banabuiú'], -300, -121, Math.PI, '#1f5f8b');
-  naCE(['CENTRO', 'Rodoviária ↑'], -150, -1);
-  P(['CENTRO'], -36, -240, 0);
-  P(['ROÇADO'], -36, -262, 0);
-  P(['BOM NOME'], 180, -110, Math.PI / 2);
-  P(['PITOMBEIRA'], 180, 52, Math.PI / 2);
+  naCE(['CENTRO', 'Rodoviária ↑'], -185, -1);
+  P(['CENTRO'], -89.5, -330, 0);
+  P(['ROÇADO'], -89.5, -350, 0);
+  P(['BOM NOME'], 245, -118, Math.PI / 2);
+  P(['PITOMBEIRA'], 244, 52, Math.PI / 2);
   P(['BARRAGEM DAS PEDRINHAS', '↘'], 462, 118, Math.PI / 2, '#1f5f8b');
   P(['LIMOEIRO DO NORTE', 'Bem-vindo!'], -36, -720, 0, '#1f5f8b');
   P(['LIMOEIRO DO NORTE', 'Bem-vindo!'], -31, 920, 0, '#1f5f8b');

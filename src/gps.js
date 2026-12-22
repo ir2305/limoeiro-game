@@ -6,7 +6,7 @@ const chave = (x, z) => Math.round(x) + ',' + Math.round(z);
 // monta a "rede de ruas": pontos (cruzamentos) e ligações entre eles
 function montarRede() {
   const segs = [];
-  for (const e of ESTRADAS) for (let i = 0; i < e.pts.length - 1; i++) segs.push({ a: e.pts[i], b: e.pts[i + 1], cortes: [0, 1] });
+  for (const e of ESTRADAS) for (let i = 0; i < e.pts.length - 1; i++) segs.push({ a: e.pts[i], b: e.pts[i + 1], cortes: [0, 1], mao: e.mao });
   // onde as ruas se cruzam
   for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
     const p = segs[i], q = segs[j];
@@ -33,7 +33,7 @@ function montarRede() {
       const A = no(ax, az), B = no(bx, bz);
       if (A === B) continue;
       const d = Math.hypot(bx - ax, bz - az);
-      A.viz.push([B.k, d]); B.viz.push([A.k, d]);
+      A.viz.push([B.k, d]); B.viz.push([A.k, s.mao ? d * 3 : d]); // na contramão só se não tiver outro jeito
       arestas.push({ A, B });
     }
   }

@@ -1,14 +1,23 @@
 // Trânsito: carros andando sozinhos pelas avenidas e ruas
-import { ESTRADAS, sortearPontoDeRua } from './estradas.js';
+import { ESTRADAS, sortearPontoDeRua, trechosPerto } from './estradas.js';
+import { ROTATORIA } from './terreno.js';
 import { Veiculo } from './veiculos.js';
 import { rng } from './util.js';
 import { criarPessoa, sentar } from './pessoas.js';
 
 const CORES = ['#f4f4f2', '#b9bcc2', '#1d1f24', '#c1121f', '#1d4e89', '#5b6168', '#e9c46a', '#f4f4f2'];
 
-export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3) {
+const segDe = (e) => { // rua em trechos com o comprimento somado
+  if (e._seg) return e._seg; const seg = []; let total = 0;
+  for (let k = 0; k < e.pts.length - 1; k++) { const L = Math.hypot(e.pts[k + 1][0] - e.pts[k][0], e.pts[k + 1][1] - e.pts[k][1]); seg.push({ a: e.pts[k], b: e.pts[k + 1], L, ini: total }); total += L; }
+  return (e._seg = { seg, total });
+};
+// faixa do carro: na mão única escolhe a da esquerda ou a da direita; com canteiro, o meio da pista da direita
+const faixaDe = (e, r) => (e.mao ? (e.w > 10.5 ? (r() < 0.5 ? -1 : 1) * e.w / 4 : 0.9) : e.canteiro ? e.w / 4 + 0.7 : e.tipo === 'avenida' ? e.w / 4 : e.w / 4 - 0.4);
+
+export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3, semaforos = null) {
   const r = rng(4242);
-  const rotas = ESTRADAS.filter((e) => !e.anel && (e.tipo === 'avenida' || (e.tipo === 'rua' && e.pts.length === 2 && r() < 0.6)));
+  const rotas = ESTRADAS.filter((e) => !e.anel && (e.tipo === 'avenida' || (e.tipo === 'rua' && (Math.abs(e.pts[0][0]) < 260 || r() < 0.6))));
   const carros = [];
   const rotaSet = new Set(rotas);
   for (let i = 0; i < qtd; i++) {
@@ -22,7 +31,9 @@ export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3) {
     // Limoeiro tem moto em todo canto: um terço do trânsito é moto
     const tipo = q < 0.12 ? 'picape' : q < 0.42 ? 'moto' : q < 0.38 ? 'sapao' : q < 0.46 ? 'escadinha' : e.tipo === 'avenida' && q < 0.53 ? ['vintao', 'bobEsponja', 'cacambao'][Math.floor(r() * 3)] : r() < 0.55 ? 'popular' : 'carro';
     const v = new Veiculo(tipo, CORES[Math.floor(r() * CORES.length)], 0, 0, 0);
-    v.ia = { seg, total, s: 10 + r() * (total - 20), dir: r() < 0.5 ? 1 : -1, faixa: e.tipo === 'avenida' ? e.w / 4 : e.w / 4 - 0.4, alvo: 9 + r() * 5 };
+    v.ia = { seg, total, s: 10 + r() * (total - 20), dir: e.mao || r() < 0.5 ? 1 : -1, faixa: faixaDe(e, r), alvo: 9 + r() * 5, e };
+    { const p = (() => { let s = v.ia.s, q = seg.find((k) => s >= k.ini && s <= k.ini + k.L) || seg[0]; const u = (s - q.ini) / q.L; return [q.a[0] + (q.b[0] - q.a[0]) * u, q.a[1] + (q.b[1] - q.a[1]) * u, Math.atan2((q.b[0] - q.a[0]) * v.ia.dir, (q.b[1] - q.a[1]) * v.ia.dir)]; })(); v.pos.x = p[0] - Math.cos(p[2]) * v.ia.faixa; v.pos.z = p[1] + Math.sin(p[2]) * v.ia.faixa; v.ang = p[2]; } // já nasce no lugar
+    v.ia.prio = i;
     // motorista dentro do carro (ou em cima da moto)
     const npc = criarPessoa({ r, simples: true });
     sentar(npc, tipo === 'moto');
@@ -39,6 +50,40 @@ export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3) {
     cena.add(v.modelo);
     carros.push(v); todos.push(v);
   }
+
+  // chegou no fim da rua: entra em outra, respeitando a mão. O caminho novo já vem pronto como uma linha só:
+  // a curva saindo de onde o carro está (ou a volta na rotatória) e depois a faixa da rua escolhida
+  const RT = ROTATORIA;
+  const virar = (v) => {
+    const ia = v.ia, x = v.pos.x, z = v.pos.z, hx = Math.sin(v.ang), hz = Math.cos(v.ang), op = [];
+    const roda = Math.hypot(x - RT.x, z - RT.z) < 36;
+    for (const t of trechosPerto(x, z)) {
+      const e = t.e; if (e === ia.e || !rotaSet.has(e) || (v.spec.caminhao && e.tipo !== 'avenida')) continue;
+      const base = roda ? [RT.x, RT.z] : [x, z];
+      const u = Math.max(0, Math.min(1, ((base[0] - t.ax) * t.dx + (base[1] - t.az) * t.dz) / t.L2)); if (Math.hypot(base[0] - t.ax - t.dx * u, base[1] - t.az - t.dz * u) > (roda ? 20 : t.w / 2 + 6)) continue;
+      const S = segDe(e), s = S.seg[t.i].ini + S.seg[t.i].L * u, L = Math.sqrt(t.L2);
+      for (const d of e.mao ? [1] : [1, -1]) { if ((d > 0 ? S.total - s : s) < 30) continue; if (!roda && (t.dx * hx + t.dz * hz) / L * d < -0.75) continue; op.push({ e, S, s, d }); }
+    }
+    if (!op.length) return false;
+    const o = op[Math.floor(r() * op.length)], f = faixaDe(o.e, r), P = [[x, z]];
+    // rua nova no sentido em que vai andar, já deslocada para a faixa
+    const eixo = [], S = o.S, pega = (s) => { const sg = S.seg.find((q) => s >= q.ini && s <= q.ini + q.L) || S.seg[S.seg.length - 1], u = (s - sg.ini) / sg.L; return [sg.a[0] + (sg.b[0] - sg.a[0]) * u, sg.a[1] + (sg.b[1] - sg.a[1]) * u]; };
+    const s0 = Math.max(0.5, Math.min(S.total - 0.5, o.s + o.d * (roda ? 4 : o.e.w / 2 + 3))); eixo.push(pega(s0));
+    const nos = S.seg.map((q) => [q.ini, q.a]).concat([[S.total, S.seg[S.seg.length - 1].b]]); if (o.d < 0) nos.reverse();
+    for (const [s, p] of nos) if ((s - s0) * o.d > 1) eixo.push(p);
+    const faixa = eixo.map((p, i) => { const a = eixo[Math.max(0, i - 1)], b = eixo[Math.min(eixo.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; return [p[0] - dz / L * f, p[1] + dx / L * f]; });
+    if (roda) { // dá a volta na rotatória pela direita
+      const a0 = Math.atan2(z - RT.z, x - RT.x) - 0.3; let a1 = Math.atan2(faixa[0][1] - RT.z, faixa[0][0] - RT.x) + 0.3; while (a1 > a0) a1 -= Math.PI * 2;
+      const n = Math.max(1, Math.ceil((a0 - a1) / 0.35)); for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; P.push([RT.x + Math.cos(a) * (RT.r + 1), RT.z + Math.sin(a) * (RT.r + 1)]); }
+    } else {
+      const E = faixa[0], q = faixa[1] || E, ql = Math.hypot(q[0] - E[0], q[1] - E[1]) || 1, ex = (q[0] - E[0]) / ql, ez = (q[1] - E[1]) / ql, den = hx * ez - hz * ex; // onde as duas direções se cruzam
+      let c = [(x + E[0]) / 2, (z + E[1]) / 2]; if (Math.abs(den) > 0.2) { const k = ((E[0] - x) * ez - (E[1] - z) * ex) / den; if (k > 0 && k < 30) c = [x + hx * k, z + hz * k]; }
+      for (let k = 1; k < 6; k++) { const u = k / 6, w = 1 - u; P.push([w * w * x + 2 * w * u * c[0] + u * u * E[0], w * w * z + 2 * w * u * c[1] + u * u * E[1]]); }
+    }
+    P.push(...faixa);
+    const seg = []; let total = 0; for (let k = 0; k < P.length - 1; k++) { const L = Math.hypot(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1]); if (L < 0.05) continue; seg.push({ a: P[k], b: P[k + 1], L, ini: total }); total += L; }
+    ia.e = o.e; ia.seg = seg; ia.total = total; ia.dir = 1; ia.s = 0.1; ia.faixa = 0; ia.curva = roda ? 6 : 2.4; ia.novo = true; return true;
+  };
 
   // trânsito sempre perto de você: carro muito longe "renasce" numa rua a uns 100–200 m (fora da vista)
   let tRec = 0, iRec = 0;
@@ -60,8 +105,8 @@ export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3) {
         }
         if (total < 40 || s0 < 10 || s0 > total - 10) continue;
         const sg = seg[p.i], px = p.x, pz = p.z;
-        const ia = v.ia; ia.seg = seg; ia.total = total; ia.s = s0; ia.dir = r() < 0.5 ? 1 : -1;
-        ia.faixa = e.tipo === 'avenida' ? e.w / 4 : e.w / 4 - 0.4;
+        const ia = v.ia; ia.seg = seg; ia.total = total; ia.s = s0; ia.dir = e.mao || r() < 0.5 ? 1 : -1; ia.e = e; ia.novo = false; ia.desv = 0;
+        ia.faixa = faixaDe(e, r);
         const dx = (sg.b[0] - sg.a[0]) / sg.L * ia.dir, dz = (sg.b[1] - sg.a[1]) / sg.L * ia.dir;
         v.pos.x = px - dz * ia.faixa; v.pos.z = pz + dx * ia.faixa; v.ang = Math.atan2(dx, dz); v.vel = ia.alvo * 0.6;
         v.ajustarAoChao(0);
@@ -81,27 +126,53 @@ export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3) {
       const ia = v.ia;
       // tem alguém na frente? então freia
       const s = Math.sin(v.ang), c = Math.cos(v.ang);
-      let livre = 1;
+      let livre = 1, sinal = false, desv = 0;
       for (const o of obstaculos) {
         if (o === v.pos) continue;
-        const dx = o.x - v.pos.x, dz = o.z - v.pos.z;
-        const frente = dx * s + dz * c, lado = Math.abs(dx * c - dz * s);
-        if (frente > 0 && frente < 14 && lado < 1.7) livre = Math.min(livre, Math.max(0, (frente - 5) / 9));
+        const dx = o.x - v.pos.x, dz = o.z - v.pos.z, frente = dx * s + dz * c;
+        if (frente <= 0 || frente > 16) continue;
+        const q = o.dono, comp = q ? q.spec.meioComp || 2 : 0.3, at = dx * c - dz * s, lado = Math.abs(at);
+        const lim = q ? v.spec.meioLarg + (Math.abs(Math.sin(q.ang - v.ang)) > 0.6 ? comp * 0.8 : q.spec.meioLarg) + 0.2 : v.spec.meioLarg + 0.5; if (lado > lim) { if (o.bici && lado < lim + 0.6 && Math.abs(ia.desv) > 0.15 && !desv) desv = ia.desv; if (q && lado < lim + 0.7 && Math.abs(ia.desv) > 0.15 && (!q.ia || !q.npc) && Math.abs(q.vel) < 0.4 && !desv) desv = ia.desv; continue; } // (continua desviado até passar)
+        let k = Math.max(0, Math.min(1, (frente - (v.spec.meioComp || 2) - comp - 1.4) / 8));
+        if (q && k < 0.9) {
+          const parado = Math.abs(q.vel) < 0.4 && !q.motorista, virado = Math.cos(q.ang - v.ang);
+          // carro estacionado ou largado na beira: desvia por fora em vez de esperar para sempre
+          if (parado && (!q.ia || !q.npc)) { desv = Math.max(-2.6, Math.min(2.6, (at > 0 ? -1 : 1) * (Math.abs(ia.desv || 0) + lim - lado + 0.35))); if (lim - lado < 1.9 || ia.parado0 > 4) k = Math.max(k, 0.4); }
+          // dois carros travados no cruzamento: um deles tem a vez
+          else if (q.ia && virado < 0.75 && (ia.prio < q.ia.prio || ia.parado0 > 5) && q.vel < 1.2 && ia.parado0 > 0.4) k = Math.max(k, 0.45);
+          else if (q.ia && ia.parado0 > 14 && !(q.ia.sinal > 0)) k = Math.max(k, 0.4); // nó sem saída: passa
+        }
+        if (o.bici) { desv = Math.max(-2.2, Math.min(2.2, (at > 0 ? -1 : 1) * (Math.abs(ia.desv || 0) + lim - lado + 0.45))); k = Math.max(k, frente > 3.4 ? 0.45 : 0.12); } // ultrapassa a bicicleta por fora
+        else
+        // gente parada na pista: buzina, espera um pouco e contorna devagar
+        if (!q && ia.parado0 > 4) { desv = Math.max(-2, Math.min(2, (at > 0 ? -1 : 1) * (Math.abs(ia.desv || 0) + lim - lado + 0.3))); k = Math.max(k, 0.16); ia.contorna = 3; }
+        else if (!q && ia.contorna > 0) { ia.contorna -= dt; k = Math.max(k, 0.16); }
+        if (k < livre) { livre = k; ia.bloq = o; }
       }
       const perto = Math.min(ia.s, ia.total - ia.s);
       // parado porque tem alguém na frente: depois de um tempo, buzina
       if (livre < 0.05 && !(ia.pausa > 0)) { ia.parado = (ia.parado || 0) + dt; if (ia.parado > 1.8) { ia.parado = -2.5; aoBuzinar?.(v); } } else ia.parado = 0;
       if (ia.pausa > 0) { ia.pausa -= dt; livre = 0; }
       if (ia.fuga > 0) { ia.fuga -= dt; livre = Math.max(livre, 0.6); }
-      const alvo = (ia.fuga > 0 ? 20 : ia.alvo) * livre * Math.min(1, 0.3 + perto / 25);
+      if (ia.curva > 0) ia.curva -= dt;
+      if (semaforos && visto && !(ia.fuga > 0)) { const f = semaforos.parar(v.pos.x + s * (v.spec.meioComp || 2), v.pos.z + c * (v.spec.meioComp || 2), s, c); if (f < 99) { livre = Math.min(livre, f < 0.8 ? 0 : f / 22); sinal = true; } }
+      if (v.vel < 0.5) { ia.parado0 = (ia.parado0 || 0) + dt; } else ia.parado0 = 0; if (sinal && livre < 0.1) { ia.parado0 = 0; ia.parado = 0; }
+      ia.sinal = sinal || (livre < 0.1 && obstaculos.length && ia.parado0 < 13) ? 1 : 0;
+      ia.desv = (ia.desv || 0) + ((desv && !sinal ? desv : 0) - (ia.desv || 0)) * Math.min(1, dt * (desv ? 2.5 : 0.9));
+      const alvo = (ia.fuga > 0 ? 20 : ia.alvo) * livre * Math.min(1, 0.45 + perto / 25) * (ia.curva > 0 ? 0.5 : 1);
       v.vel += Math.max(-12 * dt, Math.min(5 * dt, alvo - v.vel));
       ia.s += v.vel * dt * ia.dir;
-      if (ia.s > ia.total - 2 || ia.s < 2) { ia.dir *= -1; ia.s = Math.max(2.1, Math.min(ia.total - 2.1, ia.s)); }
+      if ((ia.dir > 0 && ia.s > ia.total - 7) || (ia.dir < 0 && ia.s < 7)) {
+        if (!virar(v)) {
+          if (ia.e.mao || ia.novo) { if (visto) { ia.s = Math.min(ia.s, ia.total - 0.5); if (!ia.e.mao && ia.s >= ia.total - 1.5) { ia.novo = false; const S = segDe(ia.e); ia.seg = S.seg; ia.total = S.total; ia.faixa = faixaDe(ia.e, r); const A = S.seg[0].a; if (Math.hypot(A[0] - v.pos.x, A[1] - v.pos.z) < 15) { ia.dir = 1; ia.s = 7.5; } else { ia.dir = -1; ia.s = S.total - 7.5; } } } else { const S = segDe(ia.e); ia.seg = S.seg; ia.total = S.total; ia.novo = false; ia.faixa = faixaDe(ia.e, r); ia.dir = 1; ia.s = 8; v.pos.x = S.seg[0].a[0]; v.pos.z = S.seg[0].a[1]; } }
+          else if (ia.s > ia.total - 2 || ia.s < 2) { ia.dir *= -1; ia.s = Math.max(2.1, Math.min(ia.total - 2.1, ia.s)); }
+        }
+      }
       const sg = ia.seg.find((q) => ia.s >= q.ini && ia.s <= q.ini + q.L) || ia.seg[0];
       const u = (ia.s - sg.ini) / sg.L;
       const dx = (sg.b[0] - sg.a[0]) / sg.L * ia.dir, dz = (sg.b[1] - sg.a[1]) / sg.L * ia.dir;
-      const nx = sg.a[0] + (sg.b[0] - sg.a[0]) * u - dz * ia.faixa;
-      const nz = sg.a[1] + (sg.b[1] - sg.a[1]) * u + dx * ia.faixa;
+      const nx = sg.a[0] + (sg.b[0] - sg.a[0]) * u - dz * (ia.faixa - ia.desv);
+      const nz = sg.a[1] + (sg.b[1] - sg.a[1]) * u + dx * (ia.faixa - ia.desv);
       const angAlvo = Math.atan2(dx, dz);
       let d = angAlvo - v.ang; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
       v.ang += d * Math.min(1, dt * 5);

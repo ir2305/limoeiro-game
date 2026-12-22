@@ -1,0 +1,233 @@
+// O que faz as ruas do Centro parecerem as de verdade: canteiro no meio das avenidas de duas pistas, seta de mão única
+// pintada no chão, faixa de pedestre e semáforo nos cruzamentos onde existem, pracinhas e prédios conhecidos.
+// Ruas, nomes e mão: © colaboradores do OpenStreetMap.
+import * as THREE from 'three';
+import { PECA, local } from './construtor.js';
+import { ESTRADAS, distRua, pertoDeOutra } from './estradas.js';
+import { chao, alturaTerreno, PLATAFORMAS } from './terreno.js';
+import { addCaixa, addCaixaGirada, reservar, bate } from './colisao.js';
+import { letreiro, placa } from './placas.js';
+import { arvoreRedonda, palmeira, flores, moita } from './plantas.js';
+import { sombraCasa, sombraRedonda } from './sombras.js';
+import { registrarLampada } from './luzes.js';
+import { rng } from './util.js';
+
+const piso = (x, z) => Math.max(chao(x, z).h, alturaTerreno(x, z)) + 0.07; // topo do asfalto
+
+// ---------- canteiro central ----------
+function canteiros(cons, r) {
+  for (const e of ESTRADAS) {
+    if (!e.canteiro) continue;
+    const W = e.canteiro;
+    for (let i = 0; i < e.pts.length - 1; i++) {
+      const [ax, az] = e.pts[i], [bx, bz] = e.pts[i + 1], L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L, ry = Math.atan2(dx, dz);
+      // abre o canteiro nos cruzamentos: junta os pedaços de 2 m que não estão perto de outra rua
+      let ini = null;
+      for (let t = 0; t <= L + 2; t += 2) {
+        const livre = t <= L && !pertoDeOutra(ax + dx * t, az + dz * t, e, 5.5) && t > 1 && t < L - 1;
+        if (livre) { if (ini === null) ini = t; continue; }
+        if (ini === null) continue;
+        const fim = t - 2, C = fim - ini; if (C < 5) { ini = null; continue; }
+        const mx = ax + dx * (ini + C / 2), mz = az + dz * (ini + C / 2), h = piso(mx, mz);
+        const P = (g, cor, oy, w, comp, alt) => { cons.add(PECA.caixa, cor, mx, h + oy, mz, { sx: w, sy: alt, sz: comp, ry }); for (const s of [-1, 1]) cons.add(PECA.disco, cor, mx + dx * s * comp / 2, h + oy, mz + dz * s * comp / 2, { sx: w / 2, sy: alt, sz: w / 2 }); void g; };
+        P(0, '#e6e0d2', -0.15, W, C - W, 0.3); P(0, '#8c9b58', -0.15, W - 0.5, C - W, 0.33);
+        for (let q = ini + 3, k = 0; q < fim - 2; q += 4.5 + r() * 1.5, k++) {
+          const x = ax + dx * q, z = az + dz * q, t2 = k % 4;
+          if (t2 === 1) { // poste com duas luminárias
+            cons.add(PECA.cilindroFino, '#9aa0a6', x, h, z, { sx: 0.14, sy: 8, sz: 0.14 });
+            for (const s of [-1, 1]) { cons.add(PECA.caixa, '#9aa0a6', x - dz * s * 1.1, h + 7.9, z + dx * s * 1.1, { sx: 0.1, sy: 0.1, sz: 2.2, ry: ry + Math.PI / 2 }); cons.add(PECA.caixa, '#fff3c4', x - dz * s * 2.2, h + 7.75, z + dx * s * 2.2, { sx: 0.4, sy: 0.16, sz: 0.8, ry: ry + Math.PI / 2, mat: 'lampada' }); }
+            registrarLampada(x, h + 7.5, z); addCaixa(x - 0.18, z - 0.18, x + 0.18, z + 0.18);
+          } else if (t2 === 3) { if (r() < 0.5) palmeira(cons, x, z, r, h); else arvoreRedonda(cons, x, z, r, 0.62, h); }
+          else { moita(cons, x, z, r); flores(cons, ['#d24a6a', '#f2c230', '#e86e2c'][k % 3], x + dx * 1.6, h + 0.18, z + dz * 1.6, 0.6); }
+        }
+        ini = null;
+      }
+    }
+  }
+}
+
+// ---------- pintura do chão: setas de mão única, faixas e linha de parar ----------
+function fitas(cena) {
+  const pos = [];
+  // quadradinho deitado no asfalto: centro, meio comprimento ao longo de (dx, dz) e meia largura
+  const quad = (x, z, dx, dz, c, w) => { const y = piso(x, z) + 0.022, p = (a, b) => [x + dx * a - dz * b, y, z + dz * a + dx * b]; pos.push(...p(-c, -w), ...p(-c, w), ...p(c, w), ...p(-c, -w), ...p(c, w), ...p(c, -w)); };
+  const tri = (x, z, dx, dz, c, w) => { const y = piso(x, z) + 0.022, p = (a, b) => [x + dx * a - dz * b, y, z + dz * a + dx * b]; pos.push(...p(0, -w), ...p(0, w), ...p(c, 0)); };
+  const seta = (x, z, dx, dz) => { quad(x, z, dx, dz, 1.1, 0.12); tri(x + dx * 1.1, z + dz * 1.1, dx, dz, 1.3, 0.42); };
+  for (const e of ESTRADAS) {
+    if (!e.mao && !e.canteiro) continue;
+    for (let i = 0; i < e.pts.length - 1; i++) {
+      const [ax, az] = e.pts[i], [bx, bz] = e.pts[i + 1], L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L;
+      for (let t = 9; t < L - 5; t += e.mao ? 34 : 46) {
+        const x = ax + dx * t, z = az + dz * t; if (pertoDeOutra(x, z, e, 3)) continue;
+        if (e.mao) for (const o of e.w > 9.5 ? [-e.w / 4, e.w / 4] : [0]) seta(x - dz * o, z + dx * o, dx, dz);
+        else for (const s of [-1, 1]) seta(x - dz * s * (e.w / 4 + 0.7), z + dx * s * (e.w / 4 + 0.7), dx * s, dz * s);
+      }
+    }
+  }
+  return { quad, fim() {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#e9e8e2', roughness: 0.8, envMapIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+    m.receiveShadow = true; m.matrixAutoUpdate = false; cena.add(m);
+  } };
+}
+
+// cruzamentos: braços da rua que saem do ponto (x, z) -> [direção para fora, largura, chega carro por ele?]
+function bracos(x, z) {
+  const l = [];
+  for (const e of ESTRADAS) {
+    if (e.anel || e.tipo === 'terra' || e.tipo === 'calcamento') continue;
+    for (let i = 0; i < e.pts.length - 1; i++) {
+      const [ax, az] = e.pts[i], [bx, bz] = e.pts[i + 1], qx = bx - ax, qz = bz - az, L = Math.hypot(qx, qz), u = ((x - ax) * qx + (z - az) * qz) / (L * L), uc = Math.max(0, Math.min(1, u));
+      if (Math.hypot(x - ax - qx * uc, z - az - qz * uc) > 5) continue;
+      if ((1 - uc) * L > 14) l.push({ e, dx: qx / L, dz: qz / L, w: e.w, entra: !e.mao });
+      if (uc * L > 14) l.push({ e, dx: -qx / L, dz: -qz / L, w: e.w, entra: true });
+    }
+  }
+  return l.filter((b, i) => l.findIndex((c) => c.dx * b.dx + c.dz * b.dz > 0.95) === i);
+}
+// até onde vai o miolo do cruzamento, seguindo um braço
+const saida = (x, z, b) => { let t = 4; while (t < 22 && pertoDeOutra(x + b.dx * t, z + b.dz * t, b.e, 0.8)) t += 0.5; return t; };
+
+const FAIXAS = [[-112, 21.5], [-112, 151.5], [-112, 338], [-45, 338], [-44.5, 198], [20, 251.5], [97, 251.5], [40, 92], [128.5, 92], [-116, -102], [-44, 25], [38.5, 27], [-70.2, -113], [20, 338], [235, 92]];
+const SEMAFOROS = [[-122, -170], [-112, 92], [-44.5, 151], [-45, 251.5], [-98.7, -280]];
+
+// ---------- semáforo ----------
+function semaforos(cena, cons, fita) {
+  const cab = [], lista = [];
+  for (const [x, z] of SEMAFOROS) {
+    const B = bracos(x, z); if (B.length < 3) continue;
+    const s = { x, z, braco: [], t: (x * 0.37 + z * 0.11) % 24 }; if (s.t < 0) s.t += 24;
+    const eixo = B[0];
+    for (const b of B) {
+      const t = saida(x, z, b), grupo = Math.abs(b.dx * eixo.dx + b.dz * eixo.dz) > 0.7 ? 0 : 1;
+      if (!b.entra) continue;
+      // poste do lado direito de quem chega, com o braço por cima da pista
+      const lx = b.dz, lz = -b.dx; // direita de quem anda para o cruzamento (direção -b)
+      const px = x + b.dx * (t + 1) + lx * (b.w / 2 + 0.9), pz = z + b.dz * (t + 1) + lz * (b.w / 2 + 0.9), h = chao(px, pz).h, al = Math.min(4.4, b.w / 2);
+      if (bate(px, pz, 0.3)) continue;
+      cons.add(PECA.cilindroFino, '#3b3f44', px, h, pz, { sx: 0.13, sy: 5.6, sz: 0.13, mat: 'metal' });
+      cons.add(PECA.caixa, '#3b3f44', px - lx * al / 2, h + 5.45, pz - lz * al / 2, { sx: 0.12, sy: 0.12, sz: al, ry: Math.atan2(lx, lz), mat: 'metal' });
+      addCaixa(px - 0.15, pz - 0.15, px + 0.15, pz + 0.15);
+      const ry = Math.atan2(b.dx, b.dz); // a cara do semáforo olha para quem vem
+      for (const [cx, cz, cy] of [[px - lx * al, pz - lz * al, h + 4.75], [px, pz, h + 2.6]]) {
+        const L = local(cons, cx, cy, cz, ry);
+        L(PECA.caixa, '#191b1e', 0, 0, 0, { sx: 0.42, sy: 1.2, sz: 0.3 });
+        for (const k of [0, 1, 2]) { L(PECA.caixa, '#0c0d0e', 0, 0.36 + k * 0.38, 0.24, { sx: 0.34, sy: 0.05, sz: 0.24, det: true }); cab.push({ s, grupo, k, x: cx + Math.sin(ry) * 0.165, y: cy + 0.21 + k * 0.38, z: cz + Math.cos(ry) * 0.165, ry }); }
+      }
+      fita.quad(x + b.dx * (t + 2.4) + lx * (b.e.mao ? 0 : b.w / 4), z + b.dz * (t + 2.4) + lz * (b.e.mao ? 0 : b.w / 4), b.dx, b.dz, 0.2, (b.e.mao ? b.w / 2 : b.w / 4) - 0.5); // linha de parar
+      s.braco.push({ dx: b.dx, dz: b.dz, t, w: b.w, grupo });
+    }
+    lista.push(s);
+  }
+  const im = new THREE.InstancedMesh(new THREE.CircleGeometry(0.13, 14), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), Math.max(1, cab.length)), M = new THREE.Matrix4();
+  im.count = cab.length; im.frustumCulled = false;
+  cab.forEach((c, i) => { im.setMatrixAt(i, M.makeRotationY(c.ry).setPosition(c.x, c.y, c.z)); im.setColorAt(i, new THREE.Color('#111')); }); cena.add(im);
+  const ACESA = ['#19ff6a', '#ffc21a', '#ff2a1c'], APAG = ['#06280f', '#2c2205', '#2c0705'], cor = new THREE.Color();
+  // ciclo de 24 s: grupo 0 verde 9 s, amarelo 2 s, tudo vermelho 1 s; depois o grupo 1
+  const luz = (s, g) => { const t = (s.t + (g ? 12 : 0)) % 24; return t < 9 ? 0 : t < 11 ? 1 : 2; };
+  let ant = '';
+  return {
+    lista,
+    atualizar(dt) {
+      let k = ''; for (const s of lista) { s.t = (s.t + dt) % 24; s.luz = [luz(s, 0), luz(s, 1)]; k += s.luz.join(''); }
+      if (k === ant) return; ant = k;
+      cab.forEach((c, i) => im.setColorAt(i, cor.set((c.s.luz[c.grupo] === c.k ? ACESA : APAG)[c.k]))); im.instanceColor.needsUpdate = true;
+    },
+    // carro em (x, z) andando em (dx, dz): quantos metros faltam para a linha com sinal fechado (99 = pode ir)
+    parar(x, z, dx, dz) {
+      for (const s of lista) {
+        const ox = x - s.x, oz = z - s.z; if (Math.abs(ox) > 45 || Math.abs(oz) > 45 || !s.luz) continue;
+        for (const b of s.braco) {
+          if (-(dx * b.dx + dz * b.dz) < 0.8 || s.luz[b.grupo] === 0) continue;
+          const ao = ox * b.dx + oz * b.dz, at = Math.abs(-ox * b.dz + oz * b.dx); if (at > b.w / 2 + 1) continue;
+          const falta = ao - (b.t + 4.6); if (falta > -1.5 && falta < 22 && !(s.luz[b.grupo] === 1 && falta < 5)) return Math.max(0, falta);
+        }
+      }
+      return 99;
+    },
+  };
+}
+function faixasDePedestre(fita) {
+  for (const [x, z] of [...FAIXAS, ...SEMAFOROS]) for (const b of bracos(x, z)) {
+    const t = saida(x, z, b) + 0.6, cx = x + b.dx * (t + 0.2), cz = z + b.dz * (t + 0.2);
+    for (let o = -b.w / 2 + 0.7; o < b.w / 2 - 0.3; o += 0.95) { if (b.e.canteiro && Math.abs(o) < b.e.canteiro / 2 - 0.6 && 0) continue; fita.quad(cx - b.dz * o, cz + b.dx * o, b.dx, b.dz, 1.25, 0.24); }
+  }
+}
+
+// ---------- pracinhas: piso claro, canteiros, bancos e árvores ----------
+function pracinha(cons, cena, nome, P, r, arv = 4) {
+  const xs = P.map((p) => p[0]), zs = P.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), cx = xs.reduce((a, b) => a + b) / P.length, cz = zs.reduce((a, b) => a + b) / P.length, h = chao(cx, cz).h;
+  const forma = (k, cor, alt) => { const s = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(cx + (x - cx) * k, -(cz + (z - cz) * k)))); cons.addPronta(new THREE.ExtrudeGeometry(s, { depth: 0.3 + alt, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, h - 0.3, 0), cor, cx, cz); };
+  for (let i = 0; i < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 4); for (let k = 0; k <= n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; for (const f of [0.95, 0.6, 0.25]) { const qx = cx + (x - cx) * f, qz = cz + (z - cz) * f; reservar(qx - 1.8, qz - 1.8, qx + 1.8, qz + 1.8); } } }
+  forma(1, '#e9e3d5', 0.12); forma(0.97, '#cdb99a', 0.14); forma(0.55, '#e4dccb', 0.27); forma(0.52, '#8c9b58', 0.3);
+  PLATAFORMAS.push({ x0, x1, z0, z1, y: h + 0.14, poli: P });
+  for (let k = 0; k < arv; k++) { const a = k / arv * 6.283 + 0.6; const p = P[Math.floor(k * P.length / arv) % P.length]; arvoreRedonda(cons, cx + (p[0] - cx) * 0.4 + Math.cos(a), cz + (p[1] - cz) * 0.4 + Math.sin(a), r, 0.85, h + 0.25); }
+  for (let k = 0; k < 5; k++) flores(cons, ['#d24a6a', '#f2c230', '#e86e2c'][k % 3], cx + (r() - 0.5) * 5, h + 0.3, cz + (r() - 0.5) * 5);
+  for (let i = 0; i < P.length; i++) { const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length], L = Math.hypot(bx - ax, bz - az); if (L < 9) continue; const mx = cx + ((ax + bx) / 2 - cx) * 0.74, mz = cz + ((az + bz) / 2 - cz) * 0.74, ry = Math.atan2(bx - ax, bz - az) + Math.PI / 2; cons.add(PECA.caixa, '#d8d2c4', mx, h + 0.14, mz, { sx: 2, sy: 0.42, sz: 0.5, ry }); addCaixaGirada(mx, mz, 2, 0.5, ry); }
+  const [px, pz] = [cx + (P[0][0] - cx) * 0.86, cz + (P[0][1] - cz) * 0.86];
+  cons.add(PECA.cilindroFino, '#2c2c2c', px, h, pz, { sx: 0.09, sy: 4, sz: 0.09 }); cons.add(PECA.bola, '#fff4cf', px, h + 4.1, pz, { sx: 0.34, sy: 0.34, sz: 0.34, mat: 'lampada' }); registrarLampada(px, h + 4, pz);
+  if (nome) placa(cena, [nome], cx, cz, Math.atan2(P[1][0] - P[0][0], P[1][1] - P[0][1]) + Math.PI / 2, { w: 4.2, h: 0.75, alt: 1.0, fundo: '#2a6f3f' });
+}
+
+// ---------- prédio público simples: corpo, faixa colorida, janelas, porta de vidro e letreiro ----------
+function predio(cons, cena, o) {
+  const { x, z, ry = 0, w, d, h: A = 4.6, cor = '#f3efe6', faixa = '#2c5a8a', nome, telha = true } = o, h = chao(x, z).h - 0.1, c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry)), L = local(cons, x, h, z, ry), f = d / 2;
+  reservar(x - (w * c + d * s) / 2, z - (w * s + d * c) / 2, x + (w * c + d * s) / 2, z + (w * s + d * c) / 2);
+  L(PECA.caixa, cor, 0, 0, 0, { sx: w, sy: A, sz: d }); L(PECA.caixa, faixa, 0, 0, 0, { sx: w + 0.06, sy: 0.9, sz: d + 0.06 }); L(PECA.caixa, faixa, 0, A - 0.1, 0, { sx: w + 0.3, sy: 0.4, sz: d + 0.3 });
+  if (telha) L(PECA.duasAguas, '#b4583c', 0, A + 0.3, 0, { sx: d + 1, sy: d * 0.16, sz: w + 0.8, ry: Math.PI / 2, mat: 'telha' });
+  for (const [g, comp, prof] of [[0, w, d], [Math.PI, w, d], [Math.PI / 2, d, w], [-Math.PI / 2, d, w]]) {
+    const F = local(cons, x, h, z, ry + g), n = Math.floor((comp - 1) / 3.4);
+    for (let and = 0; and * 3.4 + 3.2 < A; and++) for (let k = 0; k < n; k++) { const lx = (k + 0.5 - n / 2) * comp / n; if (!g && !and && Math.abs(lx) < 2.6) continue; F(PECA.caixa, '#f7f4ec', lx, 1.35 + and * 3.4, prof / 2 + 0.02, { sx: 1.8, sy: 1.4, sz: 0.08 }); F(PECA.caixa, '#26384a', lx, 1.45 + and * 3.4, prof / 2 + 0.05, { sx: 1.6, sy: 1.2, sz: 0.06, mat: 'vidro' }); }
+  }
+  L(PECA.caixa, '#1d2a35', 0, 0.1, f + 0.05, { sx: 3.4, sy: 2.6, sz: 0.06, mat: 'vidro' }); L(PECA.caixa, faixa, 0, 3.0, f + 1.1, { sx: 6, sy: 0.3, sz: 2.4 }); for (const q of [-2.7, 2.7]) L(PECA.caixa, cor, q, 0, f + 2, { sx: 0.3, sy: 3, sz: 0.3 });
+  L(PECA.caixa, '#cfc8b8', 0, 0, f + 1.2, { sx: 6.4, sy: 0.16, sz: 2.6 });
+  const lw = Math.min(w * 0.7, 9), lh = nome.length > 1 ? 1.3 : 0.85, [px, pz] = L.pos(0, f + 0.3); letreiro(cena, nome, px, h + A - 0.1 - lh / 2, pz, ry, lw, lh, { fundo: cor, cor: faixa });
+  addCaixaGirada(x, z, w, d, ry); sombraCasa(x, z, w, d, ry); registrarLampada(...(([a, b]) => [a, h + 3.4, b])(L.pos(0, f + 2)));
+  return L;
+}
+
+// Galpão das Frutas: telhado alto em pilares, bancas de fruta embaixo (aberto dos lados)
+function galpaoDasFrutas(cons, cena, x, z, w, d, r) {
+  const h = chao(x, z).h; reservar(x - w / 2, z - d / 2, x + w / 2, z + d / 2);
+  cons.add(PECA.caixa, '#bdb7aa', x, h - 0.2, z, { sx: w, sy: 0.35, sz: d }); PLATAFORMAS.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y: h + 0.15 });
+  for (const a of [-1, 1]) for (let k = 0; k < 4; k++) { const px = x + a * (w / 2 - 0.5), pz = z - d / 2 + 0.6 + k * (d - 1.2) / 3; cons.add(PECA.caixa, '#d9d3c5', px, h, pz, { sx: 0.4, sy: 4.4, sz: 0.4 }); cons.add(PECA.caixa, '#2a7d4f', px, h, pz, { sx: 0.44, sy: 1.2, sz: 0.44 }); addCaixa(px - 0.22, pz - 0.22, px + 0.22, pz + 0.22); }
+  cons.add(PECA.duasAguas, '#8f979c', x, h + 4.4, z, { sx: w + 1.4, sy: 1.7, sz: d + 1.4, mat: 'metal' });
+  for (let i = -1; i <= 1; i++) for (let k = 0; k < 3; k++) {
+    const bx = x + i * 4.2, bz = z - d / 2 + 3 + k * (d - 6) / 2; if (Math.abs(i * 4.2) > w / 2 - 1.8) continue;
+    cons.add(PECA.caixa, '#7a5a3a', bx, h + 0.15, bz, { sx: 1.3, sy: 0.75, sz: 2.6 }); addCaixa(bx - 0.65, bz - 1.3, bx + 0.65, bz + 1.3);
+    for (let q = 0; q < 4; q++) { cons.add(PECA.caixa, '#b98a55', bx, h + 0.9, bz - 0.95 + q * 0.63, { sx: 1.2, sy: 0.14, sz: 0.58 }); for (let n = 0; n < 6; n++) cons.add(PECA.bola, ['#f2a01e', '#d62828', '#8fb339', '#f4d35e'][(q + k + i + 4) % 4], bx - 0.42 + (n % 3) * 0.42, h + 1.02, bz - 1.08 + q * 0.63 + Math.floor(n / 3) * 0.28, { sx: 0.16, sy: 0.15, sz: 0.14, det: true }); }
+  }
+  letreiro(cena, ['GALPÃO DAS FRUTAS'], x + w / 2 + 0.75, h + 4.3, z, Math.PI / 2, 6, 0.8, { fundo: '#f4efe2', cor: '#2a7d4f' }); sombraCasa(x, z, w, d, 0); registrarLampada(x, h + 4, z);
+}
+
+export const PREDIOS = { hospital: { x: -48, z: -371 }, camara: { x: -157.5, z: 92 }, fafidam: { x: -150, z: 176 }, teatro: { x: 68, z: 272 }, delegacia: { x: 113, z: 300 }, cemiterio: { x: -146, z: 426 } };
+export function criarPrediosDoCentro(cena, cons) {
+  const r = rng(777), Q = PREDIOS;
+  predio(cons, cena, { ...Q.hospital, w: 62, d: 22, h: 7.4, cor: '#f4f3ee', faixa: '#2a8a57', nome: ['HOSPITAL REGIONAL', 'Dr. Deoclécio Lima Verde'], telha: false });
+  reservar(Q.hospital.x - 33, Q.hospital.z, Q.hospital.x + 33, -344); // pátio da frente
+  cons.add(PECA.caixa, '#c4bda9', Q.hospital.x, chao(Q.hospital.x, -352).h - 0.2, -352, { sx: 60, sy: 0.27, sz: 14 }); for (const k of [-24, -12, 12, 24]) arvoreRedonda(cons, Q.hospital.x + k, -350, r, 0.9);
+  { const h = chao(Q.hospital.x, Q.hospital.z + 15).h; cons.add(PECA.caixa, '#c1121f', Q.hospital.x + 17, h + 5.2, Q.hospital.z + 11.2, { sx: 0.6, sy: 1.8, sz: 0.1 }); cons.add(PECA.caixa, '#c1121f', Q.hospital.x + 17, h + 5.8, Q.hospital.z + 11.2, { sx: 1.8, sy: 0.6, sz: 0.1 }); }
+  predio(cons, cena, { ...Q.camara, ry: Math.PI / 2, w: 20, d: 13, h: 7, faixa: '#1d4e89', nome: ['CÂMARA MUNICIPAL'] });
+  predio(cons, cena, { ...Q.fafidam, ry: Math.PI / 2, w: 40, d: 13, h: 4.4, cor: '#f1e6c8', faixa: '#b5532f', nome: ['FAFIDAM', 'UECE'] });
+  predio(cons, cena, { ...Q.teatro, ry: 0, w: 26, d: 16, h: 7.5, cor: '#e9dcc0', faixa: '#7d2230', nome: ['TEATRO MUNICIPAL'] });
+  predio(cons, cena, { ...Q.delegacia, ry: -Math.PI / 2, w: 18, d: 12, h: 4.4, cor: '#eef0f2', faixa: '#1f2f4a', nome: ['DELEGACIA'], telha: false });
+  predio(cons, cena, { x: -164.5, z: -87.5, ry: Math.PI / 2, w: 18, d: 13, h: 4.6, cor: '#f2ece0', faixa: '#a8322a', nome: ['MERCADO DA CARNE'] });
+  predio(cons, cena, { x: -166, z: -119, ry: Math.PI / 2, w: 14, d: 13, h: 4.4, cor: '#e8f0f2', faixa: '#1f5f8b', nome: ['MERCADO DO PEIXE'] });
+  galpaoDasFrutas(cons, cena, -130, -86, 12.5, 20, r);
+  pracinha(cons, cena, 'PRAÇA DEOCLÉCIO LIMA VERDE', [[-138.5, 103], [-139.5, 76], [-121, 76], [-121, 109], [-136, 110]], r, 5);
+  pracinha(cons, cena, null, [[-119, -227], [-117.5, -182], [-105.5, -182], [-109, -227]], r, 4);
+  pracinha(cons, cena, 'PRAÇA JOSÉ JERÔNIMO', [[94, -175], [128, -191.5], [130, -193.5], [103, -184.5], [92.5, -181.5]], r, 3);
+  { // cemitério: muro branco e cruzes
+    const { x, z } = Q.cemiterio, h = chao(x, z).h, w = 42, d = 30; reservar(x - w / 2, z - d / 2, x + w / 2, z + d / 2);
+    for (const [a, b, sx, sz] of [[0, d / 2, w, 0.3], [-w / 2, 0, 0.3, d], [w / 2, 0, 0.3, d], [-w / 4 - 1.5, -d / 2, w / 2 - 3, 0.3], [w / 4 + 1.5, -d / 2, w / 2 - 3, 0.3]]) { cons.add(PECA.caixa, '#f4f2ea', x + a, h - 0.2, z + b, { sx, sy: 2.4, sz }); addCaixa(x + a - sx / 2, z + b - sz / 2, x + a + sx / 2, z + b + sz / 2); }
+    for (const s of [-1, 1]) cons.add(PECA.caixa, '#e9e4d6', x + s * 3, h, z - d / 2, { sx: 0.9, sy: 3.6, sz: 0.9 }); cons.add(PECA.caixa, '#e9e4d6', x, h + 3.4, z - d / 2, { sx: 7.2, sy: 0.6, sz: 0.9 }); cons.add(PECA.caixa, '#3a3a3a', x, h + 4, z - d / 2, { sx: 0.14, sy: 1.4, sz: 0.14 }); cons.add(PECA.caixa, '#3a3a3a', x, h + 4.8, z - d / 2, { sx: 0.8, sy: 0.14, sz: 0.14 });
+    letreiro(cena, ['CEMITÉRIO MUNICIPAL'], x, h + 3.7, z - d / 2 - 0.47, Math.PI, 5, 0.45, { fundo: '#e9e4d6', cor: '#333333' });
+    for (let i = 0; i < 9; i++) for (let k = 0; k < 5; k++) { if (i === 4) continue; const tx = x - 17 + i * 4.25, tz = z - 10 + k * 5.2; cons.add(PECA.caixa, ['#ffffff', '#dfe6ea', '#d8d2c4', '#bcd4e0'][(i * 3 + k) % 4], tx, h, tz, { sx: 1.2, sy: 0.6 + (i + k) % 3 * 0.15, sz: 2.3 }); cons.add(PECA.caixa, '#f4f4f0', tx, h + 0.6, tz - 0.9, { sx: 0.12, sy: 1.1, sz: 0.12 }); cons.add(PECA.caixa, '#f4f4f0', tx, h + 1.3, tz - 0.9, { sx: 0.6, sy: 0.12, sz: 0.12 }); addCaixa(tx - 0.6, tz - 1.15, tx + 0.6, tz + 1.15); }
+  }
+}
+export function criarRuasDoCentro(cena, cons) {
+  const r = rng(4040); canteiros(cons, r);
+  const fita = fitas(cena); faixasDePedestre(fita); const sem = semaforos(cena, cons, fita); fita.fim();
+  return sem;
+}
+void distRua; void sombraRedonda;

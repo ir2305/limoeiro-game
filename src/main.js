@@ -8,7 +8,9 @@ import { criarRio } from './rio.js';
 import { criarCentro } from './centro.js';
 import { CASAS, ASSENTOS, criarBairros, bairroEm } from './bairros.js';
 import { criarMarcos } from './marcos.js';
+import { montarLetreiros } from './placas.js';
 import { criarLugares } from './lugares.js';
+import { criarRuasDoCentro, criarPrediosDoCentro } from './ruascentro.js';
 import { criarCiclistas, criarBicicleta } from './npc.js';
 import { Jogador } from './jogador.js';
 import { Controles } from './controles.js';
@@ -19,6 +21,7 @@ import { criarTransito } from './transito.js';
 import { Som } from './som.js';
 import { ehCelular, criarControleToque } from './toque.js';
 import { criarParticulas } from './particulas.js';
+import { criarSangue } from './sangue.js';
 import { criarObjetos } from './objetos.js';
 import { criarPedestres } from './pessoas.js';
 import { criarSombras } from './sombras.js';
@@ -157,6 +160,7 @@ async function iniciar(salvo) {
   const atualizarRelogio = criarCentro(cena, cons);
   criarMarcos(cena, cons);
   criarLugares(cena, cons);
+  criarPrediosDoCentro(cena, cons);
   const atualizarRio = criarRio(cena, cons, tex);
 
   status('Construindo as casas dos bairros...'); await pausa();
@@ -164,6 +168,8 @@ async function iniciar(salvo) {
   criarPostesEFios(cena, cons);
   criarPlacasDeRua(cena, cons);
   criarMeioFioEFaixas(cena, cons);
+  const semaforos = criarRuasDoCentro(cena, cons);
+  montarLetreiros(cena);
   const malhasCidade = cons.montar(cena, materiais);
   definirPiso(alturaPiso); // daqui em diante, pé e pneu encostam no asfalto
   const detalhes = malhasCidade.filter((m) => m.userData.det);
@@ -177,7 +183,7 @@ async function iniciar(salvo) {
   status('Estacionando carros, motos e bicicletas...'); await pausa();
   DETALHE.ligado = gfx.qualidade !== 'leve';
   const veiculos = criarVeiculos(cena);
-  const atualizarTransito = criarTransito(cena, veiculos, celLeve ? 20 : gfx.qualidade === 'leve' ? 28 : 36, celLeve ? 0.15 : 0.3);
+  const atualizarTransito = criarTransito(cena, veiculos, celLeve ? 20 : gfx.qualidade === 'leve' ? 28 : 36, celLeve ? 0.15 : 0.3, semaforos);
   const ciclistas = criarCiclistas(cena, 40);
   status('Chamando o povo para a rua (bonecos 3D)...'); await pausa();
   let erro3d = null;
@@ -190,7 +196,7 @@ async function iniciar(salvo) {
   const pedestres = criarPedestres(cena, celLeve ? 30 : gfx.qualidade === 'leve' ? 45 : 75);
   const objetos = criarObjetos(cena);
   const particulas = criarParticulas(cena);
-  [[-33, -52], [-33, -50.8], [-33, -49.6], [28.5, -30], [28.5, -28.8]].forEach(([x, z], i) => {
+  [[-49.5, 5], [-49.6, 3.8], [-49.8, 2.6], [-76, -91], [-76, -89.8]].forEach(([x, z], i) => {
     const b = criarBicicleta(['#d62828', '#1d3557', '#2a9d8f', '#f4a261', '#6a4c93'][i]);
     b.position.set(x, chao(x, z).h, z); b.rotation.y = Math.PI / 2 + (i % 2) * 0.15; cena.add(b);
   });
@@ -314,12 +320,13 @@ async function iniciar(salvo) {
     return null;
   };
   // quando alguém cai da bicicleta: a bike fica no chão (dá para pegar) e a pessoa cai e foge
-  ciclistas.definirAoDerrubar((c, x, y, z, ang, vx, vz) => {
+  ciclistas.definirAoDerrubar((c, x, y, z, ang, vx, vz, vel = 0) => {
     const bike = new Veiculo('bicicleta', c.m.userData.corBike || '#d62828', x, z, ang);
     bike.vx = vx * 0.25; bike.vz = vz * 0.25; bike.solto = true; bike.tombada = true; bike.ajustarAoChao(0);
     cena.add(bike.modelo); veiculos.push(bike);
     const p = criarPessoa();
-    pedestres.adicionarSolto(p, x, y + 0.9, z, vx * 0.8 + (Math.random() - 0.5) * 2, vz * 0.8 + (Math.random() - 0.5) * 2, 3);
+    const qc = pedestres.adicionarSolto(p, x, y + 0.9, z, vx * 0.8 + (Math.random() - 0.5) * 2, vz * 0.8 + (Math.random() - 0.5) * 2, 3 + Math.min(3, vel * 0.12));
+    if (vel > 7) { qc.vida -= (vel - 5) * 7; if (qc.vida <= 0) qc.morto = true; qc.arrasta = 0.5; pedestres.ganchos.aoFerir?.(qc, vx, vz, Math.min(1.7, vel / 12)); if (emVeiculo && Math.hypot(emVeiculo.pos.x - x, emVeiculo.pos.z - z) < 6) policia.crime(qc.morto ? 3 : 1, qc.morto ? 'morte' : 'agressao', qc); }
     c.bike = bike;
   });
 
@@ -614,7 +621,7 @@ async function iniciar(salvo) {
 
   // ---------- Vida, polícia, morrer e ser preso ----------
   let vida = 100, tempoDano = 99, fim = null;
-  const HOSPITAL = [100, -60], DELEGACIA = [-53, -100];
+  const HOSPITAL = [-48, -350.5], DELEGACIA = [104.6, 300];
   const mostrarFim = (titulo, sub, preso) => { $('fim').className = 've' + (preso ? ' preso' : ''); $('fim').querySelector('b').textContent = titulo; $('fim').querySelector('small').textContent = sub; };
   const ferir = (d) => {
     if (fim) return;
@@ -654,6 +661,10 @@ async function iniciar(salvo) {
     roubando: () => roubo && roubo.v,
   });
   pedestres.ganchos.aoAtingir = (q) => { if (q.dono) q.apanhou = (q.apanhou || 0) + 1; if (!fim) { const j1 = !q.jaBatido; q.jaBatido = true; policia.crime(q.policial ? (q.morto ? 9 : 4) : q.morto ? 3 : j1 ? 1 : 0.25, q.policial ? 'policial' : q.morto ? 'morte' : 'agressao', q); } };
+  const sangue = criarSangue(cena);
+  pedestres.ganchos.aoFerir = (q, vx, vz, f) => { const L = Math.hypot(vx, vz) || 1; particulas.ferida(q.pos.x, q.pos.y + 1, q.pos.z, vx / L, vz / L, f); sangue.respingo(q.pos.x, q.pos.z, vx, vz, f); };
+  pedestres.ganchos.aoArrastar = (q) => sangue.rastro(q.pos.x, q.pos.z, q.vx, q.vz);
+  pedestres.ganchos.aoSangrar = (q) => { const c = q.p.ossos?.col2, w = new THREE.Vector3(q.pos.x, 0, q.pos.z); c?.getWorldPosition(w); sangue.poca(w.x, w.z, 0.9 + Math.random() * 0.5); };
   pedestres.ganchos.aoAtropelar = (q, v) => { if (v === emVeiculo) policia.crime(q.policial ? 4 : q.morto ? 3 : 1, q.policial ? 'policial' : q.morto ? 'morte' : 'agressao', q); };
 
   // ---------- Câmera ----------
@@ -1086,7 +1097,7 @@ async function iniciar(salvo) {
       if (vel < 3) continue;
       for (const c of ciclistas.lista) {
         if (c.caiu || Math.abs(c.m.position.x - v.pos.x) > 4 || Math.abs(c.m.position.z - v.pos.z) > 4) continue;
-        if (v.circulos().some(([x, z, r]) => Math.hypot(c.m.position.x - x, c.m.position.z - z) < r + 0.5)) ciclistas.derrubar(c, v.vx * 0.8, v.vz * 0.8);
+        if (v.circulos().some(([x, z, r]) => Math.hypot(c.m.position.x - x, c.m.position.z - z) < r + 0.5)) { ciclistas.derrubar(c, v.vx * 0.8, v.vz * 0.8, vel); }
       }
     }
     atualizarDanos(dt);
@@ -1094,12 +1105,14 @@ async function iniciar(salvo) {
     policia.atualizar(dt);
     tempoDano += dt;
     if (tempoDano > 6 && vida < 100 && !fim) vida = Math.min(100, vida + dt * 5);
-    particulas.atualizar(dt);
+    particulas.atualizar(dt); sangue.atualizar(dt);
     gfx.atualizar(dt);
 
-    const obst = veiculos.map((v) => v.pos);
+    for (const v of veiculos) if (v.tPas > 0) v.tPas -= dt;
+    const obst = veiculos.filter((v) => !(v.tombada && v.spec.montado && v.tipo === 'bicicleta')).map((v) => v.pos); // bicicleta caída não para o trânsito
     obst.push(jogador.pos);
-    for (const q of pedestres.lista) if (q.estado !== 'anda') obst.push(q.pos);
+    for (const q of pedestres.lista) if (!q.removido && (!q.morto || q.estado !== 'caido')) obst.push(q.pos); // quem atravessa a rua andando também: o carro espera passar
+    for (const c of ciclistas.lista) if (!c.caiu) { c.m.position.bici = true; obst.push(c.m.position); }
     // interior dos carros (volante, painel, bancos) só de perto
     // (e o carro inteiro vira uma malha simples quando está longe)
     if ((tInterior += dt) > 0.2) {
@@ -1119,7 +1132,7 @@ async function iniciar(salvo) {
     const querAtirar = !fim && !roda.aberta && !emVeiculo && !roubo && !entrada && !voadora && (ctl.mouseTiro || ctl.teclas.has('KeyF') || ctl.botoes?.tiro);
     if (querAtirar && arma.estado.armado && arma.arma.tipo !== 'corpo') tiroT = 1.6; // atirou: levanta a arma e fica mirando um pouco
     arma.atualizar(dt, querAtirar, {
-      camera, pedestres, ciclistas, veiculos, objetos, particulas, som, distJogador: distCam, danificar,
+      camera, pedestres, ciclistas, veiculos, objetos, particulas, sangue, som, distJogador: distCam, danificar,
       alvoTrava: trava.alvo?.tipo === 'p' ? trava.alvo.o : null,
       aoAcertar(morto) { // marquinha na mira: branca no acerto, vermelha quando derruba de vez
         const m = $('marca'); m.classList.remove('acerto', 'abate'); void m.offsetWidth; m.classList.add(morto ? 'abate' : 'acerto');
@@ -1182,7 +1195,7 @@ async function iniciar(salvo) {
     seguirHorizonte(camera);
     atualizarRio(dt);
     ciclistas.atualizar(dt, camera.position.x, camera.position.z);
-    atualizarRelogio(dt, hora);
+    atualizarRelogio(dt, hora); semaforos.atualizar(dt);
 
     // HUD
     const nv = policia.nivel;

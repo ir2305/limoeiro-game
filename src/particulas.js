@@ -77,6 +77,12 @@ export function criarParticulas(cena) {
     },
     // cartucho da bala: pula para o lado e cai
     capsula(x, y, z, lx, lz, cor) { emitir(x, y, z, lx * (1.4 + Math.random() * 0.7), 1.6 + Math.random() * 0.7, lz * (1.4 + Math.random() * 0.7), cor, 0.6, 0.045, 0, 9); },
+    // ferimento: jato na direção da pancada, gotas que caem e deixam mancha
+    ferida(x, y, z, dx = 0, dz = 0, forca = 1) {
+      const n = Math.round(9 * forca);
+      for (let k = 0; k < n; k++) { const v = 1.2 + Math.random() * 3.2 * forca; emitir(x, y, z, dx * v + (Math.random() - 0.5) * 1.5, 0.4 + Math.random() * 1.9, dz * v + (Math.random() - 0.5) * 1.5, Math.random() < 0.5 ? '#5c0808' : '#7d0f0f', 0.4 + Math.random() * 0.35, 0.07 + Math.random() * 0.08, 0.4, 10); }
+      emitir(x, y, z, dx * 0.8, 0.3, dz * 0.8, '#6e0b0b', 0.28, 0.34 * Math.sqrt(forca), 2.2, 1); // névoa
+    },
     // acerto em gente: borrifo vermelho-escuro curto (sem exagero)
     sangue(x, y, z, dx = 0, dz = 0, forca = 1) {
       const n = Math.round(5 * forca);

@@ -301,7 +301,7 @@ export function criarPedestres(cena, qtd = 75) {
     }
   };
   const atualizar = (dt, tempo, cx = 0, cz = 0) => {
-    if ((tRecicla += dt) > 0.4) { tRecicla = 0; reciclar(cx, cz); }
+    if ((tRecicla += dt) > 0.4) { tRecicla = 0; reciclar(cx, cz); for (let i = lista.length - 1; i >= 0; i--) if (lista[i].removido) lista.splice(i, 1); } // (quem sumiu sai da lista)
     for (const q of lista) {
       if (q.removido) continue;
       if (q.estado === 'ataca') {
@@ -335,6 +335,9 @@ export function criarPedestres(cena, qtd = 75) {
         if (!bate(nx, nz, 0.3)) { q.pos.x = nx; q.pos.z = nz; } else { q.vx *= -0.3; q.vz *= -0.3; }
         q.pos.y += q.vy * dt;
         const h = chao(q.pos.x, q.pos.z).h;
+        // caiu machucado: rastro enquanto escorrega e poça quando para
+        if (q.pos.y <= h + 0.05 && q.arrasta > 0 && Math.hypot(q.vx, q.vz) > 2.5) { q.arrasta -= dt; if ((q.tRas = (q.tRas || 0) - dt) <= 0) { q.tRas = 0.09; ganchos.aoArrastar?.(q); } }
+        if (q.morto && !q.poca && q.pos.y <= h + 0.02 && Math.hypot(q.vx, q.vz) < 0.6 && (q.tPoca = (q.tPoca || 0) + dt) > 1.3) { q.poca = true; ganchos.aoSangrar?.(q); }
         if (q.pos.y <= h) { q.pos.y = h; q.vy = Math.abs(q.vy) > 3 ? -q.vy * 0.3 : 0; q.vx *= 0.82; q.vz *= 0.82; }
         g.visible = true;
         if (q.giroAlvo !== undefined) { let d = q.giroAlvo - q.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; q.giro += d * Math.min(1, dt * 9); }
@@ -485,7 +488,7 @@ export function criarPedestres(cena, qtd = 75) {
             const lx = q.pos.x - cx, lz = q.pos.z - cz, L = Math.hypot(lx, lz) || 1;
             derrubar(q, (v.vx || 0) * 0.75 + lx / L * 2, (v.vz || 0) * 0.75 + lz / L * 2, 3 + vel * 0.18);
             if (vel > 9) { q.vida -= (vel - 6) * 8; if (q.vida <= 0) q.morto = true; } // atropelado rápido machuca muito
-            ganchos.aoAtropelar?.(q, v);
+            ganchos.aoAtropelar?.(q, v); q.arrasta = vel > 8 ? 0.5 : 0; if (vel > 6) ganchos.aoFerir?.(q, v.vx, v.vz, Math.min(1.8, vel / 11));
             q.depoisFoge = true; q.fx = v.pos.x; q.fz = v.pos.z;
             v.vx *= 0.9; v.vz *= 0.9;
             break;

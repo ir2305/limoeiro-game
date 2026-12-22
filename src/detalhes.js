@@ -73,12 +73,12 @@ export function criarPostesEFios(cena, cons) {
 
 // ---------- Placas azuis com nome da rua nas esquinas e orelhões ----------
 export function criarPlacasDeRua(cena, cons) {
-  const r = rng(321), modelos = new Map();
+  const r = rng(321);
   let n = 0;
   for (const e of ESTRADAS) {
     if (!e.nome || e.tipo === 'terra' || e.tipo === 'calcamento') continue;
     for (const outra of ESTRADAS) {
-      if (outra === e || outra.tipo === 'terra' || outra.tipo === 'calcamento' || n > 60) continue;
+      if (outra === e || outra.tipo === 'terra' || outra.tipo === 'calcamento' || n > 90) continue;
       for (const [px, pz] of [outra.pts[0], outra.pts[outra.pts.length - 1]]) {
         // a outra rua começa/termina em cima desta: é uma esquina
         let perto = false, dir = [1, 0];
@@ -94,15 +94,14 @@ export function criarPlacasDeRua(cena, cons) {
         if (!c.ok || distRua(x, z) < 0.6 || !livreDeTudo(x - 0.2, z - 0.2, x + 0.2, z + 0.2, 0)) continue;
         cons.add(PECA.cilindroFino, '#3a3c40', x, c.h, z, { sx: 0.05, sy: 2.9, sz: 0.05, mat: 'metal' });
         const ry = Math.atan2(dir[0], dir[1]) + Math.PI / 2;
-        if (!modelos.has(e.nome)) { const m0 = letreiro(cena, [e.nome.toUpperCase()], 0, -50, 0, 0, 1.5, 0.36, { fundo: '#1f4e9b', cor: '#ffffff', borda: true }); m0.material.side = THREE.DoubleSide; cena.remove(m0); modelos.set(e.nome, m0); }
-        const pl = modelos.get(e.nome).clone(); pl.position.set(x, c.h + 2.75, z); pl.rotation.y = ry; cena.add(pl);
+        for (const v of [0, Math.PI]) letreiro(cena, [e.nome.toUpperCase()], x + Math.sin(ry + v) * 0.02, c.h + 2.75, z + Math.cos(ry + v) * 0.02, ry + v, 1.5, 0.36, { fundo: '#1f4e9b', cor: '#ffffff', borda: true });
         addCaixa(x - 0.1, z - 0.1, x + 0.1, z + 0.1);
         n++;
       }
     }
   }
   // orelhões azuis no Centro
-  for (const [x, z] of [[-40, 30], [33, -40], [-40, -160], [46, 100], [-90, 160], [110, -40]]) {
+  for (const [x, z] of [[-36.5, 60], [-52.8, 160], [-107, -135], [46, 100], [-104.5, 200], [30, 344], [-68, -96]]) {
     const c = chao(x, z); if (!c.ok || distRua(x, z) < 0.8) continue; // orelhão nunca no meio da pista
     cons.add(PECA.cilindroFino, '#3a3c40', x, c.h, z, { sx: 0.06, sy: 2.2, sz: 0.06, mat: 'metal' });
     cons.add(PECA.bola, '#2a6fb5', x, c.h + 2.25, z + 0.1, { sx: 0.55, sy: 0.7, sz: 0.55 });
@@ -196,16 +195,6 @@ export function criarMeioFioEFaixas(cena, cons) {
           cons.add(PECA.caixa, (k % 2) ? '#d8d3c6' : '#cfc9bb', x, h - 0.05, z, { sx: 0.24, sy: 0.25, sz: L / n + 0.02, ry: Math.atan2(bx - ax, bz - az) });
         }
       }
-    }
-  }
-  // faixas de pedestre no Centro
-  const faixas = [[-10, 40, 0, 12], [75, 40, 0, 12], [-45, -40, 1, 12], [-45, 120, 1, 12], [40, -80, 1, 8], [-2, 95, 0, 8], [-45, -125, 1, 12]];
-  for (const [x, z, giro, largura] of faixas) {
-    // giro = 0: rua corre em x, faixas atravessam em z
-    for (let k = -2; k <= 2; k++) {
-      const px = x + (giro === 0 ? k * 0.9 : 0), pz = z + (giro === 0 ? 0 : k * 0.9);
-      const h = chao(px, pz).h;
-      cons.add(PECA.caixa, '#f2f2ee', px, h + 0.03, pz, { sx: giro === 0 ? 0.5 : largura - 2, sy: 0.06, sz: giro === 0 ? largura - 2 : 0.5 });
     }
   }
   return r;

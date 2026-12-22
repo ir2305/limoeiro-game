@@ -44,7 +44,7 @@ export function distLinha(x, z, pts) { return distSegs(x, z, pts._segs || (pts._
 // vem do oeste correndo ao lado (norte) da Cidade Alta; no fim dela se divide: o braço desce para o sul
 // (é ele que a CE-265 cruza na ponte) e o rio segue para o leste e depois sobe para o norte, colado no Centro e no Roçado.
 export const BANABUIU = [[-1900, -195], [-1450, -170], [-1250, -150], [-1050, -125], [-850, -130], [-650, -75],
-  [-480, -125], [-330, -138], [-240, -152], [-200, -205], [-188, -330], [-198, -520], [-215, -750], [-240, -1150]];
+  [-480, -125], [-330, -138], [-262, -156], [-238, -205], [-229, -330], [-226, -520], [-226, -750], [-240, -1150]];
 export const BRACO = [[-650, -75], [-585, -25], [-550, 40], [-558, 100], [-575, 145], [-596, 190], [-605, 260], [-585, 350],
   [-590, 450], [-620, 620], [-650, 950], [-670, 1350]];
 // riacho da Ilha: sai do Banabuiú e desce para o sul entre a Ilha e o Centro (a pontezinha da Rua Inácio Mendes passa nele)
@@ -63,9 +63,9 @@ export const distRios = (x, z) => Math.min(distJaguaribe(x, z), distBanabuiu(x, 
 
 // ---------- CE-265: a estrada principal, da Cidade Alta até a rotatória do Centro ----------
 // (fica aqui porque o terreno e os bairros precisam dela)
-export const ROTATORIA = { x: -45, z: 480, r: 16 };
+export const ROTATORIA = { x: -114, z: 481, r: 16 };
 export const CE265 = [[-1450, 97], [-1270, 95], [-1006, 66], [-805, 80], [-700, 86], [-640, 114], [-575, 145], [-510, 176],
-  [-460, 195], [-340, 255], [-262, 300], [-180, 385], [-110, 450], [ROTATORIA.x - ROTATORIA.r, ROTATORIA.z]];
+  [-460, 195], [-340, 255], [-262, 300], [-218, 372], [-172, 446], [ROTATORIA.x - ROTATORIA.r, ROTATORIA.z]];
 // z da CE-265 num x (a estrada só anda para o leste)
 export function zCE265(x) {
   if (x <= CE265[0][0]) return CE265[0][1];
@@ -87,7 +87,7 @@ PONTE.x = rioX(PONTE.z);
 export const PONTES = [
   { nome: 'PONTE DO RIO JAGUARIBE', x: PONTE.x, z: PONTE.z, comp: 110, larg: 15, arco: 1.3, dir: [1, 0] },
   { nome: 'PONTE DO RIO BANABUIÚ', x: -575, z: 145, comp: 78, larg: 15, arco: 1.4, dir: dirDe([-640, 114], [-510, 176]) },
-  { nome: 'PONTE DO RIACHO', x: -262, z: 300, comp: 30, larg: 15, arco: 0.9, dir: dirDe([-340, 255], [-180, 385]) },
+  { nome: 'PONTE DO RIACHO', x: -262, z: 300, comp: 30, larg: 15, arco: 0.9, dir: dirDe([-340, 255], [-218, 372]) },
   { nome: null, x: -238.5, z: -108, comp: 22, larg: 4.2, arco: 0.7, dir: [1, 0], semGuarda: true }, // pontezinha da Ilha
 ];
 for (const p of PONTES) p.ang = Math.atan2(p.dir[0], p.dir[1]);
@@ -144,7 +144,8 @@ export function alturaTerreno(x, z) {
 
 // Onde o jogador pisa (inclui pontes e barragem). ok=false: água funda ou longe demais
 // pisos elevados feitos à mão (adro da Matriz, degraus): retângulos com altura absoluta
-export const PLATAFORMAS = [];
+export const PLATAFORMAS = []; // (com 'poli' = lista de pontos, o piso tem a forma dela)
+export function dentroDe(P, x, z) { let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, az] = P[i], [bx, bz] = P[j]; if (az > z !== bz > z && x < (bx - ax) * (z - az) / (bz - az) + ax) d = !d; } return d; }
 let _ao = 0;
 export function naPonte(x, z, folga = 0) {
   for (const p of PONTES) {
@@ -161,7 +162,7 @@ let piso = null;
 export function definirPiso(f) { piso = f; }
 export function chao(x, z) {
   for (const p of PLATAFORMAS) {
-    if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) return { h: Math.max(p.y, alturaTerreno(x, z)), ok: true };
+    if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1 && (!p.poli || dentroDe(p.poli, x, z))) return { h: Math.max(p.y, alturaTerreno(x, z)), ok: true };
   }
   const p = naPonte(x, z);
   if (p) return { h: Math.max(alturaPonte(p, _ao), alturaTerreno(x, z)) + (piso ? 0.07 : 0), ok: true };
