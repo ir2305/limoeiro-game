@@ -1,5 +1,6 @@
 // Ruas, avenidas e estradas de terra do mapa grande
 import * as THREE from 'three';
+import { luzDoCeu } from './ambiente.js';
 import { chao, alturaTerreno, BARRAGEM, CE265, ROTATORIA, zCE265, rioX, MUNDO } from './terreno.js';
 
 const RB = BARRAGEM.x; // x da barragem
@@ -263,10 +264,10 @@ function malha(pos, cor, uv, offset, mapa, rugosidade = 0.9) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({
+  const m = new THREE.Mesh(g, luzDoCeu(new THREE.MeshStandardMaterial({
     vertexColors: true, map: mapa || null, roughness: rugosidade, metalness: 0, envMapIntensity: 0.5,
     polygonOffset: true, polygonOffsetFactor: -offset, polygonOffsetUnits: -offset * 2,
-  }));
+  })));
   m.receiveShadow = true;
   return m;
 }

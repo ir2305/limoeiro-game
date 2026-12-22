@@ -5,6 +5,7 @@
 // +x = leste, +z = sul.
 import * as THREE from 'three';
 import { sm, hash2 } from './util.js';
+import { luzDoCeu } from './ambiente.js';
 
 // Área jogável (retângulo). Fora dela ainda tem chão de verdade (roças, carnaúbas, estradas que continuam)
 // e depois o chão vai liso até o horizonte: não tem "parede".
@@ -234,6 +235,7 @@ export function criarTerreno(cena, tex) {
   mat.onBeforeCompile = (sh) => { // a textura segue a posição no mundo (não precisa guardar UV em cada vértice)
     sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vec2(position.x, -position.z) / 9.0;');
   };
+  luzDoCeu(mat);
   // o chão é dividido em pedaços: o que está atrás da câmera não é desenhado, e longe usa menos triângulos
   const LADO = 48, indices = new Map(), pedacos = [];
   // índice de um pedaço de a x b quadrados, pulando de p em p, com uma "saia" na borda (esconde a emenda entre níveis)

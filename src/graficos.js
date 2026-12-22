@@ -7,6 +7,7 @@ import { OutputPass } from '../lib/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from '../lib/jsm/postprocessing/ShaderPass.js';
 import { GTAOPass } from '../lib/jsm/postprocessing/GTAOPass.js';
 import { rng } from './util.js';
+import { uAmb, sombraBarata } from './ambiente.js';
 
 // ---------- Texturas feitas no código (sem baixar imagens) ----------
 function ruidoRepetivel(n, celulas, seed) {
@@ -274,13 +275,17 @@ export function criarGraficos(renderer, cena, camera) {
     sol.intensity = lua ? 0.8 * noite : 3.7 * sm(-0.02, 0.25, elev);
     sol.color.set(lua ? '#9db4ff' : '#ffe7c6').lerp(tmp.set('#ff8a45'), lua ? 0 : por * 0.8);
     hemi.intensity = 0.22 + 0.2 * dia;
-    hemi.color.set('#d6ecff').lerp(tmp.set('#2a3a66'), 1 - dia);
+    hemi.color.set('#e9eef2').lerp(tmp.set('#2a3a66'), 1 - dia);
     hemi.groundColor.set('#a08a60').lerp(tmp.set('#14120f'), 1 - dia);
     renderer.toneMappingExposure = 0.62 + (1 - dia) * 0.33;
     if (acesos) {
       acesos.lampada.emissiveIntensity = (1 - dia) * 5;
       acesos.vidro.emissiveIntensity = (1 - dia) * 0.9;
     }
+    // luz do céu nas superfícies foscas: média do céu, só um pouco azulada (sombra de rua é cinza-azulada, não azul)
+    const cinza = (c, k) => { const l = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722; c.r += (l - c.r) * k; c.g += (l - c.g) * k; c.b += (l - c.b) * k; return c; };
+    cinza(uAmb.cima.value.copy(U.horizonte.value).lerp(U.topo.value, 0.4), 0.55);
+    cinza(uAmb.baixo.value.copy(U.baixo.value).lerp(U.horizonte.value, 0.25), 0.2).multiplyScalar(0.8);
     // atualiza os reflexos do céu quando a luz muda bastante
     if (Math.abs(dia - ultimoEnv) > 0.06 || Math.abs(por - ultimoPor) > 0.08) {
       ultimoEnv = dia; ultimoPor = por;

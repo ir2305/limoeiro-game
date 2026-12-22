@@ -27,6 +27,7 @@ import { criarArma, ARMAS } from './arma.js';
 import { LAMPADAS, luzEvento, luzUnica, atualizarLuzUnica } from './luzes.js';
 import { Veiculo } from './veiculos.js';
 import { uFarol } from './carroleve.js';
+import { luzDoCeu } from './ambiente.js';
 import { criarPessoa, DETALHE, USAR3D } from './pessoas.js';
 import { criarPolicia } from './policia.js';
 import { carregarModelos3D } from './pessoas3d.js';
@@ -106,13 +107,14 @@ async function iniciar(salvo) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tDet; varying vec3 vWP; varying vec3 vWN;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 bw = abs(normalize(vWN)); bw /= (bw.x + bw.y + bw.z);
-        float det = texture2D(tDet, vWP.zy * 0.28).r * bw.x + texture2D(tDet, vWP.xz * 0.28).r * bw.y + texture2D(tDet, vWP.xy * 0.28).r * bw.z;
+        vec3 bw = abs(vWN); bw = step(bw.yzx, bw) * step(bw.zxy, bw); // só o lado que manda (1 leitura em vez de 3)
+        vec2 uvP = bw.x > 0.5 ? vWP.zy : bw.y > 0.5 ? vWP.xz : vWP.xy;
+        float det = texture2D(tDet, uvP * 0.28).r;
         diffuseColor.rgb *= mix(0.8, 1.12, det);
         float parede = 1.0 - bw.y;
         float grande = texture2D(tDet, vWP.xz * 0.013 + vWP.y * 0.004).r;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))) * 1.05 + 0.04, smoothstep(0.55, 0.85, grande) * 0.35 * parede);
-        float casca = texture2D(tDet, (vWP.zy * bw.x + vWP.xy * bw.z) * 0.21 + 0.37).r;
+        float casca = texture2D(tDet, uvP * 0.21 + 0.37).r;
         float desc = smoothstep(0.945, 0.965, casca) * parede * smoothstep(0.5, 0.68, dot(vColor.rgb, vec3(0.33)));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.64, 0.61, 0.56) * (0.85 + det * 0.25), desc * 0.75);`);
   };
@@ -143,6 +145,8 @@ async function iniciar(salvo) {
         else { float tv = 0.45 + 0.35 * sin(uTempo * 7.0 + hsh * 40.0) * sin(uTempo * 2.3 + hsh * 9.0) + 0.2 * step(0.7, fract(uTempo * 0.8 + hsh * 5.0));
                totalEmissiveRadiance = vec3(0.45, 0.6, 1.0) * length(totalEmissiveRadiance) * tv; }`);
   };
+
+  for (const k of ['padrao', 'telha', 'folha']) luzDoCeu(materiais[k]);
 
   status('Erguendo a Catedral e a Praça da Matriz...'); await pausa();
   const atualizarRelogio = criarCentro(cena, cons);
