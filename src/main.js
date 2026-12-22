@@ -409,6 +409,7 @@ async function iniciar(salvo) {
   let tempoLuz = 0;
   const atualizarLuzes = (dt) => {
     const noite = 1 - gfx.hora.dia;
+    particulas.luz(1 - noite * 0.8);
     uFarol.value = 0.25 + noite * 0.75; // faróis e lanternas: fracos de dia, fortes à noite
     pocasDeLuz(noite);
     gNoite.visible = noite > (gNoite.visible ? 0.015 : 0.03);

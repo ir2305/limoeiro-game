@@ -13,16 +13,17 @@ export function criarParticulas(cena) {
   g.setAttribute('tam', new THREE.BufferAttribute(tam, 1));
   const m = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { escala: { value: innerHeight / 2 } },
+    uniforms: { escala: { value: innerHeight / 2 }, luz: { value: 1 } }, // luz: de noite a poeira e a fumaça escurecem; fogo e faísca não
     vertexShader: `
-      attribute vec3 cor; attribute float alfa, tam; varying vec3 vCor; varying float vAlfa;
-      uniform float escala;
-      void main(){ vCor = cor; vAlfa = alfa; vec4 mv = modelViewMatrix * vec4(position,1.0);
+      attribute vec3 cor; attribute float alfa, tam; varying vec3 vCor; varying float vAlfa, vGiro;
+      uniform float escala, luz;
+      void main(){ float fogo = step(0.5, cor.r - cor.b); vCor = cor * mix(luz, 1.0, fogo); vAlfa = alfa * mix(0.6, 1.0, fogo); vGiro = dot(cor, vec3(7.0)) + float(gl_VertexID) * 1.7; vec4 mv = modelViewMatrix * vec4(position,1.0);
         gl_PointSize = tam * escala / -mv.z; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `
-      varying vec3 vCor; varying float vAlfa;
-      void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard;
-        gl_FragColor = vec4(vCor, vAlfa * smoothstep(0.5, 0.15, d)); }`,
+      varying vec3 vCor; varying float vAlfa, vGiro;
+      void main(){ vec2 q = gl_PointCoord - 0.5; float a = atan(q.y, q.x) + vGiro;
+        float d = length(q) * (1.0 + 0.16 * sin(a * 3.0) + 0.1 * sin(a * 5.0 + vGiro)); if (d > 0.5) discard; // borda irregular: nuvem, não bola
+        float k = smoothstep(0.5, 0.0, d); gl_FragColor = vec4(vCor * (0.8 + 0.3 * k), vAlfa * k * (1.6 - 0.6 * k)); }`,
   });
   const pts = new THREE.Points(g, m);
   pts.frustumCulled = false;
@@ -83,6 +84,7 @@ export function criarParticulas(cena) {
     respingo(x, y, z) {
       emitir(x + (Math.random() - 0.5) * 3, y, z + (Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 1.5, 1.5 + Math.random() * 2, 1 + Math.random() * 1.5, '#e6f4fa', 0.9, 0.5, 1.8, 6);
     },
+    luz(v) { m.uniforms.luz.value = v; },
     atualizar(dt) {
       for (let i = 0; i < MAX; i++) {
         if (vida[i] <= 0) { alfa[i] = 0; continue; }

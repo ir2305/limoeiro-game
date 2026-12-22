@@ -31,6 +31,9 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 | `minimapa.js` | Minimapa e mapa grande (zoom/arrastar), rótulos dos rios e ícones. |
 | `colisao.js` | `addCaixa`, `addCaixaGirada` (caixa girada real para batida), `bate`, `bateParede`, `livre`, `reservar`, `livreDeTudo`, `CAIXAS`. Tecla **B** no jogo desenha as caixas. |
 | `construtor.js` | `Construtor` (junta peças por célula/material; `det: true` = some de longe), `PECA` (formas), `local()` (posicionar girado), `setor`. |
+| `plantas.js` | Árvores, flamboyant, palmeira, carnaúba, moita, flores: cartões de folha com recorte (material `copa`). |
+| `carroleve.js` | `carroLeve(tipo, cor, fazer)`: cada modelo de carro é montado uma vez e fundido em poucas peças; `longe` = versão simples. Cor de pintura do molde é `#12f4a7`. |
+| `ambiente.js` | `luzDoCeu(mat)` (luz do céu barata em material fosco; `uAmb` muda com a hora) e `sombraBarata()`. |
 
 ## Personagens
 | Arquivo | O que tem |
@@ -57,3 +60,9 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - Coisas que andam nas ruas leem `ESTRADAS` (trânsito, pedestres, polícia, GPS).
 - Nada de varrer listas grandes a cada quadro: use as grades (`trechosPerto`, colisão por células).
 - Depois de mexer: `node --check` nos arquivos, teste headless, medir ms por quadro, olhar prints.
+
+## Desempenho (Parte 22): não desfazer
+- A geometria da cidade solta os vetores depois de ir para a placa de vídeo: não dá para fazer raycast nem ler vértices dela.
+- Peça miúda leva `det: true` (some de longe). Luz de noite entra no grupo `gNoite`; clarão (tiro, sirene, explosão) usa `luzEvento`.
+- `alturaPiso` (estradas.js) é o chão de verdade: asfalto +7 cm, calçada +5 cm.
+- `laterais()` (bairros.js) põe janelas, tijolo e propaganda só nos lados e fundos que ficam à vista.
