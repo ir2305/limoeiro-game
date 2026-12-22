@@ -109,3 +109,11 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - Saque: `arma.estado.saque` → `jogador.saqueK` (0 a 1). A arma só aparece/some no meio (0,5) e não atira durante o saque.
 - `src/gangues.js`: turmas, brigas, parceiros, guerra por bairro. Membro = agente de pedestre com `estado: 'gangue'` e `q.vive`. Salvo em `limoeiro-gangue`. `npcAtira` evita que tiro de NPC vire crime do jogador.
 - `pedestres.remover` agora solta a memória dos ossos (antes vazava textura).
+
+## Parte 30: o mapa abre por partes (`src/mundo.js`)
+- `cons.add` não cria mais malha: só anota uma ficha (forma, posição, cor). `mundo.js` monta as malhas em volta da câmera e apaga as que ficaram para trás.
+- Três camadas: LONGE (blocos de 300 m, versão simples), PERTO (quadras de 75 m, completas) e MIUDEZA (50 m, peças com `det: true`). A simples só some quando a completa está pronta (`recortar`).
+- Peça aparece de longe se tem corpo (`grande` em `anotar`). Forma nova com muitos lados: pôr uma versão simples em `formasSimples`.
+- Distâncias por qualidade: `raios()` em main.js. Tempo por quadro: `mundo.trabalhar(ms)`. Teleporte: pôr `lodT = 0`.
+- Uma forma passada para `cons.add` não pode ser alterada depois (ela é lida mais tarde).
+- Memória da cidade no celular: de 255 MB para cerca de 70 MB.

@@ -180,10 +180,8 @@ async function iniciar(salvo) {
   criarMeioFioEFaixas(cena, cons);
   const semaforos = criarRuasDoCentro(cena, cons);
   montarLetreiros(cena);
-  const malhasCidade = cons.montar(cena, materiais);
+  const mundo = cons.montar(cena, materiais); // a cidade abre por partes em volta da câmera (mundo.js)
   definirPiso(alturaPiso); // daqui em diante, pé e pneu encostam no asfalto
-  const detalhes = malhasCidade.filter((m) => m.userData.det);
-  const inteiras = malhasCidade.filter((m) => !m.userData.det);
   criarSombras(cena);
   status('Plantando o mato e levantando a Chapada do Apodi...'); await pausa();
   const celLeve = gfx.celular && gfx.qualidade === 'leve'; // celular no leve: corta o que mais pesa
@@ -744,7 +742,7 @@ async function iniciar(salvo) {
   const missoes = criarMissoes(cena, {
     jogador, veiculos, pedestres, som, toque: ehCelular(), leve: celLeve, veiculo: () => emVeiculo, mensagem: (t) => mensagem(t), marcar: marcarDestino, fim: () => fim, ocupado: () => !!(roubo || entrada || voadora || saindo),
     curar: () => { vida = 100; }, mochila: (l) => { mochila.lig = l; if (!l) mochila.visible = false; }, brigar: (q, v) => policia.donoBravo(q, v),
-    por: (x, z, giro, yaw) => { jogador.pos.set(x, chao(x, z).h, z); jogador.giro = giro; jogador.velAtual = 0; jogador.modelo.position.copy(jogador.pos); jogador.modelo.rotation.set(0, giro, 0); ctl.yaw = yaw; ctl.pitch = 0.16; focoIni = false; distCam = 2.6; arma.alternar(false); },
+    por: (x, z, giro, yaw) => { jogador.pos.set(x, chao(x, z).h, z); jogador.giro = giro; jogador.velAtual = 0; jogador.modelo.position.copy(jogador.pos); jogador.modelo.rotation.set(0, giro, 0); ctl.yaw = yaw; ctl.pitch = 0.16; focoIni = false; distCam = 2.6; arma.alternar(false); lodT = 0; },
   });
   const gangues = criarGangues(cena, {
     jogador, pedestres, som, particulas, leve: celLeve, veiculo: () => emVeiculo, fim: () => fim, dentro: () => missoes.dentro, missao: () => missoes.ativa, ocupado: () => !!(roubo || entrada || voadora || saindo),
@@ -972,6 +970,10 @@ async function iniciar(salvo) {
   };
 
   const relogio = new THREE.Clock();
+  const raios = () => {
+    const q = gfx.qualidade, leve = q === 'leve', R = leve ? (gfx.celular ? { perto: 85, miudo: 48, longe: 540, fios: 170, sombraMiuda: 1 } : { perto: 130, miudo: 70, longe: 650, fios: 260, sombraMiuda: 1 }) : q === 'ultra' ? { perto: 260, miudo: 200, longe: 1000, fios: 480, sombraMiuda: 15 } : { perto: 190, miudo: 140, longe: 800, fios: 360, sombraMiuda: 15 };
+    if (window.__semCorte) { R.longe = 1e5; } return R;
+  };
   let lodT = 0, sentT = 0; const sentados = [];
   let hudNivel = -1, hudVida = -1, tempoMedo = 0;
   const roda = { aberta: false, sel: -1, tempoQ: 0 };
@@ -1262,23 +1264,12 @@ async function iniciar(salvo) {
       // sentado quase não se mexe: a pose é atualizada só 4 vezes por segundo
       for (const s of sentados) { s.acc += dt; if (s.acc > 0.25) { s.p.anim.fixar('Sit'); s.p.anim.atualizar(Math.min(s.acc, 0.5), 6); s.acc = 0; } }
     }
-    // distância: os detalhes pequenos (janelas, grades, cadeiras, telhas da beira) só aparecem perto
+    // o mapa abre por partes: completo perto, simples longe
     if ((lodT -= dt) <= 0) {
       lodT = 0.2;
-      const raio = gfx.qualidade === 'leve' ? (gfx.celular ? 65 : 85) : gfx.qualidade === 'ultra' ? 210 : 150, r2 = raio * raio, rs = gfx.qualidade === 'leve' ? 18 * 18 : 40 * 40; // sombra de coisa miúda só bem perto
-      const cx = camera.position.x, cz = camera.position.z;
-      for (const m of detalhes) {
-        const c = m.userData.centro, d2 = (c.x - cx) ** 2 + (c.z - cz) ** 2;
-        m.visible = d2 < r2 && !window.__semDet; m.castShadow = d2 < rs;
-      }
-      // mapa grande: o que está longe já está quase sumido na névoa, então nem desenha (células de 150 m)
-      const longe = window.__raioLonge || (gfx.qualidade === 'leve' ? 620 : gfx.qualidade === 'ultra' ? 1000 : 800);
-      const rl = (window.__semCorte ? 1e5 : longe) ** 2;
-      for (const m of inteiras) {
-        const c = m.userData.centro;
-        m.visible = (c.x - cx) ** 2 + (c.z - cz) ** 2 < rl;
-      }
+      mundo.decidir(camera.position.x, camera.position.z, raios());
     }
+    mundo.trabalhar(window.__obraMs || (gfx.celular ? 2.5 : 4));
     // ---------- dia e noite ----------
     hora = (hora + dt / 120) % 24; // relógio de jogo, igual ao GTA: 1 minuto do jogo = 2 segundos (um dia inteiro em 48 minutos)
     gfx.definirHora(hora);
@@ -1346,18 +1337,18 @@ async function iniciar(salvo) {
       if (giro !== undefined) { jogador.giro = giro; }
       jogador.pos.set(x, chao(x, z).h, z); if (yaw !== undefined) ctl.yaw = yaw;
       if (pitch !== undefined) ctl.pitch = pitch; if (dist !== undefined) ctl.dist = dist;
-      distCam = ctl.dist; focoIni = false; quadro(0.016);
+      distCam = ctl.dist; focoIni = false; lodT = 0; quadro(0.016); lodT = 0;
     },
     entrar() { const v = maisPerto(); if (v) entrar(v); return !!v; },
     tecla(code, on) { if (on) ctl.teclas.add(code); else ctl.teclas.delete(code); },
     ads(on) { ctl.ads = on; },
     _jog() { return jogador; },
     _cic() { return ciclistas; },
-    _info() { const i = renderer.info.render; return { progs: renderer.info.programs?.length, geos: renderer.info.memory.geometries, texs: renderer.info.memory.textures, tri: i.triangles, calls: i.calls, det: detalhes.filter((m) => m.visible).length, detTot: detalhes.length, malhas: malhasCidade.length }; },
+    _info() { const i = renderer.info.render; return { progs: renderer.info.programs?.length, geos: renderer.info.memory.geometries, texs: renderer.info.memory.textures, tri: i.triangles, calls: i.calls, falta: mundo.falta, pecas: mundo.total }; },
     _casas() { return CASAS; },
     _verCasa(i, dist = 7, alt = 1.7, lado = 0.35) { const c = CASAS[i]; const fx = Math.sin(c.ry), fz = Math.cos(c.ry); const px = c.cx + fx * (c.d / 2 + dist) + Math.cos(c.ry) * lado * dist, pz = c.cz + fz * (c.d / 2 + dist) - Math.sin(c.ry) * lado * dist; jogador.pos.set(px, c.y0 + 0.2, pz); for (let k = 0; k < 6; k++) quadro(1 / 30); camera.position.set(px, c.y0 + alt, pz); camera.lookAt(c.cx + fx * c.d / 2, c.y0 + 2.2, c.cz + fz * c.d / 2); gfx.desenhar(); return [c.cx, c.cz, c.comercio]; },
     _vei() { return emVeiculo; },
-    _veics() { return veiculos; }, _entrada: () => entrada, _saindo: () => saindo, _roubo: () => roubo, _mis: () => missoes, _gan: () => gangues, _pol: () => policia, _sair: (f) => sair(f), _voadora: () => voadora, _alvoVoa: () => alvoVoadora(),
+    _veics() { return veiculos; }, _entrada: () => entrada, _saindo: () => saindo, _roubo: () => roubo, _mis: () => missoes, _mundo: () => mundo, _tudoPronto() { lodT = 0; mundo.decidir(camera.position.x, camera.position.z, raios()); mundo.agora(1e6, true); mundo.decidir(camera.position.x, camera.position.z, raios()); }, _gan: () => gangues, _pol: () => policia, _sair: (f) => sair(f), _voadora: () => voadora, _alvoVoa: () => alvoVoadora(),
     _sync() { const gl = renderer.getContext(), px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return px[0]; }, // (teste) espera a placa de vídeo terminar
     _fotoEm(x, y, z, tx, ty, tz) { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); gfx.desenhar(); },
     // (teste) névoa mais fraca para as fotos aéreas e sem cortar o que está longe
@@ -1433,6 +1424,9 @@ async function iniciar(salvo) {
   $('roda').style.display = '';
   setTimeout(() => $('ajuda')?.classList.add('some'), 25000); // a ajuda some depois de um tempo
   if (erro3d) setTimeout(() => mensagem('Bonecos 3D não carregaram (' + erro3d.message + '). Usando os simples.'), 1500);
+  // abre só a parte da cidade em volta do jogador; o resto abre andando
+  status('Abrindo o mapa em volta de você...'); await pausa();
+  mundo.decidir(jogador.pos.x, jogador.pos.z, raios()); while (mundo.falta) { for (let i = 0, t = performance.now(); i < 99 && performance.now() - t < 40; i++) mundo.trabalhar(20); await pausa(); }
   $('carregando').classList.add('pronto');
   // prepara os materiais da "outra metade do dia" com o jogo já rodando, para não engasgar quando anoitecer
   setTimeout(() => { const v = gNoite.visible; gNoite.visible = !v; try { renderer.compile(cena, camera); } catch (e) { /* ok */ } gNoite.visible = v; }, 5000);

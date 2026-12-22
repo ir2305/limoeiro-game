@@ -142,3 +142,6 @@ Missões com dinheiro na tela, Hey! Burguer e duas pizzarias com interior, físi
 
 ## FEITO na Parte 29 (22/12, pedido de 12:19)
 Gangues (Cidade Alta, Bom Nome, Luís Alves/Roçado; nomes inventados), parceiros, tomada de bairro e pegada das armas refeita. Ideias se ele pedir: rival tentar retomar o bairro, parceiro atirar de dentro do carro, roupa da turma no jogador, pichação.
+
+## FEITO na Parte 30 (22/12, pedido de 14:06)
+Mapa abrindo por partes, simples de longe e completo de perto. Próximo passo possível: carregar também os modelos de pessoas sob demanda e aumentar o detalhe de perto com a folga que sobrou.

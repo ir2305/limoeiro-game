@@ -65,10 +65,11 @@ export function criarPostesEFios(cena, cons) {
       pos.push(...p(t0), ...p(t1));
     }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  const linhas = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#1e1e1e', transparent: true, opacity: 0.75 }));
-  cena.add(linhas);
+  // fios em quadros de 250 m: só desenha os que estão por perto (de longe um fio não aparece mesmo)
+  const quadros = new Map(), T = 250;
+  for (let i = 0; i < pos.length; i += 6) { const k = Math.floor(pos[i] / T) + ',' + Math.floor(pos[i + 2] / T); let l = quadros.get(k); if (!l) quadros.set(k, (l = [])); for (let j = 0; j < 6; j++) l.push(pos[i + j]); }
+  const mat = new THREE.LineBasicMaterial({ color: '#1e1e1e', transparent: true, opacity: 0.75 });
+  for (const [k, l] of quadros) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(l, 3)); const m = new THREE.LineSegments(g, mat), [a, b] = k.split(',').map(Number); m.matrixAutoUpdate = false; cena.add(m); cons.mundo.fios.push({ m, x0: a * T, z0: b * T, T }); }
 }
 
 // ---------- Placas azuis com nome da rua nas esquinas e orelhões ----------
