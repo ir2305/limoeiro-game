@@ -26,6 +26,7 @@ import { distRua } from './estradas.js';
 import { criarArma, ARMAS } from './arma.js';
 import { LAMPADAS } from './luzes.js';
 import { Veiculo } from './veiculos.js';
+import { uFarol } from './carroleve.js';
 import { criarPessoa, DETALHE, USAR3D } from './pessoas.js';
 import { criarPolicia } from './policia.js';
 import { carregarModelos3D } from './pessoas3d.js';
@@ -396,6 +397,7 @@ async function iniciar(salvo) {
   let tempoLuz = 0;
   const atualizarLuzes = (dt) => {
     const noite = 1 - gfx.hora.dia;
+    uFarol.value = 0.25 + noite * 0.75; // faróis e lanternas: fracos de dia, fortes à noite
     tempoLuz -= dt;
     if (tempoLuz <= 0) {
       tempoLuz = 0.5;
@@ -1078,7 +1080,12 @@ async function iniciar(salvo) {
     obst.push(jogador.pos);
     for (const q of pedestres.lista) if (q.estado !== 'anda') obst.push(q.pos);
     // interior dos carros (volante, painel, bancos) só de perto
-    if ((tInterior += dt) > 0.3) { tInterior = 0; const cx = camera.position.x, cz = camera.position.z; for (const v of veiculos) if (v.interior) v.interior.visible = Math.abs(v.pos.x - cx) < 35 && Math.abs(v.pos.z - cz) < 35; }
+    // (e o carro inteiro vira uma malha simples quando está longe)
+    if ((tInterior += dt) > 0.2) {
+      tInterior = 0; const cx = camera.position.x, cz = camera.position.z, q = gfx.qualidade;
+      const [rp, rf, rs] = q === 'leve' ? [26, 220, 50] : q === 'ultra' ? [80, 480, 110] : [45, 350, 80];
+      for (const v of veiculos) v.detalhe(cx, cz, v === emVeiculo ? 1e4 : rp, rf, rs);
+    }
     atualizarTransito(dt, obst, camera.position.x, camera.position.z, (v) => {
       const d = Math.hypot(v.pos.x - jogador.pos.x, v.pos.z - jogador.pos.z);
       if (d < 25) som.buzina(v.tipo === 'moto' ? 'moto' : 'carro');

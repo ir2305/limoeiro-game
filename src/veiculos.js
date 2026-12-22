@@ -8,6 +8,7 @@ import { bate } from './colisao.js';
 import { criarBicicleta } from './npc.js';
 import { rng } from './util.js';
 import { FROTA } from './frota.js';
+import { carroLeve } from './carroleve.js';
 // volante [x, y, z], encosto [y, z] e meia largura do painel, no espaço do veículo
 const INTERIOR = {
   popular: [0.36, 0.9, 0.3, 0.48, -0.48, 0.7], viatura: [0.36, 0.9, 0.3, 0.48, -0.48, 0.7], escadinha: [0.36, 0.9, 0.3, 0.48, -0.48, 0.7],
@@ -161,7 +162,11 @@ export class Veiculo {
   constructor(tipo, cor, x, z, ang) {
     this.tipo = tipo;
     this.spec = TIPOS[tipo];
-    const m = FROTA[tipo] ? FROTA[tipo].modelo(['sapao', 'escadinha', 'popular'].includes(tipo) ? cor : undefined) : tipo === 'viatura' ? FROTA.popular.modelo(cor) : tipo === 'moto' ? modeloMoto(cor) : tipo === 'bicicleta' ? { grupo: criarBicicleta(cor), rodas: [], frente: [] } : modeloCarro(cor, tipo === 'picape');
+    // cada tipo é montado uma vez e fundido em poucas malhas (carroleve.js); aqui só muda a cor
+    const m = tipo === 'viatura' ? carroLeve('popular', cor, FROTA.popular.modelo)
+      : FROTA[tipo] ? carroLeve(tipo, cor, ['sapao', 'escadinha', 'popular'].includes(tipo) ? FROTA[tipo].modelo : () => FROTA[tipo].modelo())
+        : carroLeve(tipo, cor, tipo === 'moto' ? modeloMoto : tipo === 'bicicleta' ? (c) => ({ grupo: criarBicicleta(c), rodas: [], frente: [] }) : (c) => modeloCarro(c, tipo === 'picape'));
+    this.perto = m.perto; this.longe = m.longe;
     this.modelo = new THREE.Group();
     this.modelo.add(m.grupo);
     // por dentro: volante, painel e encosto dos bancos (agora o vidro deixa ver o motorista)
@@ -213,6 +218,8 @@ export class Veiculo {
     if (this.amassado > 1.6) return; // já está todo amassado
     const P = new THREE.Vector3(wx, this.pos.y + 0.7, wz);
     this.corpo.worldToLocal(P);
+    // a forma é dividida com os outros carros iguais: na primeira batida este ganha a sua própria
+    if (!this.propria) { this.propria = true; this.corpo.geometry = this.corpo.geometry.clone(); this.corpo.geometry.deleteAttribute('normal'); this.corpo.geometry.computeVertexNormals(); }
     const pos = this.corpo.geometry.attributes.position, R = 1.0;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
@@ -224,6 +231,15 @@ export class Veiculo {
     }
     pos.needsUpdate = true;
     this.corpo.geometry.computeVertexNormals();
+  }
+
+  // de longe o carro vira uma malha simples; muito longe (já na névoa) nem desenha
+  detalhe(cx, cz, rPerto, rFim, rSombra) {
+    const d = Math.hypot(this.pos.x - cx, this.pos.z - cz), perto = d < rPerto;
+    this.modelo.visible = d < rFim;
+    if (perto !== this.perto.visible) { this.perto.visible = perto; this.longe.visible = !perto; }
+    if (this.interior) this.interior.visible = d < 35;
+    this.longe.castShadow = d < rSombra;
   }
 
   livreEm(x, z, ang, outros) { return this.colisao(x, z, ang, outros) === null; }
