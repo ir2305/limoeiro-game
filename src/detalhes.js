@@ -102,7 +102,7 @@ export function criarPlacasDeRua(cena, cons) {
     }
   }
   // orelhões azuis no Centro
-  for (const [x, z] of [[-36.5, 60], [-52.8, 160], [-107, -135], [46, 100], [-104.5, 200], [30, 344], [-68, -96]]) {
+  for (const [x, z] of [[-26, 58], [-52.8, 160], [-107, -135], [46, 100], [-104.5, 200], [30, 344], [-68, -96]]) {
     const c = chao(x, z); if (!c.ok || distRua(x, z) < 0.8) continue; // orelhão nunca no meio da pista
     cons.add(PECA.cilindroFino, '#3a3c40', x, c.h, z, { sx: 0.06, sy: 2.2, sz: 0.06, mat: 'metal' });
     cons.add(PECA.bola, '#2a6fb5', x, c.h + 2.25, z + 0.1, { sx: 0.55, sy: 0.7, sz: 0.55 });

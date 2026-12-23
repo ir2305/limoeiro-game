@@ -179,7 +179,7 @@ function jato(cena, x, y, z) {
 
 // ---------- Igreja de Santo Antônio: creme com pilastras brancas, torre no meio da frente, escadaria virada para a Cel. Antônio Joaquim ----------
 export function igrejaSantoAntonio(cons, cena) {
-  const x = -20.5, z = 115.5, W = 14, D = 22, A = 7.6, ry = -MEIO, AD = 1, f = D / 2, cr = '#fbdf9a', cl = '#f3cf80', br = '#fffdf6', md = '#7a4b2a', vd = '#33424e';
+  const x = -16.4, z = 100.5, W = 14, D = 22, A = 7.6, ry = -MEIO, AD = 1, f = D / 2, cr = '#fbdf9a', cl = '#f3cf80', br = '#fffdf6', md = '#7a4b2a', vd = '#33424e';
   const [y0, b0] = piso(x - 1, z, 0, D + 8, W + 6), L = local(cons, x, y0, z, ry), b = b0 + AD, H = b + A; // chão da igreja um metro acima da rua
   if (!livreGirado(x - 2, z, W + 3, D + 5, ry, 0)) return false;
   // calçada alta de ladrilho em volta, com a escadaria larga na frente
@@ -221,6 +221,13 @@ export function igrejaSantoAntonio(cons, cena) {
   L(PECA.oito, cl, 0, T2 + 0.3, tz, { sx: 1.75, sy: 1.3, sz: 1.75 }); L(PECA.oito, br, 0, T2 + 1.5, tz, { sx: 1.95, sy: 0.2, sz: 1.95 }); L(PECA.agulha, cr, 0, T2 + 1.65, tz, { sx: 1.6, sy: 7.2, sz: 1.6 }); L(C, br, 0, T2 + 8.6, tz, { sx: 0.13, sy: 1.6, sz: 0.13 }); L(C, br, 0, T2 + 9.45, tz, { sx: 0.85, sy: 0.13, sz: 0.13 });
   { const [px, pz] = L.pos(0, tz); addCaixa(px - TW / 2, pz - TW / 2, px + TW / 2, pz + TW / 2); }
   sombraCasa(x, z, D + 3, W + 3, 0); reservar(x - D / 2 - 5, z - W / 2 - 3, x + D / 2 + 2.5, z + W / 2 + 3); { const [px, pz] = L.pos(0, f + 3.5); registrarLampada(px, y0 + b + 5, pz); }
+  return true;
+}
+
+// o resto da ilha no meio da Remígio: o larguinho da estátua fica entre a igreja e o Dispensário do Pão de Santo Antônio
+export function dispensario(cons, cena, r, fachada) {
+  const x = 15.8, z = 100.6, W = 15, D = 11.5; if (!livreGirado(x, z, W, D, 0, 0)) return false;
+  fachada(cons, cena, r, { x, z, ry: Math.PI, w: W, d: D, cor: '#e8b765', pav: ['jpjpj'], teto: 'quatro', faixa: '#a08d6e', altFaixa: 0.7, porta: '#6b3420', nome: ['DISPENSÁRIO DO PÃO', 'DE SANTO ANTÔNIO'], fundo: '#e8b765', letra: '#5a2f18', altNome: 2.7, wNome: 8, hNome: 0.9, tijolo: 0 });
   return true;
 }
 

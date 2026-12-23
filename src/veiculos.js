@@ -423,7 +423,7 @@ export function criarVeiculos(cena) {
   add('carro', '#c1121f', -22, 23.9, Math.PI / 2);
   add('moto', '#1d1f24', -14.5, 23.9, Math.PI / 2);
   add('bicicleta', '#2a9d8f', -10.5, 23.7, Math.PI / 2);
-  add('picape', '#f4f4f2', -29.5, 23.9, Math.PI / 2);
+  add('picape', '#f4f4f2', 9, 23.9, Math.PI / 2);
   // a frota com apelido, estacionada perto do começo
   add('sapao', '#3f8f3a', -2, 30.2, Math.PI / 2);
   add('escadinha', '#eeeeea', 6, 30.2, Math.PI / 2);

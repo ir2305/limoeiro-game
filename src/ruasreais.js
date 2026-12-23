@@ -11,7 +11,7 @@ import { registrarLampada } from './luzes.js';
 import { distRua } from './estradas.js';
 import { CASAS, PINTURAS } from './bairros.js';
 import { telhadoEscondido, garagem, janelaGrade, porta, gradeSacada, telhado, mofo, esc } from './casasreais.js';
-import { igrejaSantoAntonio } from './lugares2.js';
+import { igrejaSantoAntonio, dispensario } from './lugares2.js';
 import { rng } from './util.js';
 
 const C = PECA.caixa;
@@ -98,8 +98,7 @@ const N = 0, S = Math.PI, L_ = Math.PI / 2, O = -Math.PI / 2; void L_; void O;
 function remigio(cons, cena, r) {
   // lado norte (as casas olham para o sul): a frente fica em z 79,6
   const n = lado(cons, cena, r, { ox: 0, oz: 79.6, ux: 1, uz: 0, ry: N }), c = (...a) => n.casa(...a);
-  c(-36, 9, { cor: '#e3ddd2', pav: ['Vp', 'jj'], sacada: [1], recuo: true, corGrade: '#f1f1ee', nome: 'CELULARES', fundo: '#17191b', letra: '#f4c430', wNome: 5, altNome: 2.95, hNome: 0.55 });
-  c(-26.8, 7, { cor: '#c8303a', pav: ['gg'], platibanda: 1.3, cor2: '#c8303a', porta: '#1d1f22' });
+  c(-28.4, 8.6, { cor: '#e3ddd2', pav: ['Vp', 'jj'], sacada: [1], recuo: true, corGrade: '#f1f1ee', nome: 'CELULARES', fundo: '#17191b', letra: '#f4c430', wNome: 5, altNome: 2.95, hNome: 0.55 });
   c(-19.6, 9.5, { cor: '#e4e6cf', pav: ['gp', 'jj', 'jj'], pe: 3.5, azulejo: true, sacada: [2], corGrade: '#5b6f66', faixa: '#e4e6cf', altFaixa: 0.2, nome: 'ESTÚDIO DE DESENHO', fundo: '#e4e6cf', letra: '#9a6b2c', altNome: 5.1, corPlat: '#2f5a48', platibanda: 1.1 });
   c(-9.9, 9.4, { cor: '#5f9fae', pav: ['GG'], platibanda: 1.5, corPlat: '#578f9d', cor2: '#6fb0bf', portao: '#f1f1ee', nome: 'PRESENTES', fundo: '#1c1430', letra: '#ff7ad1', wNome: 4.2 });
   c(-0.3, 9, { cor: '#e6d9bd', pav: ['pg', 'j-'], teto: 'telha', portao: '#4a2f22' });
@@ -122,8 +121,11 @@ function remigio(cons, cena, r) {
 
   // lado sul (olham para o norte): u anda para o oeste; frente em z 104,4
   const s = lado(cons, cena, r, { ox: 0, oz: 104.4, ux: 1, uz: 0, ry: S }), k = (...a) => s.casa(...a);
-  if (!igrejaSantoAntonio(cons, cena)) SOBROU.push(['igreja']); largo(cons, cena, -5.5, 5, 105, 125, r);
-  k(6, 17, { cor: '#dc9a35', d: 14, pav: ['jpjj'], teto: 'telha', faixa: '#a08d6e', altFaixa: 0.7, porta: '#6b3420', nome: 'PÃO DE SANTO ANTÔNIO', fundo: '#dc9a35', letra: '#f4ecd8', altNome: 2.75, wNome: 9, hNome: 0.7 }); k(23.6, 10, { cor: '#f4f4f1', pav: ['jpj', 'jjj'], platibanda: 0.6 });
+  if (!igrejaSantoAntonio(cons, cena)) SOBROU.push(['igreja']); largo(cons, cena, -3.6, 7.6, 91.6, 109.2, r); { const h = chao(-3, 90.9).h; cons.add(C, '#c4bba8', -3.4, h - 0.45, 100.4, { sx: 56, sy: 0.5, sz: 18.9 }); for (const [x, z] of [[27.2, 94], [27.4, 99.5], [25.6, 105.5]]) nim(cons, x, z, r, chao(x, z).h); } if (!dispensario(cons, cena, r, fachada)) SOBROU.push(['dispensario']);
+  // do outro lado da pista de baixo: casas de telha e o prédio cinza de cobertura de metal
+  { const b = lado(cons, cena, r, { ox: 0, oz: 121.4, ux: 1, uz: 0, ry: S }), q = (...a) => b.casa(...a);
+    q(-21.5, 8, { cor: '#f0e2c4', d: 11, pav: ['jpj'], teto: 'telha' }); q(-13.2, 8, { cor: '#e5c9a8', d: 11, pav: ['gp'], teto: 'telha' });
+    q(-4.8, 14, { cor: '#c9ced2', d: 11, pav: ['GGG'], pe: 4, platibanda: 0.6, corPlat: '#aeb6bc', laje: true }); q(9.4, 13, { cor: '#dfe3e5', d: 11, pav: ['GVV'], pe: 4, platibanda: 0.6, corPlat: '#aeb6bc', laje: true }); }
   k(93.5, 11, { cor: '#f3f3ef', pav: ['jpg', 'jjj'], platibanda: 0.7, porta: '#4a3020' }); k(104.8, 10, { cor: '#e8b89a', pav: ['gp', 'jb'], teto: 'telha', sacada: [1], recuo: true });
   // outdoor vermelho, academia com varanda, telheiro baixo e as casas claras
   { const [x, z] = s.at(139, -2), h = chao(x, z).h; if (livre(x - 4.5, z - 1, x + 4.5, z + 8, 0)) { const Q = local(cons, x, h, z, S); for (const a of [-3.4, 3.4]) Q(C, '#4b4f53', a, 0, 0, { sx: 0.2, sy: 7.4, sz: 0.2 }); Q(C, '#5b6066', 0, 3.4, 0.05, { sx: 9.2, sy: 4.2, sz: 0.2 }); const [px, pz] = Q.pos(0, 0.18); letreiro(cena, ['A FARMÁCIA', 'MAIS BARATA'], px, h + 5.5, pz, S, 8.8, 3.8, { fundo: '#c4252c', cor: '#ffd84a' }); Q(C, '#f1efe8', 0, 0, 0.3, { sx: 9, sy: 2.6, sz: 0.2 }); addCaixa(x - 4.5, z - 0.4, x + 4.5, z + 0.3); reservar(x - 4.6, z - 1, x + 4.6, z + 8); } else SOBROU.push(['outdoor']); }

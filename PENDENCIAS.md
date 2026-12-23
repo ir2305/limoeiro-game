@@ -178,3 +178,6 @@ João Maria de Freitas (do rio à José Osterne e além), Clóvis Alexandrino da
 
 ## FEITO na Parte 34 (22/12, "pode começar" das 18:52): itens 1, 2, 3 e telhados do plano + Igreja de Santo Antônio
 Falta do plano: 4 (ruas da Matriz e Bons Amigos), 5 (Praça do Bom Nome, Policlínica, Fórum, Diocesano, Bandeirão), calçada alta. CREA e churrascaria da rotatória não foram feitos.
+
+## FEITO na Parte 35 (22/12, pedido de 21:12): itens 1, 2 e 3 que faltavam + Santo Antônio no meio da avenida
+Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (ao lado do Fórum), escola Evaldo Holanda, calçada mais alta na cidade toda.

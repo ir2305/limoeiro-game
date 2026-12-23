@@ -111,7 +111,7 @@ AJ|O|2|746|820|OUSADA CALÇADOS|#f1e9ea|#a3224f|#ffffff|VV|8|
 AJ|O|3|995|83|CONNECTA RELÓGIOS|#e9e7e2|#1c1f26|#e8c15a|V|6|
 AJ|L|3|972|218|BARBEARIA OFF|#dcdcd6|#15171b|#ffffff|V|6|
 AJ|L|3|968|260|J CELL|#e8edf2|#1f3f8f|#ffffff|V|6|
-AJ|L|3|890|428|BANCO DO BRASIL|#e9e7df|#f4dc1f|#1b3f9a|VpV|9.6|andar:2,quadro:'#f4dc1f',prio:3,em:140,icone:'$'
+AJ|L|3|890|428|BANCO DO BRASIL|#e9e7df|#f4dc1f|#1b3f9a|VpV|9.6|andar:2,quadro:'#f4dc1f',prio:3,em:127,icone:'$'
 AJ|O|3|749|583|LOTERIA JAGUAR|#eef1ee|#1c62b0|#ffffff|V|7|quadro:'#e98a1f'
 AJ|O|3|732|620|LABORATÓRIO LIMOEIRENSE|#f2f6f6|#127a6a|#ffffff|Vj|9|
 AJ|L|3|831|670|PREFEITURA MUNICIPAL/DE LIMOEIRO DO NORTE|#f1efe6|#1d5fae|#ffffff|VVpVV|18|andar:2,hNome:1.3,d:13,prio:3,em:167.2,icone:'PM'
@@ -136,8 +136,8 @@ CM|O|2|279|570|CAIXA/BANCO E LOTERIA|#eef1f4|#1c62b0|#ffffff|VpV|14|quadro:'#e98
 CM|O|2|262|608|MEGA STORE DA BELEZA|#f7e9f0|#c9377a|#ffffff|VV|8|
 CM|O|2|231|673|FARMÁCIA DO POVO|#f6f6f3|#d6241f|#ffffff|VV|7|
 SC|N|2|617|554|SORVETE FROST|#dff1f8|#2f9ad6|#ffffff|GG|8|
-SC|S|2|707|728|NOSSO PET|#f3efdf|#f08a1f|#ffffff|V|7|
-SC|S|2|762|758|FARMÁCIA BONS AMIGOS|#f4f6f3|#1f7a3f|#ffffff|VV|8|
+SC|S|2|707|728|NOSSO PET|#f3efdf|#f08a1f|#ffffff|V|7|pos:[-61,30]
+SC|S|2|762|758|FARMÁCIA BONS AMIGOS|#f4f6f3|#1f7a3f|#ffffff|VV|8|pos:[-48,30],d:9,prio:4,icone:'+',quadro:'#1f7a3f'
 '''
 R={'DA':'Av. Dom Aureliano Matos','CB':'Rua Cônego Bessa','SR':'Rua Sabino Roberto de Freitas','AJ':'Rua Cel. Antônio Joaquim','CM':'Rua Cel. Malveira','SC':'Rua Cel. Serafim Chaves'}
 o=["// Gerado por ferramentas/comercio.py: comércio de Limoeiro no lugar de hoje (mapa e fotos de rua de 2024 a 2026).","// [rua, lado, x, z, nome, parede, fundo, letra, vãos, largura, extra]. Nomes parecidos, sem logo."]

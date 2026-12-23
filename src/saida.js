@@ -101,13 +101,13 @@ function pinheiro(cons, cena, r) {
 
 // gramado entre as duas avenidas, com as carnaúbas altas e a guia branca
 function gramado(cons, cena, r) {
-  const P = [[-119, 770], [-46, 770], [-45, 783], [-60, 809], [-92, 828], [-144.2, 837], [-144.2, 792], [-120, 768]], cx = -100, cz = 800, h = Math.max(...P.map(([a, b]) => chao(a, b).h));
-  reservar(-144, 766, -42, 838);
+  const P = [[-119, 770], [-46, 770], [-45, 783], [-60, 809], [-92, 828], [-122.6, 832.5], [-122.6, 771]], cx = -100, cz = 800, h = Math.max(...P.map(([a, b]) => chao(a, b).h));
+  reservar(-122.6, 766, -42, 838);
   const forma = (k, cor, alt) => cons.addPronta(new THREE.ExtrudeGeometry(new THREE.Shape(P.map(([a, b]) => new THREE.Vector2(cx + (a - cx) * k, -(cz + (b - cz) * k)))), { depth: 0.5 + alt, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, h - 0.5, 0), cor, cx, cz);
   forma(1, '#eeece4', 0.12); forma(0.985, '#8f9f55', 0.16);
-  for (const [a, b] of [[-75, 805], [-66, 798], [-88, 814], [-58, 784], [-112, 822], [-104, 780], [-135, 820], [-128, 800], [-83, 782], [-138, 830]]) carnauba(cons, a, b, r, h + 0.15);
+  for (const [a, b] of [[-75, 805], [-66, 798], [-88, 814], [-58, 784], [-112, 822], [-104, 780], [-117, 800], [-83, 782]]) carnauba(cons, a, b, r, h + 0.15);
   for (let k = 0; k < 16; k++) moita(cons, -118 + r() * 60, 778 + r() * 28, r);
-  placa(cena, ['BOA VIAGEM', 'Volte sempre a Limoeiro'], -140, 812, -0.6, { w: 6.5, h: 1.7, fundo: '#1f5f8b' });
+  placa(cena, ['BOA VIAGEM', 'Volte sempre a Limoeiro'], -117.5, 811, -0.6, { w: 6.5, h: 1.7, fundo: '#1f5f8b' });
 }
 
 export function criarSaida(cena, cons) {

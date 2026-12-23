@@ -26,8 +26,9 @@ function naRua(e, u) { for (let i = 0; i < e.pts.length - 1; i++) { const [ax, a
 
 export function criarComercio(cena, cons) {
   const r = rng(2212), filas = new Map();
-  for (const c of COMERCIO) {
-    const [rua, lado, x, z, nome, cor, fundo, letra, vaos, w, ex] = c, p = perto(RUAS[rua], x, z); if (!p) { FORA.push(nome[0]); continue; }
+  for (const c of [...COMERCIO].sort((a, b) => !!b[10].pos - !!a[10].pos)) { // quem tem lugar marcado (esquina da Matriz) entra primeiro
+   
+    const [rua, lado, x, z, nome, cor, fundo, letra, vaos, w, ex] = c, p = perto(RUAS[rua], ...(ex.pos || [x, z])); if (!p) { FORA.push(nome[0]); continue; }
     const k = rua + lado + ESTRADAS.indexOf(p.e); if (!filas.has(k)) filas.set(k, []);
     filas.get(k).push({ e: p.e, u: p.u, lado, nome, w, o: { cor, fundo, letra, ex, vaos } });
   }

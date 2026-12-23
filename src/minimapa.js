@@ -6,6 +6,7 @@ import { RODOVIARIA, PRACA_CA, IGREJA_CA, ABATEDOURO, CAIXA_DAGUA, HEY, XADREZ, 
 import { ESTRADAS, ESTRADAS_FORA } from './estradas.js';
 import { BAIRROS, bairroEm } from './bairros.js';
 import { CAIXAS } from './colisao.js';
+import { LUGARES3 } from './lugares3.js';
 import { CATEDRAL, MERCADO, COLUNA, PRACA_FORMA, PRACA_COLUNA } from './centro.js';
 import { PREDIOS } from './ruascentro.js';
 import { PONTOS } from './missoes.js';
@@ -92,7 +93,8 @@ export function criarMinimapa(canvas) {
     g.fillText(letra, m2p(x), m2q(z) + 1);
   };
   icone(CATEDRAL.x, CATEDRAL.z, '#3d6fb4', '✝');
-  icone(-20.5, 115.5, '#c08a2e', '✝', 11); icone(MATO.px, 296, '#1f5e2c', '♣', 12); icone(251, 356, '#17181a', 'DM', 10); icone(-184, 829, '#2f8fc4', '♥', 11); // Santo Antônio, Campo Florestal, Demacia e praça da fonte
+  icone(-16.4, 100.5, '#c08a2e', '✝', 11); icone(MATO.px, 296, '#1f5e2c', '♣', 12); icone(251, 356, '#17181a', 'DM', 10); icone(-184, 829, '#2f8fc4', '♥', 11); // Santo Antônio, Campo Florestal, Demacia e praça da fonte
+  for (const l of LUGARES3) icone(l[0], l[1], l[2], l[3], l[3].length > 1 ? 10 : 12);
   icone(MERCADO.x, MERCADO.z, '#c0662b', 'M');
   icone(COLUNA.x, COLUNA.z - 10, '#6a4c93', '◷');
   icone(BARRAGEM.x, BARRAGEM.z - 22, '#1f5f8b', '≈');

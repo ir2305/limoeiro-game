@@ -140,3 +140,9 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 ## Parte 34: Campo Florestal, Demacia, praça da fonte, Igreja de Santo Antônio e telhados de barro
 - `src/lugares2.js`: `campoFlorestal` (limites em `MATO`, `matoN`, `matoS` no terreno.js; a Rua Joaquim Evaristo para na mata), `demacia`, `pracaDaFonte` (piso segue a beira das duas pistas com `distRua`; `FONTE`; `jato` = gotas na placa de vídeo), `igrejaSantoAntonio` (chamada em ruasreais.js; adro alto e escada em `PLATAFORMAS`).
 - `telhadoEscondido` (casasreais.js): telha de barro atrás da platibanda em ~86% dos prédios de teto reto. `laje: true` na `fachada` deixa o teto reto.
+
+## Parte 35: Matriz no lugar certo, Santo Antônio no meio da Remígio e mais sete lugares
+- `estradas.js`: a Av. Francisco Remígio agora são quatro pedaços com o mesmo nome: oeste (até a Cel. Antônio Joaquim), pista de cima (mão para o oeste), pista de baixo (mão para o leste) e leste. No meio fica a igreja (`igrejaSantoAntonio`), o larguinho da estátua e o `dispensario` (lugares2.js). A Cel. Antônio Joaquim entorta e chega na Serafim em x -31.
+- `comercio.js`: `pos: [x, z]` no extra da loja marca o ponto da rua (Bons Amigos e Nosso Pet) e essas lojas entram primeiro.
+- `src/lugares3.js`: `bomNome`, `policlinica`, `forum`, `diocesano`, `bandeirao`, `crea`, `churrascaria`; ícones em `LUGARES3`. Rodam antes de `criarComercio` e `criarBairros` (reservam o lote).
+- A Av. do Contorno foi um pouco para o leste entre z 470 e 835 para caber o estádio; a Climério Osterine acaba na Dr. Gaspar.

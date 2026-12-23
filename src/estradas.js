@@ -15,7 +15,7 @@ const FID = 23, MJ = 69, RT = 114, RN = 159, VF = 205; // níveis: Manoel Fidél
 // tipo: avenida (asfalto com faixa), rua (asfalto com calçada), terra, calcamento.
 // principal: true = caminho que o povo mais usa (traçado vermelho dos prints do Isaac): mais largo e bem acabado
 // Av. do Contorno: dá a volta na cidade toda (Socorro, Pitombeira, Populares, João XXIII, Bom Nome), como no mapa
-export const CONTORNO = [[-252, 940], [-144, 950], [100, 957], [290, 942], [400, 850], [455, 700], [496, 560], [505, 470], [535, 300], [560, 60], [560, -150], [545, -320], [470, -480], [330, -590], [150, -640], [-45, -645]];
+export const CONTORNO = [[-252, 940], [-144, 950], [100, 957], [290, 942], [420, 835], [492, 690], [526, 560], [533, 470], [535, 300], [560, 60], [560, -150], [545, -320], [470, -480], [330, -590], [150, -640], [-45, -645]];
 export const ESTRADAS = [
   // ---------- CE-265: vem da Cidade Alta, desce a curva suave, ponte do Banabuiú, ponte do riacho e rotatória ----------
   { nome: 'CE-265', tipo: 'avenida', w: 12, principal: true, pts: CE265 },
@@ -39,13 +39,13 @@ export const ESTRADAS = [
   // O mapa foi girado uns 25 graus para as avenidas ficarem de pé, e a distância entre os lugares é mais ou menos a metade da real.
   // mao: true = mão única no sentido em que os pontos estão escritos; canteiro = largura do canteiro do meio (duas pistas)
   { nome: 'Av. Dom Aureliano Matos', tipo: 'avenida', w: 12, principal: true, mao: true, pts: [[-134, -341], [-130, -280], [-130, -240], [-127, -200], [-122, -168], [-116, -102], [-113.5, -60], [-112, 0], [-112, 150], [-113, 250], [-114, 400], [-114, 481], [-116, 570], [-121, 674], [-129, 755], [-165, 797], naRot(-0.62)] },
-  { nome: 'Rua Cel. Antônio Joaquim', tipo: 'avenida', w: 12, principal: true, mao: true, pts: [naRot(0.06), [-150, 850], [-88, 840], [-52, 822], [-33, 785], [-34, 672], [-42, 560], [-44, 481], [-45, 405], [-45, 252], [-44.5, 150], [-44.5, 92], [-44, 27]] },
-  { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 9, principal: true, mao: true, pts: [[-44, 27], [38.5, 27]] },
+  { nome: 'Rua Cel. Antônio Joaquim', tipo: 'avenida', w: 12, principal: true, mao: true, pts: [naRot(0.06), [-150, 850], [-88, 840], [-52, 822], [-33, 785], [-34, 672], [-42, 560], [-44, 481], [-45, 405], [-45, 252], [-44.5, 150], [-40, 96], [-31.5, 38], [-31, 27]] },
+  { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 9, principal: true, mao: true, pts: [[-31, 27], [38.5, 27]] },
   { nome: 'Rua Cônego Bessa', tipo: 'avenida', w: 10, principal: true, mao: true, pts: [[38.5, 27], [38.5, -14], [35, -18.5], [-2, -20.2], [-14.2, -27.6], [-44.3, -66], [-70.2, -113], [-90, -152], [-95.8, -181], [-98.9, -216], [-99.4, -240]] },
   { nome: 'Rua Sabino Roberto de Freitas', tipo: 'avenida', w: 12, principal: true, pts: [[-99.4, -240], [-98.7, -280], [-98.3, -340], [-98, -425], [-80, -520], [-45, -645]] },
   { tipo: 'avenida', w: 8, mao: true, pts: [[-99.4, -240], [-130, -240]] }, // a volta: quem chega do norte entra aqui para descer a avenida
   { nome: 'CE-358', tipo: 'avenida', w: 12, principal: true, pts: [[-45, -645], [-45, -750]] },
-  { nome: 'Rua Cel. Serafim Chaves', tipo: 'avenida', w: 15, canteiro: 3, pts: [[-145, 23], [-112, 21.5], [-37.8, 22.5]] },
+  { nome: 'Rua Cel. Serafim Chaves', tipo: 'avenida', w: 15, canteiro: 3, pts: [[-145, 23], [-112, 21.5], [-58, 22.3], [-31, 26]] },
   { nome: 'Rua Cel. Malveira', tipo: 'rua', w: 7, mao: true, pts: [[-112, 116], [-138, 117], [-144, 108], [-145.5, 62], [-145, 33], [-148, -40], [-143, -109], [-142, -136], [-140, -169]] },
   { nome: 'Rua Inácio Mendes', tipo: 'rua', w: 7, pts: [[-165, -341], [-162, -267], [-176, -244], [-184.5, -169], [-185, -106], [-186.5, 40], [-186, 97], [-182, 150], [-178.5, 248], [-174.5, 338], [-171, 402]] },
   { nome: 'Travessa Patrício Roberto', tipo: 'rua', w: 7, pts: [[-184.5, -169], [-94, -172]] },
@@ -63,8 +63,12 @@ export const ESTRADAS = [
   { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 8, pts: [[38, -16], [88, -9], [145, -14.5], [194, -19.5], [238, -22.5]] },
   { nome: 'Rua Padre Joaquim', tipo: 'rua', w: 7, pts: [[38.5, 27], [92, 27]] },
   { nome: 'Rua Camilo Brasiliense', tipo: 'rua', w: 8, pts: [[-182, 150], [-112, 152], [-44.5, 151], [31.8, 150], [111, 152], [171.6, 154], [235, 155]] },
-  { nome: 'Av. Cel. Francisco Remígio', tipo: 'avenida', w: 19, canteiro: 6, cimento: true, principal: true, pts: [[-112, 92], [440, 92]] },
-  { nome: 'Rua Sindulfo Chaves', tipo: 'rua', w: 9, principal: true, pts: [[38.5, 27], [39.5, 84], [42, 118], [31.8, 150], [19.5, 200], [20, 251], [20, 345], [20.5, 405], [17, 481], [17, 640], [24, 760], [27, 836]] },
+  { nome: 'Av. Cel. Francisco Remígio', tipo: 'avenida', w: 19, canteiro: 6, cimento: true, principal: true, pts: [[-112, 92], [-39.4, 92]] },
+  // a avenida abre em duas e a Igreja de Santo Antônio fica no meio: pista de cima (vai para o oeste) e pista de baixo (vai para o leste)
+  { nome: 'Av. Cel. Francisco Remígio', tipo: 'avenida', w: 7, mao: true, asfalto: true, pts: [[42, 85.5], [-38.5, 85.5]] },
+  { nome: 'Av. Cel. Francisco Remígio', tipo: 'avenida', w: 7, mao: true, asfalto: true, pts: [[-41.2, 104], [-38.8, 111], [-33.5, 115.4], [19, 115.4], [29, 111.5], [35, 104], [40, 97.5]] },
+  { nome: 'Av. Cel. Francisco Remígio', tipo: 'avenida', w: 19, canteiro: 6, cimento: true, principal: true, pts: [[42, 92], [440, 92]] },
+  { nome: 'Rua Sindulfo Chaves', tipo: 'rua', w: 9, principal: true, pts: [[38.5, 27], [42, 88], [37.5, 104], [34, 122], [31.8, 150], [19.5, 200], [20, 251], [20, 345], [20.5, 405], [17, 481], [17, 640], [24, 760], [27, 836]] },
   { nome: 'Rua Cel. José Nunes', tipo: 'rua', w: 8, pts: [[-214, 246], [-178.5, 248], [-113, 250], [-45, 252]] },
   { nome: 'Rua Cel. José Nunes', tipo: 'avenida', w: 15, canteiro: 3, principal: true, pts: [[-45, 251.5], [235, 251.5]] },
   { nome: 'Rua Cap. João Eduardo', tipo: 'rua', w: 8, pts: [[-44.7, 198], [19.5, 200], [104, 202], [159, 204], [235, 206]] },
@@ -88,21 +92,21 @@ export const ESTRADAS = [
   { tipo: 'rua', w: 8, pts: [[235, 155], [548, 155]] },
   { tipo: 'rua', w: 8, pts: [[235, 206], [543, 215]] },
   { tipo: 'rua', w: 8, pts: [[235, 251.5], [410, 262], [538, 264]] },
-  { tipo: 'rua', w: 8, pts: [[235, 341], [360, 345], [526, 346]] },
+  { tipo: 'rua', w: 8, pts: [[235, 341], [360, 345], [534, 346]] },
   { nome: 'Rua Joaquim Evaristo Gadelha', tipo: 'rua', w: 8, pts: [[300, -226], [300, -110], [300, 255.4]] }, // para no Campo Florestal
   { nome: 'Rua Joaquim Evaristo Gadelha', tipo: 'rua', w: 8, pts: [[300, 343.1], [300, 408], [300, 934]] },
   { tipo: 'rua', w: 8, pts: [[370, -565], [370, -226], [370, 408], [370, 875]] },
   { tipo: 'rua', w: 8, pts: [[440, -520], [440, -230]] },
-  { nome: 'Rua Dr. Gaspar de Oliveira', tipo: 'avenida', w: 10, pts: [[440, -230], [440, 92], [440, 408], [440, 741]] },
+  { nome: 'Rua Dr. Gaspar de Oliveira', tipo: 'avenida', w: 10, pts: [[440, -230], [440, 92], [440, 408], [440, 795]] },
   { tipo: 'rua', w: 8, pts: [[500, -410], [500, -110], [500, 98]] },
-  { tipo: 'rua', w: 8, pts: [[298, 408], [516, 408]] },
+  { tipo: 'rua', w: 8, pts: [[298, 408], [533.5, 408]] },
   // ---------- Brotolândia, Socorro, Pitombeira e Populares (sul da Clóvis Alexandrino) ----------
-  { tipo: 'rua', w: 8, pts: [[-228, 535], [499, 535]] },
-  { nome: 'Rua Climério Osterine', tipo: 'rua', w: 8, pts: [[-228, 588], [488, 588]] },
-  { tipo: 'rua', w: 8, pts: [[-229, 640], [473, 640]] },
-  { tipo: 'rua', w: 8, pts: [[-230, 698], [456, 698]] },
-  { tipo: 'rua', w: 8, pts: [[-33, 762], [90, 762], [432, 762]] },
-  { nome: 'Rua Erbas Cavalcante', tipo: 'rua', w: 8, pts: [[-33, 785], [-8, 828], [27, 836], [160, 838], [404, 838]] },
+  { tipo: 'rua', w: 8, pts: [[-228, 535], [527.5, 535]] },
+  { nome: 'Rua Climério Osterine', tipo: 'rua', w: 8, pts: [[-228, 588], [440, 588]] }, // acaba no estádio Bandeirão
+  { tipo: 'rua', w: 8, pts: [[-229, 640], [505, 640]] },
+  { tipo: 'rua', w: 8, pts: [[-230, 698], [488, 698]] },
+  { tipo: 'rua', w: 8, pts: [[-33, 762], [90, 762], [456, 762]] },
+  { nome: 'Rua Erbas Cavalcante', tipo: 'rua', w: 8, pts: [[-33, 785], [-8, 828], [27, 836], [160, 838], [418, 838]] },
   // Limoeirinho: a Nicolau Rodrigues sobe da rotatória (a João Adolfo liga ela na avenida)
   { nome: 'Rua Nicolau Rodrigues', tipo: 'rua', w: 9, asfalto: true, pts: [naRot(-Math.PI / 2 + 0.12), [-231, 738], [-230, 640], [-228, 535], [-226, 481], [-220, 402], [-212, 337], [-214, 246]] },
   { nome: 'Rua João Adolfo', tipo: 'rua', w: 8, pts: [[-231, 738], [-128, 742]] },
