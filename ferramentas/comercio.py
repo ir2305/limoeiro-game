@@ -111,7 +111,6 @@ AJ|O|2|746|820|OUSADA CALÇADOS|#f1e9ea|#a3224f|#ffffff|VV|8|
 AJ|O|3|995|83|CONNECTA RELÓGIOS|#e9e7e2|#1c1f26|#e8c15a|V|6|
 AJ|L|3|972|218|BARBEARIA OFF|#dcdcd6|#15171b|#ffffff|V|6|
 AJ|L|3|968|260|J CELL|#e8edf2|#1f3f8f|#ffffff|V|6|
-AJ|L|3|890|428|BANCO DO BRASIL|#e9e7df|#f4dc1f|#1b3f9a|VpV|9.6|andar:2,quadro:'#f4dc1f',prio:3,em:122.5,icone:'$'
 AJ|O|3|749|583|LOTERIA JAGUAR|#eef1ee|#1c62b0|#ffffff|V|7|quadro:'#e98a1f'
 AJ|O|3|732|620|LABORATÓRIO LIMOEIRENSE|#f2f6f6|#127a6a|#ffffff|Vj|9|
 AJ|L|3|831|670|PREFEITURA MUNICIPAL/DE LIMOEIRO DO NORTE|#f1efe6|#1d5fae|#ffffff|VVpVV|18|andar:2,hNome:1.3,d:13,prio:3,em:167.2,icone:'PM'

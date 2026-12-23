@@ -17,7 +17,7 @@ export const PINHEIRO = { x: -62, z: 882 };
 export const POSTOS = [
   { x: -304, z: 881, ry: Math.PI, w: 34, d: 28, cor: '#1f8a4c', cor2: '#e8a24a', nome: 'POSTO DA SAÍDA' },
   { x: -66, z: 561.5, ry: Math.PI / 2, w: 30, d: 28, cor: '#1d4e89', cor2: '#f4c430', nome: 'POSTO LIMOEIRO' },
-  { x: 77, z: 117, ry: Math.PI, w: 30, d: 23, cor: '#1f8a4c', cor2: '#e8a24a', nome: 'POSTO DO CENTRO' },
+  { x: 12.3, z: 124.3, ry: Math.PI, w: 27, d: 22, nome: 'POSTO IMPÉRIO', proprio: true },
   { x: -133.4, z: 421, ry: Math.PI / 2, w: 27, d: 22, cor: '#d8363c', cor2: '#2a4fae', nome: 'POSTO SÃO MATHEUS' },
   { x: 335, z: 505, ry: Math.PI, w: 32, d: 30, cor: '#e2672f', cor2: '#1f8a4c', nome: 'POSTO SÃO LUÍS', oficina: 'AUTO CENTER' },
 ];
@@ -113,7 +113,7 @@ function gramado(cons, cena, r) {
 export function criarSaida(cena, cons) {
   const r = rng(2612);
   atacarejo(cons, cena); pinheiro(cons, cena, r); gramado(cons, cena, r);
-  for (const p of POSTOS) posto(cons, cena, p);
+  for (const p of POSTOS) if (!p.proprio) posto(cons, cena, p);
   // placas verdes da rodovia
   const V = (l, x, z, ry) => placa(cena, l, x, z, ry, { w: 6.8, h: 1.9, fundo: '#17663a' });
   V(['← CIDADE ALTA  CE-265', '↓ TABULEIRO  CE-377'], -205, 805, Math.PI + 0.7); V(['CENTRO →', 'AV. DO CONTORNO ↘'], -345, 875, -Math.PI / 2); V(['↑ CENTRO', '← CIDADE ALTA'], -226, 962, 0);
