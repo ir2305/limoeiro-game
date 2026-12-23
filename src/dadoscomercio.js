@@ -108,7 +108,7 @@ export const COMERCIO = [
   ['AJ', 'O', -45.6, 50.8, ['CONNECTA RELÓGIOS'], '#e9e7e2', '#1c1f26', '#e8c15a', 'V', 6, {  }],
   ['AJ', 'L', -36.3, 72.7, ['BARBEARIA OFF'], '#dcdcd6', '#15171b', '#ffffff', 'V', 6, {  }],
   ['AJ', 'L', -32.4, 79.3, ['J CELL'], '#e8edf2', '#1f3f8f', '#ffffff', 'V', 6, {  }],
-  ['AJ', 'L', -32.3, 107.9, ['BANCO DO BRASIL'], '#e9e7df', '#f4dc1f', '#1b3f9a', 'VpV', 9.6, { andar:2,quadro:'#f4dc1f',prio:3,em:127,icone:'$' }],
+  ['AJ', 'L', -32.3, 107.9, ['BANCO DO BRASIL'], '#e9e7df', '#f4dc1f', '#1b3f9a', 'VpV', 9.6, { andar:2,quadro:'#f4dc1f',prio:3,em:122.5,icone:'$' }],
   ['AJ', 'O', -47.9, 137.2, ['LOTERIA JAGUAR'], '#eef1ee', '#1c62b0', '#ffffff', 'V', 7, { quadro:'#e98a1f' }],
   ['AJ', 'O', -48.0, 143.1, ['LABORATÓRIO LIMOEIRENSE'], '#f2f6f6', '#127a6a', '#ffffff', 'Vj', 9, {  }],
   ['AJ', 'L', -21.7, 143.5, ['PREFEITURA MUNICIPAL', 'DE LIMOEIRO DO NORTE'], '#f1efe6', '#1d5fae', '#ffffff', 'VVpVV', 18, { andar:2,hNome:1.3,d:13,prio:3,em:167.2,icone:'PM' }],

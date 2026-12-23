@@ -42,7 +42,8 @@ function canteiros(cons, r) {
         const livre = t <= L && !pertoDeOutra(ax + dx * t, az + dz * t, e, 5.5) && t > 1 && t < L - 1;
         if (livre) { if (ini === null) ini = t; continue; }
         if (ini === null) continue;
-        const fim = t - 2, C = fim - ini; if (C < 5) { ini = null; continue; }
+        const fim = t - 2, C = fim - ini; if (C < W + 1.5) { ini = null; continue; } // curto demais: a peça ficava com comprimento zero e a tela piscava preta
+       
         const mx = ax + dx * (ini + C / 2), mz = az + dz * (ini + C / 2), h = piso(mx, mz);
         const P = (g, cor, oy, w, comp, alt) => { cons.add(PECA.caixa, cor, mx, h + oy, mz, { sx: w, sy: alt, sz: comp, ry }); for (const s of [-1, 1]) cons.add(PECA.disco, cor, mx + dx * s * comp / 2, h + oy, mz + dz * s * comp / 2, { sx: w / 2, sy: alt, sz: w / 2 }); void g; };
         P(0, '#e6e0d2', -0.15, W, C - W, 0.3); P(0, e.cimento ? '#c6bda9' : '#8c9b58', -0.15, W - 0.5, C - W, 0.33);
@@ -105,7 +106,7 @@ function bracos(x, z) {
 // até onde vai o miolo do cruzamento, seguindo um braço
 const saida = (x, z, b) => { let t = 4; while (t < 22 && pertoDeOutra(x + b.dx * t, z + b.dz * t, b.e, 0.8)) t += 0.5; return t; };
 
-const FAIXAS = [[-112, 21.5], [-112, 151.5], [-112, 338], [-45, 338], [-44.5, 198], [20, 251.5], [97, 251.5], [41, 92], [128.5, 92], [-116, -102], [-31, 26], [38.5, 27], [-70.2, -113], [20, 338], [235, 92]];
+const FAIXAS = [[-112, 21.5], [-112, 151.5], [-112, 338], [-45, 338], [-44.5, 198], [20, 251.5], [97, 251.5], [40, 98], [128.5, 92], [-116, -102], [-31, 26], [38.5, 27], [-70.2, -113], [20, 338], [235, 92]];
 const SEMAFOROS = [[-122, -170], [-112, 92], [-44.5, 151], [-45, 251.5], [-98.7, -280], [-114, 481], [441, 92]];
 
 // ---------- semáforo ----------

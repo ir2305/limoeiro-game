@@ -146,3 +146,4 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `comercio.js`: `pos: [x, z]` no extra da loja marca o ponto da rua (Bons Amigos e Nosso Pet) e essas lojas entram primeiro.
 - `src/lugares3.js`: `bomNome`, `policlinica`, `forum`, `diocesano`, `bandeirao`, `crea`, `churrascaria`; ícones em `LUGARES3`. Rodam antes de `criarComercio` e `criarBairros` (reservam o lote).
 - A Av. do Contorno foi um pouco para o leste entre z 470 e 835 para caber o estádio; a Climério Osterine acaba na Dr. Gaspar.
+- Ajuste (22/12, 21:50): sem funil. As duas pistas da Remígio ao lado da igreja são retas (z 85,5 e 110,5) e a avenida dos dois lados foi inclinada para o eixo bater com o da igreja (z 98). Nunca criar peça com tamanho zero: a normal vira NaN e o brilho espalha preto na tela.

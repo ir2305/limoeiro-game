@@ -179,7 +179,7 @@ function jato(cena, x, y, z) {
 
 // ---------- Igreja de Santo Antônio: creme com pilastras brancas, torre no meio da frente, escadaria virada para a Cel. Antônio Joaquim ----------
 export function igrejaSantoAntonio(cons, cena) {
-  const x = -16.4, z = 100.5, W = 14, D = 22, A = 7.6, ry = -MEIO, AD = 1, f = D / 2, cr = '#fbdf9a', cl = '#f3cf80', br = '#fffdf6', md = '#7a4b2a', vd = '#33424e';
+  const x = -16.4, z = 98, W = 13, D = 22, A = 7.6, ry = -MEIO, AD = 1, f = D / 2, cr = '#fbdf9a', cl = '#f3cf80', br = '#fffdf6', md = '#7a4b2a', vd = '#33424e';
   const [y0, b0] = piso(x - 1, z, 0, D + 8, W + 6), L = local(cons, x, y0, z, ry), b = b0 + AD, H = b + A; // chão da igreja um metro acima da rua
   if (!livreGirado(x - 2, z, W + 3, D + 5, ry, 0)) return false;
   // calçada alta de ladrilho em volta, com a escadaria larga na frente
@@ -203,7 +203,7 @@ export function igrejaSantoAntonio(cons, cena) {
   }
   // frente: duas empenas inclinadas subindo para a torre, rosáceas e portas laterais
   for (const s of [-1, 1]) {
-    const lx = s * 4.7; for (let k = 0; k < 6; k++) { const q = 2.35 + (k + 0.5) * 0.77; L(C, cr, s * q, H, f - 0.2, { sx: 0.79, sy: 3.3 - k * 0.5, sz: 0.44 }); L(C, br, s * q, H + 3.3 - k * 0.5, f - 0.18, { sx: 0.84, sy: 0.18, sz: 0.56 }); L(PECA.agulha, br, s * q, H + 3.45 - k * 0.5, f - 0.18, { sx: 0.13, sy: 0.5, sz: 0.13 }); }
+    const lx = s * 4.7; for (let k = 0; k < 6; k++) { const q = 2.35 + (k + 0.5) * 0.69; L(C, cr, s * q, H, f - 0.2, { sx: 0.7, sy: 3.3 - k * 0.5, sz: 0.44 }); L(C, br, s * q, H + 3.3 - k * 0.5, f - 0.18, { sx: 0.75, sy: 0.18, sz: 0.56 }); L(PECA.agulha, br, s * q, H + 3.45 - k * 0.5, f - 0.18, { sx: 0.13, sy: 0.5, sz: 0.13 }); }
     L(C, br, s * (W / 2 - 0.3), b, f + 0.06, { sx: 0.6, sy: A + 0.1, sz: 0.26 }); L(C, br, s * (W / 2 - 0.3), H, f - 0.1, { sx: 0.7, sy: 1.3, sz: 0.6 }); L(PECA.agulha, br, s * (W / 2 - 0.3), H + 1.3, f - 0.1, { sx: 0.36, sy: 1.7, sz: 0.36 });
     L(C, br, lx, b, f + 0.06, { sx: 2.1, sy: 3.5, sz: 0.16 }); L(C, md, lx, b, f + 0.13, { sx: 1.5, sy: 3.05, sz: 0.1 }); L(C, esc(md, 0.65), lx, b, f + 0.19, { sx: 0.07, sy: 3.05, sz: 0.02 }); for (const g of [-0.38, 0.38]) for (const y of [0.3, 1.6]) L(C, esc(md, 0.8), lx + g, b + y, f + 0.19, { sx: 0.5, sy: 1.1, sz: 0.02, det: true }); L(PECA.duasAguas, br, lx, b + 3.5, f + 0.12, { sx: 2.5, sy: 0.75, sz: 0.34 });
     L(PECA.redondo, br, lx, b + 6, f, { sx: 1.05, sy: 0.14, sz: 1.05, rx: MEIO }); L(PECA.redondo, vd, lx, b + 6, f + 0.08, { sx: 0.82, sy: 0.08, sz: 0.82, rx: MEIO, mat: 'vidro' }); for (const g of [0, 1, 2, 3]) L(C, br, lx - Math.sin(g * Math.PI / 4) * -0.8, b + 6 - Math.cos(g * Math.PI / 4) * 0.8, f + 0.17, { sx: 0.07, sy: 1.6, sz: 0.03, rz: g * Math.PI / 4 });
@@ -226,7 +226,7 @@ export function igrejaSantoAntonio(cons, cena) {
 
 // o resto da ilha no meio da Remígio: o larguinho da estátua fica entre a igreja e o Dispensário do Pão de Santo Antônio
 export function dispensario(cons, cena, r, fachada) {
-  const x = 15.8, z = 100.6, W = 15, D = 11.5; if (!livreGirado(x, z, W, D, 0, 0)) return false;
+  const x = 16.4, z = 98, W = 15, D = 11.5; if (!livreGirado(x, z, W, D, 0, 0)) return false;
   fachada(cons, cena, r, { x, z, ry: Math.PI, w: W, d: D, cor: '#e8b765', pav: ['jpjpj'], teto: 'quatro', faixa: '#a08d6e', altFaixa: 0.7, porta: '#6b3420', nome: ['DISPENSÁRIO DO PÃO', 'DE SANTO ANTÔNIO'], fundo: '#e8b765', letra: '#5a2f18', altNome: 2.7, wNome: 8, hNome: 0.9, tijolo: 0 });
   return true;
 }

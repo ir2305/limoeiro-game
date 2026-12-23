@@ -121,9 +121,9 @@ function remigio(cons, cena, r) {
 
   // lado sul (olham para o norte): u anda para o oeste; frente em z 104,4
   const s = lado(cons, cena, r, { ox: 0, oz: 104.4, ux: 1, uz: 0, ry: S }), k = (...a) => s.casa(...a);
-  if (!igrejaSantoAntonio(cons, cena)) SOBROU.push(['igreja']); largo(cons, cena, -3.6, 7.6, 91.6, 109.2, r); { const h = chao(-3, 90.9).h; cons.add(C, '#c4bba8', -3.4, h - 0.45, 100.4, { sx: 56, sy: 0.5, sz: 18.9 }); for (const [x, z] of [[27.2, 94], [27.4, 99.5], [25.6, 105.5]]) nim(cons, x, z, r, chao(x, z).h); } if (!dispensario(cons, cena, r, fachada)) SOBROU.push(['dispensario']);
+  if (!igrejaSantoAntonio(cons, cena)) SOBROU.push(['igreja']); largo(cons, cena, -3.6, 7.6, 90, 106, r); { const h = chao(-3, 89.6).h; cons.add(C, '#c4bba8', -0.4, h - 0.45, 98, { sx: 62, sy: 0.5, sz: 17 }); for (const [x, z] of [[27.4, 92.5], [27.4, 98], [27.4, 103.5]]) nim(cons, x, z, r, chao(x, z).h); } if (!dispensario(cons, cena, r, fachada)) SOBROU.push(['dispensario']);
   // do outro lado da pista de baixo: casas de telha e o prédio cinza de cobertura de metal
-  { const b = lado(cons, cena, r, { ox: 0, oz: 121.4, ux: 1, uz: 0, ry: S }), q = (...a) => b.casa(...a);
+  { const b = lado(cons, cena, r, { ox: 0, oz: 116.4, ux: 1, uz: 0, ry: S }), q = (...a) => b.casa(...a);
     q(-21.5, 8, { cor: '#f0e2c4', d: 11, pav: ['jpj'], teto: 'telha' }); q(-13.2, 8, { cor: '#e5c9a8', d: 11, pav: ['gp'], teto: 'telha' });
     q(-4.8, 14, { cor: '#c9ced2', d: 11, pav: ['GGG'], pe: 4, platibanda: 0.6, corPlat: '#aeb6bc', laje: true }); q(9.4, 13, { cor: '#dfe3e5', d: 11, pav: ['GVV'], pe: 4, platibanda: 0.6, corPlat: '#aeb6bc', laje: true }); }
   k(93.5, 11, { cor: '#f3f3ef', pav: ['jpg', 'jjj'], platibanda: 0.7, porta: '#4a3020' }); k(104.8, 10, { cor: '#e8b89a', pav: ['gp', 'jb'], teto: 'telha', sacada: [1], recuo: true });
