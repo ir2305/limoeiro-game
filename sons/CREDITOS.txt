@@ -1,0 +1,9 @@
+Sons do jogo (gravações livres, recortadas e remontadas em laço)
+- moto*.mp3: "Motorbike Idling", de lmbubec (freesound.org/s/119455) - CC0
+- carro*.mp3: "engine_idle_loop", de ReadeOnly (freesound.org/s/186935) - CC0
+- truck*.mp3: "Diesel-drive", de fastson (freesound.org/s/243783) - CC0
+- sirene.mp3: "Whelen WPS-3016 Siren", de 2887679652 (freesound.org/s/133989) - CC0
+- buzina.mp3: "car-horn", de krissyeliot (freesound.org/s/125520) - CC0
+- pneu.mp3 e buzinao.mp3: pmndrs/racing-game (github.com/pmndrs/racing-game) - MIT, material CC0
+- batida*.mp3: cortes de "metal hits", de Halleck (freesound.org/people/Halleck), via Stunt Rally - CC BY-SA 3.0 (http://creativecommons.org/licenses/by-sa/3.0/)
+As cinco primeiras gravações vieram da coleção ESC-50 (github.com/karolpiczak/ESC-50).

@@ -3,7 +3,7 @@ import { NAS_LOJAS } from './lugares5.js';
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/jsm/BufferGeometryUtils.js';
 import { chao } from './terreno.js';
-import { ESTRADAS, pertoDeOutra } from './estradas.js';
+import { ESTRADAS, pertoDeOutra, trechosPerto } from './estradas.js';
 import { bairroEm, URBANOS } from './bairros.js';
 import { bate } from './colisao.js';
 import { modeloBicicleta, modeloMoto, MOTOS } from './duasrodas.js';
@@ -28,13 +28,21 @@ function geoInterior(tipo) {
   return (_cacheInt[tipo] = mergeGeometries(partes.map((g) => g.toNonIndexed())));
 }
 
+// quanto falta girar para ficar no rumo da rua em que o veículo está (9 = fora de rua)
+function rumoDaRua(x, z, ang) {
+  let m = 9; for (const t of trechosPerto(x, z)) {
+    const u = ((x - t.ax) * t.dx + (z - t.az) * t.dz) / t.L2; if (u < 0 || u > 1 || Math.hypot(x - t.ax - u * t.dx, z - t.az - u * t.dz) > t.w / 2) continue;
+    let d = Math.atan2(t.dx, t.dz) - ang; while (d > Math.PI / 2) d -= Math.PI; while (d < -Math.PI / 2) d += Math.PI; if (Math.abs(d) < Math.abs(m)) m = d;
+  } return m;
+}
+
 // Jeito de cada veículo (velocidades em metros por segundo)
 export const TIPOS = {
   viatura: { nome: 'Viatura', max: 35, acel: 9.5, freio: 21, re: 8, giro: 1.8, atrito: 0.22, meioComp: 1.9, meioLarg: 0.82, camDist: 9.5, camAlt: 1.22 },
   popular: { nome: 'Uninho', max: 31, acel: 7.8, freio: 18, re: 7, giro: 1.8, atrito: 0.22, meioComp: 1.9, meioLarg: 0.82, camDist: 9.5, camAlt: 1.22 },
   carro: { nome: 'Carro', max: 33, acel: 8.5, freio: 20, re: 8, giro: 1.7, atrito: 0.22, meioComp: 2.15, meioLarg: 0.92, camDist: 9.5, camAlt: 1.22 },
   picape: { nome: 'Picape', max: 30, acel: 7.5, freio: 18, re: 7, giro: 1.5, atrito: 0.24, meioComp: 2.4, meioLarg: 0.95, camDist: 9.5, camAlt: 1.22 },
-  moto: { nome: 'Moto', max: 38, acel: 11, freio: 16, re: 2.5, giro: 2.3, atrito: 0.2, meioComp: 1.0, meioLarg: 0.4, camDist: 7.5, camAlt: 1.5, montado: true },
+  moto: { nome: 'Moto', max: 34, acel: 8.8, freio: 16, re: 2.5, giro: 2.3, atrito: 0.2, meioComp: 1.0, meioLarg: 0.4, camDist: 7.5, camAlt: 1.5, montado: true },
   // frota com apelido (modelos detalhados)
   sapao: { nome: 'Sapão', max: 36, acel: 9, freio: 20, re: 8, giro: 1.7, atrito: 0.22, meioComp: 2.1, meioLarg: 0.9, camDist: 9.5, camAlt: 1.22 },
   escadinha: { nome: 'Uninho da Escada', max: 30, acel: 7.5, freio: 18, re: 7, giro: 1.8, atrito: 0.22, meioComp: 1.9, meioLarg: 0.82, camDist: 9.5, camAlt: 1.22 },
@@ -95,7 +103,7 @@ export function roda(r = 1, larg = 1) {
 const pintura = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.4, metalness: 0.15 });
 // peso (carro = 1): decide quem é jogado longe na batida
 // quanto a roda vira (rad) e quanto o pneu segura de lado (m/s²): carro curto vira muito, ônibus abre a curva
-const DIRECAO = (sp, tipo) => (sp.onibus ? [0.85, 7] : sp.caminhao ? [0.78, 8] : tipo === 'bicicleta' ? [0.75, 9] : sp.montado ? [0.6, 15] : [0.72, 15]);
+const DIRECAO = (sp, tipo) => (sp.onibus ? [0.85, 7] : sp.caminhao ? [0.78, 8] : tipo === 'bicicleta' ? [0.75, 9] : sp.montado ? [0.42, 12.5] : [0.72, 15]);
 export const massa = (v) => (v.tipo === 'bicicleta' ? 0.09 : v.tipo === 'moto' ? 0.16 : v.spec.caminhao ? 6 : v.tipo === 'picape' ? 1.35 : 1);
 const _n1 = [0, 0];
 
@@ -114,7 +122,7 @@ export class Veiculo {
     // (uma malha só por tipo, com cores nos vértices; some quando o carro está longe)
     if (INTERIOR[tipo]) { this.interior = new THREE.Mesh(geoInterior(tipo), MAT_INT); this.interior.visible = false; this.modelo.add(this.interior); }
     this.rodas = m.rodas; this.frente = m.frente; this.partes = m.partes; this.tranco = 0; this.trancoL = 0; this.alt = 0; this.valt = 0; this.perdeu = 0; this.corpo = m.corpo || null; this.porta = m.porta || null; this.aberta = 0; this.alvoPorta = 0;
-    this.pos = new THREE.Vector3(x, 0, z); this.pos.dono = this; // (o trânsito precisa saber de quem é o obstáculo)
+    this.pos = new THREE.Vector3(x, 0, z); this.pos.dono = this; this.cor = cor; // (o trânsito precisa saber de quem é o obstáculo)
     this.ang = ang; this.vel = 0; this.esterco = 0; this.inclina = 0;
     this.vx = 0; this.vz = 0; this.w = 0; this.deriva = 0; this.solto = false;
     this.susp = { p: 0, vp: 0, r: 0, vr: 0 }; this.velAnt = 0;
@@ -278,8 +286,10 @@ export class Veiculo {
     // e quanto mais rápido, menos ele consegue virar, porque o pneu tem limite
     const [dMax, aMax] = DIRECAO(sp, this.tipo), B = sp.meioComp * 0.62, solta = ent.pular && !sp.montado, pesado = sp.caminhao;
     const abre = Math.min(dMax, Math.atan(aMax * 2 * B / (vf * vf + 1)));
-    this.esterco += (-ent.lado * 0.5 - this.esterco) * Math.min(1, dt * (pesado ? 3.6 : Math.abs(ent.lado) > 0.1 ? 6.5 : 9));
-    let wAlvo = vf * Math.tan(this.esterco * 2 * abre) / (2 * B) * (this.emp > 0.2 ? 0.35 : 1) * (solta ? 1.6 : 1); wAlvo = Math.max(-3.2, Math.min(3.2, wAlvo));
+    this.esterco += (-ent.lado * 0.5 - this.esterco) * Math.min(1, dt * (pesado ? 3.6 : Math.abs(ent.lado) > 0.1 ? (sp.montado ? 5 : 6.5) : sp.montado ? 12 : 9));
+    let wAlvo = vf * Math.tan(this.esterco * 2 * abre) / (2 * B) * (this.emp > 0.2 ? 0.35 : 1) * (solta ? 1.6 : 1); const wMax = this.tipo === 'moto' ? 1.75 : 3.2; wAlvo = Math.max(-wMax, Math.min(wMax, wAlvo));
+    // soltou a direção em cima da rua: a moto endireita sozinha no rumo da rua (o carro só um pouquinho)
+    if (Math.abs(ent.lado) < 0.08 && vf > 4 && !solta && !(this.perdeu > 0) && !this.capota && !pesado) { const d = rumoDaRua(this.pos.x, this.pos.z, this.ang); if (Math.abs(d) < 0.38) wAlvo += Math.max(-0.4, Math.min(0.4, d * (sp.montado ? 1.5 : 0.7))); }
     const lat = this.lateral = Math.abs(vf * this.w) / aMax; // 1 = no limite do pneu
     const aderencia = this.perdeu > 0 || this.capota ? 1.1 : sp.montado ? 12 : solta ? 1.4 : lat > 0.9 && vf > 9 ? 3.4 : 7;
     const segue = solta || this.patina > 0.02 || this.perdeu > 0 ? 0 : -this.w * B; vl = segue + (vl - segue) * Math.exp(-aderencia * dt);
@@ -443,7 +453,7 @@ export function criarVeiculos(cena) {
   add('vintao', null, -109.6, -96, 0);
   add('bobEsponja', null, -39.6, 212, Math.PI);
   add('cacambao', null, 103, 226, Math.PI);
-  add('onibus', null, 14.3, 333, 0.42); add('onibus', null, 24, 333.2, -0.35); add('onibusAzul', null, 20, 315.6, Math.PI / 2); // ônibus da rodoviária
+  add('onibus', null, -33.2, 312, 0); add('onibus', null, -29.7, 312, 0); add('onibusAzul', null, -16, 312, 0); // ônibus da rodoviária
   for (const v of NAS_LOJAS) add(...v); // os carros e motos à venda na RR e nas vizinhas
   for (const e of ESTRADAS) {
     if (e.tipo !== 'rua' && e.tipo !== 'avenida') continue;

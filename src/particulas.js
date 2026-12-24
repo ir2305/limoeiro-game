@@ -18,7 +18,7 @@ export function criarParticulas(cena) {
       attribute vec3 cor; attribute float alfa, tam; varying vec3 vCor; varying float vAlfa, vGiro;
       uniform float escala, luz;
       void main(){ float fogo = step(0.5, cor.r - cor.b); vCor = cor * mix(luz, 1.0, fogo); vAlfa = alfa * mix(0.6, 1.0, fogo); vGiro = dot(cor, vec3(7.0)) + float(gl_VertexID) * 1.7; vec4 mv = modelViewMatrix * vec4(position,1.0);
-        gl_PointSize = tam * escala / -mv.z; gl_Position = projectionMatrix * mv; }`,
+        gl_PointSize = tam * escala / -mv.z; vAlfa *= smoothstep(0.5, 2.6, -mv.z); gl_Position = projectionMatrix * mv; }`, // colada na câmera a poeira some (não tapa a visão)
     fragmentShader: `
       varying vec3 vCor; varying float vAlfa, vGiro;
       void main(){ vec2 q = gl_PointCoord - 0.5; float a = atan(q.y, q.x) + vGiro;

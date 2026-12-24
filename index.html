@@ -52,7 +52,7 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 #ajuda{left:16px;bottom:56px;background:rgba(16,20,15,.72);border-radius:8px;padding:10px 13px;font-size:13px;font-weight:600;line-height:1.7;max-width:300px}
 @media (max-width:700px){#minimapa{width:130px;height:130px}#topo b{font-size:17px}#ajuda{display:none}#bairro{font-size:12px}}
 </style>
-<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 38 · Ônibus, ambulância, direção nova e Santa Luzia</small><div id="hora">16:30</div></div>
+<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 39 · Sons de verdade, moto mais fácil e primeira pessoa</small><div id="hora">16:30</div></div>
 <div id="armas" class="hud"></div>
 <button id="bt-hora">HORA +1</button>
 <style>
@@ -144,6 +144,8 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 #mapa-topo small{display:block;font-weight:800;font-size:12px;color:#fff;text-shadow:0 1px 3px #000;margin-top:4px}
 #mapa-topo div:last-child{display:flex;gap:8px;pointer-events:auto}
 #mapa-topo button{border:2px solid #fff;background:rgba(16,20,15,.75);color:#fff;border-radius:22px;padding:9px 14px;font:800 13px/1 Nunito,sans-serif;min-height:40px}
+#bt-visao{display:none}
+.toque #bt-visao{display:block;position:fixed;left:14px;top:128px;z-index:6;border:0;border-radius:16px;padding:8px 12px;background:rgba(16,20,15,.6);color:#fff;font:800 11px/1 Nunito,sans-serif}
 #bt-grafico{display:none}
 .toque #bt-grafico{display:block;position:fixed;left:14px;top:76px;z-index:6;border:0;border-radius:16px;padding:6px 10px;background:rgba(16,20,15,.6);color:#fff;font:800 10px/1 Nunito,sans-serif}
 </style>
@@ -155,11 +157,12 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
   </div>
 </div>
 <button id="bt-grafico">GRÁFICO</button>
+<button id="bt-visao">1ª PESSOA</button>
 <div id="ajuda" class="hud">
   <span class="a-pe"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> andar · <kbd>Shift</kbd> correr · <kbd>Espaço</kbd> pular</span>
   <span class="a-dir"><kbd>W</kbd> acelerar · <kbd>S</kbd> frear/ré · <kbd>A</kbd><kbd>D</kbd> virar · <kbd>Espaço</kbd> freio de mão (com <kbd>W</kbd> = zerinho) · <kbd>Shift</kbd>+<kbd>W</kbd> empinar a moto (na bicicleta: pedalar rápido) · <kbd>H</kbd> buzina</span><br>
   <kbd>E</kbd> entrar/roubar veículo ou bicicleta (com <kbd>Shift</kbd>, na pressa) · <kbd>Q</kbd> segure: roda de armas · <kbd>1</kbd>–<kbd>9</kbd> escolher · <kbd>0</kbd> guardar · <kbd>clique</kbd>/<kbd>F</kbd> atirar · <kbd>botão direito</kbd> mirar (com soco/facão: travar no alvo)<br>
-  <kbd>M</kbd> mapa · <kbd>N</kbd> som · <kbd>G</kbd> gráfico · <kbd>T</kbd> +1 hora · <kbd>B</kbd> ver colisões · <kbd>P</kbd> modo foto<br>
+  <kbd>M</kbd> mapa · <kbd>N</kbd> som · <kbd>G</kbd> gráfico · <kbd>T</kbd> +1 hora · <kbd>B</kbd> ver colisões · <kbd>P</kbd> modo foto · <kbd>V</kbd> primeira pessoa<br>
   Clique e mexa o mouse para olhar · rodinha = zoom · <kbd>Esc</kbd> solta o mouse
   <div id="qualidade"></div>
 </div>

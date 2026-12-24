@@ -169,3 +169,9 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `transito.js`: a frente do carro segue o caminho (`ia.F`) e a traseira é puxada; rua sem saída faz meia-volta em arco.
 - `som.js`: `pneu`, `arFreio`, `sireneSamu` e marchas no motor. `marcaspneu.js`: risco preto no chão.
 - `evaristo.js`: Rua Joaquim Evaristo Gadelha perto da Manfredo. Ruas do nordeste (Santa Luzia, Bom Nome, Monsenhor) com a forma do OpenStreetMap (`/tmp/osm/ne.py` tinha os pontos).
+
+## Parte 39
+- `sons/`: gravações livres (ver `CREDITOS.txt`). `som.js`: motor = várias gravações em rotações diferentes misturadas (`MOTOR`), `vizinhos` = motor dos 2 veículos do trânsito mais perto. Cada arquivo tem três voltas do laço, toca a do meio.
+- `primeira.js`: primeira pessoa (tecla V / botão 1ª PESSOA). Dentro do carro o corpo do carro some e aparece `cabine(v)`; a cabeça do boneco fica encolhida.
+- `veiculos.js`: moto com giro limitado (1,75 rad/s) e `rumoDaRua` (soltou a direção, ela endireita no rumo da rua). `controles.js`: joystick com curva suave no volante.
+- Ônibus parados dentro do pátio da rodoviária.

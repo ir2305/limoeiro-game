@@ -16,6 +16,7 @@ import { criarLugares3 } from './lugares3.js';
 import { criarLugares4, enfeitarCidadeAlta } from './lugares4.js';
 import { criarEvaristo } from './evaristo.js';
 import { vaga, criarVagas } from './vagas.js';
+import { criarPrimeira } from './primeira.js';
 import { criarSamu, vestirAmbulancia } from './samu.js';
 import { criarMarcasDePneu } from './marcaspneu.js';
 import { criarLugares5 } from './lugares5.js';
@@ -822,7 +823,7 @@ async function iniciar(salvo) {
   // ---------- Câmera ----------
   const alvoCam = new THREE.Vector3(), foco = new THREE.Vector3(), focoV = new THREE.Vector3();
   let distCam = 9, distV = 0, tremor = 0, ombroK = 0, focoIni = false;
-  let tInterior = 1;
+  let tInterior = 1, tViz = 0;
   let verCaixas = false, linhasCol = null, tCol = 0;
   const MAT_COL = new THREE.LineBasicMaterial({ color: '#ff2020', depthTest: false });
   // mola criticamente amortecida (a câmera chega no lugar sem tranco e sem passar do ponto)
@@ -831,6 +832,7 @@ async function iniciar(salvo) {
     const ch = atual - alvo, tmp = (vel + w * ch) * dt;
     return [alvo + (ch + tmp) * e, (vel - w * tmp) * e];
   };
+  const primeira = criarPrimeira({ ctl, camera, jogador });
   const posicionarCamera = (dt) => {
     const armaFogo = !emVeiculo && arma.estado.armado && arma.arma.tipo !== 'corpo';
     if (!armaFogo) ctl.adsToque = false;
@@ -896,7 +898,7 @@ async function iniciar(salvo) {
     const solo = chao(camera.position.x, camera.position.z).h + 0.6;
     if (camera.position.y < solo) camera.position.y = solo;
     if (missoes.dentro) { const [sx, sz] = missoes.dentro.q.sala; camera.position.x = Math.max(sx - 6.2, Math.min(sx + 6.2, camera.position.x)); camera.position.z = Math.max(sz - 5.2, Math.min(sz + 5.2, camera.position.z)); camera.position.y = Math.min(camera.position.y, solo + 2.5); }
-    camera.lookAt(foco);
+    if (!primeira.camera(dt, emVeiculo, !fim && !roubo && !entrada && !saindo && !voadora && !(emVeiculo && (emVeiculo.explodiu || emVeiculo.capota)))) camera.lookAt(foco);
     if (tremor > 0.01) {
       camera.position.x += (Math.random() - 0.5) * tremor * 0.5;
       camera.position.y += (Math.random() - 0.5) * tremor * 0.5;
@@ -904,7 +906,7 @@ async function iniciar(salvo) {
     }
     // sensação de velocidade; mirando de perto o campo de visão fecha (luneta fecha muito)
     const corre = !emVeiculo && (jogador.velAtual || 0) > 5 ? 5 : 0;
-    const fovAlvo = emVeiculo ? 60 + Math.min(14, Math.abs(emVeiculo.vel) * 0.4) : arma.estado.zoom ? (arma.arma.zoom === 'luneta' ? 18 : 34) : ads ? 46 : 60 + corre;
+    const fovAlvo = primeira.ativa && !ads ? 70 + (emVeiculo ? Math.min(8, Math.abs(emVeiculo.vel) * 0.25) : 0) : emVeiculo ? 60 + Math.min(14, Math.abs(emVeiculo.vel) * 0.4) : arma.estado.zoom ? (arma.arma.zoom === 'luneta' ? 18 : 34) : ads ? 46 : 60 + corre;
     if (Math.abs(camera.fov - fovAlvo) > 0.05) { camera.fov += (fovAlvo - camera.fov) * Math.min(1, dt * (ads ? 9 : 4)); camera.updateProjectionMatrix(); }
   };
 
@@ -1116,6 +1118,7 @@ async function iniciar(salvo) {
     if (ctl.acao('KeyT') || ctl.acao('BotaoHora')) { hora = (hora + 1) % 24; mensagem('Agora são ' + relogioTxt()); }
     if (ctl.acao('KeyH') && emVeiculo) som.buzina(emVeiculo.tipo);
     if (ctl.acao('CameraAtras') && !emVeiculo) { ctl.yaw = jogador.giro + Math.PI; ctl.pitch = 0.35; }
+    if (ctl.acao('KeyV')) { const l = primeira.alternar(); $('bt-visao').textContent = l ? 'VER DE FORA' : '1ª PESSOA'; mensagem(l ? 'Visão de primeira pessoa' : 'Visão de fora'); }
     if (ctl.acao('KeyP')) { document.body.classList.toggle('foto'); }
     if (ctl.acao('KeyN')) mensagem(som.alternarMudo() ? 'Som desligado' : 'Som ligado');
     if (ctl.acao('KeyM') || ctl.acao('Tab')) abrirMapa(!mapaAberto);
@@ -1246,8 +1249,8 @@ async function iniciar(salvo) {
     // cantar de pneu: freada, freio de mão, cavalo de pau, curva escorregando e arrancada
     { let f = 0; const v = emVeiculo; if (v && v.tipo !== 'bicicleta' && !v.explodiu) {
       const a = Math.abs(v.vel), rua = distRua(v.pos.x, v.pos.z) < 0.4; if (a < 0.6) v.arr = 0; else if (ent.frente > 0.7 && v.vel > 0 && v.vel < 8) v.arr = (v.arr || 0) + dt;
-      if (ent.frente < -0.1 && v.vel > 5) f = 0.35 + (v.vel - 5) / 22; if (ent.pular && a > 3.5) f = Math.max(f, 0.45 + a / 40);
-      f = Math.max(f, (Math.abs(v.deriva) - 1.6) / 5, v.patina > 0.2 ? v.patina : 0); if (!v.spec.caminhao && ent.frente > 0.7 && v.vel > 0.6 && v.vel < 7 && v.arr < 0.75) f = Math.max(f, 0.42 * (1 - v.arr / 0.75) + 0.08);
+      const mt = v.tipo === 'moto'; if (ent.frente < -0.1 && v.vel > (mt ? 11 : 6)) f = (mt ? 0.22 : 0.32) + (v.vel - 6) / 26; if (ent.pular && a > 3.5) f = Math.max(f, 0.45 + a / 40);
+      f = Math.max(f, (Math.abs(v.deriva) - 1.6) / 5, v.patina > 0.2 ? v.patina : 0); if (!v.spec.caminhao && !mt && ent.frente > 0.7 && v.vel > 0.6 && v.vel < 7 && v.arr < 0.75) f = Math.max(f, 0.34 * (1 - v.arr / 0.75));
       if (a > 9 && !v.spec.montado) f = Math.max(f, (v.lateral - 0.8) * 1.9); // curva no limite do pneu
       if (v.alt > 0.3) f = 0; som.pneu(f, v.spec.caminhao ? 0.68 : v.tipo === 'moto' ? 1.16 : 1, rua ? 1 : 0.18);
       if (v.spec.caminhao && (v.velFr || 0) > 1.2 && a <= 1.2 && ent.frente <= 0) som.arFreio(); v.velFr = a;
@@ -1317,6 +1320,10 @@ async function iniciar(salvo) {
     for (const c of ciclistas.lista) if (!c.caiu) { c.m.position.bici = true; obst.push(c.m.position); }
     // interior dos carros (volante, painel, bancos) só de perto
     // (e o carro inteiro vira uma malha simples quando está longe)
+    if ((tViz += dt) > 0.12) { // motor dos dois veículos do trânsito mais perto
+      tViz = 0; const viz = []; for (const v of veiculos) if (v !== emVeiculo && v.ia && !v.explodiu && v.tipo !== 'bicicleta') { const d = Math.hypot(v.pos.x - camera.position.x, v.pos.z - camera.position.z); if (d < 45) viz.push({ tipo: v.tipo, d, vel: Math.abs(v.vel) }); }
+      viz.sort((a, b) => a.d - b.d); som.vizinhos(viz);
+    }
     if ((tInterior += dt) > 0.2) {
       tInterior = 0; const cx = camera.position.x, cz = camera.position.z, q = gfx.qualidade;
       const [rp, rf, rs] = q === 'leve' ? [26, 220, 50] : q === 'ultra' ? [80, 480, 110] : [45, 350, 80];
@@ -1325,7 +1332,7 @@ async function iniciar(salvo) {
     }
     atualizarTransito(dt, obst, camera.position.x, camera.position.z, (v) => {
       const d = Math.hypot(v.pos.x - jogador.pos.x, v.pos.z - jogador.pos.z);
-      if (d < 25) som.buzina(v.tipo === 'moto' ? 'moto' : 'carro');
+      if (d < 25) som.buzina(v.tipo);
     });
     atualizarTrava(dt);
     ajudaMira(dt);
@@ -1343,7 +1350,7 @@ async function iniciar(salvo) {
         tremor = Math.min(1, tremor + (a.tipo === 'longa' ? 0.2 : 0.12)); policia.crime(0.34, 'tiro');
         // coice na câmera: a mira sobe um pouquinho
         const kick = (a.sobe || 0.012) * (arma.estado.ads ? 0.75 : 1); voltaMira += kick * 0.55; // metade do coice a mira devolve sozinha
-        ctl.pitch = Math.max(-0.1, ctl.pitch - kick); ctl.yaw += (Math.random() - 0.5) * kick * 0.8;
+        ctl.pitch = Math.max(ctl.pitchMin ?? -0.1, ctl.pitch - kick); ctl.yaw += (Math.random() - 0.5) * kick * 0.8;
       },
     });
     const a = arma.arma;
@@ -1497,6 +1504,7 @@ async function iniciar(salvo) {
   };
 
   gfx.definirHora(hora, { lampada: materiais.lampada, vidro: materiais.vidro });
+  $('bt-visao').addEventListener('click', () => ctl.acoes.add('KeyV'));
   $('bt-hora')?.addEventListener('click', () => ctl.acoes.add('BotaoHora'));
   $('armas').innerHTML = ARMAS.map((a, i) => `<span data-i="${i}"><b>${i + 1}</b>${a.nome}</span>`).join('');
   $('armas').querySelectorAll('span').forEach((el) => el.addEventListener('click', () => mensagem(arma.escolher(+el.dataset.i))));

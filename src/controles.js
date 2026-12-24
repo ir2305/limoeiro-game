@@ -78,7 +78,7 @@ export class Controles {
     dx *= this.atrito ?? 1; dy *= this.atrito ?? 1; // mira "gruda" um pouco em cima do alvo
     const kAds = this.ads || this.adsToque ? (this.sensAds ?? 0.6) : 1; dx *= kAds; dy *= kAds; // mirando de perto o mouse fica mais fino
     this.yaw -= dx * 0.0035;
-    this.pitch = Math.max(-0.1, Math.min(1.25, this.pitch + dy * 0.003));
+    this.pitch = Math.max(this.pitchMin ?? -0.1, Math.min(1.25, this.pitch + dy * 0.003));
   }
 
   entrada(dt) {
@@ -110,8 +110,10 @@ export class Controles {
     } else {
       if (b.q) pular = true;
     }
+    // no volante o joystick é macio no começo: pouco dedo = pouca curva, dedo todo = curva toda
+    if (this.dirigindo && analogico) lado = Math.sign(lado) * Math.pow(Math.min(1, Math.abs(lado)), 1.6);
     // empinar a moto: Shift no PC (Ctrl+W fecha a aba do navegador) · celular: segurar ✕ e puxar o joystick para trás
-    const empinar = this.dirigindo && (teclaCorre || (!!b.x && this.joy.y > 0.45));
+    const empinar = this.dirigindo && (teclaCorre || (!!b.x && this.joy.y > 0.8 && Math.abs(this.joy.x) < 0.35));
     const pressa = teclaCorre || !!b.x; // correr de bicicleta e entrar no carro com pressa
     return { pressa, frente: Math.max(-1, Math.min(1, frente)), lado: Math.max(-1, Math.min(1, lado)), correr, sprint, pular, empinar, forca: analogico ? forcaJoy : 1, analogico };
   }

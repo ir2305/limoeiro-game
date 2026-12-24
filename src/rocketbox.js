@@ -535,6 +535,7 @@ export function sentarCarroRB(p, tipo, giroVolante, dt, tranco = 0, trancoL = 0)
     const a = new THREE.Vector3(); om.getWorldPosition(a);
     ik2(om, cot, mao, mundo(vx + hx, vy + hy * 0.85, vz - hy * 0.35), a.clone().addScaledVector(up, -0.5).addScaledVector(lat, sd * 0.45), 1);
   }
+  fecharMao(p, 1, 'punho', 0.85); fecharMao(p, -1, 'punho', 0.85); p.maoFechada = true; // dedos em volta do volante
   for (const [coxa, can, pe, sd] of [[o.coxaD, o.canD, o.peD, -1], [o.coxaE, o.canE, o.peE, 1]]) {
     const a = new THREE.Vector3(); coxa.getWorldPosition(a);
     ik2(coxa, can, pe, mundo(C.pe[0] + sd * 0.13, C.pe[1], C.pe[2]), a.clone().addScaledVector(fr, 1).addScaledVector(up, 0.5), 1);
