@@ -35,7 +35,7 @@ function encaixar(x, z, lado, w, d) {
 const alturas = (x, z, ry, w, d) => { const s = Math.sin(ry), c = Math.cos(ry), h = [[0, 0], [-w / 2, d / 2], [w / 2, d / 2], [-w / 2, -d / 2], [w / 2, -d / 2]].map(([a, b]) => chao(x + a * c + b * s, z - a * s + b * c).h); return [Math.min(...h), Math.max(...h)]; };
 
 // casa de muro alto na calçada: portão grande, portão pequeno, casa recuada e quintal atrás
-function casaDeMuro(cons, cena, r, p, w, d, o) {
+export function casaDeMuro(cons, cena, r, p, w, d, o) {
   const { x, z, ry } = p, [a0, a1] = alturas(x, z, ry, w, d), L = local(cons, x, a0 - 0.15, z, ry), b = a1 - a0 + 0.15, f = d / 2, hm = o.pav === 2 ? 2.5 : 2.35, m = o.muro;
   const caixaL = (lx, lz, ww, dd) => { const [px, pz] = L.pos(lx, lz); addCaixaGirada(px, pz, ww, dd, ry); }, mt = o.tijolo ? { mat: 'tijolo' } : { mat: 'reboco' };
   reservar(...((g) => [x - (g ? d : w) / 2, z - (g ? w : d) / 2, x + (g ? d : w) / 2, z + (g ? w : d) / 2])(Math.abs(Math.sin(ry)) > 0.5));

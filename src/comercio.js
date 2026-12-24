@@ -4,6 +4,7 @@ import { E, Ez } from './esticar.js';
 import { ESTRADAS, distRua, pertoDeOutra } from './estradas.js';
 import { chao } from './terreno.js';
 import { livreGirado, livre } from './colisao.js';
+import { FEITAS, DE, ATE } from './ruasprincipais.js';
 import { fachada } from './ruasreais.js';
 import { COMERCIO, RUAS } from './dadoscomercio.js';
 import { nim } from './plantas.js';
@@ -30,7 +31,7 @@ export function criarComercio(cena, cons) {
   const r = rng(2212), filas = new Map();
   for (const c of [...COMERCIO].sort((a, b) => !!b[10].pos - !!a[10].pos)) { // quem tem lugar marcado (esquina da Matriz) entra primeiro
    
-    let [rua, lado, x, z, nome, cor, fundo, letra, vaos, w, ex] = c; [x, z] = E(x, z); w *= 1.12; const p = perto(rua === '*' ? '*' : RUAS[rua], ...(ex.pos ? E(...ex.pos) : [x, z])); if (!p) { FORA.push(nome[0]); continue; }
+    let [rua, lado, x, z, nome, cor, fundo, letra, vaos, w, ex] = c; [x, z] = E(x, z); w *= 1.12; const p = perto(rua === '*' ? '*' : RUAS[rua], ...(ex.pos ? E(...ex.pos) : [x, z])); if (!p) { FORA.push(nome[0]); continue; } if (z > DE && z < ATE && Object.values(FEITAS).includes(p.e.nome)) continue; // essas três ruas são feitas casa por casa em ruasprincipais.js
     if (lado === '?') { const q = naRua(p.e, Math.max(0.1, p.u - 0.1)), nx = -q.dz, nz = q.dx, s = (x - q.x) * nx + (z - q.z) * nz < 0 ? -1 : 1; lado = Math.abs(nx) > Math.abs(nz) ? (nx * s < 0 ? 'O' : 'L') : (nz * s < 0 ? 'N' : 'S'); }
     const k = lado + ESTRADAS.indexOf(p.e); if (!filas.has(k)) filas.set(k, []);
     filas.get(k).push({ e: p.e, u: p.u, lado, nome, w, o: { cor, fundo, letra, ex, vaos } });

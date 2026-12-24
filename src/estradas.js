@@ -94,7 +94,7 @@ export const ESTRADAS = [
   { nome: 'Rua Raimundo Felipe Neto', tipo: 'rua', w: 8, pts: [[-165, -341], [-98.3, -340], [103, -338], [203, -345]] },
   { nome: 'Rua Padre Custódio', tipo: 'rua', w: 8, pts: [[-98, -204], [-46.7, -224], [25, -247.6], [105, -270.5]] },
   // rua de pedra tosca na frente da rodoviária (sai em frente à Hey! Burguer e dá a volta até a Cel. Antônio Joaquim)
-  { tipo: 'calcamento', w: 7.6, presa: [-45, 338], pts: [[-20, 334.1], [-20, 318], [-20, 293], [-21.3, 288.4], [-25, 286], [-31, 285.6], [-45, 285.6]] },
+  { tipo: 'calcamento', w: 7.6, presa: [-45, 338, -68], pts: [[-20, 402.1], [-20, 318], [-20, 293], [-21.3, 288.4], [-25, 286], [-31, 285.6], [-45, 285.6]] },
   { tipo: 'terra', w: 6, pts: ca([16, -33], [132, -33]) }, // travessa atrás do largo da caixa d'água
 
   // ---------- João XXIII e Monsenhor Otávio (leste do Centro) ----------
@@ -225,13 +225,13 @@ export const ESTRADAS_FORA = [
 ];
 
 // pátios de pedra tosca (só desenho)
-const PATIOS = [{ w: 13.5, presa: [-45, 338], pts: [[-31.4, 304], [-31.4, 333.5]] }, { w: 6, presa: [-45, 338], pts: [[-13.4, 289], [-13.4, 326]] }];
+const PATIOS = [{ w: 13.5, presa: [-45, 338, -68], pts: [[-31.4, 304], [-31.4, 333.5]] }, { w: 6, presa: [-45, 338, -68], pts: [[-13.4, 289], [-13.4, 326]] }];
 
 // ---------- do mapa antigo para o tamanho de verdade ----------
 const VELHAS = [], estica = (e) => {
   e.v0 = e.pts?.novo ? [e.pts[0][0] > -900 ? e.pts[0][0] : -2000, e.pts[0][0] > -900 ? 20 : 950] : e.pts?.[0] || [R.x, R.z]; if (!e.pts || e.pts.novo) return;
   const w = e.w + (e.principal && e.tipo !== 'terra' ? 1 : 0); if (!e.presa) for (let i = 1; i < e.pts.length; i++) VELHAS.push({ ax: e.pts[i - 1][0], az: e.pts[i - 1][1], bx: e.pts[i][0], bz: e.pts[i][1], w });
-  if (e.presa) { const [a, b] = E(...e.presa), dx = a - e.presa[0], dz = b - e.presa[1]; e.pts = e.pts.map(([x, z]) => [x + dx, z + dz]); return; }
+  if (e.presa) { const [a, b] = E(e.presa[0], e.presa[1]), dx = a - e.presa[0], dz = b - e.presa[1] + (e.presa[2] || 0); e.pts = e.pts.map(([x, z]) => [x + dx, z + dz]); return; }
   e.pts = linha(e.pts, 0.35, (x, z) => (Math.hypot(x - R.x, z - R.z) <= R.r + 1.5 ? [ROTATORIA.x + x - R.x, ROTATORIA.z + z - R.z] : E(x, z)));
   if (e.ini) e.pts = [...e.ini, ...e.pts]; if (e.fim) e.pts = [...e.pts, ...e.fim]; // pedaços medidos no satélite (medida nova)
 };
@@ -444,6 +444,9 @@ export function criarEstradas(cena, tex) {
     }
   }
   // ciclofaixa vermelha da CE-265 na Cidade Alta, do lado da Av. Manoel Fidélis Maia
+  { const S = ESTRADAS.find((e) => e.nome === 'Rua Sindulfo Chaves'); for (const s of [-0.16, 0.16]) fita(deslocar(S.pts, s), 0.12, 0.09, '#e0b52a', faixa.p, faixa.c, faixa.u, false, S); } // faixa dupla amarela da Sindulfo
+  // ciclofaixa da Dom Aureliano, do lado leste (existe desde a obra nova: fotos de julho de 2026)
+  for (const [a, b] of [[178, 290], [299, 520], [534, 734], [748, 865], [879, 970], [985, 1116]]) { const x = (z) => z < 288 ? -170 : -170 - 3 * Math.min(1, (z - 288) / 576), P = (o) => [a, 288, 576, 864, b].filter((z, i, A) => z >= a && z <= b && A.indexOf(z) === i).sort((p, q) => p - q).map((z) => [x(z) + o, z]); fita(P(5.9), 0.16, 0.09, '#eeeeea', faixa.p, faixa.c, faixa.u); fita(P(5.72), 0.14, 0.09, '#c4394a', faixa.p, faixa.c, faixa.u); fita(P(4.32), 0.16, 0.09, '#eeeeea', faixa.p, faixa.c, faixa.u); fita(P(4.5), 0.14, 0.09, '#c4394a', faixa.p, faixa.c, faixa.u); }
   fita([[X(65), ZCA + 7.4], [X(1347), ZCA + 7.4]], 2.4, 0.075, '#a2424e', asf.p, asf.c, asf.u); fita([[X(65), ZCA + 6.1], [X(1347), ZCA + 6.1]], 0.3, 0.09, '#eeeeea', faixa.p, faixa.c, faixa.u, true);
   cena.add(malha(calc.p, calc.c, calc.u, 1, tex.calcada, 0.85));
   cena.add(malha(terra.p, terra.c, terra.u, 2, tex.terra, 1));

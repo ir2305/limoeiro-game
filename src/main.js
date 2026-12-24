@@ -29,6 +29,7 @@ import { criarRuasReais, SOBROU } from './ruasreais.js';
 import { criarComercio, LOJAS_REAIS, FORA } from './comercio.js';
 import { criarCidadeAlta } from './cidadealta.js';
 import { criarQuadras, NAO_COUBE_Q } from './quadras.js';
+import { criarRuasPrincipais, NAO_COUBE_P } from './ruasprincipais.js';
 import { criarPizzarias } from './pizzarias.js';
 import { criarMissoes } from './missoes.js';
 import { criarGangues } from './gangues.js';
@@ -189,6 +190,7 @@ async function iniciar(salvo) {
   criarCidadeAlta(cena, cons);
   criarPrediosDoCentro(cena, cons);
   mudarLugares();
+  criarRuasPrincipais(cena, cons, LOJAS_REAIS);
   criarComercio(cena, cons);
   criarQuadras(cena, cons);
   criarRelevo(cons);
@@ -260,7 +262,7 @@ async function iniciar(salvo) {
     tempoAviso = 1.3;
   };
   const mensagem = (t) => { $('msg').textContent = t; $('msg').classList.add('ve'); tempoMsg = 2.2; };
-  if (ehCelular()) criarControleToque(ctl, som);
+  if (ehCelular()) { criarControleToque(ctl, som); ctl.dist = 3.6; } // no celular a tela é pequena: câmera mais perto do boneco (no carro ela aproxima junto)
   const NOMES_Q = { leve: 'leve', alta: 'alto', ultra: 'ULTRA' };
   $('qualidade').textContent = 'Gráfico: ' + NOMES_Q[gfx.qualidade];
   $('bt-grafico').textContent = 'GRÁFICO: ' + NOMES_Q[gfx.qualidade].toUpperCase();
@@ -1499,7 +1501,7 @@ async function iniciar(salvo) {
 
   // ferramenta de teste: teleporta e desenha um quadro
   window.jogo = {
-    _lojas: () => ({ LOJAS_REAIS, FORA, SOBROU, NAO_COUBE_Q }),
+    _lojas: () => ({ LOJAS_REAIS, FORA, SOBROU, NAO_COUBE_Q, NAO_COUBE_P }),
     ir(x, z, yaw, pitch, dist, giro) {
       if (noBus) { emVeiculo = noBus.v; noBus = null; primeira.sair(); } if (emVeiculo) sair(true); saindo = entrada = null;
       if (giro !== undefined) { jogador.giro = giro; }

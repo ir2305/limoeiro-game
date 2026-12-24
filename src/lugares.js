@@ -474,7 +474,7 @@ export function criarLugares(cena, cons) {
   travessa(cons, cena); comercioDaMatriz(cons, cena, r);
   velho(() => {
     const c = cenaDe(cena), SO = [-45, 338]; // esquina da João Maria de Freitas com a Cel. Antônio Joaquim: prende a rodoviária e o Hey!
-    em([-41, 15, 256, 334], () => girado(cons, (g) => rodoviaria(g, c, r)), SO); em([-32.5, -4.5, 338, 368], () => girado(cons, (g) => heyBurguer(g, c, r)), SO);
+    em([-41, 15, 256, 334], () => girado(cons, (g) => rodoviaria(g, c, r)), SO, [0, -68]); em([-32.5, -4.5, 338, 368], () => girado(cons, (g) => heyBurguer(g, c, r)), SO);
     em([-106, -51, 259, 334], () => girado(cons, (g) => escolaNormal(g, c, r)), [-113, 338]);
     em([45, 83, 0, 17], () => pracaXadrez(cons, c, r), [38.5, 12]); 
   });

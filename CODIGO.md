@@ -219,3 +219,10 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - Estrada com `ini`/`fim`: pedaços já na medida nova colados numa rua que ainda é da medida antiga.
 - Cidade Alta: 1 px do levantamento = 1,487 m (era 1,19). FID 23, MJ 74, RT 126, RN 181, VF 245, conjunto dos fundos até ~440.
 - `em(caixa, fn, esquina, [dx, dz])`: o 4o argumento pode ser um empurrãozinho em metros.
+
+## Parte 47: Dom Aureliano, Antônio Joaquim e Sindulfo casa por casa
+- `src/ruasprincipais.js`: `LADOS['DA O' | 'DA L' | 'AJ O' | 'AJ L' | 'SC O' | 'SC L']`, z 36 a 1112, MEDIDA NOVA. Linha = [z0, z1, cor, andares, extra]. Se um pedaço está ocupado, a casa encolhe; `NAO_COUBE_P` = o que ficou de fora. `loja('')` = placa lisa (nome que não deu para ler).
+- `comercio.js` não põe loja nessas três ruas entre z 32 e 1112 (lista antiga ignorada ali).
+- `ferramentas/geo.py`: `ll(x, z)` medida nova -> lat/lon e `px(lat, lon, X, Y)` pixel do satélite z19 -> medida nova (erro ~3 m). `ferramentas/notas_ruas47.md` = o que se vê em cada trecho das fotos.
+- Lugares que estavam no canto errado e andaram: FAFIDAM (agora lado leste), Diocesano (frente na Dom Aureliano), Banco do Brasil, Hospital São Camilo, rodoviária (-68 m), Posto São Matheus (+29 m), Prefeitura.
+- Celular: `ctl.dist = 3.6` (PC 4,6).

@@ -1,7 +1,7 @@
 // O que faz as ruas do Centro parecerem as de verdade: canteiro no meio das avenidas de duas pistas, seta de mão única
 // pintada no chão, faixa de pedestre e semáforo nos cruzamentos onde existem, pracinhas e prédios conhecidos.
 // Ruas, nomes e mão: © colaboradores do OpenStreetMap.
-import { cenaDe, E, em, velho } from './esticar.js';
+import { cenaDe, E, em, novo, QUADROS, velho } from './esticar.js';
 import * as THREE from 'three';
 import { PECA, local } from './construtor.js';
 import { ESTRADAS, distRua, pertoDeOutra } from './estradas.js';
@@ -255,11 +255,12 @@ function predios(cena, cons) {
   { const h = chao(Q.hospital.x, Q.hospital.z + 15).h; cons.add(PECA.caixa, '#c1121f', Q.hospital.x + 17, h + 3.0, Q.hospital.z + 11.2, { sx: 0.6, sy: 1.8, sz: 0.1 }); cons.add(PECA.caixa, '#c1121f', Q.hospital.x + 17, h + 3.6, Q.hospital.z + 11.2, { sx: 1.8, sy: 0.6, sz: 0.1 }); }
   });
   em([-166, -148, 81, 103], () => camaraMunicipal(cons, cena, Q.camara.x, Q.camara.z), [-145, 88]);
-  em([-173, -118, 155, 197], () => { predio(cons, cena, { ...Q.fafidam, ry: Math.PI / 2, w: 40, d: 13, h: 4.4, cor: '#f4f5f1', faixa: '#7fa88a', nome: ['FAFIDAM', 'UECE'] });
-  { // muro baixo verde com cobogó e a fileira de nim na calçada, como na foto
-    const x = -121.3, h = chao(x, Q.fafidam.z).h; for (let k = -9; k <= 9; k++) { const z = Q.fafidam.z + k * 2.1; if (Math.abs(k) === 1 || k === 0) continue; cons.add(PECA.caixa, '#8fb08c', x, h - 0.1, z, { sx: 0.22, sy: 1.35, sz: 0.4 }); cons.add(PECA.caixa, '#a9c4a2', x, h - 0.1, z + 1.05, { sx: 0.16, sy: 0.5, sz: 1.72 }); cons.add(PECA.caixa, '#a9c4a2', x, h + 1.05, z + 1.05, { sx: 0.2, sy: 0.16, sz: 1.72 }); for (let a = 0; a < 5; a++) for (const y of [0.42, 0.63, 0.84]) cons.add(PECA.caixa, '#e9e6da', x, h + y, z + 0.42 + a * 0.32, { sx: 0.12, sy: 0.13, sz: 0.2, det: true }); } addCaixa(x - 0.15, Q.fafidam.z - 19, x + 0.15, Q.fafidam.z - 2.3); addCaixa(x - 0.15, Q.fafidam.z + 3.2, x + 0.15, Q.fafidam.z + 21); reservar(-143, Q.fafidam.z - 20, x + 0.3, Q.fafidam.z + 21);
-    for (let k = -3; k <= 3; k++) nim(cons, -119.4, Q.fafidam.z + k * 6 + 1, r, h); }
-  });
+  // FAFIDAM: no lado LESTE da Dom Aureliano (satélite e foto de julho de 2026): casarão branco de telha, frontão no meio e muro branco comprido
+  QUADROS.push({ caixa: [-173, -118, 155, 197], q: [0, 36] });
+  novo(() => { const x = -150.5, z = 212, br = '#f4f4f1', L = predio(cons, cena, { x, z, ry: -Math.PI / 2, w: 58, d: 13, h: 4.6, cor: br, faixa: '#e6e4dc', nome: ['FAFIDAM', 'UECE'] }), h = chao(x, z).h - 0.1;
+    L(PECA.caixa, br, 0, 0, 7.4, { sx: 11, sy: 4.9, sz: 2 }); L(PECA.duasAguas, br, 0, 4.9, 7.4, { sx: 11.4, sy: 2, sz: 2 }); L(PECA.caixa, '#3a4148', 0, 0.1, 8.42, { sx: 2.2, sy: 2.7, sz: 0.06 }); for (const s of [-3.4, 3.4]) L(PECA.caixa, '#3a4148', s, 1.3, 8.42, { sx: 1.5, sy: 1.7, sz: 0.06 });
+    for (const [a, b] of [[167, 209.5], [214.5, 253]]) { cons.add(PECA.caixa, br, -161.1, h, (a + b) / 2, { sx: 0.22, sy: 2.1, sz: b - a, mat: 'reboco' }); addCaixa(-161.25, a, -160.95, b); } cons.add(PECA.caixa, br, -128, h, 166.9, { sx: 66, sy: 2.1, sz: 0.22, mat: 'reboco' }); addCaixa(-161, 166.8, -95, 167); reservar(-161.3, 165, -94, 254);
+    cons.add(PECA.caixa, '#8fa65a', -118, h - 0.2, 216, { sx: 46, sy: 0.34, sz: 62 }); for (const [a, b] of [[-106, 190], [-130, 190], [-106, 240], [-132, 243]]) arvoreRedonda(cons, a, b, r, 0.9); for (let k = 0; k < 9; k++) nim(cons, -162.2, 182 + k * 8, r, h + 0.1); });
   em([44, 90, 263, 281], () => { predio(cons, cena, { ...Q.teatro, ry: 0, w: 26, d: 16, h: 7.5, cor: '#f3f5f5', faixa: '#6d9fd0', nome: ['TEATRO MUNICIPAL'], telha: false });
   for (const [x, z] of [[47, 266], [50, 279], [88, 268]]) carnauba(cons, x, z, r, chao(x, z).h); });
   em([104, 119, 291, 309], () => predio(cons, cena, { ...Q.delegacia, ry: -Math.PI / 2, w: 18, d: 12, h: 4.4, cor: '#eef0f2', faixa: '#1f2f4a', nome: ['DELEGACIA'], telha: false }));

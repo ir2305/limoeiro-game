@@ -219,3 +219,9 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 ## FEITO na Parte 46 (24/12, pedido de 17:34)
 - [x] Matriz no tamanho real (igreja ~50 m, praça, leque, ruas em volta) e Cidade Alta no comprimento e na largura do satélite, com o conjunto dos fundos.
 - [ ] Falta: ruas da Vila São Sebastião (batem com a fileira feita pelas fotos); trecho Centro–Cidade Alta segue mais curto de propósito.
+
+## FEITO na Parte 47 (24/12, pedido de 20:09)
+- [x] Câmera mais perto no celular
+- [x] Dom Aureliano, Cel. Antônio Joaquim e Sindulfo, da Matriz até a Clóvis, casa por casa pelas fotos (317 lotes)
+- [ ] Terminal da rodoviária é menor que o real (uns 36 m contra 70 m); 8 lotes não couberam
+- [ ] Mesmo trabalho para o norte da Matriz (Dom Aureliano) e da Clóvis até a rotatória
