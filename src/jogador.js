@@ -12,7 +12,7 @@ const _om = new THREE.Vector3(), _mp = new THREE.Vector3(), _fw = new THREE.Vect
 
 export class Jogador {
   constructor(cena) {
-    this.pos = new THREE.Vector3(-30, 0, -6);
+    this.pos = new THREE.Vector3(-66, 0, -4);
     this.vy = 0;
     this.noChao = true;
     this.giro = Math.PI;

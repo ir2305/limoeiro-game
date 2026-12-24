@@ -10,7 +10,7 @@ import { luzDoCeu } from './ambiente.js';
 
 // Área jogável (retângulo). Fora dela ainda tem chão de verdade (roças, carnaúbas, estradas que continuam)
 // e depois o chão vai liso até o horizonte: não tem "parede".
-export const MUNDO = { x0: -3388, x1: 1704, z0: -1360, z1: 2504 };
+export const MUNDO = { x0: -3883, x1: 1704, z0: -1364, z1: 2620 };
 export const BORDA = 380;        // faixa de terreno detalhado em volta da área jogável
 export const LIMITE_DURO = 140;  // passando disto (fora do MUNDO) não dá mais para andar
 export const TAM = Math.max(MUNDO.x1 - MUNDO.x0, MUNDO.z1 - MUNDO.z0); // (compatibilidade)
@@ -138,7 +138,7 @@ export function alturaTerreno(x, z) {
   // ondulação larga do sertão (bem suave) fora da cidade
   h += 0.9 * Math.sin(x / 210 + 1.3) * Math.sin(z / 170) * sm(1100, 1900, dc);
   // Cidade Alta: platô que desce antes da ponte
-  const fx = 1 - sm(K[-1100], K[-990], x), fz = 1 - sm(255, 325, Math.abs(z - CIDADE_ALTA.z));
+  const fx = 1 - sm(K[-1100], K[-990], x), fz = 1 - sm(255, 325, z > CIDADE_ALTA.z ? z - CIDADE_ALTA.z - 190 : CIDADE_ALTA.z - z);
   h += CIDADE_ALTA.altura * fx * fz;
   // riacho da Ilha: chão baixo e largo, com o filete d'água no meio
   const dv = distVarzea(x, z);
@@ -226,7 +226,7 @@ function roca(x, z) {
 
 // zona urbana aproximada (para não pintar roça embaixo das casas)
 function urbano(x, z) { // (medida antiga)
-  if (x > -2060 && x < -1020 && z > 765 && z < 1230 && !(x > -1380 && z < 940)) return true;            // Cidade Alta
+  if (x > -2060 && x < -1020 && z > 765 && z < 1420 && !(x > -1380 && z < 940)) return true;            // Cidade Alta
   if (x > -255 && x < 480 && z > -620 && z < 900) return true;             // Centro, Roçado, Bom Nome, Pitombeira
   return false;
 }
@@ -263,7 +263,7 @@ function eixo(a0, a1, fino, grosso, largos = []) { // largos: trechos só de cam
 
 export function criarTerreno(cena, tex) {
   // ~5,5 m entre vértices dentro do mundo (o mapa antigo tinha 4,35 m em uma área 4x menor)
-  const xs = eixo(MUNDO.x0, MUNDO.x1, 6, 19, [[-1250, -640], [1150, 1690]]), zs = eixo(MUNDO.z0, MUNDO.z1, 6, 19, [[2330, 2490]]);
+  const xs = eixo(MUNDO.x0, MUNDO.x1, 6, 19, [[-1250, -640], [1150, 1690]]), zs = eixo(MUNDO.z0, MUNDO.z1, 6, 19, [[2560, 2610]]);
   const nx = xs.length, nz = zs.length;
   const alt = new Float32Array(nx * nz);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) alt[j * nx + i] = i === 0 || j === 0 || i === nx - 1 || j === nz - 1 ? 0 : alturaTerreno(xs[i], zs[j]);

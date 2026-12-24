@@ -227,7 +227,7 @@ async function iniciar(salvo) {
   const objetos = criarObjetos(cena);
   const particulas = criarParticulas(cena);
   // bicicletas e motos encostadas nas casas e lojas (de verdade: dá para pegar)
-  vaga('bicicleta', '#d62828', -49.5, 5, Math.PI / 2); vaga('bicicleta', '#2a9d8f', -49.8, 2.6, Math.PI / 2 + 0.1); vaga('bicicleta', '#f4a261', ...N(-76, -91), Math.PI / 2);
+  vaga('bicicleta', '#d62828', -79.6, 1.5, Math.PI / 2); vaga('bicicleta', '#2a9d8f', -80, -1.2, Math.PI / 2 + 0.1); vaga('bicicleta', '#f4a261', ...N(-76, -91), Math.PI / 2);
   vaga('ambulancia', '#f4f4f2', ...N(-66, -350.5), Math.PI / 2); // a do hospital
   const cuidarVagas = criarVagas(veiculos, (t, c, x, z, a) => { const v = new Veiculo(t, c, x, z, a); if (t === 'ambulancia') vestirAmbulancia(v); return v; }, cena), marcas = criarMarcasDePneu(cena);
 

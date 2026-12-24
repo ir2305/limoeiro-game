@@ -14,7 +14,7 @@ const bj = (z, d = 95) => [Math.round(rioV(z) + d), z]; // margem leste do Jagua
 
 // Cidade Alta: pontos [px do mapa, metros ao sul (+) ou norte (-) da CE-265]. As quadras seguem o OpenStreetMap
 const ca = (...p) => novo(p.map(([px, d]) => [X(px), ZCA + d]));
-const FID = 23, MJ = 69, RT = 114, RN = 159, VF = 205; // níveis: Manoel Fidélis, Maria José, Rosa Tereza, Raimundo Nonato, Valdeci
+const FID = 23, MJ = 74, RT = 126, RN = 181, VF = 245; // níveis: Manoel Fidélis, Maria José, Rosa Tereza, Raimundo Nonato, Valdeci
 
 // tipo: avenida (asfalto com faixa), rua (asfalto com calçada), terra, calcamento.
 // principal: true = caminho que o povo mais usa (traçado vermelho dos prints do Isaac): mais largo e bem acabado
@@ -44,13 +44,14 @@ export const ESTRADAS = [
   // O mapa foi girado uns 25 graus para as avenidas ficarem de pé, e a distância entre os lugares é mais ou menos a metade da real.
   // mao: true = mão única no sentido em que os pontos estão escritos; canteiro = largura do canteiro do meio (duas pistas)
   { nome: 'Av. Dom Aureliano Matos', tipo: 'avenida', w: 12, principal: true, mao: true, pts: [[-134, -341], [-130, -280], [-130, -240], [-127, -200], [-122, -168], [-116, -102], [-113.5, -60], [-112, 0], [-112, 150], [-113, 250], [-114, 400], [-114, 481], [-116, 570], [-121, 674], [-129, 755], [-165, 797], naRot(-0.62)] },
-  { nome: 'Rua Cel. Antônio Joaquim', tipo: 'avenida', w: 12, principal: true, mao: true, pts: [naRot(0.06), [-150, 850], [-88, 840], [-52, 822], [-33, 785], [-34, 672], [-42, 560], [-44, 481], [-45, 405], [-45, 252], [-44.5, 150], [-40, 96], [-31.5, 38], [-31, 27]] },
-  { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 9, principal: true, mao: true, pts: [[-31, 27], [38.5, 27]] },
-  { nome: 'Rua Cônego Bessa', tipo: 'avenida', w: 10, principal: true, mao: true, pts: [[38.5, 27], [38.5, -14], [35, -18.5], [-2, -20.2], [-14.2, -27.6], [-44.3, -66], [-70.2, -113], [-90, -152], [-95.8, -181], [-98.9, -216], [-99.4, -240]] },
+  { nome: 'Rua Cel. Antônio Joaquim', tipo: 'avenida', w: 12, principal: true, mao: true, pts: [naRot(0.06), [-150, 850], [-88, 840], [-52, 822], [-33, 785], [-34, 672], [-42, 560], [-44, 481], [-45, 405], [-45, 252], [-44.5, 150], [-40, 96]], fim: [[-48, 100], [-48, 42], [-50, 31]] },
+  { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 9, principal: true, mao: true, pts: novo([[-62, 31], [46.3, 31]]) }, // passa do lado sul da igreja
+  { nome: 'Rua Cônego Bessa', tipo: 'avenida', w: 10, principal: true, mao: true, ini: [[46.3, 31], [45.5, 6], [43.5, -2], [38, -6.5], [0, -8], [-7, -11], [-14, -18], [-24, -33], [-42, -58], [-66, -103], [-81, -123]], pts: [[-70.2, -113], [-90, -152], [-95.8, -181], [-98.9, -216], [-99.4, -240]] },
   { nome: 'Rua Sabino Roberto de Freitas', tipo: 'avenida', w: 12, principal: true, pts: [[-99.4, -240], [-98.7, -280], [-98.3, -340], [-98, -425], [-80, -520], [-45, -645]] },
   { tipo: 'avenida', w: 8, mao: true, pts: [[-99.4, -240], [-130, -240]] }, // a volta: quem chega do norte entra aqui para descer a avenida
   { nome: 'CE-358', tipo: 'avenida', w: 12, principal: true, pts: [[-45, -645], [-45, -750]] },
-  { nome: 'Rua Cel. Serafim Chaves', tipo: 'avenida', w: 15, canteiro: 3, pts: [[-145, 23], [-112, 21.5], [-58, 22.3], [-31, 26]] },
+  { nome: 'Rua Cel. Serafim Chaves', tipo: 'avenida', w: 15, canteiro: 3, pts: novo([[-217, 14], [-170, 15], [-87, 16]]) },
+  { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 9, principal: true, pts: novo([[-87, 16], [-72, 27.5], [-62, 31]]) }, // contorna o Santo Cruzeiro
   { nome: 'Rua Cel. Malveira', tipo: 'rua', w: 7, mao: true, pts: [[-112, 116], [-138, 117], [-144, 108], [-145.5, 62], [-145, 33], [-148, -40], [-143, -109], [-142, -136], [-140, -169]] },
   { nome: 'Rua Inácio Mendes', tipo: 'rua', w: 7, pts: [[-165, -341], [-162, -267], [-176, -244], [-184.5, -169], [-185, -106], [-186.5, 40], [-186, 97], [-182, 150], [-178.5, 248], [-174.5, 338], [-171, 402]] },
   { nome: 'Travessa Patrício Roberto', tipo: 'rua', w: 7, pts: [[-184.5, -169], [-94, -172]] },
@@ -165,27 +166,29 @@ export const ESTRADAS = [
   { tipo: 'terra', w: 7, pts: ca([645, -20], [1040, -20]) },
   { nome: 'Rua Maria José Chaves de Almeida', tipo: 'rua', w: 8, pts: ca([20, MJ], [516, MJ], [826, MJ]) },
   { nome: 'Rua Rosa Tereza de Jesus', tipo: 'rua', w: 8, pts: ca([20, RT], [514, RT], [824, RT]) },
-  { nome: 'Rua Raimundo Nonato da Silva', tipo: 'rua', w: 8, pts: ca([20, RN], [512, RN], [750, RN], [1089, RN + 4]) },
-  { nome: 'Rua Valdeci Ferreira de Araújo', tipo: 'rua', w: 8, pts: ca([712, RN], [732, 192], [775, VF], [1088, VF], [1158, 232]) },
-  { nome: 'Rua Francisco Holanda Martins', tipo: 'rua', w: 8, pts: ca([20, 0], [20, RN], [6, 262]) },
-  { nome: 'Rua Dep. Joaquim Bento', tipo: 'rua', w: 8, pts: ca([128, 0], [124, RN], [112, 258]) },
+  { nome: 'Rua Raimundo Nonato da Silva', tipo: 'rua', w: 8, pts: ca([20, RN], [512, RN], [750, 189], [1089, 195]) },
+  { nome: 'Rua Valdeci Ferreira de Araújo', tipo: 'rua', w: 8, pts: ca([712, 188], [732, 226], [775, VF], [1088, VF], [1158, 268]) },
+  { nome: 'Rua Francisco Holanda Martins', tipo: 'rua', w: 8, pts: ca([20, 0], [20, RN], [8, 270], [-2, 440]) },
+  { nome: 'Rua Dep. Joaquim Bento', tipo: 'rua', w: 8, pts: ca([128, 0], [124, RN], [114, 268], [104, 440]) },
   { tipo: 'rua', w: 8, pts: ca([209, 0], [205, RN]) },
-  { nome: 'Rua Adolfo Casimiro', tipo: 'rua', w: 8, pts: ca([290, 0], [286, RN], [262, 240], [255, 264]) },
-  { tipo: 'rua', w: 8, pts: ca([6, 262], [112, 258], [255, 264]) },
+  { nome: 'Rua Adolfo Casimiro', tipo: 'rua', w: 8, pts: ca([290, 0], [286, RN], [262, 272], [222, 440]) },
+  { tipo: 'rua', w: 8, pts: ca([8, 270], [114, 268], [262, 272]) },
+  // conjunto de casas iguais nos fundos (satélite)
+  { tipo: 'rua', w: 7, pts: ca([4, 344], [109, 344], [152, 347]) }, { tipo: 'rua', w: 7, pts: ca([1, 392], [107, 392], [150, 395]) }, { tipo: 'rua', w: 7, pts: ca([-2, 440], [104, 440], [148, 443]) }, { tipo: 'rua', w: 7, pts: ca([152, 347], [150, 395], [148, 443]) },
   { tipo: 'rua', w: 8, pts: ca([18, 206], [118, 206], [272, 206]) },
   { tipo: 'rua', w: 8, pts: ca([368, 0], [364, RN]) },
   { tipo: 'rua', w: 8, pts: ca([437, MJ], [430, RN]) },
   { nome: 'Rua Raimundo Tomás de Aquino', tipo: 'avenida', w: 16, canteiro: 4, pts: ca([518, 0], [512, RN]) },
   { nome: 'Rua João Conrado Guimarães', tipo: 'rua', w: 8, pts: ca([645, 0], [641, RN]) },
-  { nome: 'Rua Caetano Emílio de Oliveira', tipo: 'rua', w: 8, pts: ca([757, 0], [748, RN]) },
-  { nome: 'Rua Pedro Batista de Oliveira', tipo: 'rua', w: 8, pts: ca([828, 0], [823, RN], [820, VF]) },
-  { nome: 'Rua José Amâncio de Moura', tipo: 'rua', w: 8, pts: ca([980, FID], [978, RN + 3]) },
-  { tipo: 'rua', w: 8, pts: ca([1090, 0], [1089, RN + 4], [1088, VF]) },
-  { nome: 'Rua Alberto Guimarães Malveira', tipo: 'rua', w: 8, pts: ca([1090, 88], [1200, 106], [1275, 128]) },
-  { tipo: 'rua', w: 8, pts: ca([1089, RN + 4], [1160, 172], [1232, 206]) },
-  { nome: 'Rua Napoleão', tipo: 'rua', w: 8, pts: ca([1322, 0], [1275, 128], [1232, 206], [1158, 232], [1142, 275]) },
-  { tipo: 'terra', w: 6, pts: ca([1142, 275], [1110, 300]) },
-  { tipo: 'rua', w: 8, pts: ca([1212, FID], [1160, 172], [1158, 232]) },
+  { nome: 'Rua Caetano Emílio de Oliveira', tipo: 'rua', w: 8, pts: ca([757, 0], [748, 189]) },
+  { nome: 'Rua Pedro Batista de Oliveira', tipo: 'rua', w: 8, pts: ca([828, 0], [823, 190], [820, VF]) },
+  { nome: 'Rua José Amâncio de Moura', tipo: 'rua', w: 8, pts: ca([980, FID], [978, 193]) },
+  { tipo: 'rua', w: 8, pts: ca([1090, 0], [1089, 195], [1088, VF]) },
+  { nome: 'Rua Alberto Guimarães Malveira', tipo: 'rua', w: 8, pts: ca([1090, 98], [1200, 122], [1275, 148]) },
+  { tipo: 'rua', w: 8, pts: ca([1089, 195], [1160, 206], [1232, 238]) },
+  { nome: 'Rua Napoleão', tipo: 'rua', w: 8, pts: ca([1322, 0], [1275, 148], [1232, 238], [1158, 268], [1142, 300]) },
+  { tipo: 'terra', w: 6, pts: ca([1142, 300], [1110, 330]) },
+  { tipo: 'rua', w: 8, pts: ca([1212, FID], [1160, 206], [1158, 268]) },
   { tipo: 'rua', w: 8, pts: ca([1378, 0], [1392, 70], [1540, 112]) }, // as casas antes do abatedouro
   // lado norte
   { nome: 'Rua José Bento Filho', tipo: 'rua', w: 8, pts: ca([16, 0], [16, -76], [64, -150], [132, -176]) },
@@ -218,7 +221,7 @@ export const ESTRADAS_FORA = [
   { tipo: 'avenida', w: 12, pts: [[-255, 1250], [-240, 1450], [-210, 1630]] },
   { tipo: 'avenida', w: 12, pts: [[LESTE, 40], [1300, 45], [1480, 60]] },
   { tipo: 'terra', w: 7, pts: [bj(-700), bj(-900), bj(-1130)] },
-  { tipo: 'terra', w: 6, pts: novo([[X(1110), ZCA + 300], [X(1060), ZCA + 470], [X(1010), ZCA + 680]]) },
+  { tipo: 'terra', w: 6, pts: novo([[X(1110), ZCA + 330], [X(1060), ZCA + 570], [X(1010), ZCA + 780]]) },
 ];
 
 // pátios de pedra tosca (só desenho)
@@ -226,10 +229,11 @@ const PATIOS = [{ w: 13.5, presa: [-45, 338], pts: [[-31.4, 304], [-31.4, 333.5]
 
 // ---------- do mapa antigo para o tamanho de verdade ----------
 const VELHAS = [], estica = (e) => {
-  e.v0 = e.pts?.novo ? [-2000, 950] : e.pts?.[0] || [R.x, R.z]; if (!e.pts || e.pts.novo) return;
+  e.v0 = e.pts?.novo ? [e.pts[0][0] > -900 ? e.pts[0][0] : -2000, e.pts[0][0] > -900 ? 20 : 950] : e.pts?.[0] || [R.x, R.z]; if (!e.pts || e.pts.novo) return;
   const w = e.w + (e.principal && e.tipo !== 'terra' ? 1 : 0); if (!e.presa) for (let i = 1; i < e.pts.length; i++) VELHAS.push({ ax: e.pts[i - 1][0], az: e.pts[i - 1][1], bx: e.pts[i][0], bz: e.pts[i][1], w });
   if (e.presa) { const [a, b] = E(...e.presa), dx = a - e.presa[0], dz = b - e.presa[1]; e.pts = e.pts.map(([x, z]) => [x + dx, z + dz]); return; }
   e.pts = linha(e.pts, 0.35, (x, z) => (Math.hypot(x - R.x, z - R.z) <= R.r + 1.5 ? [ROTATORIA.x + x - R.x, ROTATORIA.z + z - R.z] : E(x, z)));
+  if (e.ini) e.pts = [...e.ini, ...e.pts]; if (e.fim) e.pts = [...e.pts, ...e.fim]; // pedaços medidos no satélite (medida nova)
 };
 for (const l of [ESTRADAS, ESTRADAS_FORA, PATIOS]) l.forEach(estica);
 // as duas pontas da pontezinha da Ilha encostam na ponte (ela não estica)
@@ -440,7 +444,7 @@ export function criarEstradas(cena, tex) {
     }
   }
   // ciclofaixa vermelha da CE-265 na Cidade Alta, do lado da Av. Manoel Fidélis Maia
-  fita([[-1990, ZCA + 7.4], [-1195, ZCA + 7.4]], 2.4, 0.075, '#a2424e', asf.p, asf.c, asf.u); fita([[-1990, ZCA + 6.1], [-1195, ZCA + 6.1]], 0.3, 0.09, '#eeeeea', faixa.p, faixa.c, faixa.u, true);
+  fita([[X(65), ZCA + 7.4], [X(1347), ZCA + 7.4]], 2.4, 0.075, '#a2424e', asf.p, asf.c, asf.u); fita([[X(65), ZCA + 6.1], [X(1347), ZCA + 6.1]], 0.3, 0.09, '#eeeeea', faixa.p, faixa.c, faixa.u, true);
   cena.add(malha(calc.p, calc.c, calc.u, 1, tex.calcada, 0.85));
   cena.add(malha(terra.p, terra.c, terra.u, 2, tex.terra, 1));
   cena.add(malha(pedra.p, pedra.c, pedra.u, 3, texturaPedra(), 0.95));

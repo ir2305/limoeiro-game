@@ -213,3 +213,9 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - Ponto antigo solto usado no jogo (missão, ícone): `N(x, z)` depois da cidade pronta; `E(x, z)` para cruzamento de rua. `lugaresnovos.js` muda as constantes dos lugares.
 - `volta(X, Z)` = do novo para o antigo (só `bairroEm` e cor do chão).
 - Testes: `/tmp/ob2.js` OB2() = caixa no meio da rua (tem que dar 0); CK() = portas, vagas, rotas.
+
+## Parte 46: Matriz e Cidade Alta pelo satélite
+- A Matriz agora é escrita direto na medida NOVA: PRACA_FORMA, ADRO, CATEDRAL, CRUZEIRO, ESC_* em centro.js, `novo(...)` nas ruas em volta (estradas.js), travessa e lojas do lado da praça (lugares.js). Origem: x = u - 68, z = v + 16.5 (u, v em metros a partir do Santo Cruzeiro, já girado 25,5 graus).
+- Estrada com `ini`/`fim`: pedaços já na medida nova colados numa rua que ainda é da medida antiga.
+- Cidade Alta: 1 px do levantamento = 1,487 m (era 1,19). FID 23, MJ 74, RT 126, RN 181, VF 245, conjunto dos fundos até ~440.
+- `em(caixa, fn, esquina, [dx, dz])`: o 4o argumento pode ser um empurrãozinho em metros.

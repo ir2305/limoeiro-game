@@ -107,7 +107,7 @@ function bracos(x, z) {
 // até onde vai o miolo do cruzamento, seguindo um braço
 const saida = (x, z, b) => { let t = 4; while (t < 22 && pertoDeOutra(x + b.dx * t, z + b.dz * t, b.e, 0.8)) t += 0.5; return t; };
 
-const FAIXAS = [[-112, 21.5], [-112, 151.5], [-112, 338], [-45, 338], [-44.5, 198], [20, 251.5], [97, 251.5], [40, 98], [128.5, 92], [-116, -102], [-31, 26], [38.5, 27], [-70.2, -113], [20, 338], [235, 92]].map(([x, z]) => E(x, z));
+const FAIXAS = [[-112, 151.5], [-112, 338], [-45, 338], [-44.5, 198], [20, 251.5], [97, 251.5], [40, 98], [128.5, 92], [-116, -102], [-70.2, -113], [20, 338], [235, 92]].map(([x, z]) => E(x, z)).concat([[-170, 15], [-50, 31], [46.3, 31]]);
 const SEMAFOROS = [[-122, -170], [-112, 92], [-44.5, 151], [-45, 251.5], [-98.7, -280], [-114, 481], [440, 92]].map(([x, z]) => E(x, z));
 
 // ---------- semáforo ----------
@@ -122,7 +122,9 @@ function semaforos(cena, cons, fita) {
       if (!b.entra) continue;
       // poste do lado direito de quem chega, com o braço por cima da pista
       const lx = b.dz, lz = -b.dx; // direita de quem anda para o cruzamento (direção -b)
-      const px = x + b.dx * (t + 1) + lx * (b.w / 2 + 0.9), pz = z + b.dz * (t + 1) + lz * (b.w / 2 + 0.9), h = chao(px, pz).h, al = Math.min(4.4, b.w / 2);
+      let px = x + b.dx * (t + 1) + lx * (b.w / 2 + 0.9), pz = z + b.dz * (t + 1) + lz * (b.w / 2 + 0.9);
+      for (let k = 0; k < 10 && distRua(px, pz) < 0.4; k++) { px += b.dx * 0.5; pz += b.dz * 0.5; } // esquina torta: o poste recua até a calçada
+      const h = chao(px, pz).h, al = Math.min(4.4, b.w / 2);
       if (bate(px, pz, 0.3)) continue;
       cons.add(PECA.cilindroFino, '#3b3f44', px, h, pz, { sx: 0.13, sy: 5.6, sz: 0.13, mat: 'metal' });
       cons.add(PECA.caixa, '#3b3f44', px - lx * al / 2, h + 5.45, pz - lz * al / 2, { sx: 0.12, sy: 0.12, sz: al, ry: Math.atan2(lx, lz), mat: 'metal' });

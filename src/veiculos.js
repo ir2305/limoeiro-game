@@ -462,14 +462,14 @@ export function criarVeiculos(cena) {
   const lista = [];
   const add = (tipo, cor, x, z, ang, estilo) => { const v = new Veiculo(tipo, cor, x, z, ang, estilo); cena.add(v.modelo); lista.push(v); return v; };
   // os primeiros ficam pertinho do começo do jogo (Praça da Matriz)
-  add('carro', '#c1121f', -22, 23.9, Math.PI / 2);
-  add('moto', '#1d1f24', -14.5, 23.9, Math.PI / 2);
-  add('moto', '#c1121f', -17.9, 23.9, Math.PI / 2, 'esportiva');
-  add('bicicleta', '#2a9d8f', -10.5, 23.7, Math.PI / 2);
-  add('picape', '#f4f4f2', 9, 23.9, Math.PI / 2);
+  add('carro', '#c1121f', -38, 27.6, Math.PI / 2);
+  add('moto', '#1d1f24', -29.5, 27.6, Math.PI / 2);
+  add('moto', '#c1121f', -33, 27.6, Math.PI / 2, 'esportiva');
+  add('bicicleta', '#2a9d8f', -26, 27.5, Math.PI / 2);
+  add('picape', '#f4f4f2', -12, 27.6, Math.PI / 2);
   // a frota com apelido, estacionada perto do começo
-  add('sapao', '#3f8f3a', -2, 30.2, Math.PI / 2);
-  add('escadinha', '#eeeeea', 6, 30.2, Math.PI / 2);
+  add('sapao', '#3f8f3a', -20, 34.4, Math.PI / 2);
+  add('escadinha', '#eeeeea', -8, 34.4, Math.PI / 2);
   add('vintao', null, ...N(-109.6, -96), 0);
   add('bobEsponja', null, ...N(-39.6, 212), Math.PI);
   add('cacambao', null, ...N(103, 226), Math.PI);

@@ -1,11 +1,12 @@
 // Mapa no tamanho de verdade (Parte 45).
 // As medidas antigas dos lugares foram feitas num mapa com mais ou menos metade do tamanho real. Em vez de refazer tudo:
-//  - E(x, z): passa um ponto do mapa antigo para o novo (a forma vem do OpenStreetMap; a Praça da Matriz fica onde sempre esteve);
+//  - E(x, z): passa um ponto do mapa antigo para o novo (a forma vem do OpenStreetMap e do satélite);
 //  - em(caixa, fn): um prédio é feito com as medidas antigas e vai INTEIRO para o lugar novo, encostado na mesma rua e na mesma esquina;
 //  - velho(fn): tudo que roda dentro usa medida antiga. Fora dele, tudo é medida nova (metros de verdade).
-const X_NORTE = [[-2100, -3388], [-1030, -1317], [-260, -393], [-185, -277], [-145, -217], [-112, -170], [-84, -84], [42, 42], [92, 100], [130, 179], [182, 286], [235, 395], [560, 1110], [1100, 1704]];
-const X_SUL = [[-2100, -3388], [-1030, -1317], [-260, -393], [-185, -277], [-112, -170], [-45, -50], [20, 50], [95, 179], [160, 286], [235, 395], [560, 1110], [1100, 1704]];
-const Z_CIDADE = [[-750, -1360], [-645, -1234], [-340, -557], [-280, -437], [-132, -164], [-66, -66], [27, 27], [85.5, 145], [110.5, 170], [150, 288], [201, 412], [252, 532], [338, 741], [405, 874], [442, 974], [481, 1125], [957, 2182], [1250, 2504]];
+// Parte 46: Matriz e Cidade Alta conferidas no satélite (a Cidade Alta tinha uns 20% a menos de comprimento)
+const X_NORTE = [[-2100, -3883], [-1030, -1317], [-260, -393], [-185, -277], [-145, -217], [-112, -170], [-44, -54], [42, 50], [92, 98], [130, 179], [182, 286], [235, 395], [560, 1110], [1100, 1704]];
+const X_SUL = [[-2100, -3883], [-1030, -1317], [-260, -393], [-185, -277], [-112, -170], [-45, -50], [20, 50], [95, 179], [160, 286], [235, 395], [560, 1110], [1100, 1704]];
+const Z_CIDADE = [[-750, -1364], [-645, -1238], [-340, -561], [-280, -441], [-132, -168], [-66, -69], [-19, -9], [27, 31], [85.5, 147], [110.5, 172], [150, 288], [201, 412], [252, 532], [338, 741], [405, 874], [442, 974], [481, 1125], [957, 2182], [1250, 2504]];
 const Z_OESTE = [...Z_CIDADE.filter(([z]) => z < 300), [300, 648.7], [700, 1800], [950, 2050], [1250, 2350]]; // Cidade Alta: sul a norte já estava quase no tamanho certo
 const passa = (K, v, de = 0) => { const pa = 1 - de, n = K.length; if (v <= K[0][de]) return K[0][pa] + v - K[0][de]; if (v >= K[n - 1][de]) return K[n - 1][pa] + v - K[n - 1][de]; let i = 1; while (v > K[i][de]) i++; const a = K[i - 1], b = K[i]; return a[pa] + (b[pa] - a[pa]) * (v - a[de]) / (b[de] - a[de]); };
 const sua = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -51,7 +52,8 @@ const quadroDe = (x, z, m = 1.6) => { for (let i = QUADROS.length - 1; i >= 0; i
 // caixa = [x0, x1, z0, z1] do lugar na medida antiga; esquina = [x, z] do cruzamento em que ele fica preso (sem isso, acha sozinho)
 export function em(caixa, fn, esquina = null, meio = false) {
   if (!F.on || F.q) return fn();
-  let q; if (esquina) { const [a, b] = E(...esquina); q = [a - esquina[0], b - esquina[1]]; } else q = anda(...caixa, meio ? -99 : 9);
+  let q; if (esquina) { const [a, b] = E(...esquina); q = [a - esquina[0], b - esquina[1]]; } else q = anda(...caixa, meio === true ? -99 : 9);
+  if (Array.isArray(meio)) q = [q[0] + meio[0], q[1] + meio[1]]; // empurrãozinho em metros
   if (caixa[1] - caixa[0] > 2) QUADROS.push({ caixa, q });
   F.q = q; try { return fn(); } finally { F.q = null; }
 }

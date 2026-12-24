@@ -215,3 +215,7 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 - [x] Mapa no tamanho real: ruas esticadas, prédios no lugar, casas e quintais preenchidos (3170 -> ~9000 casas), missões, GPS, bairros e mapa refeitos
 - [ ] Conferir quadra por quadra: Limoeirinho e Bom Jesus; Roçado e Boa Fé; Bom Nome e Mons. Otávio; Pitombeira e Populares; Cidade Alta
 - [ ] Ver no celular do Isaac: tempo de abrir e memória (se pesar, baixar o tamanho para uns 75%)
+
+## FEITO na Parte 46 (24/12, pedido de 17:34)
+- [x] Matriz no tamanho real (igreja ~50 m, praça, leque, ruas em volta) e Cidade Alta no comprimento e na largura do satélite, com o conjunto dos fundos.
+- [ ] Falta: ruas da Vila São Sebastião (batem com a fileira feita pelas fotos); trecho Centro–Cidade Alta segue mais curto de propósito.

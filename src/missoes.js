@@ -147,7 +147,7 @@ export function criarMissoes(cena, X) {
     comecar(m); X.mochila(true); proximo(); X.mensagem(`${lista.length} ${lista.length > 1 ? 'entregas' : 'entrega'}. Pega uma moto e corre!`);
   };
 
-  const LUGARES = [['a Matriz', -30, 24], ['a rodoviária', -20, 334], ['o Hospital', -48, -345], ['a FAFIDAM', -115, 176], ['o Atacarejo', -262, 850], ['o Supermercado Pinheiro', -62, 836], ['a Barragem', 540, 540], ['a praça da Cidade Alta', PX(515) - 20, ZCA + 24], ['o IFCE', PX(574), ZCA + 158], ['o Bom Nome', 440, -350], ['o Roçado', -50, -522], ['a Câmara', -118, 92], ['a Delegacia', 97, 300], ['a caixa d\'água da Cidade Alta', PX(90), ZCA + 2]].map((l) => (l[1] < -1000 ? l : [l[0], ...N(l[1], l[2])]));
+  const LUGARES = [['a Matriz', -8, 27], ['a rodoviária', -20, 334], ['o Hospital', -48, -345], ['a FAFIDAM', -115, 176], ['o Atacarejo', -262, 850], ['o Supermercado Pinheiro', -62, 836], ['a Barragem', 540, 540], ['a praça da Cidade Alta', PX(515) - 20, ZCA + 24], ['o IFCE', PX(574), ZCA + 183], ['o Bom Nome', 440, -350], ['o Roçado', -50, -522], ['a Câmara', -118, 92], ['a Delegacia', 97, 300], ['a caixa d\'água da Cidade Alta', PX(90), ZCA + 2]].map((l) => (l[1] < -1000 ? l : [l[0], ...N(l[1], l[2])]));
   const corrida = (ponto) => {
     const v0 = X.veiculo(); if (!v0 || v0.tipo === 'bicicleta') { X.mensagem('Volte de moto ou de carro para fazer corrida'); return; }
     const p0 = jog(), ops = LUGARES.filter((l) => { const d = Math.hypot(l[1] - p0.x, l[2] - p0.z); return d > 350 && d < 4200; }), dest = ops[Math.floor(Math.random() * ops.length)];

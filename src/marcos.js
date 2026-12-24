@@ -15,8 +15,8 @@ import { rng } from './util.js';
 // Rodoviária: mais para o sul, no caminho da rotatória (Rua Sindulfo Chaves), com espaço em volta
 // Cidade Alta (ao longo da CE-265): praça no meio, do lado direito de quem vai para o Centro (sul),
 // a Igreja do Divino Espírito Santo duas ruas atrás dela, e o abatedouro depois da curva suave, antes da ponte
-export const ARENINHA = { x: X(690), z: ZCA + 178 };
-export const IFCE = { x: X(574), z: ZCA + 200 };
+export const ARENINHA = { x: X(690), z: ZCA + 210 };
+export const IFCE = { x: X(574), z: ZCA + 232 };
 // lojas de moto (concessionárias sem nome) na Av. Dom Aureliano Matos, entre a rotatória e a Matriz
 export const LOJAS_MOTO = [
   { x: -27.5, z: 389.5, ry: -Math.PI / 2, cor: '#c1121f', cor2: '#ffffff' },

@@ -51,7 +51,7 @@ export function criarComercio(cena, cons) {
           let nx = -p.dz, nz = p.dx; const f = q.lado === 'O' ? -nx : q.lado === 'L' ? nx : q.lado === 'N' ? -nz : nz; if (f < 0) { nx = -nx; nz = -nz; }
           const off = q.e.w / 2 + 2.3 + d / 2, x = p.x + nx * off, z = p.z + nz * off, ry = Math.atan2(-nx, -nz), c = Math.cos(ry), s2 = Math.sin(ry);
           if (!livreGirado(x, z, w, d, ry, 0.03)) continue; let bom = true;
-          for (const a of [-0.5, 0, 0.5]) for (const b of [-0.5, 0, 0.5]) { const px = x + a * w * c + b * d * s2, pz = z - a * w * s2 + b * d * c; if (!chao(px, pz).ok || distRua(px, pz) < 2) bom = false; }
+          for (const a of [-0.5, -0.25, 0, 0.25, 0.5]) for (const b of [-0.5, -0.25, 0, 0.25, 0.5]) { const px = x + a * w * c + b * d * s2, pz = z - a * w * s2 + b * d * c; if (!chao(px, pz).ok || distRua(px, pz) < 2) bom = false; }
           if (bom) { ok = { x, z, ry, u, d }; W = w; }
         }
         if (ok) break;

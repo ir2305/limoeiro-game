@@ -1,7 +1,7 @@
 // Lugares de Limoeiro feitos a partir das fotos do Isaac e do Google Maps (22/12): rodoviária e o que tem em volta,
 // Hey! Burguer, Escola Normal, travessa a pé e Praça do Xadrez (Matriz), caixa d'água, Bar do Genival, casa da tia,
 // praça, posto de saúde, igreja, posto de gasolina e abatedouro da Cidade Alta.
-import { cenaDe, em, Ex, linha, velho } from './esticar.js';
+import { cenaDe, em, Ex, velho } from './esticar.js';
 import { PECA, local } from './construtor.js';
 import * as T0 from './terreno.js';
 import * as C0 from './colisao.js';
@@ -36,10 +36,10 @@ const HEY0 = { x: 53.6, z: 320 };
 export const HEY = { x: GX - HEY0.z, z: GZ + HEY0.x };
 export const XADREZ = { x: 65.5, z: 8.5 };
 // a travessa sai em frente à praça, do outro lado da avenida, e desce em curva entre as casas até a Cel. Antônio Joaquim
-export const TRAVESSA = linha([[-54.5, -4], [-62, -7], [-71, -13], [-80, -22], [-91, -33.5], [-104, -47]]);
+export const TRAVESSA = [[-86, -19], [-101, -25], [-126, -39], [-150, -56], [-162, -66]];
 export const CAIXA_DAGUA = { x: X(74), z: ZCA - 21 };
-export const PRACA_CA = { x: X(515) - 23, z: ZCA + 43 };
-export const IGREJA_CA = { x: X(513) - 31, z: ZCA + 136.5 };
+export const PRACA_CA = { x: X(515) - 23, z: ZCA + 45 };
+export const IGREJA_CA = { x: X(513) - 31, z: ZCA + 153.5 };
 export const ABATEDOURO = { x: Ex(-1018, 994), z: ZCA + 44 };
 export const POSTO = { x: X(518) + 28, z: ZCA - 28.5 };
 
@@ -319,7 +319,7 @@ function comercioDaMatriz(cons, cena, r) { // lado oeste da praça: as lojas dã
   const P = [[-52.8, 11], [-55.2, 0], null, [-58.6, -13], [-59.6, -19], [-65.4, -45]];
   const lojas = [['KI SABOR', ['#ff7aa8', '#ffffff']], ['BAR DO BIGODÃO', ['#7a3b12', '#ffd166']], ['BELA BIJUTERIA', ['#c9377a', '#ffffff']], ['PIZZARIA DAS MASSAS', ['#9a241c', '#ffe3a3']], ['SORVETERIA', ['#ff7aa8', '#ffffff']]]; void P;
   // do sul para o norte: [x da beira da praça, z do meio, giro]
-  [[-54.6, 5, 0.14], [-60.6, -23.5, 0.22], [-62.9, -33.2, 0.22], [-65.1, -42.8, 0.22]].forEach(([bx, z, inc], i) => {
+  [[-83.2, -0.5, 0.2], [-85.6, -10.2, 0.2], [-88.2, -27.4, 0.12], [-89.6, -37.1, 0.12]].forEach(([bx, z, inc], i) => {
     const ry = Math.PI / 2 + inc, D = i ? 14 : 12.5, x = bx - Math.sin(ry) * (D / 2 + 1.6), zz = z - Math.cos(ry) * (D / 2 + 1.6);
     casa(cons, x, zz, ry, i ? 9.6 : 8.6, D, r, true, cena, -1, lojas[i][0], lojas[i][1]);
   });
@@ -471,12 +471,12 @@ function abatedouro(cons, cena, r) {
 
 export function criarLugares(cena, cons) {
   const r = rng(2212);
-  travessa(cons, cena);
+  travessa(cons, cena); comercioDaMatriz(cons, cena, r);
   velho(() => {
     const c = cenaDe(cena), SO = [-45, 338]; // esquina da João Maria de Freitas com a Cel. Antônio Joaquim: prende a rodoviária e o Hey!
     em([-41, 15, 256, 334], () => girado(cons, (g) => rodoviaria(g, c, r)), SO); em([-32.5, -4.5, 338, 368], () => girado(cons, (g) => heyBurguer(g, c, r)), SO);
     em([-106, -51, 259, 334], () => girado(cons, (g) => escolaNormal(g, c, r)), [-113, 338]);
-    em([45, 83, 0, 17], () => pracaXadrez(cons, c, r), [38.5, 20]); em([-82, -53, -48, 12], () => comercioDaMatriz(cons, c, r), [0, 0]);
+    em([45, 83, 0, 17], () => pracaXadrez(cons, c, r), [38.5, 12]); 
   });
   caixaDagua(cons, cena, r); pracaCA(cons, cena, r); igrejaCA(cons, cena, r); posto(cons, cena, r); abatedouro(cons, cena, r);
 }

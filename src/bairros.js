@@ -44,7 +44,7 @@ const VAZIO = { 'Cidade Alta': 0.14, 'Antônio Holanda': 0.18, 'Bom Nome': 0.22,
 
 // distância (com sinal) para dentro da Av. do Contorno: até onde a cidade vai no leste
 const CIDADE = [...CONTORNO, E(-110, -645), E(-110, 475), E(-262, 475), E(-262, 930)];
-const OESTE = Ex(-263, 900), CA = [Ex(-2085, 950), Ex(-985, 950), Ez(762, -1500), Ez(1245, -1500)];
+const OESTE = Ex(-263, 900), CA = [Ex(-2085, 950), Ex(-985, 950), Ez(762, -1500), ZCA + 465];
 const dentroDoContorno = (x, z) => x > OESTE && dentroDe(CIDADE, x, z);
 
 export function bairroEm(x, z) {
@@ -57,7 +57,7 @@ export function bairroEm(x, z) {
   if (x < CA[1] && x > CA[0] && z > CA[2] && z < CA[3]) {
     if (z < ZCA - 8 && x > X(1045)) return 'Zona Rural'; // norte da pista, depois das últimas casas: loteamento vazio
     if (z < ZCA - 130 && x > X(520)) return 'Zona Rural';
-    if (z > ZCA + 159 + 10 && x > X(290) && x < X(705)) return 'IFCE Cidade Alta';
+    if (z > ZCA + 192 && x > X(290) && x < X(705)) return 'IFCE Cidade Alta';
     return x < X(645) ? 'Cidade Alta' : 'Antônio Holanda';
   }
   const nx = x, nz = z, dentro = dentroDoContorno(x, z); [x, z] = volta(x, z); // daqui para baixo os limites são os do mapa antigo

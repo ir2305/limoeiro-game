@@ -95,7 +95,7 @@ function sul(cons, cena, r) {
 // a faixa do 4º Distrito, o canteiro da Raimundo Tomás e a placa das ruas
 // IFCE: o ginásio de telha clara e a piscina ao lado do prédio, como no satélite
 function ginasio(cons, cena, r) {
-  const x = X(500), z = ZCA + 199, h = chao(x, z).h; if (!livre(x - 15, z - 11, x + 15, z + 31, 0)) return;
+  const x = X(500), z = ZCA + 224, h = chao(x, z).h; if (!livre(x - 15, z - 11, x + 15, z + 31, 0)) return;
   reservar(x - 15, z - 11, x + 15, z + 31);
   cons.add(C, '#e9eae6', x, h - 0.1, z, { sx: 28, sy: 6, sz: 20 }); cons.add(C, '#1f8a45', x, h - 0.1, z, { sx: 28.1, sy: 1.1, sz: 20.1 }); cons.add(PECA.duasAguas, '#c9cfd2', x, h + 5.9, z, { sx: 21.6, sy: 2.4, sz: 29.4, ry: Math.PI / 2, mat: 'metal' });
   for (let k = -3; k <= 3; k++) for (const s of [-1, 1]) cons.add(C, '#34424c', x + k * 3.8, h + 4, z + s * 10.03, { sx: 2.8, sy: 1, sz: 0.08, mat: 'vidro' });
@@ -109,6 +109,6 @@ export function criarCidadeAlta(cena, cons) {
   norte(cons, cena, r); sul(cons, cena, r); faixas(cons, r);
   // busto na boca da Raimundo Tomás de Aquino, na beira da pista
   { const x = X(530), z = ZCA + 13, h = chao(x, z).h; if (livre(x - 1.6, z - 1.4, x + 1.6, z + 1.4, 0) && distRua(x, z) > 1.5) { cons.add(C, '#8d8a82', x, h - 0.1, z, { sx: 3, sy: 0.4, sz: 2.6 }); cons.add(C, '#2b2c2e', x, h + 0.3, z, { sx: 0.9, sy: 1.9, sz: 0.8 }); cons.add(PECA.bola, '#8f7f5e', x, h + 2.62, z, { sx: 0.24, sy: 0.32, sz: 0.26 }); cons.add(C, '#8f7f5e', x, h + 2.2, z, { sx: 0.62, sy: 0.26, sz: 0.36 }); addCaixa(x - 0.6, z - 0.6, x + 0.6, z + 0.6); } }
-  for (const [t, px, d, ry] of [['AV. MANOEL FIDÉLIS MAIA', 136, 30.5, -Math.PI / 2], ['AV. MANOEL FIDÉLIS MAIA', 651, 30.5, -Math.PI / 2], ['RUA RAIMUNDO TOMÁS DE AQUINO', 530, 76, Math.PI], ['RUA ROSA TEREZA DE JESUS', 372, 120, Math.PI / 2]]) placa(cena, [t], X(px), ZCA + d, ry, { w: 3.4, h: 0.5, alt: 2.3, fundo: '#1d3f8a' });
+  for (const [t, px, d, ry] of [['AV. MANOEL FIDÉLIS MAIA', 136, 30.5, -Math.PI / 2], ['AV. MANOEL FIDÉLIS MAIA', 651, 30.5, -Math.PI / 2], ['RUA RAIMUNDO TOMÁS DE AQUINO', 530, 81, Math.PI], ['RUA ROSA TEREZA DE JESUS', 372, 132, Math.PI / 2]]) placa(cena, [t], X(px), ZCA + d, ry, { w: 3.4, h: 0.5, alt: 2.3, fundo: '#1d3f8a' });
   void arvoreRedonda; void palmeira; void local; void ESTRADAS;
 }
