@@ -55,7 +55,8 @@ export const ESTRADAS = [
   { tipo: 'rua', w: 6, pts: [[-146.5, -69], [-114, -70]] },
   { nome: 'Rua Professor Ricarte', tipo: 'rua', w: 8, pts: [[-78.5, -129], [-11.5, -159], [71, -182], [104, -192], [134, -203], [152, -205.5], [220, -203]] },
   { nome: 'Rua Prof. Joaquim Menezes', tipo: 'rua', w: 8, pts: [[-75, -280], [-41, -210], [-7.4, -158], [48, -68.6], [88, -9], [92, 27], [93.5, 92]] },
-  { nome: 'Rua José Osterne Júnior', tipo: 'avenida', w: 11, pts: [[24.6, -248], [79.5, -186], [115, -103], [141, -14.5], [132.6, 74], [128.5, 92], [111, 150], [96.5, 252], [97.5, 338], [95.5, 482], [95, 640], [90, 760], [84, 840]] },
+  { nome: 'Rua José Osterne Júnior', tipo: 'avenida', w: 11, pts: [[24.6, -248], [79.5, -186], [115, -103], [141, -14.5], [132.6, 74], [128.5, 92], [111, 150], [96.5, 252], [97.5, 338], [95.5, 482]] },
+  { nome: 'Rua José Osterne Júnior', tipo: 'terra', barro: '#c9b48e', w: 8, pts: [[95.5, 482], [95, 640], [90, 760], [84, 840]] }, // da Clóvis para baixo é de barro
   { nome: 'Av. dos Expedicionários', tipo: 'avenida', w: 11, pts: [[24.6, -248], [5.7, -280], [1, -387], [3, -447], [18, -520], [40, -644], [120, -750]] },
   { nome: 'Rua Cel. José Estácio', tipo: 'rua', w: 8, pts: [[105, -270.5], [135, -204], [163, -124], [194, -20]] },
   { tipo: 'rua', w: 7, pts: [[91.5, -157.5], [144, -178.5], [158, -205]] }, // lado de baixo da Praça José Jerônimo
@@ -68,7 +69,8 @@ export const ESTRADAS = [
   { nome: 'Av. Cel. Francisco Remígio', tipo: 'avenida', w: 7, mao: true, asfalto: true, pts: [[42, 85.5], [-38.5, 85.5]] },
   { nome: 'Av. Cel. Francisco Remígio', tipo: 'avenida', w: 7, mao: true, asfalto: true, pts: [[-41.4, 110.5], [36.2, 110.5]] },
   { nome: 'Av. Cel. Francisco Remígio', tipo: 'avenida', w: 19, canteiro: 6, cimento: true, principal: true, pts: [[40.5, 98], [93.5, 92], [440, 92]] },
-  { nome: 'Rua Sindulfo Chaves', tipo: 'rua', w: 9, principal: true, pts: [[38.5, 27], [42, 88], [37.5, 104], [34, 122], [31.8, 150], [19.5, 200], [20, 251], [20, 345], [20.5, 405], [17, 481], [17, 640], [24, 760], [27, 836]] },
+  { nome: 'Rua Sindulfo Chaves', tipo: 'rua', w: 9, principal: true, pts: [[38.5, 27], [42, 88], [37.5, 104], [34, 122], [31.8, 150], [19.5, 200], [20, 251], [20, 345], [20.5, 405], [17, 481]] },
+  { nome: 'Rua Sindulfo Chaves', tipo: 'rua', w: 9, pts: [[17, 481], [17, 640], [24, 760], [27, 836]] },
   { nome: 'Rua Cel. José Nunes', tipo: 'rua', w: 8, pts: [[-214, 246], [-178.5, 248], [-113, 250], [-45, 252]] },
   { nome: 'Rua Cel. José Nunes', tipo: 'avenida', w: 15, canteiro: 3, principal: true, pts: [[-45, 251.5], [235, 251.5]] },
   { nome: 'Rua Cap. João Eduardo', tipo: 'rua', w: 8, pts: [[-44.7, 198], [19.5, 200], [104, 202], [159, 204], [235, 206]] },
@@ -78,7 +80,8 @@ export const ESTRADAS = [
   { nome: 'Rua José Satino', tipo: 'rua', w: 7, pts: [[20, 294], [97, 296]] },
   { nome: 'Av. Cel. Clóvis Alexandrino', tipo: 'avenida', w: 12, principal: true, pts: [[-114, 481], [17, 481], [95, 482], [235, 484], [500, 480]] },
   { nome: 'Rua Célio Santiago', tipo: 'rua', w: 8, pts: [[179.6, 92], [171.6, 154], [159, 204], [160, 252], [158, 340], [159, 407], [160, 482]] },
-  { nome: 'Rua Nair Holanda Maia', tipo: 'rua', w: 8, pts: [[160, 482], [160, 952]] },
+  { nome: 'Rua Nair Holanda Maia', tipo: 'rua', w: 8, pts: [[160, 482], [160, 698]] },
+  { nome: 'Rua Cândido Olímpio', tipo: 'terra', barro: '#c9b48e', w: 8, pts: [[160, 698], [160, 952]] },
   { nome: 'Rua Estevam Remígio', tipo: 'rua', w: 9, principal: true, pts: [[203, -345], [206, -307], [220, -203], [235.6, -127.6], [238, -22], [235, 40], [235, 341]] },
   { nome: 'Rua Sousa Andrade', tipo: 'rua', w: 9, principal: true, pts: [[235, 341], [235, 946]] },
   { nome: 'Rua Manoel Saraiva', tipo: 'rua', w: 8, pts: [[-130, -280], [-98.7, -280], [208.5, -281]] },
@@ -108,13 +111,19 @@ export const ESTRADAS = [
   { nome: 'Rua Luís Vicente Ferreira Lima', tipo: 'rua', w: 8, pts: [[298, 408], [533.5, 408]] },
   // ---------- Brotolândia, Socorro, Pitombeira e Populares (sul da Clóvis Alexandrino) ----------
   { tipo: 'rua', w: 8, pts: [[-228, 535], [-114.9, 535]] }, // na quadra das lojas de carro (Cândido José de Sousa) não passa rua
-  { nome: 'Rua Climério Osterine', tipo: 'rua', w: 8, pts: [[17, 535], [527.5, 535]] },
+  { nome: 'Rua Climério Osterine', tipo: 'terra', barro: '#c9b48e', w: 6, pts: [[17, 535], [235, 535]] },
+  { nome: 'Rua Climério Osterine', tipo: 'rua', w: 8, pts: [[235, 535], [527.5, 535]] },
   { nome: 'Rua Climério Osterine', tipo: 'rua', w: 8, pts: [[-228, 588], [17, 588]] },
-  { nome: 'Rua Valderez Gurgel', tipo: 'rua', w: 8, pts: [[17, 588], [440, 588]] }, // acaba no estádio Bandeirão
+  { nome: 'Rua Valderez Gurgel', tipo: 'terra', barro: '#c9b48e', w: 7.5, pts: [[17, 588], [235, 588]] },
+  { nome: 'Rua Valderez Gurgel', tipo: 'rua', w: 8, pts: [[235, 588], [440, 588]] }, // acaba no estádio Bandeirão
   { nome: 'Rua Cosme Damião da Silva', tipo: 'rua', w: 8, pts: [[-229, 640], [505, 640]] },
-  { nome: 'Rua Antônio de Castro Sobrinho', tipo: 'rua', w: 8, pts: [[-230, 698], [488, 698]] },
+  { nome: 'Rua Antônio de Castro Sobrinho', tipo: 'rua', w: 8, pts: [[-230, 698], [17, 698]] },
+  { nome: 'Rua Antônio de Castro Sobrinho', tipo: 'terra', barro: '#c9b48e', w: 7.5, pts: [[17, 698], [235, 698]] },
+  { nome: 'Rua Antônio de Castro Sobrinho', tipo: 'rua', w: 8, pts: [[235, 698], [488, 698]] },
   { nome: 'Rua Francisco Augusto de Oliveira', tipo: 'rua', w: 8, pts: [[-33, 762], [90, 762], [456, 762]] },
-  { nome: 'Rua Erbas Cavalcante', tipo: 'rua', w: 8, pts: [[-33, 785], [-8, 828], [27, 836], [160, 838], [418, 838]] },
+  { nome: 'Rua Erbas Cavalcante', tipo: 'rua', w: 8, pts: [[-33, 785], [-8, 828], [27, 836]] },
+  { nome: 'Rua Erbas Cavalcante', tipo: 'terra', barro: '#c9b48e', w: 8, pts: [[27, 836], [160, 838], [235, 838]] },
+  { nome: 'Rua Erbas Cavalcante', tipo: 'rua', w: 8, pts: [[235, 838], [418, 838]] },
   // Limoeirinho: a Nicolau Rodrigues sobe da rotatória (a João Adolfo liga ela na avenida)
   { nome: 'Rua Nicolau Rodrigues', tipo: 'rua', w: 9, asfalto: true, pts: [naRot(-Math.PI / 2 + 0.12), [-231, 738], [-230, 640], [-228, 535], [-226, 481], [-220, 402], [-212, 337], [-214, 246]] },
   { nome: 'Rua João Adolfo', tipo: 'rua', w: 8, pts: [[-231, 738], [-128, 742]] },
@@ -398,7 +407,7 @@ export function criarEstradas(cena, tex) {
   for (const p of PATIOS) fita(p.pts, p.w, 0.035, '#ffffff', pedra.p, pedra.c, pedra.u);
   const calc = nova(), terra = nova(), asf = nova(), faixa = nova();
   for (const e of [...ESTRADAS, ...ESTRADAS_FORA]) {
-    if (e.tipo === 'terra') fita(e.pts, e.w, 0.05, '#b98f5e', terra.p, terra.c, terra.u);
+    if (e.tipo === 'terra') fita(e.pts, e.w, 0.05, e.barro || '#b98f5e', terra.p, terra.c, terra.u);
     else if (e.tipo === 'calcamento') fita(e.pts, e.w, 0.06, '#ffffff', pedra.p, pedra.c, pedra.u);
     else {
       // asfalto novo nos caminhos principais (mais escuro); calçada só nas ruas com casa

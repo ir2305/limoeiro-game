@@ -236,6 +236,7 @@ function corChao(x, z, h, out) {
   else if (x > -600 && x < -245 && z > -140 && z < 300) out.copy(CORES.sitio).lerp(CORES.grama, n * 0.5); // Sítio Ilha: verde
   else if (!urbano(x, z) && roca(x, z)) out.copy(roca(x, z)).lerp(CORES.seco, n * 0.25);
   else if (x > rioX(z)) out.copy(CORES.sitio).lerp(CORES.seco, n * 0.45);
+  else if (x > 26 && x < 229 && z > 490 && z < 830) out.copy(CORES.grama).lerp(CORES.seco, 0.1 + n * 0.45); // Brotolândia: terreno vazio é verde de mato
   else if (h > 3) out.copy(CORES.alto).lerp(CORES.grama, n * 0.25);
   else out.copy(CORES.seco).lerp(CORES.grama, n * 0.3);
   out.multiplyScalar(0.94 + n * 0.1);

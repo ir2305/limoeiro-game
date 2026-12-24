@@ -52,7 +52,7 @@ export function livre(x0, z0, x1, z1, folga = 1) {
 }
 
 // Áreas reservadas (praça, pátio da igreja...): não são paredes, mas não recebem casas
-const RESERVAS = [];
+export const RESERVAS = [];
 export function reservar(x0, z0, x1, z1) {
   RESERVAS.push({ x0: Math.min(x0, x1), z0: Math.min(z0, z1), x1: Math.max(x0, x1), z1: Math.max(z0, z1) });
 }

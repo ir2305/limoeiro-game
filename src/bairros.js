@@ -1,4 +1,5 @@
 // Os bairros: nomes, casas, comércio, árvores, postes e placas
+import { quadraPronta } from './quadras.js';
 import { vaga } from './vagas.js';
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/jsm/BufferGeometryUtils.js';
@@ -363,7 +364,7 @@ function casas(cons, cena) {
           const cc = Math.cos(ry), ss = Math.sin(ry);
           const cantos = [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]].map(([a, b]) => [cx + a * cc + b * ss, cz - a * ss + b * cc]);
           const xs = cantos.map((p) => p[0]), zs = cantos.map((p) => p[1]);
-          let ok = urbano && chao(cx, cz).ok && r() > 0.06;
+          let ok = urbano && chao(cx, cz).ok && r() > 0.06 && !quadraPronta(cx, cz);
           if (ok) for (const [qx, qz] of [...cantos, [cx, cz]]) if (!chao(qx, qz).ok || distRua(qx, qz) < 2.2 || distRios(qx, qz) < 28) { ok = false; break; }
           if (ok) {
             const hs = cantos.map(([qx, qz]) => alturaTerreno(qx, qz));
@@ -393,7 +394,7 @@ function quintais(cons, cena) {
     const px = x + (r() - 0.5) * 2, pz = z + (r() - 0.5) * 2;
     if (!URBANOS.includes(bairroEm(px, pz))) continue;
     const dr = distRua(px, pz);
-    if (dr < 15 || dr > 48) continue;
+    if (dr < 15 || dr > 48 || quadraPronta(px, pz)) continue;
     if (!chao(px, pz).ok || alturaTerreno(px, pz) < -1.1) continue;
     const t = r();
     const sul = pz > 600; // bairros novos do sul: menos casa nos fundos (é mais vazio de verdade e pesa menos)

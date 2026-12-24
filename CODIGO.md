@@ -192,3 +192,7 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 ## Parte 42
 - La Chefia na esquina oeste da Clóvis com a Nair Holanda (144,8; 504), do outro lado da rua do Posto Imperial (181; 506,5). `galpoes` em pizzarias.js: galpões brancos de porta de enrolar para o oeste e boxes de bloco na Nair Holanda.
 - Escala medida: as distâncias do jogo são de 42% a 62% das reais (Matriz-Rodoviária: 310 m no jogo, 707 m de verdade).
+
+## Parte 43
+- `quadras.js` + `dadosquadras.js`: casas, muros e terrenos vazios no lugar de verdade (Brotolândia e Socorro, x 24 a 231, z 488 a 831). Gerado por `ferramentas/quadras.py` (pixel da imagem de satélite z19 -> jogo, `qd.py`). `quadraPronta` impede casa sorteada. Tipos: `f` (fachada), `muro`, `galpao`, `chacara`.
+- Ruas de barro (`barro` = cor): José Osterne da Clóvis para baixo, Climério, Valderez, Antônio de Castro, Cândido Olímpio e Erbas Cavalcante. Chão verde nessa parte.

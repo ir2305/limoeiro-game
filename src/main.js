@@ -25,6 +25,7 @@ import { criarRelevo } from './relevo.js';
 import { criarRuasReais, SOBROU } from './ruasreais.js';
 import { criarComercio, LOJAS_REAIS, FORA } from './comercio.js';
 import { criarCidadeAlta } from './cidadealta.js';
+import { criarQuadras, NAO_COUBE_Q } from './quadras.js';
 import { criarPizzarias } from './pizzarias.js';
 import { criarMissoes } from './missoes.js';
 import { criarGangues } from './gangues.js';
@@ -185,6 +186,7 @@ async function iniciar(salvo) {
   criarCidadeAlta(cena, cons);
   criarPrediosDoCentro(cena, cons);
   criarComercio(cena, cons);
+  criarQuadras(cena, cons);
   criarRelevo(cons);
   const atualizarRio = criarRio(cena, cons, tex);
 
@@ -1444,7 +1446,7 @@ async function iniciar(salvo) {
 
   // ferramenta de teste: teleporta e desenha um quadro
   window.jogo = {
-    _lojas: () => ({ LOJAS_REAIS, FORA, SOBROU }),
+    _lojas: () => ({ LOJAS_REAIS, FORA, SOBROU, NAO_COUBE_Q }),
     ir(x, z, yaw, pitch, dist, giro) {
       if (emVeiculo) sair(true); saindo = entrada = null;
       if (giro !== undefined) { jogador.giro = giro; }
