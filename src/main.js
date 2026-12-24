@@ -13,6 +13,7 @@ import { criarMarcos } from './marcos.js';
 import { montarLetreiros } from './placas.js';
 import { criarLugares } from './lugares.js';
 import { criarSaida } from './saida.js';
+import { criarSaidaNova } from './saidanova.js';
 import { criarLugares2 } from './lugares2.js';
 import { criarLugares3 } from './lugares3.js';
 import { criarLugares4, enfeitarCidadeAlta } from './lugares4.js';
@@ -184,7 +185,7 @@ async function iniciar(salvo) {
   criarMarcos(cena, cons);
   criarLugares2(cena, cons); criarLugares3(cena, cons); criarLugares4(cena, cons); criarLugares5(cena, cons); criarEvaristo(cena, cons);
   criarLugares(cena, cons);
-  criarSaida(cena, cons);
+  criarSaida(cena, cons); criarSaidaNova(cena, cons);
   criarPizzarias(cena, cons);
   criarRuasReais(cena, cons);
   criarCidadeAlta(cena, cons);

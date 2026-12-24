@@ -226,3 +226,9 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `ferramentas/geo.py`: `ll(x, z)` medida nova -> lat/lon e `px(lat, lon, X, Y)` pixel do satélite z19 -> medida nova (erro ~3 m). `ferramentas/notas_ruas47.md` = o que se vê em cada trecho das fotos.
 - Lugares que estavam no canto errado e andaram: FAFIDAM (agora lado leste), Diocesano (frente na Dom Aureliano), Banco do Brasil, Hospital São Camilo, rodoviária (-68 m), Posto São Matheus (+29 m), Prefeitura.
 - Celular: `ctl.dist = 3.6` (PC 4,6).
+
+## Parte 48: saída, Pinheiro, Prefeitura e Edson Veículos
+- `src/saidanova.js` (medida nova, nativo): atacarejo, Pinheiro com o gramado das carnaúbas, posto e pórtico da rotatória, segunda rotatória, Justiça Federal e vizinhos. `saida.js` ficou só com as constantes e a função `posto`.
+- `ROTATORIA` = (-393,1926) r 13.5; segunda rotatória (oval, mão única) ≈ (-430,2165). A Av. do Contorno começa nela.
+- Em `estradas.js`, `velhas` guarda o traçado antigo de uma rua refeita, para os prédios antigos continuarem andando certo. Em `em(...)`, `meio` aceita `{ q:[dx,dz] }` (empurrão exato). Pontos com `novo: true` não passam por `N()`.
+- Rua Climério Osterine em z≈1231 (esquina da Edson Veículos) e Rua Valderez Gurgel em z≈1345 (esquina do posto). Prefeitura: `prefeitura()` em `ruasprincipais.js`.

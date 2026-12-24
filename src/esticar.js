@@ -52,7 +52,7 @@ const quadroDe = (x, z, m = 1.6) => { for (let i = QUADROS.length - 1; i >= 0; i
 // caixa = [x0, x1, z0, z1] do lugar na medida antiga; esquina = [x, z] do cruzamento em que ele fica preso (sem isso, acha sozinho)
 export function em(caixa, fn, esquina = null, meio = false) {
   if (!F.on || F.q) return fn();
-  let q; if (esquina) { const [a, b] = E(...esquina); q = [a - esquina[0], b - esquina[1]]; } else q = anda(...caixa, meio === true ? -99 : 9);
+  let q; if (meio?.q) q = meio.q; else if (esquina) { const [a, b] = E(...esquina); q = [a - esquina[0], b - esquina[1]]; } else q = anda(...caixa, meio === true ? -99 : 9);
   if (Array.isArray(meio)) q = [q[0] + meio[0], q[1] + meio[1]]; // empurrãozinho em metros
   if (caixa[1] - caixa[0] > 2) QUADROS.push({ caixa, q });
   F.q = q; try { return fn(); } finally { F.q = null; }

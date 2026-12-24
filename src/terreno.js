@@ -66,11 +66,10 @@ export const distRios = (x, z) => Math.min(distJaguaribe(x, z), distBanabuiu(x, 
 // ---------- CE-265: a estrada principal, da Cidade Alta até a rotatória do Centro ----------
 // (fica aqui porque o terreno e os bairros precisam dela)
 // A rotatória da saída fica onde é de verdade: bem ao sul da Clóvis Alexandrino, com o atacarejo e o Pinheiro do lado
-export const ROTATORIA = { x: Ex(-238, 843), z: Ez(843, -238), r: 16 };
+export const ROTATORIA = { x: -393, z: 1926, r: 13.5 }; // conferida no satélite (Parte 48)
 // Cidade Alta: X(px) passa o x do mapa (zoom 17, centro -5.15,-38.14) para o jogo. Lá a CE-265 corre reta em z = ZCA
 export const ZCA = Ez(950, -1500), X = (px) => Math.round(Ex(-905 + (px - 1815) * 0.62, 950) * 10) / 10;
-export const CE265 = [...linha([[-2100, 985], [-2045, 964], [-1998, 950], [-1190, 950], [-1120, 947], [-1045, 934], [-962, 902.8], [-905, 880], [-850, 858], [-780, 850],
-  [-640, 858], [-428, 868], [-310, 853]]), [ROTATORIA.x - ROTATORIA.r, ROTATORIA.z]];
+export const CE265 = [...linha([[-2100, 985], [-2045, 964], [-1998, 950], [-1190, 950], [-1120, 947], [-1045, 934], [-962, 902.8], [-905, 880], [-850, 858], [-780, 850]]), [-690, 1928], [-629, 1911], [-587, 1908], [-530, 1907], [-492, 1908], [-460, 1914], [-433, 1922], [ROTATORIA.x - ROTATORIA.r, ROTATORIA.z]];
 // z da CE-265 num x (a estrada só anda para o leste)
 export function zCE265(x) {
   if (x <= CE265[0][0]) return CE265[0][1];

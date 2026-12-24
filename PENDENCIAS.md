@@ -225,3 +225,5 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 - [x] Dom Aureliano, Cel. Antônio Joaquim e Sindulfo, da Matriz até a Clóvis, casa por casa pelas fotos (317 lotes)
 - [ ] Terminal da rodoviária é menor que o real (uns 36 m contra 70 m); 8 lotes não couberam
 - [ ] Mesmo trabalho para o norte da Matriz (Dom Aureliano) e da Clóvis até a rotatória
+
+- Parte 48 feita (saída, duas rotatórias, Pinheiro, Prefeitura, Edson Veículos). Falta: Clóvis → rotatória casa por casa; casas em volta da saída são poucas.

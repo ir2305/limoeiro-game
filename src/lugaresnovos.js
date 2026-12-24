@@ -13,7 +13,7 @@ import { PREDIOS } from './ruascentro.js';
 import { PONTOS } from './missoes.js';
 
 export function mudarLugares() {
-  const o = (p) => { if (p.x < -1000) return; [p.x, p.z] = N(p.x, p.z); };
+  const o = (p) => { if (p.x < -1000 || p.novo) return; [p.x, p.z] = N(p.x, p.z); };
   for (const p of [COLUNA, MERCADO, HEY, RODOVIARIA, XADREZ, ATACAREJO, PINHEIRO, ...HAMBURGUERIAS, ...LOJAS_MOTO, ...POSTOS, ...Object.values(PREDIOS), ...PONTOS]) o(p);
   { const q = PRACA_COLUNA, [a, b] = N((q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2), dx = a - (q.x0 + q.x1) / 2, dz = b - (q.z0 + q.z1) / 2; q.x0 += dx; q.x1 += dx; q.z0 += dz; q.z1 += dz; }
   for (const l of [...LUGARES3, ...LUGARES4, ...LUGARES5, ...LUGARES6]) [l[0], l[1]] = N(l[0], l[1]);

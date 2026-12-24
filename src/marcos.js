@@ -128,14 +128,14 @@ function rotatoria(cons, cena, r) {
   reservar(x - R - 12, z - R - 12, x + R + 12, z + R + 12);
   cons.add(PECA.disco, '#d8d3c6', x, h - 0.1, z, { sx: R - 4, sy: 0.35, sz: R - 4 });   // meio-fio
   cons.add(PECA.disco, '#87965a', x, h - 0.05, z, { sx: R - 4.4, sy: 0.38, sz: R - 4.4 });
-  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; flores(cons, ['#e63946', '#f4a261', '#ffd166'][i % 3], x + Math.cos(a) * 8.5, h + 0.3, z + Math.sin(a) * 8.5); }
-  for (const [a, b] of [[-3, -2], [3, 2], [0, 4]]) {
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; flores(cons, ['#e63946', '#f4a261', '#ffd166'][i % 3], x + Math.cos(a) * 7, h + 0.3, z + Math.sin(a) * 7); }
+  for (const [a, b] of [[-3, -2], [3, 1], [0, 3.6]]) {
     const ph = 9 + r() * 3;
     cons.add(PECA.cilindroFino, '#7d6b55', x + a, h, z + b, { sx: 0.25, sy: ph, sz: 0.25 });
     coroaDePalmeira(cons, x + a, h + ph - 0.2, z + b, r);
     addCaixa(x + a - 0.3, z + b - 0.3, x + a + 0.3, z + b + 0.3);
   }
-  addCaixa(x - 6, z - 6, x + 6, z + 6);
+  addCaixa(x - 4.6, z - 4.6, x + 4.6, z + 4.6);
 }
 
 export function criarMarcos(cena, cons) {

@@ -20,17 +20,22 @@ const FID = 23, MJ = 74, RT = 126, RN = 181, VF = 245; // níveis: Manoel Fidél
 // principal: true = caminho que o povo mais usa (traçado vermelho dos prints do Isaac): mais largo e bem acabado
 // Av. do Contorno: dá a volta na cidade toda (Socorro, Pitombeira, Populares, João XXIII, Bom Nome), como no mapa
 const CONTORNO0 = [[-252, 940], [-144, 950], [100, 957], [290, 942], [420, 835], [492, 690], [526, 560], [533, 470], [535, 300], [560, 60], [560, -150], [545, -320], [470, -480], [330, -590], [150, -640], [-45, -645]];
-export const CONTORNO = linha(CONTORNO0);
+export const CONTORNO = linha(CONTORNO0); { let n = 0; while (CONTORNO[n][0] < 150) n++; CONTORNO.splice(0, n, [-414, 2172], [-390, 2168], [-358, 2171], [-280, 2172], [-206, 2174], [60, 2180]); } // começa na segunda rotatória (satélite)
 export const ESTRADAS = [
   // ---------- CE-265: vem da Cidade Alta, desce a curva suave, ponte do Banabuiú, ponte do riacho e rotatória ----------
   { nome: 'CE-265', tipo: 'avenida', w: 12, principal: true, pts: novo([...CE265]) },
   // rotatória na entrada do Centro
   { nome: 'Rotatória', tipo: 'avenida', w: 9, anel: { x: ROTATORIA.x, z: ROTATORIA.z, r: R.r } },
   // ---------- CE-377: sai da rotatória para o sul ----------
-  { nome: 'CE-377', tipo: 'avenida', w: 12, pts: [naRot(Math.PI / 2), [-252, 940], [-262, 1050], [-255, 1250]] },
+  { nome: 'CE-377', tipo: 'avenida', w: 11, pts: novo([[-394, 1939.5], [-400, 1978], [-407, 2010], [-412, 2045], [-415, 2084], [-420, 2112], [-425, 2128]]), velhas: [[-238, 859], [-252, 940], [-262, 1050]] },
+  // segunda rotatória: comprida, mão única (contra o relógio), onde a CE-377 encontra a Av. do Contorno
+  { nome: 'Rotatória do Contorno', tipo: 'avenida', w: 8, mao: true, asfalto: true, pts: novo([[-425, 2128], [-434, 2131], [-441, 2143], [-446, 2160], [-448, 2178], [-445, 2193], [-438, 2203], [-429, 2204], [-421, 2196], [-415, 2182], [-413, 2166], [-413, 2150], [-416, 2136], [-425, 2128]]) },
+  { nome: 'CE-377', tipo: 'avenida', w: 11, pts: novo([[-440, 2201], [-442, 2222], [-444, 2255], [-448, 2300], [-462, 2370], [-486, 2470], [-512, 2570]]) },
+  { nome: 'Alça do Contorno', tipo: 'rua', asfalto: true, w: 7, mao: true, pts: novo([[-416, 2092], [-411.5, 2112], [-406, 2136], [-397, 2150], [-383, 2160.5], [-358, 2169]]) },
+  { nome: 'Rua do Pinheiro', tipo: 'calcamento', w: 8, pts: novo([[-37.5, 1822], [-36, 1840], [-35, 1872], [-35, 1916], [-33, 1955], [-33, 1998]]) },
   // ---------- Av. do Contorno: contorna o Centro pelo leste e pelo norte ----------
   { nome: 'Av. do Contorno', tipo: 'avenida', w: 11, principal: true,
-    pts: CONTORNO0 },
+    pts: novo([...CONTORNO]), velhas: CONTORNO0 },
   // ---------- leste: avenida até a ponte do Jaguaribe ----------
   { nome: 'Estrada do Jaguaribe', tipo: 'avenida', w: 12, principal: true, pts: [[235, 40], [560, 40], [LESTE, 40]] },
   // Estrada da Barragem das Pedrinhas: sai da Av. do Contorno e desce até a passagem molhada
@@ -43,8 +48,8 @@ export const ESTRADAS = [
   // ---------- CENTRO: as ruas de verdade (forma, nome e mão tirados do OpenStreetMap, © colaboradores do OpenStreetMap) ----------
   // O mapa foi girado uns 25 graus para as avenidas ficarem de pé, e a distância entre os lugares é mais ou menos a metade da real.
   // mao: true = mão única no sentido em que os pontos estão escritos; canteiro = largura do canteiro do meio (duas pistas)
-  { nome: 'Av. Dom Aureliano Matos', tipo: 'avenida', w: 12, principal: true, mao: true, pts: [[-134, -341], [-130, -280], [-130, -240], [-127, -200], [-122, -168], [-116, -102], [-113.5, -60], [-112, 0], [-112, 150], [-113, 250], [-114, 400], [-114, 481], [-116, 570], [-121, 674], [-129, 755], [-165, 797], naRot(-0.62)] },
-  { nome: 'Rua Cel. Antônio Joaquim', tipo: 'avenida', w: 12, principal: true, mao: true, pts: [naRot(0.06), [-150, 850], [-88, 840], [-52, 822], [-33, 785], [-34, 672], [-42, 560], [-44, 481], [-45, 405], [-45, 252], [-44.5, 150], [-40, 96]], fim: [[-48, 100], [-48, 42], [-50, 31]] },
+  { nome: 'Av. Dom Aureliano Matos', tipo: 'avenida', w: 12, principal: true, mao: true, pts: [[-134, -341], [-130, -280], [-130, -240], [-127, -200], [-122, -168], [-116, -102], [-113.5, -60], [-112, 0], [-112, 150], [-113, 250], [-114, 400], [-114, 481], [-116, 570], [-121, 674], [-124, 700]], fim: [[-187, 1694], [-193, 1753], [-203, 1780], [-216, 1802], [-238, 1827], [-264, 1849], [-300, 1872], [-342, 1892], [-380, 1903], [-414, 1908], [-455, 1909], [-492, 1908]] }, // sai reto para a CE-265, passando por cima da rotatória
+  { nome: 'Rua Cel. Antônio Joaquim', tipo: 'avenida', w: 12, principal: true, mao: true, ini: [[-380, 1931], [-351, 1935], [-317, 1930], [-274, 1927], [-222, 1922], [-158, 1914], [-128, 1907], [-103, 1898], [-77, 1883], [-58, 1862], [-46, 1836], [-39, 1804], [-38, 1774], [-37, 1726], [-38, 1640], [-40, 1540]], pts: [[-42, 600], [-42, 560], [-44, 481], [-45, 405], [-45, 252], [-44.5, 150], [-40, 96]], fim: [[-48, 100], [-48, 42], [-50, 31]] },
   { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 9, principal: true, mao: true, pts: novo([[-62, 31], [46.3, 31]]) }, // passa do lado sul da igreja
   { nome: 'Rua Cônego Bessa', tipo: 'avenida', w: 10, principal: true, mao: true, ini: [[46.3, 31], [45.5, 6], [43.5, -2], [38, -6.5], [0, -8], [-7, -11], [-14, -18], [-24, -33], [-42, -58], [-66, -103], [-81, -123]], pts: [[-70.2, -113], [-90, -152], [-95.8, -181], [-98.9, -216], [-99.4, -240]] },
   { nome: 'Rua Sabino Roberto de Freitas', tipo: 'avenida', w: 12, principal: true, pts: [[-99.4, -240], [-98.7, -280], [-98.3, -340], [-98, -425], [-80, -520], [-45, -645]] },
@@ -119,25 +124,26 @@ export const ESTRADAS = [
   { tipo: 'rua', w: 8, pts: [[-228, 535], [-114.9, 535]] }, // na quadra das lojas de carro (Cândido José de Sousa) não passa rua
   { nome: 'Rua Climério Osterine', tipo: 'terra', barro: '#c9b48e', w: 6, pts: [[17, 535], [235, 535]] },
   { nome: 'Rua Climério Osterine', tipo: 'rua', w: 8, pts: [[235, 535], [527.5, 535]] },
-  { nome: 'Rua Climério Osterine', tipo: 'rua', w: 8, pts: [[-228, 588], [17, 588]] },
+  { nome: 'Rua Climério Osterine', tipo: 'rua', w: 8, pts: novo([[-178, 1231], [-42, 1232], [8, 1234], [45, 1245]]) }, // passa na esquina da Edson Veículos (satélite)
+  { nome: 'Rua Valderez Gurgel', tipo: 'rua', w: 8, pts: novo([[-344, 1336], [-271, 1339], [-193, 1341], [-98, 1347], [-41, 1350], [8, 1354], [45, 1363]]), velhas: [[-228, 588], [17, 588]] },
   { nome: 'Rua Valderez Gurgel', tipo: 'terra', barro: '#c9b48e', w: 7.5, pts: [[17, 588], [235, 588]] },
   { nome: 'Rua Valderez Gurgel', tipo: 'rua', w: 8, pts: [[235, 588], [440, 588]] }, // acaba no estádio Bandeirão
   { nome: 'Rua Cosme Damião da Silva', tipo: 'rua', w: 8, pts: [[-229, 640], [505, 640]] },
   { nome: 'Rua Antônio de Castro Sobrinho', tipo: 'rua', w: 8, pts: [[-230, 698], [17, 698]] },
   { nome: 'Rua Antônio de Castro Sobrinho', tipo: 'terra', barro: '#c9b48e', w: 7.5, pts: [[17, 698], [235, 698]] },
   { nome: 'Rua Antônio de Castro Sobrinho', tipo: 'rua', w: 8, pts: [[235, 698], [488, 698]] },
-  { nome: 'Rua Francisco Augusto de Oliveira', tipo: 'rua', w: 8, pts: [[-33, 762], [90, 762], [456, 762]] },
-  { nome: 'Rua Erbas Cavalcante', tipo: 'rua', w: 8, pts: [[-33, 785], [-8, 828], [27, 836]] },
+  { nome: 'Rua Francisco Augusto de Oliveira', tipo: 'rua', w: 8, ini: [[-196, 1761], [-132, 1761], [-37, 1763]], pts: [[17, 762], [90, 762], [456, 762]] },
+  { nome: 'Rua Erbas Cavalcante', tipo: 'calcamento', w: 7, pts: novo([[-121, 1910], [-105, 1915], [-90, 1916], [-35, 1916], [15, 1916], [62, 1914]]) }, // passa na frente do Pinheiro
   { nome: 'Rua Erbas Cavalcante', tipo: 'terra', barro: '#c9b48e', w: 8, pts: [[27, 836], [160, 838], [235, 838]] },
   { nome: 'Rua Erbas Cavalcante', tipo: 'rua', w: 8, pts: [[235, 838], [418, 838]] },
   // Limoeirinho: a Nicolau Rodrigues sobe da rotatória (a João Adolfo liga ela na avenida)
-  { nome: 'Rua Nicolau Rodrigues', tipo: 'rua', w: 9, asfalto: true, pts: [naRot(-Math.PI / 2 + 0.12), [-231, 738], [-230, 640], [-228, 535], [-226, 481], [-220, 402], [-212, 337], [-214, 246]] },
-  { nome: 'Rua João Adolfo', tipo: 'rua', w: 8, pts: [[-231, 738], [-128, 742]] },
+  { nome: 'Rua Nicolau Rodrigues', tipo: 'rua', w: 9, asfalto: true, ini: [[-388, 1913.5], [-379, 1893], [-376, 1867], [-372, 1829], [-368, 1768], [-361, 1700], [-354, 1640]], pts: [[-228, 588], [-228, 535], [-226, 481], [-220, 402], [-212, 337], [-214, 246]] },
+  { nome: 'Rua João Adolfo', tipo: 'rua', w: 8, pts: novo([[-359, 1680], [-271, 1682], [-186, 1686]]) },
   { tipo: 'rua', w: 8, pts: [[-226, 481], [-114, 481]] },
   { tipo: 'rua', w: 7, pts: [[-172, 481], [-174, 640], [-176, 740]] },
   { tipo: 'rua', w: 7, pts: [[-220, 402], [-171, 402]] },
   // Bom Jesus: ruazinhas de terra do lado sul da CE-265
-  { tipo: 'terra', w: 6, pts: [[-428, 868], [-430, 960], [-300, 975], [-258, 1010]] },
+  { tipo: 'terra', w: 6, ini: [[-592, 1909], [-594, 1980]], pts: [[-430, 900], [-430, 960], [-340, 972]], fim: [[-484, 2197], [-444, 2232]] },
   { tipo: 'terra', w: 6, pts: [[-640, 858], [-645, 980], [-560, 1100], [-430, 960]] },
   // ---------- Santa Luzia e Bom Nome (nordeste) ----------
   // forma tirada do OpenStreetMap (© colaboradores do OpenStreetMap), quadra por quadra
@@ -218,7 +224,7 @@ export const ESTRADAS_FORA = [
   { tipo: 'avenida', w: 12, pts: [[-2100, 985], [-2240, 1022]] },
   { tipo: 'avenida', w: 12, pts: [[-2325, 880], [-2240, 1022], [-2195, 1200], [-2230, 1500]] },
   { tipo: 'avenida', w: 12, pts: [[-45, -750], [-55, -950], [-80, -1130]] },
-  { tipo: 'avenida', w: 12, pts: [[-255, 1250], [-240, 1450], [-210, 1630]] },
+  { tipo: 'avenida', w: 12, pts: novo([[-512, 2570], [-560, 2760], [-600, 2950]]) },
   { tipo: 'avenida', w: 12, pts: [[LESTE, 40], [1300, 45], [1480, 60]] },
   { tipo: 'terra', w: 7, pts: [bj(-700), bj(-900), bj(-1130)] },
   { tipo: 'terra', w: 6, pts: novo([[X(1110), ZCA + 330], [X(1060), ZCA + 570], [X(1010), ZCA + 780]]) },
@@ -229,7 +235,7 @@ const PATIOS = [{ w: 13.5, presa: [-45, 338, -68], pts: [[-31.4, 304], [-31.4, 3
 
 // ---------- do mapa antigo para o tamanho de verdade ----------
 const VELHAS = [], estica = (e) => {
-  e.v0 = e.pts?.novo ? [e.pts[0][0] > -900 ? e.pts[0][0] : -2000, e.pts[0][0] > -900 ? 20 : 950] : e.pts?.[0] || [R.x, R.z]; if (!e.pts || e.pts.novo) return;
+  e.v0 = e.pts?.novo ? [e.pts[0][0] > -900 ? e.pts[0][0] : -2000, e.pts[0][0] > -900 ? 20 : 950] : e.pts?.[0] || [R.x, R.z]; const P0 = e.velhas || e.pts; const W0 = e.w + (e.principal && e.tipo !== 'terra' ? 1 : 0); if (e.velhas) for (let i = 1; i < P0.length; i++) VELHAS.push({ ax: P0[i - 1][0], az: P0[i - 1][1], bx: P0[i][0], bz: P0[i][1], w: W0 }); if (!e.pts || e.pts.novo) return;
   const w = e.w + (e.principal && e.tipo !== 'terra' ? 1 : 0); if (!e.presa) for (let i = 1; i < e.pts.length; i++) VELHAS.push({ ax: e.pts[i - 1][0], az: e.pts[i - 1][1], bx: e.pts[i][0], bz: e.pts[i][1], w });
   if (e.presa) { const [a, b] = E(e.presa[0], e.presa[1]), dx = a - e.presa[0], dz = b - e.presa[1] + (e.presa[2] || 0); e.pts = e.pts.map(([x, z]) => [x + dx, z + dz]); return; }
   e.pts = linha(e.pts, 0.35, (x, z) => (Math.hypot(x - R.x, z - R.z) <= R.r + 1.5 ? [ROTATORIA.x + x - R.x, ROTATORIA.z + z - R.z] : E(x, z)));

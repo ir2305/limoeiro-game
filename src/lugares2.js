@@ -118,10 +118,10 @@ function letrasGrandes(L, texto, y, cor, passo, tam) {
   return tot;
 }
 function pracaDaFonte(cons, cena) {
-  const r = rng(847), X0 = -204, X1 = -146, PASSO = 3, F = 2.3, faixa = [];
+  const r = rng(847), X0 = -204, X1 = -124, PASSO = 3, F = 2.3, faixa = [];
   for (let x = X0; x <= X1 + 0.1; x += PASSO) { // onde a praça começa e acaba em cada fatia: a beira das duas pistas
-    let a = null, b = null; for (let z = 848; z > 788; z -= 0.25) { const d = distRua(x, z); if (d > F) { if (b === null) b = z; a = z; } else if (b !== null) break; }
-    if (a !== null && b - a > 3) faixa.push([x, Math.max(a, 794), b]);
+    let a = null, b = null; for (let z = 837; z > 780; z -= 0.25) { const d = distRua(x, z); if (d > F) { if (b === null) b = z; a = z; } else if (b !== null) break; }
+    if (a !== null && b - a > 3) faixa.push([x, Math.max(a, 782), b]);
   }
   const Y = (x) => -0.16 - (x - X0) * 0.0068; let ymax = 0; for (const [x, a, b] of faixa) for (let z = a; z <= b; z += 2) ymax = Math.max(ymax, alturaTerreno(x, z) - Y(x)); const alt = (x) => Y(x) + ymax + 0.06;
   // piso de pedra clara com faixas: tampo e saia
@@ -157,7 +157,7 @@ function pracaDaFonte(cons, cena) {
       if (i < 6) { const m = a + 0.1, y2 = y + 2.8; for (const R of [R0, R0 + 0.75, R0 + 1.5, R0 + 2.2]) cons.add(C, '#7a4d30', cx + Math.cos(m) * R, y2, cz + Math.sin(m) * R, { sx: 0.1, sy: 0.13, sz: R * 0.205, ry: -m }); if (i % 2 === 0) { const px = cx + Math.cos(m) * (R0 + 1.5), pz = cz + Math.sin(m) * (R0 + 1.5); cons.add(C, '#8a5a38', px, y + 0.42, pz, { sx: 0.5, sy: 0.08, sz: 1.5, ry: -m }); for (const s of [-0.55, 0.55]) cons.add(C, '#5b5f63', px - Math.sin(m) * s, y - 0.05, pz + Math.cos(m) * s, { sx: 0.42, sy: 0.5, sz: 0.08, ry: -m }); addCaixa(px - 0.4, pz - 0.6, px + 0.4, pz + 0.6); }
         else { const px = cx + Math.cos(m) * (R0 + 2.9), pz = cz + Math.sin(m) * (R0 + 2.9), y3 = alt(px); cons.add(PECA.tambor, ['#e8722c', '#2aa7a0', '#d8a72a'][(i >> 1) % 3], px, y3 - 0.05, pz, { sx: 0.42, sy: 0.6, sz: 0.42 }); cons.add(FOLHAGEM[1], '#86a552', px, y3 + 0.5, pz, { sx: 0.55, sy: 0.7, sz: 0.55, mat: 'copa' }); addCaixa(px - 0.35, pz - 0.35, px + 0.35, pz + 0.35); } } } }
   // areninha de vôlei: caixa de areia, rede e alambrado
-  { const x = -154.4, [a, b] = lim(-159), z = (Math.max(a, lim(-150)[0]) + Math.min(b, lim(-150)[1])) / 2, y = alt(x) + 0.04, sx = 11, sz = 19, L = local(cons, x, y, z, 0);
+  { const x = -136, [a, b] = lim(-142), z = (Math.max(a, lim(-130)[0]) + Math.min(b, lim(-130)[1])) / 2, y = alt(x) + 0.04, sx = 11, sz = 19, L = local(cons, x, y, z, 0);
     L(C, '#cdbf9e', 0, -0.4, 0, { sx: sx + 0.5, sy: 0.5, sz: sz + 0.5 }); L(C, '#ead8a8', 0, -0.36, 0, { sx, sy: 0.52, sz }); for (const [lx, lz, q, w] of [[-4, 0, 0.07, 16], [4, 0, 0.07, 16], [0, -8, 8, 0.07], [0, 8, 8, 0.07]]) L(C, '#2f6fb3', lx, 0.155, lz, { sx: q, sy: 0.02, sz: w });
     for (const s of [-1, 1]) { L(PECA.cilindroFino, '#e8b93a', s * 4.7, 0, 0, { sx: 0.07, sy: 2.6, sz: 0.07 }); addCaixa(x + s * 4.7 - 0.12, z - 0.12, x + s * 4.7 + 0.12, z + 0.12); } for (const h of [1.55, 2.45]) L(C, '#f4f4f0', 0, h, 0, { sx: 9.4, sy: 0.07, sz: 0.03 }); for (let k = -4.5; k <= 4.5; k += 0.45) L(C, '#2b2d30', k, 1.6, 0, { sx: 0.02, sy: 0.88, sz: 0.02, det: true }); for (const h of [1.85, 2.15]) L(C, '#2b2d30', 0, h, 0, { sx: 9.4, sy: 0.02, sz: 0.02, det: true });
     const X = sx / 2 + 0.25, Z = sz / 2 + 0.25; for (const s of [-1, 1]) { for (let k = -Z; k <= Z + 0.01; k += Z / 3) L(PECA.cilindroFino, '#4d86a8', s * X, -0.1, k, { sx: 0.05, sy: 4, sz: 0.05 }); for (const h of [0.1, 1.3, 2.6, 3.85]) L(C, '#4d86a8', s * X, h, 0, { sx: 0.04, sy: 0.04, sz: Z * 2 }); for (let k = -Z; k < Z; k += 0.8) L(C, '#93a4ad', s * X, 0, k, { sx: 0.015, sy: 3.85, sz: 0.015, det: true }); if (s > 0) addCaixa(x + X - 0.08, z - Z, x + X + 0.08, z + Z); else { addCaixa(x - X - 0.08, z - Z, x - X + 0.08, z - 1.3); addCaixa(x - X - 0.08, z + 1.3, x - X + 0.08, z + Z); }
@@ -232,4 +232,4 @@ export function dispensario(cons, cena, r, fachada) {
   return true;
 }
 
-export function criarLugares2(cena, cons) { campoFlorestal(cons, cena); velho(() => { const c = cenaDe(cena); em([243, 260, 346, 365], () => demacia(cons, c)); em([-205, -147, 793, 842], () => pracaDaFonte(cons, c)); }); void coroaDePalmeira; }
+export function criarLugares2(cena, cons) { campoFlorestal(cons, cena); velho(() => { const c = cenaDe(cena); em([243, 260, 346, 365], () => demacia(cons, c)); em([-205, -147, 793, 842], () => pracaDaFonte(cons, c), null, { q: [-168, 1094] }); }); void coroaDePalmeira; }

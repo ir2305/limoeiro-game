@@ -7,7 +7,7 @@ import { addCaixa, bate, livre, livreGirado, reservar } from './colisao.js';
 import { distRua, ESTRADAS } from './estradas.js';
 import { fachada, lado } from './ruasreais.js';
 import { casaDeMuro } from './quadras.js';
-import { arvoreRedonda, coqueiro, moita, nim } from './plantas.js';
+import { arvoreRedonda, coqueiro, flores, moita, nim } from './plantas.js';
 import { letreiro } from './placas.js';
 import { registrarLampada } from './luzes.js';
 import { sombraCasa } from './sombras.js';
@@ -75,7 +75,7 @@ const LADOS = {
   'AJ L': [
     [40, 60, '#d9b26f', '-p---', { teto: 'oitao', queda: 2.4, faixa: '#ecebe6', altFaixa: 2.3, d: 17, mofo: 1 }], [60.5, 76, '#e9e8e2', '-G-G', { platibanda: 0.6, mofo: 1 }], [76.5, 95, '#f1f0eb', '', muro('#f1f0eb', { nim: 1, portao: 9, verde: 2 })], [95.5, 105, '#f1efe8', 'jpj', R], [105.5, 112, '#e2793a', 'gp', loja('J CELL', '#f4f4f1', '#1d3a7a', R)], [112.5, 121.5, '#1b1b1d', 'VV/--', loja('BARBEARIA OFFI', '#1b1b1d', '#c99a4a', { cores: ['#1b1b1d', '#a9c4b0'], teto: T, telha: '#7a4a38' })], [122, 131, '#c4252c', 'VG/bj', loja('', '#c4252c', '#ffffff', { teto: T, sacada: [1], cores: ['#c4252c', '#e9d9d2'] })],
     [211, 217, '#a9aeb0', '', muro('#a9aeb0', { alt: 1.2, verde: 2 })], [217.5, 236, '#5fc0b4', '', muro('#5fc0b4', { nim: 1, verde: 1 })],
-    [237, 257, '#eef0ef', 'VjjpjV/jjjjjj', loja(['PREFEITURA MUNICIPAL', 'DE LIMOEIRO DO NORTE'], '#eef0ef', '#1d3a7a', { platibanda: 0.9, pc: 6, murinho: '#9fb58a', alto: 0.6, d: 16, i: '🏛' })], [258, 283, '#7f9a5a', '', muro('#7f9a5a', { alt: 0.8, nim: 1, verde: 5 })],
+    [237, 249.5, '', '', { estPref: 1, d: 30 }], [250, 285.5, '', '', { prefeitura: 1, d: 40, nome: ['PREFEITURA MUNICIPAL'], fundo: '#2a6fb0', i: '🏛' }], // na esquina com a Camilo Brasiliense, de frente para o hospital
     [388, 398, '#4f7fb8', 'jpj', { teto: T, gradil: '#3a5f9a', pc: 4 }], [410, 416.5, '#c4142b', 'V-', loja('BANCO BRADO', '#c4142b', '#ffffff', { platibanda: 1.8 })], [417, 431, '#e9963a', 'GGp', loja('UNI PAR', '#1f2f7a', '#ffffff', { platibanda: 2.6, corPlat: '#1f2f7a', hNome: 1.7 })], [431.5, 436, '#e2612a', 'V', { platibanda: 2 }], [436.5, 446, '#b9685a', 'GV', loja('SALÃO NOVO PERFIL', '#f4f4f1', '#8a2a4a')],
     [446.5, 464, '#e0b455', 'jjpjj', { platibanda: 1.6, grade: '#7a2318', porta: '#8a5a44', mofo: 1, faixa: '#a5624a', altFaixa: 1.3 }], [464.5, 474, '#e9e4d8', 'pj', loja('TEC SEGURANÇA', '#1f4f8f', '#ffffff')], [474.5, 485, '#efe9da', 'gp', R], [485.5, 498, '#cfcac0', 'VV/jjj', loja('ATELIÊ MODAS', '#c4532f', '#ffffff', { platibanda: 1.4, quadro: '#6b2430', hNome: 1.2 })], [498.5, 515, '#f1f1ee', 'gpg', loja('CARTÓRIO 1º OFÍCIO', '#f4f4f1', '#1d3a7a', { platibanda: 1, portao: '#e9e9e6' })],
     [770, 777.5, '#1f50b8', 'G', loja('INSTITUTO VIVALE', '#1f50b8', '#ffffff', { platibanda: 0.6 })], [778, 784, '#7a6a5c', 'G/j', { platibanda: 0.4, mofo: 1 }], [784.5, 803, '#dcccb0', 'GGGG/bjbj', { teto: T, telha: '#7a4a38', sacada: [1], corGrade: '#c9bfa8', portao: '#26282b', azulejo: false }], [803.5, 813, '#e2532a', 'VG', loja(['SHOPPING DO', 'PARA-BRISA'], '#e2532a', '#ffffff', { platibanda: 2, hNome: 1.6 })], [813.5, 832, '#23408f', 'VVV', loja('ATACADÃO DA MADEIRA', '#23408f', '#ffffff', { platibanda: 2, d: 26, hNome: 1.4 })],
@@ -139,8 +139,8 @@ export function criarRuasPrincipais(cena, cons, lojas) {
         for (let i = 0; i < (o.outdoor || 0); i++) { const u = u0 + (i + 0.5) * W / o.outdoor, [a, b] = pt(u, -1.2), h = chao(a, b).h, Q = local(cons, a, h, b, ry); for (const s of [-3, 3]) Q(C, '#4b4f53', s, 0, 0, { sx: 0.18, sy: 5.6, sz: 0.18 }); Q(C, '#5b6066', 0, 2.9, 0.05, { sx: 7.6, sy: 2.9, sz: 0.14 }); const [m, n] = Q.pos(0, 0.15); letreiro(cena, i ? ['SEU ANÚNCIO', 'AQUI'] : ['FEIRA DE LIMOEIRO', 'TODA SEMANA'], m, h + 4.35, n, ry, 7.3, 2.6, i ? { fundo: '#e9e2d6', cor: '#4a2a5a' } : { fundo: '#2f9a4a', cor: '#ffe14a' }); }
         if (o.nim) arv(Math.max(1, Math.round(W / 6.5))); continue;
       }
-      const esp = o.capela ? capela : o.normal ? escolaNormalFrente : o.ruina ? ruina : o.obra ? obra : o.escolaVerde ? escolaVerde : o.quadraNormal ? quadraCoberta : o.posto ? postoVerde : null;
-      if (esp) { esp(cons, cena, r, P, W, d, pt, u0, u1); continue; }
+      const esp = o.capela ? capela : o.normal ? escolaNormalFrente : o.ruina ? ruina : o.obra ? obra : o.escolaVerde ? escolaVerde : o.quadraNormal ? quadraCoberta : o.posto ? postoVerde : o.prefeitura ? prefeitura : o.estPref ? patioPrefeitura : null;
+      if (esp) { esp(cons, cena, r, P, W, d, pt, u0, u1); if (o.nome) lojas.push({ nome: o.nome[0], x: px, z: pz, ry, rua: nome, icone: o.i, cor: o.fundo, tipo: o.nome[0], fuga: 0 }); continue; }
       const pav = pavs.split('/'), n = pav.length, m = pav[0].length, enche = pav.map((v) => { const max = Math.max(1, Math.floor(W / 2.1)); return v.length > max ? v.slice(0, max) : v; });
       const f = fachada(cons, cena, r, { portao: '#a9afb3', platibanda: n > 1 ? 0.7 : 1, telha: ['#c4673f', '#b5573b', '#cf7447'][Math.floor(r() * 3)], corGrade: '#3a3f44', testeira: !!o.nome, ...o, pav: enche.map((v) => v.replace(/c/g, '-')), x: px, z: pz, ry, w: W, d, cor, wNome: o.nome ? Math.min(W - 0.7, 11) : undefined, hNome: o.nome ? o.hNome || (o.nome.length > 1 ? 1.5 : 1.05) : undefined, altNome: o.nome ? (o.pe || 3.2) + (o.hNome ? o.hNome / 2 - 0.25 : 0.25) : undefined }); void m;
       const { L: Q, H, b, f: ff } = f;
@@ -215,6 +215,22 @@ function postoVerde(cons, cena, r, P, w, d) {
   Q(C, '#f1f1ee', w / 2 - 2.4, 0, f - 1.4, { sx: 1.9, sy: 3.6, sz: 0.4 }); Q(C, vd, w / 2 - 2.4, 3.6, f - 1.4, { sx: 2.1, sy: 1.5, sz: 0.45 }); { const [a, b] = Q.pos(w / 2 - 2.4, f - 1.15); letreiro(cena, ['POSTO', 'DO CENTRO'], a, h + 4.35, b, P.ry, 1.9, 1.2, { fundo: '#1f9a5a', cor: '#ffffff' }); addCaixa(a - 0.4, b - 1, a + 0.4, b + 1); }
   reservar(P.x - d / 2, P.z - w / 2, P.x + d / 2, P.z + w / 2); void r;
 }
+
+// Prefeitura: prédio branco de dois andares na esquina, lateral azul para a Cel. Antônio Joaquim, janelas e ar-condicionado
+// para a Camilo Brasiliense, cerca-viva e a fileira de árvores na calçada das duas ruas (foto de março de 2024)
+function prefeitura(cons, cena, r, P, w, d) {
+  const g = d / 2, x0 = P.x - g, x1 = P.x + g, z0 = P.z - w / 2, z1 = P.z + w / 2, h = chao(P.x, P.z).h, bx = (cor, a, b, c, e, y, al, o = {}) => cons.add(C, cor, (a + b) / 2, h + y, (c + e) / 2, { sx: b - a, sy: al, sz: e - c, ...o }), A = x0 + 7, B = x1, D = z0 + 2, E = z1 - 6.5, H = 7.2, br = '#eef0ee', az = '#5b9bd0';
+  bx('#cfcabd', x0, x1, z0, z1, -0.3, 0.42); bx(br, A, B, D, E, 0, H); bx(az, A - 0.12, A, D, E, 0, H); bx('#d6d9d8', A - 0.3, B + 0.2, D - 0.2, E + 0.3, H, 0.45); bx('#dfe2e0', A, B, E, E + 0.5, 3.45, 0.3);
+  for (const y of [1.1, 4.6]) { for (let x = A + 1.6; x < B - 2.6; x += 3.7) { bx('#2b3a46', x, x + 2.5, E, E + 0.07, y, 1.35, { mat: 'vidro' }); bx('#f7f7f5', x + 1.2, x + 1.3, E + 0.05, E + 0.1, y, 1.35); if (r() < 0.5) bx('#f1f1ee', x + 0.6, x + 1.5, E, E + 0.42, y - 0.75, 0.55); } }
+  bx('#e9ebea', A + 12, A + 19, E - 0.1, E + 2.6, 0, 0.16); bx(az, A + 12, A + 19, E, E + 2.8, 3, 0.35); for (const x of [A + 12.3, A + 18.7]) { bx(br, x - 0.18, x + 0.18, E + 2.3, E + 2.66, 0, 3); addCaixa(x - 0.2, E + 2.3, x + 0.2, E + 2.7); } bx('#1f2a33', A + 13.4, A + 17.6, E + 0.02, E + 0.12, 0.1, 2.7, { mat: 'vidro' });
+  letreiro(cena, ['PREFEITURA MUNICIPAL', 'DE LIMOEIRO DO NORTE'], A + 15.5, h + 6.5, E + 0.14, 0, 9, 1.2, { fundo: br, cor: '#1d3a7a' }); letreiro(cena, ['PREFEITURA', 'LIMOEIRO DO NORTE'], A - 0.2, h + 5, (D + E) / 2, -Math.PI / 2, 9, 2, { fundo: '#5b9bd0', cor: '#ffffff' });
+  addCaixa(A - 0.1, D, B, E); sombraCasa((A + B) / 2, (D + E) / 2, B - A, E - D, 0);
+  for (const [a, b, c, e] of [[x0 + 1, x0 + 2.2, z0, z1 - 1], [x0 + 1, A + 11.4, z1 - 2.2, z1 - 1], [A + 19.6, x1, z1 - 2.2, z1 - 1]]) { bx('#3f7a34', a, b, c, e, 0, 0.95, { mat: 'copa' }); addCaixa(a, c, b, e); } for (const [x, z] of [[x0 + 4.3, z0 + 5], [x0 + 4.3, z0 + 14], [x0 + 4.3, z1 - 5]]) arvoreRedonda(cons, x, z, r, 0.8, h + 0.1); flores(cons, '#d8352a', A + 4, h + 0.2, z1 - 3.4, 1.2);
+  for (let z = z0 + 2; z < z1; z += 6) if (distRua(x0 - 1.1, z) > 0.3 && !bate(x0 - 1.1, z, 0.4)) nim(cons, x0 - 1.1, z, r, h); for (let x = x0 + 5; x < x1; x += 6.5) if (Math.abs(x - A - 15.5) > 3 && distRua(x, z1 + 0.8) > 0.3) nim(cons, x, z1 + 0.8, r, h);
+  { const [x, z] = [x0 + 4.5, z0 + 9.5]; for (const [k, c] of [[-1.2, '#1f9a48'], [0, '#e8c34a'], [1.2, '#2a5fa8']]) { cons.add(PECA.cilindroFino, '#d5d7d6', x, h, z + k, { sx: 0.05, sy: 7, sz: 0.05 }); cons.add(C, c, x + 0.75, h + 5.7, z + k, { sx: 1.4, sy: 0.95, sz: 0.04 }); } }
+  reservar(x0 - 1, z0, x1, z1 + 2);
+}
+function patioPrefeitura(cons, cena, r, P, w, d) { const g = d / 2, h = chao(P.x, P.z).h, x0 = P.x - g, x1 = P.x + g; cons.add(C, '#a9a59a', P.x, h - 0.3, P.z, { sx: d, sy: 0.4, sz: w }); for (let x = x0 + 4; x < x1; x += 2.8) cons.add(C, '#efeee8', x, h + 0.105, P.z - w / 2 + 3, { sx: 0.1, sy: 0.01, sz: 5 }); cons.add(C, '#eceae2', P.x, h, P.z - w / 2 + 0.1, { sx: d, sy: 2.2, sz: 0.2, mat: 'reboco' }); addCaixa(x0, P.z - w / 2, x1, P.z - w / 2 + 0.25); for (const x of [x0 + 5, x0 + 14, x0 + 23]) arvoreRedonda(cons, x, P.z + w / 2 - 1.6, r, 0.85, h); reservar(x0, P.z - w / 2, x1, P.z + w / 2); void cena; }
 
 // ---------- quarteirão da rodoviária: praça do lado da Cel. José Nunes e o gramado com vagas do lado da João Maria ----------
 function praca(cena, cons, r) {

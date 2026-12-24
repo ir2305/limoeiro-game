@@ -80,4 +80,4 @@ function lojasDoLeste(cons, cena) {
 }
 void alturaTerreno; void palmeira;
 
-export function criarLugares5(cena, cons) { velho(() => { const c = cenaDe(cena); em([-87, -49.5, 488, 584], () => lojasDoOeste(cons, c), [-44.3, 481.5]); em([-37, -3, 489, 586], () => lojasDoLeste(cons, c), [-44.3, 481.5]); }); }
+export function criarLugares5(cena, cons) { velho(() => { const c = cenaDe(cena); em([-87, -49.5, 488, 584], () => lojasDoOeste(cons, c), null, { q: [-2.4, 643.5] }); em([-37, -3, 489, 586], () => lojasDoLeste(cons, c), [-44.3, 481.5]); }); }
