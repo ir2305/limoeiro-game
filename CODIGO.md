@@ -188,3 +188,7 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `duasrodas.js`: moto `esportiva` (uma na Matriz, x -17,9 z 23,9). `new Veiculo(..., estilo)`.
 - `primeira.js` `atras`: bancos, carroceria e o que fica atrás do motorista; `passageiros`: gente sentada congelada numa malha (`assar`).
 - `missoes.js` `entrega`: fases `fe` 0 vindo, 1 chega, 2 pega, 3 paga; `g.ir`, `g.leva`, `g.espera` movem o cliente.
+
+## Parte 42
+- La Chefia na esquina oeste da Clóvis com a Nair Holanda (144,8; 504), do outro lado da rua do Posto Imperial (181; 506,5). `galpoes` em pizzarias.js: galpões brancos de porta de enrolar para o oeste e boxes de bloco na Nair Holanda.
+- Escala medida: as distâncias do jogo são de 42% a 62% das reais (Matriz-Rodoviária: 310 m no jogo, 707 m de verdade).

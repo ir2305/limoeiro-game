@@ -13,7 +13,7 @@ const C = PECA.caixa, Y0 = 4;
 // porta = onde pisa para entrar; fora = para onde olha quando sai; sala = centro da sala por dentro
 export const LANCHONETES = {
   hey: { nome: 'Hey! Burguer', porta: [-19.3, 343.7], olhar: Math.PI, sala: [2400, 2400], comida: 'hambúrguer', cores: { par: '#1b1b1c', det: '#e8dcc0', piso: '#5b4a3c', mesa: '#8a5a34', cad: '#1f2022', balcao: '#262627' } },
-  chefia: { nome: 'La Chefia Pizzaria', porta: [207, 489.6], olhar: Math.PI, sala: [2440, 2400], comida: 'pizza', cores: { par: '#7a2438', det: '#f4efe2', piso: '#7d6a52', mesa: '#a9713f', cad: '#7a4a28', balcao: '#3a2a2c' } },
+  chefia: { nome: 'La Chefia Pizzaria', porta: [144.8, 494.4], olhar: Math.PI, sala: [2440, 2400], comida: 'pizza', cores: { par: '#7a2438', det: '#f4efe2', piso: '#7d6a52', mesa: '#a9713f', cad: '#7a4a28', balcao: '#3a2a2c' } },
   forno: { nome: 'Pizzaria Fornalha', porta: [521, 149.6], olhar: 0, sala: [2480, 2400], comida: 'pizza', cores: { par: '#e9d7b8', det: '#c2502c', piso: '#8c7a62', mesa: '#9a6236', cad: '#8a5430', balcao: '#b5502f' } },
 };
 
@@ -22,9 +22,9 @@ function mesa(L, x, z, cor, cad, y = 0) {
   for (const [a, b, g] of [[0, 0.85, 0], [0, -0.85, 1]]) { L(C, cad, x + a, y + 0.42, z + b, { sx: 0.44, sy: 0.05, sz: 0.42 }); L(C, cad, x + a, y + 0.45, z + b + (g ? -0.2 : 0.2), { sx: 0.44, sy: 0.5, sz: 0.05 }); for (const s of [-0.18, 0.18]) L(C, cad, x + a + s, y, z + b, { sx: 0.05, sy: 0.44, sz: 0.38 }); }
 }
 
-// La Chefia: galpão de estrutura preta aberto na frente, parede vinho, vidro, jardim e mesas de madeira (na Clóvis Alexandrino, colada no posto da esquina)
+// La Chefia: galpão de estrutura preta aberto na frente, parede vinho, vidro, jardim e mesas de madeira (na esquina da Clóvis com a Nair Holanda, do outro lado da rua do posto)
 function fachadaChefia(cons, cena, r) {
-  const x = 207, z = 499.2, ry = Math.PI, W = 17, D = 15, h = chao(x, z).h, L = local(cons, x, h, z, ry), f = D / 2, pr = '#26272a', vi = '#7a2438';
+  const x = 144.8, z = 504, ry = Math.PI, W = 17, D = 15, h = chao(x, z).h, L = local(cons, x, h, z, ry), f = D / 2, pr = '#26272a', vi = '#7a2438';
   reservar(x - W / 2, z - D / 2 - 1, x + W / 2, z + D / 2);
   L(C, '#b7ab97', 0, -0.35, 0, { sx: W, sy: 0.43, sz: D }); PLATAFORMAS.push({ x0: x - W / 2, x1: x + W / 2, z0: z - D / 2, z1: z + D / 2, y: h + 0.08 });
   L(C, vi, 0, 0, -3.4, { sx: W, sy: 5.2, sz: 8 }); L(C, '#8f979c', 0, 5.2, 0, { sx: W + 0.6, sy: 0.28, sz: D + 1, mat: 'metal' });
@@ -35,6 +35,27 @@ function fachadaChefia(cons, cena, r) {
   for (const [a, b] of [[-5.4, 4.6], [-1.8, 4.6], [1.8, 2.6], [5.4, 4.6], [-3.6, 2.2]]) { mesa(L, a, b, '#a9713f', '#7a4a28', 0.08); const [px, pz] = L.pos(a, b); addCaixa(px - 0.5, pz - 0.5, px + 0.5, pz + 0.5); }
   for (const s of [-1, 1]) { L(C, '#6b5a44', s * 7.2, 0, f - 1.1, { sx: 1.8, sy: 0.6, sz: 1 }); const [px, pz] = L.pos(s * 7.2, f - 1.1); moita(cons, px, pz, r); for (let k = 0; k < 9; k++) L(PECA.bola, ['#c62828', '#2a8f4a', '#f4f4f0'][k % 3], s * (3.1 - (k > 5 ? (k - 5) * 0.35 : 0)), 0.5 + Math.min(k, 6) * 0.5, f - 0.45, { sx: 0.24, sy: 0.27, sz: 0.24 }); } // arco de bolas
   addCaixaGirada(...L.pos(0, -3.4), W, 8, ry); sombraCasa(x, z, W, D, ry); registrarLampada(...(([a, b]) => [a, h + 4.4, b])(L.pos(0, 4)));
+}
+
+// galpões ao lado da La Chefia, voltando pela Clóvis: parede branca, portas de enrolar, um aberto e a loja de pneus na ponta; pátio de pedra na frente
+function galpoes(cons, cena) {
+  const x0 = 102, x1 = 135.6, zf = 497, zt = 513, cx = (x0 + x1) / 2, W = x1 - x0, D = zt - zf, h = chao(cx, 505).h, L = local(cons, cx, h, (zf + zt) / 2, Math.PI), f = D / 2, n = 7, v = W / n, br = '#e9e8e4', cz = '#7d8287';
+  reservar(x0 - 0.3, 489.4, 154, zt + 0.5);
+  L(C, '#a79c8b', 0, -0.35, f + 3.6, { sx: W, sy: 0.5, sz: 7 }); PLATAFORMAS.push({ x0, x1, z0: zf - 7.1, z1: zf, y: h + 0.15 });
+  { const c = local(cons, 144.8, h, 493.2, Math.PI); c(C, '#a79c8b', 0, -0.35, 0, { sx: 18.2, sy: 0.5, sz: 6.6 }); PLATAFORMAS.push({ x0: 135.7, x1: 153.9, z0: 489.9, z1: 496.5, y: h + 0.15 }); }
+  L(C, '#b9b6ae', 0, 0, -f + 0.15, { sx: W, sy: 5.6, sz: 0.3 }); for (const s of [-1, 1]) L(C, '#a9a69e', s * (W / 2 - 0.15), 0, 0, { sx: 0.3, sy: 5.6, sz: D }); L(C, '#8f979c', 0, 5.3, -0.2, { sx: W, sy: 0.2, sz: D - 0.4, mat: 'metal' });
+  L(C, br, 0, 4, f - 0.15, { sx: W, sy: 2, sz: 0.3 }); for (let k = 0; k <= n; k++) L(C, br, -W / 2 + k * v + (k ? k === n ? -0.2 : 0 : 0.2), 0, f - 0.15, { sx: 0.4, sy: 4, sz: 0.34 });
+  for (let k = 0; k < n; k++) { // k cresce da La Chefia para longe
+    const a = -W / 2 + (k + 0.5) * v; if (k === 2) { L(C, '#2a2c2f', a, 0.05, f - 5, { sx: v - 0.4, sy: 3.9, sz: 0.1 }); continue; }
+    if (k >= 5) { L(C, '#22303a', a, 0.05, f - 0.5, { sx: v - 0.4, sy: 3.9, sz: 0.08, mat: 'vidro' }); for (let q = 0; q < 4; q++) L(PECA.cilindro, '#1b1b1d', a - 1.4 + q * 0.95, 0.06, f + 0.5, { sx: 0.66, sy: 0.22 * (1 + q % 3), sz: 0.66 }); continue; }
+    L(C, cz, a, 0.05, f - 0.3, { sx: v - 0.4, sy: 3.95, sz: 0.08, mat: 'metal' }); for (let q = 1; q < 13; q++) L(C, '#696e73', a, q * 0.3, f - 0.25, { sx: v - 0.4, sy: 0.03, sz: 0.03, det: true });
+  }
+  const ap = W / 2 - v; L(C, '#1d3f8a', ap, 4.15, f + 0.03, { sx: v * 2 - 0.2, sy: 1.5, sz: 0.12 }); { const [px, pz] = L.pos(ap, f + 0.11); letreiro(cena, ['PNEUS DO VALE'], px, h + 4.9, pz, Math.PI, v * 2 - 1.2, 1, { fundo: '#1d3f8a', cor: '#ffd23f' }); }
+  addCaixa(x0, zf, x1, zt); sombraCasa(cx, (zf + zt) / 2, W, D, 0);
+  // boxes de bloco cinza na Nair Holanda, atrás da pizzaria
+  const bx = 150, b0 = 514.5, b1 = 529, hb = chao(bx, 521).h, B = local(cons, bx, hb, (b0 + b1) / 2, Math.PI / 2), w = b1 - b0; reservar(145, b0 - 0.4, 154.4, b1 + 0.4);
+  B(C, '#96948e', 0, 0, -1.6, { sx: w, sy: 3.4, sz: 4.4 }); B(C, '#a3a19a', 0, 3.1, 1.6, { sx: w + 0.2, sy: 0.55, sz: 3.6 }); for (let k = 0; k <= 4; k++) B(C, '#a3a19a', -w / 2 + 0.15 + k * (w - 0.3) / 4, 0, 3.1, { sx: 0.3, sy: 3.1, sz: 0.3 });
+  addCaixaGirada(...B.pos(0, -1.6), w, 4.4, Math.PI / 2); for (let k = 0; k <= 4; k++) { const [px, pz] = B.pos(-w / 2 + 0.15 + k * (w - 0.3) / 4, 3.1); addCaixa(px - 0.2, pz - 0.2, px + 0.2, pz + 0.2); } sombraCasa(bx, (b0 + b1) / 2, 8, w, 0);
 }
 
 // Fornalha: pátio claro com mesas de madeira, colunas vermelhas, telheiro laranja e o forno de tijolo aparecendo
@@ -82,4 +103,4 @@ function sala(cons, cena, id, r) {
   void r;
 }
 export const ALTURA_SALA = Y0;
-export function criarPizzarias(cena, cons) { const r = rng(515); fachadaChefia(cons, cena, r); fachadaFornalha(cons, cena, r); for (const id of Object.keys(LANCHONETES)) sala(cons, cena, id, r); }
+export function criarPizzarias(cena, cons) { const r = rng(515); fachadaChefia(cons, cena, r); galpoes(cons, cena); fachadaFornalha(cons, cena, r); for (const id of Object.keys(LANCHONETES)) sala(cons, cena, id, r); }

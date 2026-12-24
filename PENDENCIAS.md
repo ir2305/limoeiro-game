@@ -200,3 +200,7 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 - [x] Forma das ruas do João XXIII, Pitombeira e Populares.
 - [ ] Evaristo Gadelha da Remígio até o Campo Florestal: a forma está certa, falta fazer as casas pelas fotos da rua.
 - [ ] Som: se ele quiser, trocar pelo áudio da moto dele gravada (parada, acelerando, freando).
+
+## Mapa mais parecido com o real, por partes (24/12, esperando ele escolher)
+- Manter o tamanho e acertar forma, ângulo e quadras: 1) Clóvis/Brotolândia/Socorro, 2) Centro de novo, 3) Limoeirinho e Bom Jesus, 4) Roçado e Boa Fé, 5) saídas e Cidade Alta.
+- Tamanho real = dobro para cada lado, 4 vezes a área: não recomendado no celular.
