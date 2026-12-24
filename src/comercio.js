@@ -46,7 +46,7 @@ export function criarComercio(cena, cons) {
       for (const [fw, dd] of [[1, D], [0.82, 10], ...(q.o.ex.prio ? [[0.7, 8]] : [])]) {
         const w = q.w * fw, d = dd;
         for (let k = 0; k < (q.o.ex.prio ? 150 : 90) && !ok; k++) {
-          const u = q.v + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.7; if (u - w / 2 < min || u + w / 2 > max) continue; const p = naRua(q.e, u); if (!p) continue;
+          const u = q.v + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.7; if (Math.abs(u - q.u) > (q.o.ex.prio > 1 ? 80 : q.o.ex.prio ? 45 : 32)) continue; if (u - w / 2 < min || u + w / 2 > max) continue; const p = naRua(q.e, u); if (!p) continue;
           let nx = -p.dz, nz = p.dx; const f = q.lado === 'O' ? -nx : q.lado === 'L' ? nx : q.lado === 'N' ? -nz : nz; if (f < 0) { nx = -nx; nz = -nz; }
           const off = q.e.w / 2 + 2.3 + d / 2, x = p.x + nx * off, z = p.z + nz * off, ry = Math.atan2(-nx, -nz), c = Math.cos(ry), s2 = Math.sin(ry);
           if (!livreGirado(x, z, w, d, ry, 0.03)) continue; let bom = true;

@@ -38,7 +38,7 @@ export const BAIRROS = [
 export const URBANOS = BAIRROS.map((b) => b.nome).filter((n) => !/Ilha|Barragem|Bom Jesus/.test(n));
 // bairros mais simples (casas menores, muita sem reboco) e os mais novos, com muito terreno vazio
 const SIMPLES = ['Luís Alves (Roçado)', 'Bom Nome', 'Boa Fé', 'Populares', 'Cidade Alta', 'Antônio Holanda'];
-const VAZIO = { 'Cidade Alta': 0.14, 'Antônio Holanda': 0.18, 'Bom Nome': 0.22, 'Populares': 0.2, 'Boa Fé': 0.3, 'Monsenhor Otávio': 0.24, 'João XXIII': 0.12, 'Socorro': 0.36, 'Limoeirinho': 0.12, 'Brotolândia': 0.2, 'Pitombeira': 0.16, 'Santa Luzia': 0.12, 'Luís Alves (Roçado)': 0.1 };
+const VAZIO = { 'Cidade Alta': 0.14, 'Antônio Holanda': 0.18, 'Bom Nome': 0.22, 'Populares': 0.2, 'Boa Fé': 0.3, 'Monsenhor Otávio': 0.24, 'João XXIII': 0.02, 'Socorro': 0.36, 'Limoeirinho': 0.12, 'Brotolândia': 0.2, 'Pitombeira': 0.16, 'Santa Luzia': 0.12, 'Luís Alves (Roçado)': 0.1 };
 
 // distância (com sinal) para dentro da Av. do Contorno: até onde a cidade vai no leste
 const CIDADE = [...CONTORNO, [-110, -645], [-110, 475], [-262, 475], [-262, 930]];
@@ -337,7 +337,6 @@ export function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx, nomeLoj
 // Coloca casas dos dois lados de cada rua
 function casas(cons, cena) {
   const r = rng(77);
-  let loja = 0;
   for (const e of ESTRADAS) {
     if (e.tipo === 'terra' || e.tipo === 'calcamento' || e.anel) continue;
     for (let i = 0; i < e.pts.length - 1; i++) {
@@ -350,7 +349,7 @@ function casas(cons, cena) {
         while (t < L - 2) {
           const px = ax + dx * t, pz = az + dz * t;
           const bairro = bairroEm(px, pz);
-          const centro = bairro === 'Centro';
+          const centro = bairro === 'Centro', colado = bairro === 'João XXIII' || bairro === 'Santa Luzia'; // casa colada na outra, como no satélite
           // lotes compridos, como os de verdade: a casa vai até o fundo do quintal
           const w = centro ? 7 + r() * 5 : 7 + r() * 3.5;
           const d = centro ? 13.5 + r() * 3.5 : 11 + r() * 5;
@@ -372,14 +371,14 @@ function casas(cons, cena) {
           }
           if (ok && !livreGirado(cx, cz, w, d, ry, 0.03)) ok = false;
           if (ok) {
-            const comercio = (centro && r() < 0.55) || (e.tipo === 'avenida' && r() < (rural ? 0.15 : 0.4));
+            const comercio = centro ? r() < 0.34 : e.tipo === 'avenida' && r() < (rural ? 0.15 : 0.12); // porta de enrolar fechada, sem placa
             if (!centro && !comercio && r() < (VAZIO[bc] || 0)) { t += w + 1; continue; } // terreno vazio (só mato)
             const est = rural ? null : sortearEstilo(centro ? 'centro' : SIMPLES.includes(bc) ? 'simples' : 'medio', comercio, r);
-            casa(cons, cx, cz, ry, w, d, r, comercio, cena, comercio && r() < 0.45 ? loja++ : -1, null, null, est);
+            casa(cons, cx, cz, ry, w, d, r, comercio, cena, -1, null, null, est); // sem nome: comércio só o que existe de verdade (comercio.js)
             // nim podado na calçada, na frente da casa (quase toda rua daqui tem)
             if (!rural && r() < (centro ? (comercio ? 0.14 : 0.3) : 0.36)) { const k = w * (r() < 0.5 ? 0.12 : 0.88), tx = px + dx * k + nx * lado * (e.w / 2 + 1.35), tz = pz + dz * k + nz * lado * (e.w / 2 + 1.35); if (t + k < L - 7 && livre(tx - 0.6, tz - 0.6, tx + 0.6, tz + 0.6, 0) && !pertoDeOutra(tx, tz, e, 3)) nim(cons, tx, tz, r, chao(tx, tz).h); }
           }
-          t += centro && !ok ? 2.2 : w + (centro ? 0.1 : rural ? (ok ? 30 + r() * 60 : 0.3) : r() < 0.25 ? 2.5 + r() * 3 : 0.3);
+          t += centro && !ok ? 2.2 : w + (centro ? 0.1 : rural ? (ok ? 30 + r() * 60 : 0.3) : !colado && r() < 0.25 ? 2.5 + r() * 3 : colado ? 0.15 : 0.3);
         }
       }
     }
@@ -545,9 +544,9 @@ function sitio(cons, cena) {
 }
 
 // propagandas pintadas no muro e pichações: um atlas de textura e uma malha só
-const ANUNCIOS = [['DISK GÁS', 'ENTREGA RÁPIDA', '#1d4e89', '#ffffff'], ['AÇAÍ DO ZÉ', 'NA TIGELA', '#5a189a', '#ffd60a'], ['MOTO TÁXI', 'PONTO DA PRAÇA', '#ffd60a', '#111111'],
-  ['VENDE-SE', 'TRATAR AQUI', '#ffffff', '#c1121f'], ['CONSERTO DE', 'CELULAR', '#2a9d8f', '#ffffff'], ['FORRÓ', 'SÁBADO NO CLUBE', '#c1121f', '#ffd60a'],
-  ['ÁGUA MINERAL', 'DISK ENTREGA', '#48cae4', '#03045e'], ['ALUGA-SE', 'QUARTO', '#ffffff', '#1d4e89']];
+const ANUNCIOS = [['VENDE-SE', 'ESTA CASA', '#1d4e89', '#ffffff'], ['NÃO JOGUE', 'LIXO AQUI', '#5a189a', '#ffd60a'], ['NÃO ESTACIONE', 'GARAGEM', '#ffd60a', '#111111'],
+  ['VENDE-SE', 'TRATAR AQUI', '#ffffff', '#c1121f'], ['CUIDADO', 'CÃO BRAVO', '#2a9d8f', '#ffffff'], ['FORRÓ', 'SÁBADO NO CLUBE', '#c1121f', '#ffd60a'],
+  ['ESTE TERRENO', 'TEM DONO', '#48cae4', '#03045e'], ['ALUGA-SE', 'QUARTO', '#ffffff', '#1d4e89']];
 const PICHOS = ['LDN', 'CA 26', 'JAGUA', 'ZÉ ♥ ANA', 'ROÇADO', 'BN CREW', 'VALE', 'BANABUIÚ'];
 function texturaPinturas() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const g = c.getContext('2d');

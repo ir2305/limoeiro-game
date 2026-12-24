@@ -196,3 +196,11 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 ## Parte 43
 - `quadras.js` + `dadosquadras.js`: casas, muros e terrenos vazios no lugar de verdade (Brotolândia e Socorro, x 24 a 231, z 488 a 831). Gerado por `ferramentas/quadras.py` (pixel da imagem de satélite z19 -> jogo, `qd.py`). `quadraPronta` impede casa sorteada. Tipos: `f` (fachada), `muro`, `galpao`, `chacara`.
 - Ruas de barro (`barro` = cor): José Osterne da Clóvis para baixo, Climério, Valderez, Antônio de Castro, Cândido Olímpio e Erbas Cavalcante. Chão verde nessa parte.
+
+## Parte 44
+- `dadoscomercio.js`: 3ª leva (196 pontos reais, `ferramentas/com3.py`). `bairros.js` não inventa mais nome de loja; porta de enrolar sorteada fica sem placa. `comercio.js` não empurra loja a mais de 32 m (45/80 com prioridade): melhor ficar de fora do que no lugar errado.
+- `quadras.js`: 5º campo do terreno = fica vazio (reservado das casas sorteadas).
+- `policia.js` `crime(p)`: menos de 1 ponto não gera ligação e esfria (0,05/s). Bater em carro comum = nada. Viatura: só pancada forte.
+- `veiculos.js`: moto com mais aderência (23), alivia o motor na curva fechada e fecha a curva com ○/Espaço.
+- `onibus.js`: porta na direita, caminho de entrada, corredor (`noBus` em main.js; C / botão CORREDOR).
+- main.js `escapar()`: tiro no escape (F, clique ou TIRO na moto); som em `som.tiroEscape`.

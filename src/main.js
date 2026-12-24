@@ -17,6 +17,7 @@ import { criarLugares4, enfeitarCidadeAlta } from './lugares4.js';
 import { criarEvaristo } from './evaristo.js';
 import { vaga, criarVagas } from './vagas.js';
 import { criarPrimeira } from './primeira.js';
+import { PORTA_BUS, noCaminho, andarNoCorredor, lugarNoBus } from './onibus.js';
 import { criarSamu, vestirAmbulancia } from './samu.js';
 import { criarMarcasDePneu } from './marcaspneu.js';
 import { criarLugares5 } from './lugares5.js';
@@ -354,7 +355,7 @@ async function iniciar(salvo) {
     cena.add(bike.modelo); veiculos.push(bike);
     const p = criarPessoa();
     const qc = pedestres.adicionarSolto(p, x, y + 0.9, z, vx * 0.8 + (Math.random() - 0.5) * 2, vz * 0.8 + (Math.random() - 0.5) * 2, 3 + Math.min(3, vel * 0.12));
-    if (vel > 7) { qc.vida -= (vel - 5) * 7; if (qc.vida <= 0) qc.morto = true; qc.arrasta = 0.5; pedestres.ganchos.aoFerir?.(qc, vx, vz, Math.min(1.7, vel / 12)); if (emVeiculo && Math.hypot(emVeiculo.pos.x - x, emVeiculo.pos.z - z) < 6) policia.crime(qc.morto ? 3 : 1, qc.morto ? 'morte' : 'agressao', qc); }
+    if (vel > 7) { qc.vida -= (vel - 5) * 7; if (qc.vida <= 0) qc.morto = true; qc.arrasta = 0.5; pedestres.ganchos.aoFerir?.(qc, vx, vz, Math.min(1.7, vel / 12)); if (emVeiculo && Math.hypot(emVeiculo.pos.x - x, emVeiculo.pos.z - z) < 6) policia.crime(qc.morto ? 1.5 : vel > 11 ? 0.5 : 0.2, qc.morto ? 'morte' : 'agressao', qc); }
     c.bike = bike;
   });
 
@@ -365,10 +366,10 @@ async function iniciar(salvo) {
   // vida do veículo (como no San Andreas): aguenta várias batidas; fumaça branca < 60, preta < 35,
   // pega fogo com 15 ou menos e explode alguns segundos depois (dá tempo de pular fora)
   const vidaMaxV = (v) => (v.spec.caminhao ? 160 : v.tipo === 'moto' ? 60 : 100);
-  function danificar(v, dano, P) {
+  function danificar(v, dano, P, culpaMinha = false) {
     if (v.explodiu || v.tipo === 'bicicleta') return;
     v.vida = (v.vida ?? vidaMaxV(v)) - dano;
-    if (v.pol && v.pol.ativo && P) policia.crime(0.6, 'policial');
+    if (v.pol && v.pol.ativo && P) policia.crime(0.6, 'policial'); if (P || culpaMinha) { v.culpa = relogio.elapsedTime; if (P) v.explodiuTiro = true; }
     if (v.vida <= -45) explodir(v); // pancada enorme (explosão do lado, muito tiro): vai na hora
     else if (v.vida <= 15 && !v.fogo) {
       v.fogo = 4.5 + Math.random() * 2; // segundos até explodir
@@ -378,7 +379,7 @@ async function iniciar(salvo) {
   function explodir(v) {
     v.explodiu = true;
     const dj = Math.hypot(v.pos.x - jogador.pos.x, v.pos.z - jogador.pos.z);
-    if (dj < 60) policia.crime(v.pol ? 5 : 3, v.pol ? 'policial' : 'explosao');
+    if (dj < 60 && v.culpa !== undefined && relogio.elapsedTime - v.culpa < 25) policia.crime(v.pol ? 5 : v.explodiuTiro ? 3 : 1, v.pol ? 'policial' : 'explosao'); // só se foi você quem causou
     if (dj < 8) setTimeout(() => ferir(45 * (1 - dj / 8)), 0);
     v.modelo.traverse((o) => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(() => matQueimado) : matQueimado; });
     if (v.npc) { // motorista sai voando
@@ -517,7 +518,7 @@ async function iniciar(salvo) {
       const q = pedestres.adicionarSolto(fora, w.x, chao(w.x, w.z).h + 0.25, w.z, ox / L * 2.6 * dir, oz / L * 2.6 * dir, 1.4); q.giro = v.ang + (moto ? -1.3 : 1.3); fora.grupo.rotation.y = q.giro;
       if (moto) soltarGarupa(v, ox / L * 3 * dir, oz / L * 3 * dir);
       roubo.puxou = true; roubo.fimEm = roubo.t + (moto ? 0.12 : 0.3);
-      policia.crime(v.pol ? 4 : 1.2, v.pol ? 'policial' : 'roubo', q);
+      policia.crime(v.pol ? 4 : 1, v.pol ? 'policial' : 'roubo', q);
       // alguns donos não aceitam e vêm pegar o carro de volta
       if (!v.pol && Math.random() < 0.4) { policia.donoBravo(q, v); setTimeout(() => mensagem('O dono ficou bravo e vem pegar o carro de volta!'), 900); }
       som.batida(6);
@@ -614,7 +615,8 @@ async function iniciar(salvo) {
     if (!jogador.boneco3d?.rb) { assumir(v); return; }
     const moto = !!v.spec.montado, [lx] = ladoDe(v, jogador.pos.x, jogador.pos.z);
     entrada = { v, moto, fase: jaNaPorta ? 'senta' : 'anda', t: 0, total: 0, preso: 0, pressa: pressaAgora || jogador.velAtual > 4.5 || jaNaPorta || !!v.spec.onibus, lado: moto ? (lx >= 0 ? 1 : -1) : 1 }; soltouAndar = false;
-    if (!moto && !jaNaPorta) { const C = ASSENTO_CARRO[v.tipo] || ASSENTO_CARRO.carro, [px, pz] = v.ponto(v.spec.meioLarg + 0.62, C.banco[2]); if (bate(px, pz, 0.28)) entrada.lado = -1; } // porta do motorista na parede: entra pelo passageiro e pula para o volante
+    if (v.spec.onibus) { const [px, pz] = v.ponto(...PORTA_BUS); if (!bate(px, pz, 0.26) && chao(px, pz).ok) { entrada.lado = -1; entrada.bus = true; v.alvoPorta = 0; } }
+    if (!moto && !jaNaPorta && !entrada.bus) { const C = ASSENTO_CARRO[v.tipo] || ASSENTO_CARRO.carro, [px, pz] = v.ponto(v.spec.meioLarg + 0.62, C.banco[2]); if (bate(px, pz, 0.28)) entrada.lado = -1; } // porta do motorista na parede: entra pelo passageiro e pula para o volante
     if (jaNaPorta) { v.alvoPorta = 1; v.aberta = Math.max(v.aberta, 0.9); }
     v.fecharEm = 0; if (v.ia) { v.ia.pausa = 5; v.vel = 0; v.vx = v.vz = 0; }
   };
@@ -634,7 +636,7 @@ async function iniciar(salvo) {
     const e = entrada, v = e.v; e.t += dt; e.total += dt; if (pressaAgora) e.pressa = true; const P = e.pressa ? 1 : 0, C = ASSENTO_CARRO[v.tipo] || ASSENTO_CARRO.carro;
     if (v.explodiu || v.fogo > 0 && e.fase === 'anda' && v.fogo < 1) { cancelarEntrada(); return; }
     if (v.ia) v.ia.pausa = 3; else if (!e.moto || e.fase !== 'anda') { v.vx *= 0.8; v.vz *= 0.8; }
-    const ax = e.moto ? e.lado * 0.78 : e.lado * (v.spec.meioLarg + 0.62), az = e.moto ? -0.3 : C.banco[2] + (v.npc ? 0.25 : 0.02), incl = 0.17 * e.lado;
+    const ax = e.moto ? e.lado * 0.78 : e.lado * (v.spec.meioLarg + 0.62), az = e.moto ? -0.3 : e.bus ? PORTA_BUS[1] : C.banco[2] + (v.npc ? 0.25 : 0.02), incl = 0.17 * e.lado;
     if (e.fase === 'anda') {
       const [lx, lz] = ladoDe(v, jogador.pos.x, jogador.pos.z), [bx, bz] = rumoPorta(v, lx, lz, ax, az), [px, pz] = v.ponto(bx, bz), dx = px - jogador.pos.x, dz = pz - jogador.pos.z, d = Math.hypot(dx, dz), fim0 = bx === ax && bz === az;
       const vel = P ? 5.0 : 1.75, a = Math.min(d, vel * dt); jogador.vEnt = (jogador.vEnt || 0) + (vel - (jogador.vEnt || 0)) * Math.min(1, dt * 7);
@@ -644,7 +646,7 @@ async function iniciar(salvo) {
       jogador.modelo.position.copy(jogador.pos); jogador.modelo.rotation.set(0, jogador.giro, 0); jogador.pose3d(chegou ? 'Idle' : P ? 'Run' : 'Walk', dt);
       if (soltouAndar && !e.moto && e.total > 0.3) { cancelarEntrada(); return; }
       if (Math.hypot(v.pos.x - jogador.pos.x, v.pos.z - jogador.pos.z) > 9 || (v.ia == null && Math.hypot(v.vx, v.vz) > 5)) { cancelarEntrada(); return; } // o carro foi embora
-      if (chegou || e.total > 7) { e.t = 0; if (v.npc) { entrada = null; comecarRoubo(v); return; } e.fase = e.moto ? 'monta' : 'abre'; if (!e.moto) som.porta?.(); }
+      if (chegou || e.total > 7) { e.t = 0; if (e.bus) { e.fase = 'sobe'; v.alvoPorta = 1; som.arFreio?.(); return; } if (v.npc) { entrada = null; comecarRoubo(v); return; } e.fase = e.moto ? 'monta' : 'abre'; if (!e.moto) som.porta?.(); }
       return;
     }
     if (e.moto) { // passa a perna por cima e senta; a moto inclina com o peso
@@ -656,6 +658,13 @@ async function iniciar(salvo) {
       jogador.modelo.rotateZ(e.lado * 0.2 * Math.sin(Math.min(1, k * 1.1) * Math.PI)); jogador.modelo.rotateY(-e.lado * 0.5 * (1 - s));
       if (k >= 1) { entrada = null; jogador.giro = v.ang; assumir(v); }
       return;
+    }
+    if (e.fase === 'sobe') { // ônibus: espera a porta, sobe os degraus e atravessa até o lado do volante
+      const T = P ? 1.25 : 1.7, u = Math.max(0, e.t - 0.4), k = Math.min(1, u / T); v.alvoPorta = 1; v.fecharEm = 0;
+      if (v.npc && k > 0.3) { const npc = v.npc, [qx, qz] = v.ponto(-1.9, 4.2), s = Math.sin(v.ang), c = Math.cos(v.ang); v.npc = null; v.modelo.remove(npc.grupo); npc.grupo.position.set(0, 0, 0); npc.grupo.rotation.set(0, 0, 0); npc.grupo.scale.setScalar(1); npc.grupo.visible = true; const q = pedestres.adicionarSolto(npc.is3d ? npc : criarPessoa(), qx, chao(qx, qz).h + 0.5, qz, -c * 2.4, s * 2.4, 1.6); policia.crime(1, 'roubo', q); som.batida(5); } // o motorista sai pela porta aos empurrões
+      const [lx, ly, lz] = noCaminho(k, chao(...v.ponto(...PORTA_BUS)).h - v.pos.y), [wx, wz] = v.ponto(lx, lz); jogador.pos.set(wx, v.pos.y + ly, wz); virarPara(v.ang + Math.PI / 2, Math.min(1, dt * 10));
+      jogador.modelo.position.copy(jogador.pos); jogador.modelo.rotation.set(0, jogador.giro, 0); jogador.pose3d(u > 0 ? 'Walk' : 'Idle', dt);
+      if (k >= 1) { e.fase = 'senta'; e.t = 0; v.fecharEm = 0.25; } return;
     }
     const D = DURA[e.fase][P], k = Math.min(1, e.t / D), s = k * k * (3 - 2 * k);
     if (e.fase === 'abre') { // mão na maçaneta; puxa e dá um passinho para trás enquanto a porta abre
@@ -682,7 +691,7 @@ async function iniciar(salvo) {
   const assumir = (v) => {
     emVeiculo = v; v.motorista = jogador;
     if (v.ia) { v.iaOrig = v.ia; v.ia = null; v.vel = 0; v.vx = v.vz = 0; } // pegou um carro do trânsito: agora é seu
-    v.solto = false;
+    v.solto = false; if (v.spec.onibus) setTimeout(() => { if (emVeiculo === v) mensagem(ctl.botoes ? 'Parado, toque em CORREDOR para andar dentro do ônibus' : 'Parado, aperte C para andar dentro do ônibus'); }, 2600);
     jogador.modelo.visible = !!v.spec.montado || !!jogador.boneco3d?.rb; // ao volante ele aparece pelo vidro
     ctl.yaw = v.ang + Math.PI;
     mensagem(v.spec.nome + (ctl.botoes ? ' · △ para sair' : ' · E para sair'));
@@ -709,6 +718,12 @@ async function iniciar(salvo) {
       if (S.fimT > 1.4 || fim) { saindo = null; M.rotation.set(0, jogador.giro, 0); jogador.velAtual = 0; }
       return;
     }
+    if (S.tipo === 'bus') { // desce do ônibus pela porta, de frente para a calçada
+      const k = Math.min(1, Math.max(0, S.t - 0.25) / 1.15), [lx, ly, lz] = noCaminho(1 - k, S.dest[1] - v.pos.y), [wx, wz] = v.ponto(lx, lz); jogador.giro = v.ang - Math.PI / 2; jogador.pos.set(wx, v.pos.y + ly, wz);
+      M.position.copy(jogador.pos); M.rotation.set(0, jogador.giro, 0); jogador.pose3d(S.t > 0.25 ? 'Walk' : 'Idle', dt);
+      if (k >= 1) { saindo = null; jogador.pos.set(...S.dest); jogador.velAtual = 0; }
+      return;
+    }
     if (S.tipo === 'rola') {
       const T = 0.95, k = Math.min(1, S.t / T), f = Math.exp(-dt * 2.6); S.vx *= f; S.vz *= f;
       const nx = jogador.pos.x + S.vx * dt, nz = jogador.pos.z + S.vz * dt; if (jogador.podeIr(nx, nz, jogador.pos.y + 0.5)) { jogador.pos.x = nx; jogador.pos.z = nz; } else { S.vx *= -0.25; S.vz *= -0.25; }
@@ -733,15 +748,15 @@ async function iniciar(salvo) {
   const sair = (forcar = false) => {
     if (!emVeiculo) return;
     const v = emVeiculo, rapido = Math.hypot(v.vx, v.vz), vx0 = v.vx, vz0 = v.vz; let ladoS = 1;
-    const lados = v.spec.montado ? [[1.0, 0], [-1.0, 0], [0, -2]] : v.spec.onibus ? [[2, 4.7], [-2, 4.7], [2, 0], [-2, 0], [0, 7.2], [0, -7.2]] : [[1.55, -0.55], [-1.55, -0.55], [1.7, 0.3], [-1.7, 0.3], [0, -3.3], [0, 3.3]];
-    let ok = false;
+    const lados = v.spec.montado ? [[1.0, 0], [-1.0, 0], [0, -2]] : v.spec.onibus ? [PORTA_BUS, [2, 4.7], [-2, 4.7], [2, 0], [-2, 0], [0, 7.2], [0, -7.2]] : [[1.55, -0.55], [-1.55, -0.55], [1.7, 0.3], [-1.7, 0.3], [0, -3.3], [0, 3.3]];
+    let ok = false, pelaPorta = false;
     for (const [lx, lz] of lados) {
       const [x, z] = v.ponto(lx, lz);
       const c = chao(x, z);
       emVeiculo = null; // para o teste de espaço não ignorar o próprio veículo
       const livre = c.ok && Math.abs(c.h - v.pos.y) < 1.2 && !jogador.extraBate(x, z);
       emVeiculo = v;
-      if (livre) { jogador.pos.set(x, c.h, z); ladoS = lx < 0 ? -1 : 1; ok = true; break; }
+      if (livre) { jogador.pos.set(x, c.h, z); pelaPorta = lx === PORTA_BUS[0]; ladoS = lx < 0 ? -1 : 1; ok = true; break; }
     }
     if (!ok && forcar) { const [x, z] = v.ponto(1.7, 0.3); jogador.pos.set(x, chao(x, z).h, z); ok = true; }
     if (!ok) { mensagem('Sem espaço para descer aqui'); return; }
@@ -755,7 +770,34 @@ async function iniciar(salvo) {
     v.tSusp = 1.4; v.susp.vr -= 1.3 * ladoS; v.susp.vp -= 0.4;
     if (forcar || !jogador.boneco3d?.rb) return;
     if (rapido > 7) { saindo = { tipo: 'rola', v, t: 0, vx: vx0 * 0.75, vz: vz0 * 0.75, ang: Math.atan2(vx0, vz0), voltas: rapido > 14 ? 3 : 2 }; som.batida(5); ferir(Math.min(45, (rapido - 7) * 1.8)); }
+    else if (pelaPorta) { v.fecharEm = 1.7; som.arFreio?.(); saindo = { tipo: 'bus', v, t: 0, dest: [jogador.pos.x, jogador.pos.y, jogador.pos.z] }; }
     else saindo = { tipo: v.spec.montado ? 'moto' : 'carro', v, t: 0, dest: [jogador.pos.x, jogador.pos.y, jogador.pos.z], lado: ladoS, giro: v.ang + (v.spec.montado ? 0 : ladoS * 0.9) };
+  };
+
+  // ---------- andar no corredor do ônibus parado (C no PC, botão CORREDOR no celular) ----------
+  let noBus = null, ondeBus = '';
+  const levantar = () => { const v = emVeiculo; if (!v?.spec.onibus || Math.hypot(v.vx, v.vz) > 0.8) return; v.vx = v.vz = v.vel = v.w = 0; emVeiculo = null; noBus = { v, x: 0, z: 4.5 }; ondeBus = ''; ctl.yaw = v.ang; ctl.pitch = 0.1; som.motor(false, 0, false); document.body.classList.remove('dirigindo'); };
+  const sairDoCorredor = (oque) => { const { v } = noBus; noBus = null; primeira.sair(); if (oque === 'volante') assumir(v); else { emVeiculo = v; sair(); if (saindo?.tipo === 'bus') saindo.t = 0.6; if (emVeiculo) noBus = { v, x: -0.6, z: 5 }, emVeiculo = null; } };
+  const atualizarNoBus = (dt, ent) => {
+    const B = noBus, v = B.v; if (v.explodiu || fim) { noBus = null; v.motorista = null; primeira.sair(); if (!fim) { const [x, z] = v.ponto(...PORTA_BUS); jogador.pos.set(x, chao(x, z).h, z); } return; }
+    const fx = -Math.sin(ctl.yaw), fz = -Math.cos(ctl.yaw), L = Math.hypot(ent.frente, ent.lado), vel = (ent.correr ? 2.7 : 1.7) * Math.min(1, L) / (L || 1) * dt; v.vx = v.vz = v.vel = 0;
+    andarNoCorredor(B, (fx * ent.frente - fz * ent.lado) * vel, (fz * ent.frente + fx * ent.lado) * vel); B.passo = (B.passo || 0) + (L > 0.1 ? dt * (ent.correr ? 11 : 7.5) : 0);
+    const [x, z] = v.ponto(B.x, B.z); jogador.pos.set(x, v.pos.y, z); jogador.giro = Math.atan2(fx, fz); jogador.velAtual = 0; jogador.modelo.position.copy(jogador.pos);
+    const o = lugarNoBus(B); if (o !== ondeBus) { ondeBus = o; if (o) mensagem((ctl.botoes ? '△' : 'E') + (o === 'porta' ? ' para descer' : ' para sentar no volante')); }
+  };
+  // ---------- moto cortando giro: o escapamento dá tiro ----------
+  // TIRO (F / clique / botão TIRO) na moto = estouro na hora; cortando giro ele pipoca sozinho e, ao soltar, dá o estouro final
+  let tCorte = 0, tEsc = 0, tPipoco = 0.6, tSusto = 0;
+  const tiroEscape = (v, k) => {
+    const alto = v.estilo === 'trilha' || v.estilo === 'esportiva', [x, z] = v.ponto(-0.17, alto ? -0.95 : -1.05), y = v.modelo.position.y + (alto ? 0.8 : 0.43), s = Math.sin(v.ang), c = Math.cos(v.ang);
+    som.tiroEscape(k); particulas.chama(x, y, z, -s, -c, k); flash.position.set(x - s * 0.4, y + 0.1, z - c * 0.4); flash.intensity = Math.max(flash.intensity, 70 * k); tremor = Math.min(1, tremor + 0.05 * k);
+    if (k > 0.7 && tSusto <= 0) { tSusto = 2.5; pedestres.assustar(x, z, 8); }
+  };
+  const escapar = (v, dt) => {
+    tEsc -= dt; tSusto -= dt; const quer = ctl.mouseTiro || ctl.teclas.has('KeyF') || ctl.botoes?.tiro;
+    if (quer && tEsc <= 0) { tiroEscape(v, v.corte ? 1.1 : 0.9); tEsc = 0.24 + Math.random() * 0.16; tPipoco = 0.5; }
+    if (v.corte) { tCorte += dt; tPipoco -= dt; if (tCorte > 0.5 && tPipoco <= 0) { tiroEscape(v, 0.45 + Math.random() * 0.2); tPipoco = 0.35 + Math.random() * 0.7; } }
+    else { if (tCorte > 0.9 && tEsc <= 0) { tiroEscape(v, 1.1); tEsc = 0.3; } tCorte = 0; }
   };
 
   // ---------- Vida, polícia, morrer e ser preso ----------
@@ -800,7 +842,7 @@ async function iniciar(salvo) {
     roubando: () => roubo && roubo.v,
   });
   const samu = criarSamu(cena, { veiculos, pedestres, policia, som, jogador, emVeiculo: () => emVeiculo, roubando: () => roubo && roubo.v, mensagem: (t) => mensagem(t) });
-  pedestres.ganchos.aoAtingir = (q) => { gangues.apanhou(q); if (gangues.npcAtira) return; if (q.dono) q.apanhou = (q.apanhou || 0) + 1; if (!fim) { const j1 = !q.jaBatido; q.jaBatido = true; policia.crime((q.policial ? (q.morto ? 9 : 4) : q.morto ? 3 : j1 ? 1 : 0.25) * (q.gangue ? gangues.policiaMenos() : 1), q.policial ? 'policial' : q.morto ? 'morte' : 'agressao', q); } };
+  pedestres.ganchos.aoAtingir = (q) => { gangues.apanhou(q); if (gangues.npcAtira) return; if (q.dono) q.apanhou = (q.apanhou || 0) + 1; if (!fim) { const j1 = !q.jaBatido; q.jaBatido = true; policia.crime((q.policial ? (q.morto ? 9 : 4) : q.morto ? 3 : j1 ? 0.6 : 0.2) * (q.gangue ? gangues.policiaMenos() : 1), q.policial ? 'policial' : q.morto ? 'morte' : 'agressao', q); } };
   // mochila térmica de entregador: aparece nas costas durante a entrega
   const mochila = new THREE.Group(); { const m = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }); const a = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.34), m('#c1272d')); const b = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.05, 0.35), m('#f1ede2')); a.castShadow = true; mochila.add(a, b); mochila.visible = false; cena.add(mochila); }
   const _mo = new THREE.Vector3(), _mq = new THREE.Quaternion();
@@ -820,7 +862,7 @@ async function iniciar(salvo) {
   pedestres.ganchos.aoFerir = (q, vx, vz, f) => { const L = Math.hypot(vx, vz) || 1; particulas.ferida(q.pos.x, q.pos.y + 1, q.pos.z, vx / L, vz / L, f); sangue.respingo(q.pos.x, q.pos.z, vx, vz, f); };
   pedestres.ganchos.aoArrastar = (q) => sangue.rastro(q.pos.x, q.pos.z, q.vx, q.vz);
   pedestres.ganchos.aoSangrar = (q) => { const c = q.p.ossos?.col2, w = new THREE.Vector3(q.pos.x, 0, q.pos.z); c?.getWorldPosition(w); sangue.poca(w.x, w.z, 0.9 + Math.random() * 0.5); };
-  pedestres.ganchos.aoAtropelar = (q, v) => { if (v === emVeiculo) policia.crime(q.policial ? 4 : q.morto ? 3 : 1, q.policial ? 'policial' : q.morto ? 'morte' : 'agressao', q); };
+  pedestres.ganchos.aoAtropelar = (q, v) => { if (v !== emVeiculo) return; const f = Math.hypot(v.vx, v.vz); policia.crime(q.policial ? (q.morto ? 5 : f > 6 ? 2 : 1) : q.morto ? 1.5 : f > 9 ? 0.6 : f > 6 ? 0.3 : 0, q.policial ? 'policial' : q.morto ? 'morte' : 'agressao', q); };
 
   // ---------- Câmera ----------
   const alvoCam = new THREE.Vector3(), foco = new THREE.Vector3(), focoV = new THREE.Vector3();
@@ -900,7 +942,7 @@ async function iniciar(salvo) {
     const solo = chao(camera.position.x, camera.position.z).h + 0.6;
     if (camera.position.y < solo) camera.position.y = solo;
     if (missoes.dentro) { const [sx, sz] = missoes.dentro.q.sala; camera.position.x = Math.max(sx - 6.2, Math.min(sx + 6.2, camera.position.x)); camera.position.z = Math.max(sz - 5.2, Math.min(sz + 5.2, camera.position.z)); camera.position.y = Math.min(camera.position.y, solo + 2.5); }
-    if (!primeira.camera(dt, emVeiculo, !fim && !roubo && !entrada && !saindo && !voadora && !(emVeiculo && (emVeiculo.explodiu || emVeiculo.capota)))) camera.lookAt(foco);
+    if (!primeira.camera(dt, emVeiculo, !fim && !roubo && !entrada && !saindo && !voadora && !(emVeiculo && (emVeiculo.explodiu || emVeiculo.capota)), noBus)) camera.lookAt(foco);
     if (tremor > 0.01) {
       camera.position.x += (Math.random() - 0.5) * tremor * 0.5;
       camera.position.y += (Math.random() - 0.5) * tremor * 0.5;
@@ -1069,12 +1111,15 @@ async function iniciar(salvo) {
 
   const quadro = (dt) => {
     const dtReal = dt;
+    if (noBus) { ctl.acoes.delete('RodaToque'); ctl.teclas.delete('KeyQ'); }
     if (roda.aberta) dt *= 0.25; // câmera lenta enquanto escolhe a arma
     ctl.dirigindo = !!emVeiculo;
     const ent = ctl.entrada(dt);
     if (fim) { ctl.acoes.clear(); ent.frente = 0; ent.lado = 0; ent.pular = false; }
     pressaAgora = !!ent.pressa; { const mexe = Math.hypot(ent.frente, ent.lado) > 0.4; if (!mexe) ctl.parouAndar = true; soltouAndar = !!entrada && ctl.parouAndar && mexe; if (!entrada && mexe) ctl.parouAndar = false; }
     if (entrada && entrada.fase === 'anda' && entrada.total > 0.25 && ctl.acao('KeyE')) cancelarEntrada();
+    { const c = ctl.acao('KeyC'); if (c && !entrada && !saindo && !fim && emVeiculo) levantar(); }
+    if (noBus && ctl.acao('KeyE')) { const o = lugarNoBus(noBus); if (o) sairDoCorredor(o); else mensagem('Vá até a frente do ônibus'); }
     if (ctl.acao('KeyE') && !roubo && !entrada && !voadora && !saindo && !missoes.dentro) {
       if (emVeiculo) sair();
       else if (jogador.velAtual > 4.2 && !fim && alvoVoadora()) voadora = { t: 0, alvo: alvoVoadora(), acertou: false };
@@ -1113,7 +1158,7 @@ async function iniciar(salvo) {
       }
     }
     if (missoes.painelAberto) for (let i = 1; i < 5; i++) if (ctl.acao('Digit' + i)) missoes.tecla(i);
-    if (!emVeiculo && !roubo && !entrada && !voadora) {
+    if (!emVeiculo && !noBus && !roubo && !entrada && !voadora) {
       for (let i = 0; i < ARMAS.length; i++) if (ctl.acao('Digit' + (i + 1))) mensagem(arma.escolher(i));
       if (ctl.acao('Digit0') || ctl.acao('Backquote')) { arma.alternar(false); mensagem('Mãos livres'); }
     }
@@ -1146,6 +1191,7 @@ async function iniciar(salvo) {
       $('bt-grafico').textContent = 'GRÁFICO: ' + NOMES_Q[q].toUpperCase();
     }
 
+    if (fim && noBus) atualizarNoBus(dt, ent);
     if (fim) {
       fim.t -= dt;
       if (jogador.pose3d(fim.tipo === 'morreu' ? 'Death' : 'Idle_Neutral', dt)) jogador.modelo.position.copy(jogador.pos);
@@ -1155,13 +1201,15 @@ async function iniciar(salvo) {
         jogador.modelo.position.set(jogador.pos.x, jogador.pos.y + (fim.tipo === 'morreu' ? 0.2 : 0), jogador.pos.z);
       }
       if (fim.t <= 0) renascer();
-    } else if (roubo) atualizarRoubo(dt);
+    } else if (noBus) atualizarNoBus(dt, ent);
+    else if (roubo) atualizarRoubo(dt);
     else if (entrada) atualizarEntrada(dt);
     else if (saindo) atualizarSaindo(dt);
     else if (voadora) atualizarVoadora(dt);
     else if (emVeiculo) {
       emVeiculo.dirigir(dt, ent, veiculos);
       if (emVeiculo.spec.montado) jogador.montar(emVeiculo, dt); else jogador.sentarCarro(emVeiculo, dt);
+      if (emVeiculo.tipo === 'moto') escapar(emVeiculo, dt);
       som.motor(true, emVeiculo.vel, ent.frente > 0.1, emVeiculo.tipo, emVeiculo.estilo, emVeiculo.corte);
     } else {
       jogador.armado = arma.estado.armado && arma.arma.tipo !== 'corpo';
@@ -1206,7 +1254,7 @@ async function iniciar(salvo) {
     for (const v of veiculos) {
       if (v.tSusp > 0) { v.tSusp -= dt; if (v !== emVeiculo) v.suspensao(dt); }
       if (v.fecharEm > 0) { v.fecharEm -= dt; if (v.fecharEm <= 0) v.alvoPorta = 0; }
-      if (v.porta && (v.aberta > 0.001 || v.alvoPorta > 0)) v.animarPorta(dt);
+      if ((v.porta || v.portaBus) && (v.aberta > 0.001 || v.alvoPorta > 0)) v.animarPorta(dt);
     }
     // ---------- batidas ----------
     // cada pancada conta uma vez: faísca e caco no ponto certo, lata amassada, dano, câmera e gente jogada
@@ -1227,9 +1275,11 @@ async function iniciar(salvo) {
       if (dj < 90) { particulas.faiscas(bx, v.pos.y + 0.6, bz, Math.min(12, b * 0.8)); if (b > 8 && !v.spec.montado) particulas.cacos(bx, v.pos.y + 0.75, bz, Math.min(30, b * 1.6)); if (b > 5) som.batida?.(b * Math.max(0.2, 1 - dj / 90)); }
       if (meu) tremor = Math.min(1, tremor + Math.max(0, b - 4) / 18);
       if (v.explodiu) continue;
+      // bater em viatura com gente dentro: encostão não é nada, pancada forte é 1 estrela
+      if (v.pol?.ativo && v.pol.dentro.length && emVeiculo && !meu && Math.hypot(emVeiculo.pos.x - bx, emVeiculo.pos.z - bz) < 6 && Math.hypot(...(emVeiculo.antes || [0, 0])) > 7 && b > 6) policia.crime(1, 'policial');
       if (b > 5 && v.tipo !== 'bicicleta') {
         if (v.tipo !== 'moto') v.amassar(bx, bz, Math.min(0.34, (b - 4) * 0.022));
-        const x = b - 5; danificar(v, (0.025 * x * x + 0.25 * x) * (v.spec.caminhao ? 0.6 : 1), null);
+        const x = b - 5; danificar(v, (0.025 * x * x + 0.25 * x) * (v.spec.caminhao ? 0.6 : 1), null, !meu && !!emVeiculo && Math.hypot(emVeiculo.pos.x - bx, emVeiculo.pos.z - bz) < 6);
       }
       if (meu && v.spec.montado && b > (v.tipo === 'moto' ? 9 : 6.5)) { // da moto você é jogado para a frente
         v.emp = 0; v.vemp = 0; const [ax, az] = v.antes || [v.vx, v.vz]; jogarDaMoto(v, ax * 0.62, az * 0.62, b, 5); ferir(Math.min(45, 4 + Math.max(0, b - 8) * 2.4));
@@ -1341,7 +1391,7 @@ async function iniciar(salvo) {
     ajudaMira(dt);
     // tiro (depois da câmera estar no lugar)
     posicionarCamera(dt);
-    const querAtirar = !fim && !roda.aberta && !emVeiculo && !roubo && !entrada && !voadora && !saindo && !missoes.dentro && !missoes.painelAberto && (ctl.mouseTiro || ctl.teclas.has('KeyF') || ctl.botoes?.tiro);
+    const querAtirar = !fim && !noBus && !roda.aberta && !emVeiculo && !roubo && !entrada && !voadora && !saindo && !missoes.dentro && !missoes.painelAberto && (ctl.mouseTiro || ctl.teclas.has('KeyF') || ctl.botoes?.tiro);
     if (querAtirar && arma.estado.armado && arma.arma.tipo !== 'corpo') tiroT = 1.6; // atirou: levanta a arma e fica mirando um pouco
     arma.atualizar(dt, querAtirar, {
       camera, pedestres, ciclistas, veiculos, objetos, particulas, sangue, som, distJogador: distCam, danificar,
@@ -1415,11 +1465,11 @@ async function iniciar(salvo) {
       $('kmh').textContent = Math.round(Math.abs(emVeiculo.vel) * 3.6);
       $('tipo-veiculo').textContent = emVeiculo.spec.nome;
       $('dica').classList.remove('ve');
-      document.body.classList.add('dirigindo'); document.body.classList.toggle('de-moto', emVeiculo.tipo === 'moto');
+      document.body.classList.add('dirigindo'); document.body.classList.toggle('de-moto', emVeiculo.tipo === 'moto'); document.body.classList.toggle('bus-parado', !!emVeiculo.spec.onibus && Math.abs(emVeiculo.vel) < 0.8);
     } else {
-      $('velocimetro').classList.remove('ve');
+      document.body.classList.remove('bus-parado'); $('velocimetro').classList.remove('ve');
       document.body.classList.remove('dirigindo');
-      const v = maisPerto() || (ciclistaPerto() ? { spec: { montado: true, nome: 'Bicicleta (roubar)' } } : null);
+      const v = noBus ? null : maisPerto() || (ciclistaPerto() ? { spec: { montado: true, nome: 'Bicicleta (roubar)' } } : null);
       const voa = !v && !voadora && !entrada && jogador.velAtual > 4.2 && alvoVoadora();
       if (voa) {
         $('dica-txt').textContent = 'voadora!'; $('dica-tecla').textContent = ctl.botoes ? '△' : 'E'; $('dica').classList.add('ve');
@@ -1427,7 +1477,7 @@ async function iniciar(salvo) {
         $('dica-txt').textContent = (v.spec.montado ? 'subir na ' : 'entrar no ') + v.spec.nome.toLowerCase();
         $('dica-tecla').textContent = ctl.botoes ? '△' : 'E';
         $('dica').classList.add('ve');
-      } else { const g = gangues.alvoConversa(); if (g) { $('dica-txt').textContent = g.modo === 'segue' ? 'liberar parceiros' : 'chamar parceiro'; $('dica-tecla').textContent = ctl.botoes ? '△' : 'E'; } $('dica').classList.toggle('ve', !!g); }
+      } else { const g = noBus ? null : gangues.alvoConversa(); if (g) { $('dica-txt').textContent = g.modo === 'segue' ? 'liberar parceiros' : 'chamar parceiro'; $('dica-tecla').textContent = ctl.botoes ? '△' : 'E'; } $('dica').classList.toggle('ve', !!g); }
       document.body.classList.toggle('perto-veiculo', !!v);
     }
     if (destino) {
@@ -1448,7 +1498,7 @@ async function iniciar(salvo) {
   window.jogo = {
     _lojas: () => ({ LOJAS_REAIS, FORA, SOBROU, NAO_COUBE_Q }),
     ir(x, z, yaw, pitch, dist, giro) {
-      if (emVeiculo) sair(true); saindo = entrada = null;
+      if (noBus) { emVeiculo = noBus.v; noBus = null; primeira.sair(); } if (emVeiculo) sair(true); saindo = entrada = null;
       if (giro !== undefined) { jogador.giro = giro; }
       jogador.pos.set(x, chao(x, z).h, z); if (yaw !== undefined) ctl.yaw = yaw;
       if (pitch !== undefined) ctl.pitch = pitch; if (dist !== undefined) ctl.dist = dist;

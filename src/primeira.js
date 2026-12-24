@@ -98,13 +98,17 @@ export function criarPrimeira({ ctl, camera, jogador }) {
   P.alternar = () => { P.ligada = !P.ligada; return P.ligada; };
   P.sair = () => { if (!P.ativa) return; P.ativa = false; ctl.pitchMin = -0.1; ctl.pitch = Math.max(0.1, ctl.pitch); ctl.sensPe = 1; mostrarCabeca(true); soltar(); jogador.modelo.visible = true; camera.up.copy(CIMA); camera.near = 0.3; camera.updateProjectionMatrix(); };
   // pode = nada especial acontecendo (roubo, queda, pulo…): nessas horas a câmera volta para trás e depois retorna sozinha
-  P.camera = (dt, v, pode) => {
-    if (!P.ligada || !pode || !jogador.boneco3d?.rb) { P.sair(); return false; }
+  P.camera = (dt, v, pode, B = null) => { // B = andando no corredor do ônibus
+    if (!(P.ligada || B) || !pode || !jogador.boneco3d?.rb) { P.sair(); return false; }
     if (!P.ativa) { P.ativa = true; novo = true; ctl.pitchMin = -1.15; ctl.pitch = 0.05; camera.near = 0.1; camera.updateProjectionMatrix(); }
     if (v !== veicAnt) { novo = true; veicAnt = v; if (v) { ctl.yaw = v.ang + Math.PI; ctl.pitch = v.spec.montado ? 0.27 : 0.08; } }
     mostrarCabeca(false);
     const k = novo ? 1 : 1 - Math.exp(-dt * 14);
-    if (v) {
+    if (B) {
+      const w = B.v; if (dono !== w) { soltar(); cab = cabine(w); dono = w; w.modelo.add(cab); } if (w.interior) w.interior.visible = false; w.perto.visible = w.longe.visible = false; if (w.portaBus) w.portaBus.visible = true;
+      _o.set(B.x, 2.66 + Math.abs(Math.sin(B.passo || 0)) * 0.025, B.z); w.modelo.updateMatrixWorld(true); w.modelo.localToWorld(_o); camera.position.copy(_o); camera.up.copy(CIMA);
+      const cp = Math.cos(ctl.pitch); _d.set(-Math.sin(ctl.yaw) * cp, -Math.sin(ctl.pitch), -Math.cos(ctl.yaw) * cp); jogador.modelo.visible = false; veicAnt = null;
+    } else if (v) {
       if (!novo) ctl.yaw += volta(v.ang - angAnt); angAnt = v.ang; // a cabeça vira junto com o carro
       let g = volta(ctl.yaw - v.ang - Math.PI);
       if (performance.now() - ctl.ultimoMouse > 1200 && Math.abs(v.vel) > 1) { const r = Math.min(1, dt * 3); ctl.yaw -= g * r; g -= g * r; ctl.pitch += ((v.spec.montado ? 0.27 : 0.08) - ctl.pitch) * Math.min(1, dt * 1.5); }

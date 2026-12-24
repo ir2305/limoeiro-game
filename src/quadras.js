@@ -14,6 +14,7 @@ import { rng } from './util.js';
 
 const C = PECA.caixa, ZONAS = [[24, 231, 488, 696], [30, 231, 700, 831]]; // x0, x1, z0, z1
 export const quadraPronta = (x, z) => ZONAS.some(([a, b, c, d]) => x > a && x < b && z > c && z < d);
+const FICA_VAZIO = []; // pontos dos terrenos vazios: reservados no fim, para as casas sorteadas não taparem
 export const NAO_COUBE_Q = []; // para teste
 const RUMO = { N: Math.PI, S: 0, L: Math.PI / 2, O: -Math.PI / 2 }, FRENTE = 2.25;
 
@@ -88,9 +89,10 @@ function chacara(cons, r, p, w, d) {
 
 const dentro = (x, z, P) => { let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, e] = P[j]; if (b > z !== e > z && x < (c - a) * (z - b) / (e - b) + a) d = !d; } return d; };
 // terreno vazio: mato por dentro e, quando tem, muro velho em volta
-function terreno(cons, r, [muro, quanto, planta, P]) {
+function terreno(cons, r, [muro, quanto, planta, P, vazio]) {
   const cx = P.reduce((s, p) => s + p[0], 0) / P.length, cz = P.reduce((s, p) => s + p[1], 0) / P.length;
   const Q = P.map(([x, z]) => { for (let k = 0; k < 40 && distRua(x, z) < 2.4; k++) { x += (cx - x) * 0.04; z += (cz - z) * 0.04; } return [x, z]; });
+  if (vazio) { for (let x = Math.min(...Q.map((p) => p[0])); x < Math.max(...Q.map((p) => p[0])); x += 2.5) for (let z = Math.min(...Q.map((p) => p[1])); z < Math.max(...Q.map((p) => p[1])); z += 2.5) if (dentro(x, z, Q)) FICA_VAZIO.push([x, z]); }
   if (muro) Q.forEach(([ax, az], i) => {
     const [bx, bz] = Q[(i + 1) % Q.length], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 3)), ry = Math.atan2(-(bz - az), bx - ax); const falha = Math.floor(r() * n);
     for (let k = 0; k < n; k++) { const x = ax + (bx - ax) * (k + 0.5) / n, z = az + (bz - az) * (k + 0.5) / n; if ((k === falha && n > 3) || distRua(x, z) < 1.8 || !livreGirado(x, z, L / n, 0.3, ry, 0.02)) continue; const h = chao(x, z).h; cons.add(C, muro, x, h - 0.4, z, { sx: L / n + 0.03, sy: 2.25, sz: 0.16, ry, mat: 'reboco' }); cons.add(C, '#8f8878', x, h + 1.85, z, { sx: L / n + 0.05, sy: 0.07, sz: 0.24, ry }); addCaixaGirada(x, z, L / n, 0.25, ry); }
@@ -115,6 +117,7 @@ export function criarQuadras(cena, cons) {
     if (o.nim) { const s = Math.sin(p.ry), c = Math.cos(p.ry), k = w * 0.32, tx = p.x + s * (d / 2 + 1.3) - c * k, tz = p.z + c * (d / 2 + 1.3) + s * k; if (distRua(tx, tz) > 0.4 && !bate(tx, tz, 0.5)) nim(cons, tx, tz, r); }
   }
   for (const t of TERRENOS_Q) terreno(cons, r, t);
+  for (const [x, z] of FICA_VAZIO) reservar(x - 1.2, z - 1.2, x + 1.2, z + 1.2);
   // moitas soltas nos cantos vazios
   for (const [x0, x1, z0, z1] of ZONAS) for (let x = x0 + 3; x < x1; x += 6) for (let z = z0 + 3; z < z1; z += 6) { const px = x + r() * 5, pz = z + r() * 5; if (r() < 0.3 && distRua(px, pz) > 1.6 && livreDeTudo(px - 1, pz - 1, px + 1, pz + 1, 0.2)) (r() < 0.8 ? moita : jurema)(cons, px, pz, r); }
   void addCaixa; void garagem;

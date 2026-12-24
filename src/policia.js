@@ -64,7 +64,9 @@ export function criarPolicia(cena, ctx) {
     if (nivel > 0) tempoFuga = 0;
     if (nivel > antes) { if (!antes) tempoSpawn = Math.max(tempoSpawn, chegada); ctx.mensagem(nivel === 1 ? 'A polícia está atrás de você!' : nivel + ' estrelas: a polícia vem com tudo!'); }
   };
-  // Regra do San Andreas: crime sem ninguém ver não dá estrela. Policial por perto vê na hora; se for gente comum,
+  // Regra tirada do GTA San Andreas e do V: bater em carro comum NÃO é crime; encostar de leve em alguém também não.
+  // Crime pequeno vai somando e esfria sozinho; só com 1 ponto cheio vem a primeira estrela.
+  // Crime sem ninguém ver não dá estrela. Policial por perto vê na hora; se for gente comum,
   // alguém corre, para longe do perigo e liga (dá para impedir). Muito crime junto chama a polícia de qualquer jeito.
   const VISTA = { tiro: 55, agressao: 32, morte: 38, roubo: 32, explosao: 110, policial: 999 };
   let pendente = 0, chegada = 3, avisoT = 0;
@@ -78,10 +80,12 @@ export function criarPolicia(cena, ctx) {
   };
   const crime = (p, tipo = 'agressao', vitima = null) => {
     const j = ctx.jogadorPos(), teto = tipo === 'tiro' ? 1 : 5; // só atirar para o alto não passa de 1 estrela
+    if (p <= 0 && !(tipo === 'morte' && pendente > 0)) return;
     if (tipo === 'policial' || policialVendo(j.x, j.z)) { chegada = 2.5; subir(p, teto); return; }
-    if (nivel > 0 && tempoFuga < 6) { subir(p * 0.6, teto); return; } // a polícia já está em cima
+    if (nivel > 0 && tempoFuga < 6) { subir(p * 0.45, teto); return; } // a polícia já está em cima
     if (denuncia) { denuncia.p = Math.min(12, denuncia.p + p); if (tipo !== 'tiro') denuncia.teto = 5; return; }
     pendente = Math.min(8, pendente + p);
+    if (pendente < 1) return; // bobagem: ninguém perde tempo ligando
     const w = pedestres.testemunha(j.x, j.z, VISTA[tipo] ?? 35, enxerga, vitima);
     if (w) {
       denuncia = { q: w, p: pendente, teto, x: j.x, z: j.z }; pendente = 0;
@@ -331,7 +335,7 @@ export function criarPolicia(cena, ctx) {
 
   const atualizar = (dt) => {
     const j = ctx.jogadorPos(), carroJ = ctx.emVeiculo();
-    piscar += dt; avisoT -= dt; pendente = Math.max(0, pendente - dt * 0.06);
+    piscar += dt; avisoT -= dt; pendente = Math.max(0, pendente - dt * 0.05); if (nivel === 0) pontos = Math.max(0, pontos - dt * 0.05);
     // a testemunha caiu, morreu ou sumiu antes de ligar: ninguém ficou sabendo
     if (denuncia && (denuncia.q.removido || denuncia.q.morto || !denuncia.q.ligar || denuncia.q.estado === 'caido')) { const d = denuncia; denuncia = null; d.q.ligar = null; pendente = Math.min(8, pendente + d.p * 0.7); if (d.q.morto || d.q.estado === 'caido') crime(0, 'morte', d.q); } // outra pessoa pode ter visto
     if (denuncia && denuncia.q.estado !== 'foge' && denuncia.q.estado !== 'liga' && denuncia.q.estado !== 'levanta') { denuncia.q.estado = 'foge'; denuncia.q.t = 6; denuncia.q.fx = denuncia.x; denuncia.q.fz = denuncia.z; }

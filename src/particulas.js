@@ -65,6 +65,11 @@ export function criarParticulas(cena) {
       emitir(x + (Math.random() - 0.5) * 1.2, y, z + (Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 0.8, 2 + Math.random() * 2, (Math.random() - 0.5) * 0.8,
         Math.random() < 0.5 ? '#ffb020' : '#ff5a10', 0.5 + Math.random() * 0.4, 1.1 * forca, 1.5, -2);
     },
+    // labareda do escapamento: língua de fogo curta para trás e um pouco de fumaça
+    chama(x, y, z, dx, dz, k = 1) {
+      for (let i = 0; i < 9 * k; i++) { const v = 1 + Math.random() * 7 * k; emitir(x + dx * i * 0.03, y, z + dz * i * 0.03, dx * v + (Math.random() - 0.5) * 0.7, 0.2 + Math.random() * 0.6, dz * v + (Math.random() - 0.5) * 0.7, ['#fff1a8', '#ffb020', '#ff5a10'][i % 3], 0.1 + Math.random() * 0.12, 0.3 + 0.25 * k, 1.5, -1); }
+      api.fumaca(x + dx * 0.3, y, z + dz * 0.3);
+    },
     fumacaPreta(x, y, z) {
       emitir(x + (Math.random() - 0.5) * 0.6, y, z + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6, 1.4 + Math.random(), (Math.random() - 0.5) * 0.6,
         Math.random() < 0.5 ? '#2a2a2a' : '#4a4a4a', 2.2 + Math.random(), 1.2, 2.5, -0.6);

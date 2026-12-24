@@ -367,7 +367,7 @@ function onibus(cor = '#1f8a45') {
     P.push([rcaixa(0.46, 0.22, 0.06, s * 0.85, 0.98, 5.99, 0.04), M.lente]); P.push([rcaixa(0.14, 0.2, 0.06, s * 1.13, 1.0, 5.97, 0.03), M.seta]); P.push([rcaixa(0.2, 0.6, 0.06, s * 1.05, 1.3, -5.99, 0.02), MAT.lanterna]);
     P.push([rcaixa(0.34, 0.05, 0.05, s * 1.3, 2.85, 5.95, 0.015), preto]); P.push([rcaixa(0.12, 0.46, 0.2, s * 1.46, 2.55, 5.98, 0.04), preto]);
   }
-  P.push([rcaixa(2.3, 1.55, 0.12, 0, 2.2, 6.06, 0.03), preto]); P.push([rcaixa(1.9, 0.8, 0.12, 0, 2.45, -6.06, 0.03), preto]); P.push([rcaixa(1.5, 0.22, 0.05, 0, 3.12, 5.98, 0.02), mat('#1b1b1b', { roughness: 0.6 })]); P.push([rcaixa(2.48, 0.3, 0.2, 0, 0.62, 5.95, 0.07), cinza]); P.push([rcaixa(2.48, 0.3, 0.2, 0, 0.62, -5.95, 0.07), cinza]); P.push([rcaixa(0.02, 2.05, 0.95, 1.256, 1.75, 5.05, 0.005), preto]);
+  P.push([rcaixa(2.3, 1.55, 0.12, 0, 2.2, 6.06, 0.03), preto]); P.push([rcaixa(1.9, 0.8, 0.12, 0, 2.45, -6.06, 0.03), preto]); P.push([rcaixa(1.5, 0.22, 0.05, 0, 3.12, 5.98, 0.02), mat('#1b1b1b', { roughness: 0.6 })]); P.push([rcaixa(2.48, 0.3, 0.2, 0, 0.62, 5.95, 0.07), cinza]); P.push([rcaixa(2.48, 0.3, 0.2, 0, 0.62, -5.95, 0.07), cinza]); P.push([rcaixa(0.03, 2.1, 0.96, -1.246, 1.72, 5.05, 0.005), mat('#0c0d0f', { roughness: 0.9 })]); for (let k = 0; k < 3; k++) { P.push([rcaixa(0.012, 0.3, 0.94, -1.262, 0.84 + k * 0.33, 5.05, 0.003), mat(['#5d6064', '#474a4e', '#33363a'][k], { roughness: 0.8 })]); P.push([rcaixa(0.016, 0.04, 0.94, -1.264, 0.99 + k * 0.33, 5.05, 0.003), mat('#e0b43a', { roughness: 0.6 })]); } // porta na direita: vão escuro com os degraus
   g.add(juntar(P));
   const rodas = [], frente = [];
   for (const [x, z, dupla] of [[1.08, 3.9, false], [1.02, -3.6, true]]) for (const s of [-1, 1]) {

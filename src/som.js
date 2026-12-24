@@ -40,6 +40,14 @@ export class Som {
     if (!this.estouro) { const b = c.createBuffer(1, Math.floor(c.sampleRate * 0.07), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.012)); this.estouro = b; }
     for (let i = 0; i < n; i++) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.estouro; s.playbackRate.value = 0.6 + Math.random() * 0.5; f.type = 'lowpass'; f.frequency.value = 900 + Math.random() * 900; g.gain.value = forca * (0.5 + Math.random() * 0.6); s.connect(f); f.connect(g); g.connect(this.saida); s.start(t); t += 0.05 + Math.random() * 0.12; }
   }
+  // tiro no escapamento: o estampido seco com o baque grave embaixo
+  tiroEscape(forca = 1) {
+    if (!this.ctx || this.mudo) return; const c = this.ctx, t = c.currentTime;
+    if (!this.estampido) { const n = Math.floor(c.sampleRate * 0.3), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) { const q = i / c.sampleRate; d[i] = (Math.random() * 2 - 1) * (Math.exp(-q * 55) + 0.22 * Math.exp(-q * 13)); } this.estampido = b; }
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(), h = c.createGain(); s.buffer = this.estampido; s.playbackRate.value = 0.8 + Math.random() * 0.35;
+    f.type = 'lowpass'; f.frequency.setValueAtTime(5200, t); f.frequency.exponentialRampToValueAtTime(700, t + 0.14); g.gain.value = 1.5 * forca; s.connect(f); f.connect(g); g.connect(this.saida); s.start(t);
+    o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.1); h.gain.setValueAtTime(0.9 * forca, t); h.gain.exponentialRampToValueAtTime(0.001, t + 0.16); o.connect(h); h.connect(this.saida); o.start(t); o.stop(t + 0.18);
+  }
   // turbina do caminhão: assobia enchendo e, quando tira o pé ou troca de marcha, o "pente" solta aquele assobio comprido descendo
   turbina(enche, dt) {
     const c = this.ctx, t = c.currentTime;
