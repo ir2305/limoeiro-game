@@ -204,3 +204,9 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 ## Mapa mais parecido com o real, por partes (24/12, esperando ele escolher)
 - Manter o tamanho e acertar forma, ângulo e quadras: 1) Clóvis/Brotolândia/Socorro (FEITO na Parte 43: da Sindulfo até a Sousa Andrade), 2) Centro de novo, 3) Limoeirinho e Bom Jesus, 4) Roçado e Boa Fé, 5) saídas e Cidade Alta.
 - Tamanho real = dobro para cada lado, 4 vezes a área: não recomendado no celular.
+
+## FEITO na Parte 44 (24/12, pedidos de 15:43 e 15:50)
+- [x] Centro, Santa Luzia e João XXIII: 196 pontos reais novos, sem nome inventado, terrenos vazios
+- [x] Polícia: batida de carro não chama mais; moto fecha curva; tiro no escape; porta do ônibus na direita e corredor
+- [ ] 31 comércios não couberam no lugar certo (ver `jogo._lojas().FORA`)
+- [ ] Próximas partes do mapa: Limoeirinho e Bom Jesus; Roçado e Boa Fé; Cidade Alta e saídas
