@@ -111,7 +111,6 @@ export const COMERCIO = [
   ['AJ', 'O', -47.9, 137.2, ['LOTERIA JAGUAR'], '#eef1ee', '#1c62b0', '#ffffff', 'V', 7, { quadro:'#e98a1f' }],
   ['AJ', 'O', -48.0, 143.1, ['LABORATÓRIO LIMOEIRENSE'], '#f2f6f6', '#127a6a', '#ffffff', 'Vj', 9, {  }],
   ['AJ', 'L', -21.7, 143.5, ['PREFEITURA MUNICIPAL', 'DE LIMOEIRO DO NORTE'], '#f1efe6', '#1d5fae', '#ffffff', 'VVpVV', 18, { andar:2,hNome:1.3,d:13,prio:3,em:167.2,icone:'PM' }],
-  ['AJ', 'L', -32.5, 169.1, ['HOSPITAL SÃO RAIMUNDO'], '#eef2f2', '#1d6f9a', '#ffffff', 'VpV', 14, { andar:2,prio:3,em:184.6,icone:'+' }],
   ['AJ', 'O', -56.3, 174.0, ['ETHOS FARMA'], '#f6f7f6', '#1c9a8a', '#ffffff', 'VV', 8, {  }],
   ['AJ', 'L', -36.8, 203.3, ['BANCO BRADO'], '#f1efee', '#c4122f', '#ffffff', 'VV', 12, { quadro:'#c4122f',prio:2,icone:'$' }],
   ['AJ', 'L', -38.3, 211.9, ['SALÃO NOVO PERFIL'], '#ece4d6', '#26282d', '#ffffff', 'V', 7, {  }],

@@ -148,3 +148,9 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - A Av. do Contorno foi um pouco para o leste entre z 470 e 835 para caber o estádio; a Climério Osterine acaba na Dr. Gaspar.
 - Ajuste (22/12, 21:50): sem funil. As duas pistas da Remígio ao lado da igreja são retas (z 85,5 e 110,5) e a avenida dos dois lados foi inclinada para o eixo bater com o da igreja (z 98). Nunca criar peça com tamanho zero: a normal vira NaN e o brilho espalha preto na tela.
 - Quadra em frente à Santo Antônio (22/12, 22:27): `bancoDoBrasil` e `postoImperio` em lugares3.js. O posto tem `proprio: true` em POSTOS (saida.js): só o lugar serve para a oficina e o ícone, o desenho é próprio. O antigo POSTO DO CENTRO virou casas e o prédio de azulejo azul e branco (ruasreais.js).
+
+## Parte 36
+- `src/lugares4.js`: Seminário (com torre do relógio), Praça do Seminário, Hospital São Camilo (no lugar do antigo São Raimundo), Polo Sushi (no lugar real do sushi da Rua Camilo Brasiliense) e `enfeitarCidadeAlta` (parabólica, calçada de piso, nim em canteiro branco, cacto, bananeira). Ícones em `LUGARES4`.
+- `src/sertao.js`: vegetação daqui (jurema, juazeiro, algaroba, mandacaru, palma, mata ciliar, aguapé). Usa sorteio próprio. As plantas estão no fim de `plantas.js`.
+- `terreno.js` `aterro`: altura da CE-265 (0,55 a 1,25 m na Cidade Alta e até 2,7 m antes da ponte); barro vermelho na beira em `corChao`.
+- `bairros.js` `PAREDES_CA`: cores das casas da Cidade Alta pelas fotos.

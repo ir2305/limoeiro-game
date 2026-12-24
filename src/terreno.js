@@ -124,7 +124,8 @@ export const CIDADE_ALTA = { x0: -2060, x1: -1030, z: 1010, altura: 5 };
 export function aterro(x, z) {
   if (x < -2095 || x > -258) return 0; const zc = zCE265(x), dz = Math.abs(z - zc); if (dz > 34) return 0;
   const inc = (zCE265(x + 3) - zCE265(x - 3)) / 6, d = dz / Math.hypot(1, inc);
-  const h = 0.45 + 1.75 * sm(-1060, -985, x) * (1 - 0.42 * sm(-830, -740, x)), lado = 0.45 + (h - 0.45) * 1;
+  // dentro da Cidade Alta a altura muda de um trecho para o outro (55 cm a 1,25 m); no caminho até a ponte chega a 2,7 m
+  const alta = 0.9 + 0.35 * Math.sin(x / 88 + 0.7), sobe = sm(-1060, -985, x), h = alta * (1 - sobe) + sobe * (2.7 - 0.9 * sm(-830, -740, x) - 0.9 * sm(-480, -360, x)), lado = 0.45 + (h - 0.45) * 1;
   return lado * (1 - sm(9.2, 11.5 + h * 4.2, d)) * sm(-2095, -2050, x) * (1 - sm(-315, -262, x));
 }
 export function alturaTerreno(x, z) {
@@ -230,6 +231,7 @@ function corChao(x, z, h, out) {
   else if (dr < 30) out.copy(CORES.areia);
   else if (x > MATO.x0 && x < MATO.x1 && z > matoN(x) && z < matoS(x)) out.copy(CORES.varzea).lerp(CORES.arado, 0.35 + n * 0.3);
   else if (dv < 25) out.copy(CORES.varzea).lerp(CORES.grama, n * 0.5);
+  else if (x > -1075 && x < -300 && Math.abs(z - zCE265(x)) < 19) out.set('#c08a5a').lerp(CORES.seco, 0.15 + n * 0.35); // barro vermelho na beira da CE-265
   else if (dr < 55) out.copy(CORES.grama).lerp(CORES.seco, (dr - 30) / 40 * 0.6);
   else if (x > -600 && x < -245 && z > -140 && z < 300) out.copy(CORES.sitio).lerp(CORES.grama, n * 0.5); // Sítio Ilha: verde
   else if (!urbano(x, z) && roca(x, z)) out.copy(roca(x, z)).lerp(CORES.seco, n * 0.25);

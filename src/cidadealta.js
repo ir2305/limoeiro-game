@@ -1,7 +1,7 @@
 // Cidade Alta e Antônio Holanda: a Av. Manoel Fidélis Maia e a beira da CE-265, na ordem das fotos de rua (2024 a 2026).
 // Sem número de casa nem nome de morador; comércio com nome genérico. As ruas estão em estradas.js (função ca).
 import { PECA, local } from './construtor.js';
-import { chao, ZCA, X } from './terreno.js';
+import { chao, ZCA, X, alturaTerreno } from './terreno.js';
 import { addCaixa, livre, reservar } from './colisao.js';
 import { letreiro, placa } from './placas.js';
 import { nim, arvoreRedonda, moita, palmeira } from './plantas.js';
@@ -19,7 +19,7 @@ function faixas(cons, r) {
     for (let x = X(px0) + 3; x < X(px1); x += 6) {
       if (distRua(x - 3, zm) < w / 2 - 0.6 || distRua(x + 3, zm) < w / 2 - 0.6) { prox = 1; continue; } // boca de rua
       const h = chao(x, zm).h;
-      cons.add(C, r() < 0.25 ? '#989a59' : ['#8d9a51', '#919e55', '#8a974e'][Math.floor(r() * 3)], x, h - 0.2, zm, { sx: 6.02, sy: 0.24, sz: w });
+{ const cor = r() < 0.25 ? '#989a59' : ['#8d9a51', '#919e55', '#8a974e'][Math.floor(r() * 3)], t = w / 4; for (let k = 0; k < 4; k++) { const z = za + t * (k + 0.5), a = alturaTerreno(x, z - t / 2), b = alturaTerreno(x, z + t / 2); cons.add(C, cor, x, (a + b) / 2 - 0.2, z, { sx: 6.02, sy: 0.24, sz: Math.hypot(t, b - a) + 0.05, rx: -Math.atan2(b - a, t) }); } } // em quatro tiras para acompanhar o barranco
       if (r() < 0.5) moita(cons, x + (r() - 0.5) * 4, zm + (r() - 0.5) * (w - 2), r);
       if (pedra) for (const k of [-2, 0.2, 2.4]) cons.add(C, '#cf8a4a', x + k, chao(x, za).h + 0.02, ZCA + 7.4, { sx: 1.3, sy: 0.24, sz: 0.4, det: true });
       if (--prox < 0) { if (livre(x - 0.5, zm - 0.5, x + 0.5, zm + 0.5, 0)) nim(cons, x, zm + (r() - 0.5) * 2, r, h); prox = passo; }

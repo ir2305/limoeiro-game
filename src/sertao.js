@@ -1,0 +1,24 @@
+// Vegetação daqui (Parte 36): caatinga na beira da CE-265 e da Av. do Contorno, mata ciliar nos rios e aguapé na água.
+// Só sorteio e posição: as plantas são de plantas.js e entram na cidade por partes (mundo.js), então o que está longe não pesa.
+import { chao, zCE265, rioX, distRios, distJaguaribe, distVarzea, nivelAgua, BARRAGEM, MUNDO, naPonte } from './terreno.js';
+import { livre } from './colisao.js';
+import { distRua, CONTORNO } from './estradas.js';
+import { moita, carnauba, arvoreRedonda, juazeiro, algaroba, jurema, mandacaru, palma, coqueiro, bananeira, aguape } from './plantas.js';
+import { rng } from './util.js';
+
+export function criarSertao(cons) {
+  const r = rng(4045); let n = 0;
+  const cabe = (x, z, m, rua) => { const c = chao(x, z); return c.ok && c.h > -1 && distRua(x, z) > rua && !naPonte(x, z, 4) && livre(x - m, z - m, x + m, z + m, 0.3); };
+  const seca = (x, z) => { const t = r(); n++; if (t < 0.42) jurema(cons, x, z, r); else if (t < 0.6) { moita(cons, x, z, r); moita(cons, x + 1.6, z + 1.1, r); } else if (t < 0.76) algaroba(cons, x, z, r); else if (t < 0.84) carnauba(cons, x, z, r); else if (t < 0.9) mandacaru(cons, x, z, r, 1); else if (t < 0.95) palma(cons, x, z, r); else juazeiro(cons, x, z, r); };
+  // caminho da Cidade Alta: mato fechado logo depois da faixa de barro
+  for (let x = -1052; x < -330; x += 2.1) for (const s of [-1, 1]) { const d = 18.5 + Math.pow(r(), 1.9) * 44, px = x + (r() - 0.5) * 5, z = zCE265(px) + s * d; if (Math.abs(x + 905) < 62 || r() < (x > -470 ? 0.55 : 0.12)) continue; if (cabe(px, z, 1.3, 6)) seca(px, z); }
+  // Contorno: do lado de fora da cidade
+  for (let i = 1; i < CONTORNO.length; i++) { const [ax, az] = CONTORNO[i - 1], [bx, bz] = CONTORNO[i], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L; for (let t = 4; t < L; t += 8) { const d = 14 + r() * 34, x = ax + ux * t - uz * d * -1, z = az + uz * t + ux * d * -1, x2 = ax + ux * t - uz * d, z2 = az + uz * t + ux * d; for (const [p, q] of [[x, z], [x2, z2]]) { const fora = Math.hypot(p - 130, q - 150) > Math.hypot(ax + ux * t - 130, az + uz * t - 150); if (fora && r() < 0.75 && cabe(p, q, 1.3, 5)) seca(p, q); } } }
+  // mata ciliar: árvore grande, coqueiro e carnaúba nas margens do Jaguaribe
+  for (let z = MUNDO.z0 + 20; z < MUNDO.z1 - 20; z += 5.5) for (const s of [-1, 1]) { if (Math.abs(z - BARRAGEM.z) < 22 || r() < 0.2) continue; const d = 31 + r() * 17, x = rioX(z) + s * d; if (!cabe(x, z, 1.4, 4)) continue; const t = r(); n++; if (t < 0.3) juazeiro(cons, x, z, r, 1.15); else if (t < 0.44) coqueiro(cons, x, z, r); else if (t < 0.62) carnauba(cons, x, z, r); else if (t < 0.7) bananeira(cons, x, z, r); else if (t < 0.86) jurema(cons, x, z, r); else arvoreRedonda(cons, x, z, r, 1.1); }
+  // Banabuiú, várzea e riacho da Ilha
+  for (let i = 0; i < 5200; i++) { const x = -1200 + r() * 1000, z = -300 + r() * 1300, d = Math.min(distRios(x, z), distVarzea(x, z) + 14); if (d < 29 || d > 50 || distJaguaribe(x, z) < 60) continue; if (r() < 0.45 || !cabe(x, z, 1.4, 4)) continue; const t = r(); n++; if (t < 0.34) carnauba(cons, x, z, r); else if (t < 0.52) juazeiro(cons, x, z, r); else if (t < 0.84) jurema(cons, x, z, r); else moita(cons, x, z, r); }
+  // aguapé: tapete verde encostado na margem, só na água parada acima da barragem
+  for (let z = BARRAGEM.z + 34; z < MUNDO.z1 - 30; z += 6) for (const s of [-1, 1]) { if (r() < 0.45) continue; const x = rioX(z) + s * (15.5 + r() * 5), y = nivelAgua(x, z); if (y > -50 && chao(x, z).h < y + 0.2 && !naPonte(x, z, 3)) aguape(cons, x, y, z, r); }
+  return n;
+}

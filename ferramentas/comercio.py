@@ -114,7 +114,6 @@ AJ|L|3|968|260|J CELL|#e8edf2|#1f3f8f|#ffffff|V|6|
 AJ|O|3|749|583|LOTERIA JAGUAR|#eef1ee|#1c62b0|#ffffff|V|7|quadro:'#e98a1f'
 AJ|O|3|732|620|LABORATÓRIO LIMOEIRENSE|#f2f6f6|#127a6a|#ffffff|Vj|9|
 AJ|L|3|831|670|PREFEITURA MUNICIPAL/DE LIMOEIRO DO NORTE|#f1efe6|#1d5fae|#ffffff|VVpVV|18|andar:2,hNome:1.3,d:13,prio:3,em:167.2,icone:'PM'
-AJ|L|3|719|822|HOSPITAL SÃO RAIMUNDO|#eef2f2|#1d6f9a|#ffffff|VpV|14|andar:2,prio:3,em:184.6,icone:'+'
 AJ|O|3|601|806|ETHOS FARMA|#f6f7f6|#1c9a8a|#ffffff|VV|8|
 AJ|L|4|1004|242|BANCO BRADO|#f1efee|#c4122f|#ffffff|VV|12|quadro:'#c4122f',prio:2,icone:'$'
 AJ|L|4|972|294|SALÃO NOVO PERFIL|#ece4d6|#26282d|#ffffff|V|7|

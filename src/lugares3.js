@@ -16,22 +16,22 @@ const C = PECA.caixa, MEIO = Math.PI / 2;
 export const LUGARES3 = [ // ícones do mapa
   [468, -377, '#2f8f4e', 'BN'], [336, 376, '#1f8a57', '✚'], [388, 372, '#3b4a63', 'F'], [-83, 228, '#1d4fa0', 'CD'], [471, 588, '#2a62b0', '⚽'], [-22, 125, '#b8960a', '$'],
 ];
-const niveis = (x0, x1, z0, z1) => { let a = 1e9, b = -1e9; for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { const h = alturaTerreno(x0 + (x1 - x0) * i / 4, z0 + (z1 - z0) * j / 4); a = Math.min(a, h); b = Math.max(b, h); } return [a, b]; };
+export const niveis = (x0, x1, z0, z1) => { let a = 1e9, b = -1e9; for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { const h = alturaTerreno(x0 + (x1 - x0) * i / 4, z0 + (z1 - z0) * j / 4); a = Math.min(a, h); b = Math.max(b, h); } return [a, b]; };
 // caixa entre dois cantos do mapa, da altura y até y + h
-const bloco = (cons, cor, x0, x1, z0, z1, y, h, o = {}) => cons.add(C, cor, (x0 + x1) / 2, y, (z0 + z1) / 2, { sx: Math.abs(x1 - x0), sy: h, sz: Math.abs(z1 - z0), ...o });
-const parede = (x0, x1, z0, z1) => addCaixa(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1));
-const chapa = (cons, cor, x0, x1, z0, z1, y) => { bloco(cons, '#b7ae9d', x0, x1, z0, z1, y - 0.6, 0.56); bloco(cons, cor, x0 + 0.12, x1 - 0.12, z0 + 0.12, z1 - 0.12, y - 0.1, 0.1); PLATAFORMAS.push({ x0, x1, z0, z1, y }); }; // piso que dá para andar em cima
+export const bloco = (cons, cor, x0, x1, z0, z1, y, h, o = {}) => cons.add(C, cor, (x0 + x1) / 2, y, (z0 + z1) / 2, { sx: Math.abs(x1 - x0), sy: h, sz: Math.abs(z1 - z0), ...o });
+export const parede = (x0, x1, z0, z1) => addCaixa(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1));
+export const chapa = (cons, cor, x0, x1, z0, z1, y) => { bloco(cons, '#b7ae9d', x0, x1, z0, z1, y - 0.6, 0.56); bloco(cons, cor, x0 + 0.12, x1 - 0.12, z0 + 0.12, z1 - 0.12, y - 0.1, 0.1); PLATAFORMAS.push({ x0, x1, z0, z1, y }); }; // piso que dá para andar em cima
 function posteAlto(cons, x, z, h, alt = 7, eixoX = true) { cons.add(PECA.cilindroFino, '#8a9095', x, h, z, { sx: 0.11, sy: alt, sz: 0.11 }); for (const s of [-1, 1]) cons.add(C, '#fff3c4', x + (eixoX ? s * 0.8 : 0), h + alt, z + (eixoX ? 0 : s * 0.8), { sx: eixoX ? 1.1 : 0.3, sy: 0.14, sz: eixoX ? 0.3 : 1.1, mat: 'lampada' }); registrarLampada(x, h + alt, z); addCaixa(x - 0.15, z - 0.15, x + 0.15, z + 0.15); }
 function banco(cons, x, z, h, ao = 'x', cor = '#d8d3c6') { const X = ao === 'x'; cons.add(C, cor, x, h + 0.4, z, { sx: X ? 1.8 : 0.5, sy: 0.09, sz: X ? 0.5 : 1.8 }); for (const s of [-0.6, 0.6]) cons.add(C, esc(cor, 0.8), x + (X ? s : 0), h, z + (X ? 0 : s), { sx: X ? 0.12 : 0.42, sy: 0.4, sz: X ? 0.42 : 0.12 }); addCaixa(x - (X ? 0.9 : 0.25), z - (X ? 0.25 : 0.9), x + (X ? 0.9 : 0.25), z + (X ? 0.25 : 0.9)); }
 // telhado de duas águas entre dois cantos: cumeeira no eixo mais comprido
-function duas(cons, cor, x0, x1, z0, z1, y, rh, mat = 'telha', eixo = null) { const w = x1 - x0, d = z1 - z0, emX = eixo ? eixo === 'x' : w > d; cons.add(PECA.duasAguas, cor, (x0 + x1) / 2, y, (z0 + z1) / 2, emX ? { sx: d, sy: rh, sz: w, ry: MEIO, mat } : { sx: w, sy: rh, sz: d, mat }); }
+export function duas(cons, cor, x0, x1, z0, z1, y, rh, mat = 'telha', eixo = null) { const w = x1 - x0, d = z1 - z0, emX = eixo ? eixo === 'x' : w > d; cons.add(PECA.duasAguas, cor, (x0 + x1) / 2, y, (z0 + z1) / 2, emX ? { sx: d, sy: rh, sz: w, ry: MEIO, mat } : { sx: w, sy: rh, sz: d, mat }); }
 // cobertura de metal em arco (quadra coberta); ao longo de x ou de z
 function arco(cons, cor, x0, x1, z0, z1, y, rh, eixo) {
   const n = 9, A = eixo === 'x' ? z1 - z0 : x1 - x0, R = A / 2, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, comp = eixo === 'x' ? x1 - x0 : z1 - z0;
   for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * Math.PI, s = Math.cos(a) * R, q = Math.sin(a) * rh, L = Math.hypot(R * Math.sin(a), rh * Math.cos(a)) * Math.PI / n * 1.03, inc = Math.atan2(rh * Math.cos(a), -R * Math.sin(a)), c2 = i % 2 ? cor : esc(cor, 0.93);
     if (eixo === 'z') cons.add(C, c2, cx + s, y + q - 0.05, cz, { sx: L, sy: 0.12, sz: comp, rz: inc, mat: 'metal' }); else cons.add(C, c2, cx, y + q - 0.05, cz + s, { sx: comp, sy: 0.12, sz: L, rx: -inc, mat: 'metal' }); }
 }
-function janela(cons, x, z, y, w, h, face, cor, moldura = '#f4f4f0') { const X = face === 'x'; cons.add(C, moldura, x, y - 0.08, z, { sx: X ? 0.12 : w + 0.2, sy: h + 0.16, sz: X ? w + 0.2 : 0.12 }); cons.add(C, cor, x, y, z, { sx: X ? 0.2 : w, sy: h, sz: X ? w : 0.2 }); cons.add(C, moldura, x, y, z, { sx: X ? 0.24 : 0.06, sy: h, sz: X ? 0.06 : 0.24, det: true }); }
+export function janela(cons, x, z, y, w, h, face, cor, moldura = '#f4f4f0') { const X = face === 'x'; cons.add(C, moldura, x, y - 0.08, z, { sx: X ? 0.12 : w + 0.2, sy: h + 0.16, sz: X ? w + 0.2 : 0.12 }); cons.add(C, cor, x, y, z, { sx: X ? 0.2 : w, sy: h, sz: X ? w : 0.2 }); cons.add(C, moldura, x, y, z, { sx: X ? 0.24 : 0.06, sy: h, sz: X ? 0.06 : 0.24, det: true }); }
 
 // ---------- Praça do Bom Nome ----------
 function bomNome(cons, cena) {

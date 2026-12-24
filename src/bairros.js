@@ -73,6 +73,8 @@ export function bairroEm(x, z) {
 }
 
 const PAREDES = ['#f5f1e6', '#efe6d2', '#fbf8f0', '#f2d16b', '#f4a7b9', '#9fd3e6', '#b9e3a6', '#ffffff', '#f6c28b', '#c9b6e4', '#f7e7b4', '#8ecae6', '#f28482', '#e9f5db', '#ffd166'];
+// Cidade Alta e Antônio Holanda, pelas fotos: branco encardido, creme, salmão, cimento sem pintar e poucas cores fortes
+const PAREDES_CA = ['#eceae2', '#e6d3b3', '#efe9dc', '#dfa58a', '#d9cbb0', '#b9b5ab', '#f1efe8', '#e8c9a4', '#c9c3b4', '#e4ddcb', '#cfa98a', '#a8a59c', '#e9e2cf', '#d8b98f', '#9fc0b0', '#e3c56f', '#f0eee7', '#c98f74'];
 const PORTAS = ['#6b3e26', '#2f6f4f', '#2c4f8a', '#8a2c2c', '#4d4d4d'];
 const LOJAS = ['FARMÁCIA', 'MERCADINHO', 'BICICLETARIA', 'PADARIA', 'ÓTICA', 'LANCHONETE', 'CALÇADOS', 'CONFECÇÕES', 'PAPELARIA',
   'SORVETERIA', 'BARBEARIA', 'AÇAÍ', 'ARMAZÉM', 'MAT. DE CONSTRUÇÃO', 'PIZZARIA', 'ELETRO', 'CELULARES', 'TECIDOS'];
@@ -224,7 +226,7 @@ export function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx, nomeLoj
     Object.assign(Q, { h: o.h, desn, andares: o.andares, parede: o.parede, cx: cx + s * k, cz: cz + c * k, d: o.dd || d, tijolo: o.tijolo, ox: cx, oz: cz });
     addCaixaGirada(cx, cz, w, d, ry); sombraCasa(cx, cz, w, d, ry); return;
   }
-  const parede = PAREDES[Math.floor(r() * PAREDES.length)];
+  let parede = PAREDES[Math.floor(r() * PAREDES.length)]; if (cx < -1030 && cz > 700) parede = PAREDES_CA[Math.abs(Math.round(cx * 7 + cz * 13)) % PAREDES_CA.length];
   const sobrado = !comercio && r() < 0.2; // casa de dois andares com varanda
   const andares = comercio ? 1 + Math.floor(r() * 3) : sobrado ? 2 : 1;
   const h = desn + (comercio ? 3.6 * andares + 0.4 : sobrado ? 6.6 : 3.4 + r() * 0.8);

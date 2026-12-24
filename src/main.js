@@ -13,6 +13,8 @@ import { criarLugares } from './lugares.js';
 import { criarSaida } from './saida.js';
 import { criarLugares2 } from './lugares2.js';
 import { criarLugares3 } from './lugares3.js';
+import { criarLugares4, enfeitarCidadeAlta } from './lugares4.js';
+import { criarSertao } from './sertao.js';
 import { criarRelevo } from './relevo.js';
 import { criarRuasReais, SOBROU } from './ruasreais.js';
 import { criarComercio, LOJAS_REAIS, FORA } from './comercio.js';
@@ -169,7 +171,7 @@ async function iniciar(salvo) {
   status('Erguendo a Catedral e a Praça da Matriz...'); await pausa();
   const atualizarRelogio = criarCentro(cena, cons);
   criarMarcos(cena, cons);
-  criarLugares2(cena, cons); criarLugares3(cena, cons);
+  criarLugares2(cena, cons); criarLugares3(cena, cons); criarLugares4(cena, cons);
   criarLugares(cena, cons);
   criarSaida(cena, cons);
   criarPizzarias(cena, cons);
@@ -182,6 +184,7 @@ async function iniciar(salvo) {
 
   status('Construindo as casas dos bairros...'); await pausa();
   criarBairros(cena, cons);
+  enfeitarCidadeAlta(cons); criarSertao(cons);
   criarPostesEFios(cena, cons);
   criarPlacasDeRua(cena, cons);
   criarMeioFioEFaixas(cena, cons);

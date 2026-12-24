@@ -261,7 +261,6 @@ export function criarPrediosDoCentro(cena, cons) {
   galpaoDasFrutas(cons, cena, -130, -86, 12.5, 20, r);
   pracinha(cons, cena, 'PRAÇA DEOCLÉCIO LIMA VERDE', [[-138.5, 103], [-139.5, 76], [-121, 76], [-121, 109], [-136, 110]], r, 5);
   pracinha(cons, cena, null, [[-119, -227], [-117.5, -182], [-105.5, -182], [-109, -227]], r, 4);
-  pracinha(cons, cena, 'PRAÇA JOSÉ JERÔNIMO', [[94, -175], [128, -191.5], [130, -193.5], [103, -184.5], [92.5, -181.5]], r, 3);
   { // cemitério: muro branco e cruzes
     const { x, z } = Q.cemiterio, h = chao(x, z).h, w = 42, d = 30; reservar(x - w / 2, z - d / 2, x + w / 2, z + d / 2);
     for (const [a, b, sx, sz] of [[0, d / 2, w, 0.3], [-w / 2, 0, 0.3, d], [w / 2, 0, 0.3, d], [-w / 4 - 1.5, -d / 2, w / 2 - 3, 0.3], [w / 4 + 1.5, -d / 2, w / 2 - 3, 0.3]]) { cons.add(PECA.caixa, '#f4f2ea', x + a, h - 0.2, z + b, { sx, sy: 2.4, sz }); addCaixa(x + a - sx / 2, z + b - sz / 2, x + a + sx / 2, z + b + sz / 2); }

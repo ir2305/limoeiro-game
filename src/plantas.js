@@ -201,3 +201,44 @@ export function moita(cons, x, z, r) {
 }
 export function flores(cons, cor, x, y, z, s = 0.8) { cons.add(FLOR, cor, x, y, z, { sx: s, sy: s, sz: s, ry: x * 3.1 + z, mat: 'copa' }); }
 export const FOLHAGEM = MOI; // para vasos e canteiros
+
+// ---------- plantas do sertão (Parte 36) ----------
+// Juazeiro: copa larga, fechada e verde-escura o ano todo, quase encostando no chão
+export function juazeiro(cons, x, z, r, s = 1) {
+  const h = chao(x, z).h, q = (2.9 + r() * 1.3) * s, t = 1.7 + r() * 0.6, g = r() * 6.28, cor = ['#6f9a46', '#668f42', '#7aa34e'][Math.floor(r() * 3)];
+  cons.add(PECA.cilindroFino, '#5d4a38', x, h, z, { sx: 0.3 * s, sy: t + q * 0.4, sz: 0.3 * s, rz: (r() - 0.5) * 0.2 }); cons.add(PECA.cilindroFino, '#5d4a38', x, h + t * 0.6, z, { sx: 0.16, sy: q * 0.8, sz: 0.16, rx: 0.7, ry: g });
+  cons.add(de(ARV, r), cor, x, h + t + q * 0.42, z, { sx: q * 1.25, sy: q * 0.82, sz: q * 1.2, ry: g, mat: 'copa' }); addCaixa(x - 0.4, z - 0.4, x + 0.4, z + 0.4); sombraRedonda(x, z, q * 1.2);
+}
+// Algaroba: dois ou três troncos tortos e copa rala, achatada, verde-amarelada
+export function algaroba(cons, x, z, r) {
+  const h = chao(x, z).h, q = 2.4 + r() * 1.2, t = 2 + r() * 0.8, g = r() * 6.28; for (let i = 0; i < 3; i++) { const a = g + i * 2.1; cons.add(PECA.cilindroFino, '#6b5846', x, h - 0.1, z, { sx: 0.13, sy: t + 1, sz: 0.13, rx: Math.sin(a) * 0.38, rz: Math.cos(a) * 0.38, det: i === 2 }); }
+  cons.add(de(FLA, r), r() < 0.5 ? '#a9ad62' : '#9aa75c', x, h + t + 0.7, z, { sx: q * 1.15, sy: q * 0.9, sz: q * 1.05, ry: g, mat: 'copa' }); addCaixa(x - 0.25, z - 0.25, x + 0.25, z + 0.25); sombraRedonda(x, z, q);
+}
+// Jurema e marmeleiro: arbusto alto de galho cinza saindo do chão
+export function jurema(cons, x, z, r) {
+  const h = chao(x, z).h, s = 1.2 + r() * 0.9, g = r() * 6.28; for (let i = 0; i < 4; i++) { const a = g + i * 1.57; cons.add(PECA.cilindroFino, '#81715f', x, h - 0.1, z, { sx: 0.05, sy: s * 0.95, sz: 0.05, rx: Math.sin(a) * 0.5, rz: Math.cos(a) * 0.5, det: i > 1 }); }
+  cons.add(MOI[Math.floor(r() * 2)], ['#8f9650', '#a39f5a', '#7f8d48', '#b0a267'][Math.floor(r() * 4)], x, h + s * 0.45, z, { sx: s * 1.35, sy: s * 1.35, sz: s * 1.25, ry: g, mat: 'copa' });
+}
+// Mandacaru: coluna de gomos com braços que sobem
+export function mandacaru(cons, x, z, r, s = 1, vaso = false) {
+  const h = chao(x, z).h, a0 = (2.6 + r() * 1.6) * s, cor = r() < 0.5 ? '#5f8450' : '#6b8f58', g = r() * 6.28; if (vaso) cons.add(PECA.tambor, '#b5613c', x, h, z, { sx: 0.32, sy: 0.4, sz: 0.32 });
+  cons.add(PECA.oito, cor, x, h, z, { sx: 0.17 * s, sy: a0, sz: 0.17 * s, ry: g }); const n = 2 + Math.floor(r() * 3);
+  for (let i = 0; i < n; i++) { const a = g + i * 6.28 / n, y = a0 * (0.3 + r() * 0.25), d = (0.38 + r() * 0.15) * s, bx = x + Math.cos(a) * d, bz = z + Math.sin(a) * d; cons.add(PECA.caixa, cor, x + Math.cos(a) * d / 2, h + y, z + Math.sin(a) * d / 2, { sx: d, sy: 0.17 * s, sz: 0.17 * s, ry: -a }); cons.add(PECA.oito, cor, bx, h + y, bz, { sx: 0.12 * s, sy: a0 * (0.35 + r() * 0.3), sz: 0.12 * s, ry: a }); }
+  addCaixa(x - 0.25 * s, z - 0.25 * s, x + 0.25 * s, z + 0.25 * s);
+}
+// Palma forrageira: raquetes verdes, uma saindo da outra
+export function palma(cons, x, z, r) {
+  for (let k = 0; k < 3; k++) { const px = x + (r() - 0.5) * 2.4, pz = z + (r() - 0.5) * 2.4, h = chao(px, pz).h, g = r() * 6.28; let y = h - 0.05; for (let i = 0; i < 3; i++) { const q = 0.34 - i * 0.05; cons.add(PECA.bola, ['#7f9f5a', '#8aab62', '#769653'][i], px + (r() - 0.5) * 0.3 * i, y + q, pz + (r() - 0.5) * 0.3 * i, { sx: q, sy: q * 1.35, sz: 0.07, ry: g + i * 0.9, rz: (r() - 0.5) * 0.7 }); y += q * 1.6; } }
+}
+export function coqueiro(cons, x, z, r) {
+  const h = chao(x, z).h, a = 7 + r() * 3.5, inc = (r() - 0.5) * 0.34; cons.add(PECA.cilindroFino, '#94846e', x, h, z, { sx: 0.17, sy: a, sz: 0.17, rz: inc }); cons.add(PECA.cilindroFino, '#7d6d58', x, h, z, { sx: 0.27, sy: 0.8, sz: 0.27, rz: inc });
+  const tx = x - Math.sin(inc) * a, ty = h + Math.cos(inc) * a; coroaDePalmeira(cons, tx, ty, z, r, 3.3); for (let i = 0; i < 3; i++) cons.add(PECA.bola, '#86924a', tx + Math.cos(i * 2.1) * 0.28, ty - 0.35, z + Math.sin(i * 2.1) * 0.28, { sx: 0.16, sy: 0.19, sz: 0.16, det: true }); addCaixa(x - 0.25, z - 0.25, x + 0.25, z + 0.25); sombraRedonda(x, z, 2.3);
+}
+export function bananeira(cons, x, z, r) {
+  for (let k = 0; k < 3; k++) { const px = x + (r() - 0.5) * 1.7, pz = z + (r() - 0.5) * 1.7, h = chao(px, pz).h, a = 1.5 + r() * 0.9; cons.add(PECA.cilindroFino, '#8d9a5a', px, h, pz, { sx: 0.13, sy: a, sz: 0.13 }); cons.add(de(PAL, r), '#a7cf62', px, h + a, pz, { sx: 1.5, sy: 1.9, sz: 1.5, ry: r() * 6.28, mat: 'copa' }); } sombraRedonda(x, z, 1.5);
+}
+// Aguapé: folhas redondas boiando e umas flores lilás
+export function aguape(cons, x, y, z, r) {
+  for (let i = 0; i < 6; i++) cons.add(PECA.disco, ['#5f8f3f', '#6fa04a', '#7bab55'][i % 3], x + (r() - 0.5) * 4, y + 0.02 + i * 0.008, z + (r() - 0.5) * 6, { sx: 0.7 + r() * 0.9, sy: 0.09, sz: 0.9 + r() * 1.1, ry: r() * 6 });
+  const px = x + (r() - 0.5) * 2, pz = z + (r() - 0.5) * 3; cons.add(MOI[0], '#8fbf5c', px, y - 0.05, pz, { sx: 1.1, sy: 0.4, sz: 1.3, ry: r() * 6, mat: 'copa' }); if (r() < 0.6) flores(cons, '#b08ad6', px, y + 0.25, pz, 0.5);
+}

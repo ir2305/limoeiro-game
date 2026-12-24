@@ -58,7 +58,7 @@ export const ESTRADAS = [
   { nome: 'Rua José Osterne Júnior', tipo: 'avenida', w: 11, pts: [[24.6, -248], [79.5, -186], [115, -103], [141, -14.5], [132.6, 74], [128.5, 92], [111, 150], [96.5, 252], [97.5, 338], [95.5, 482], [95, 640], [90, 760], [84, 840]] },
   { nome: 'Av. dos Expedicionários', tipo: 'avenida', w: 11, pts: [[24.6, -248], [5.7, -280], [1, -387], [3, -447], [18, -520], [40, -644], [120, -750]] },
   { nome: 'Rua Cel. José Estácio', tipo: 'rua', w: 8, pts: [[105, -270.5], [135, -204], [163, -124], [194, -20]] },
-  { tipo: 'rua', w: 7, pts: [[88, -165], [140, -188], [158, -205]] }, // lado de baixo da Praça José Jerônimo
+  { tipo: 'rua', w: 7, pts: [[91.5, -157.5], [144, -178.5], [158, -205]] }, // lado de baixo da Praça José Jerônimo
   { tipo: 'rua', w: 8, pts: [[48, -68.6], [119.5, -100], [166, -125], [235.6, -127.6]] },
   { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 8, pts: [[38, -16], [88, -9], [145, -14.5], [194, -19.5], [238, -22.5]] },
   { nome: 'Rua Padre Joaquim', tipo: 'rua', w: 7, pts: [[38.5, 27], [92, 27]] },

@@ -181,3 +181,5 @@ Falta do plano: 4 (ruas da Matriz e Bons Amigos), 5 (Praça do Bom Nome, Policl�
 
 ## FEITO na Parte 35 (22/12, pedido de 21:12): itens 1, 2 e 3 que faltavam + Santo Antônio no meio da avenida
 Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (ao lado do Fórum), escola Evaldo Holanda, calçada mais alta na cidade toda.
+
+- **Nadar nos rios** (Isaac pediu para pensar depois, 24/12): boneco entrar na água, nadar e sair pela margem.
