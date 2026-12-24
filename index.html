@@ -52,7 +52,7 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 #ajuda{left:16px;bottom:56px;background:rgba(16,20,15,.72);border-radius:8px;padding:10px 13px;font-size:13px;font-weight:600;line-height:1.7;max-width:300px}
 @media (max-width:700px){#minimapa{width:130px;height:130px}#topo b{font-size:17px}#ajuda{display:none}#bairro{font-size:12px}}
 </style>
-<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 40 · Moto mais solta, som de moto de verdade e La Chefia no lugar</small><div id="hora">16:30</div></div>
+<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 41 · Motos, zerinho e ônibus por dentro</small><div id="hora">16:30</div></div>
 <div id="armas" class="hud"></div>
 <button id="bt-hora">HORA +1</button>
 <style>
@@ -160,7 +160,7 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 <button id="bt-visao">1ª PESSOA</button>
 <div id="ajuda" class="hud">
   <span class="a-pe"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> andar · <kbd>Shift</kbd> correr · <kbd>Espaço</kbd> pular</span>
-  <span class="a-dir"><kbd>W</kbd> acelerar · <kbd>S</kbd> frear/ré · <kbd>A</kbd><kbd>D</kbd> virar · <kbd>Espaço</kbd> freio de mão (com <kbd>W</kbd> = zerinho) · <kbd>Shift</kbd>+<kbd>W</kbd> empinar a moto (na bicicleta: pedalar rápido) · <kbd>H</kbd> buzina</span><br>
+  <span class="a-dir"><kbd>W</kbd> acelerar · <kbd>S</kbd> frear/ré · <kbd>A</kbd><kbd>D</kbd> virar · <kbd>Espaço</kbd> freio de mão (na moto, com <kbd>W</kbd>: cortar giro) · <kbd>W</kbd>+<kbd>S</kbd> canta pneu parado, virando dá zerinho · <kbd>Shift</kbd>+<kbd>W</kbd> empinar a moto (na bicicleta: pedalar rápido) · <kbd>H</kbd> buzina</span><br>
   <kbd>E</kbd> entrar/roubar veículo ou bicicleta (com <kbd>Shift</kbd>, na pressa) · <kbd>Q</kbd> segure: roda de armas · <kbd>1</kbd>–<kbd>9</kbd> escolher · <kbd>0</kbd> guardar · <kbd>clique</kbd>/<kbd>F</kbd> atirar · <kbd>botão direito</kbd> mirar (com soco/facão: travar no alvo)<br>
   <kbd>M</kbd> mapa · <kbd>N</kbd> som · <kbd>G</kbd> gráfico · <kbd>T</kbd> +1 hora · <kbd>B</kbd> ver colisões · <kbd>P</kbd> modo foto · <kbd>V</kbd> primeira pessoa<br>
   Clique e mexa o mouse para olhar · rodinha = zoom · <kbd>Esc</kbd> solta o mouse
@@ -201,7 +201,7 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 #bt-triangulo{left:68px;top:0}#bt-x{left:68px;bottom:0}#bt-quadrado{left:0;top:68px}#bt-bola{right:0;top:68px}
 #bt-triangulo svg{stroke:#3ee0a0}#bt-x svg{stroke:#7fb0ff}#bt-quadrado svg{stroke:#ff8fd0}#bt-bola svg{stroke:#ff6b6b}
 #bt-x small{bottom:auto;top:-15px}
-.so-dir{display:none}.dirigindo .so-dir{display:inline}.dirigindo .so-pe{display:none}
+.s-moto,.n-moto{font-style:normal}.s-moto,.de-moto .n-moto{display:none}.de-moto .s-moto{display:inline}.so-dir{display:none}.dirigindo .so-dir{display:inline}.dirigindo .so-pe{display:none}
 .toque.perto-veiculo #bt-triangulo,.toque.dirigindo #bt-triangulo{border-color:#3ee0a0;box-shadow:0 0 14px rgba(62,224,160,.7)}
 .toque.dirigindo #bt-buzina{display:block;position:fixed;right:max(232px,calc(env(safe-area-inset-right) + 214px));bottom:150px;z-index:6;width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(16,20,15,.55);color:#fff;font:400 10px/1 Bungee,Impact,sans-serif;touch-action:none}
 .toque #bt-tela{display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:6;border:0;border-radius:20px;padding:7px 14px;background:rgba(16,20,15,.6);color:#fff;font:800 12px/1 Nunito,sans-serif}
@@ -221,7 +221,7 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 <div id="pad">
   <button id="bt-triangulo" aria-label="Triângulo"><svg viewBox="0 0 40 40"><path d="M20 7 L34 31 L6 31 Z"/></svg><small><span class="so-pe">entrar</span><span class="so-dir">sair</span></small></button>
   <button id="bt-quadrado" aria-label="Quadrado"><svg viewBox="0 0 40 40"><rect x="8" y="8" width="24" height="24"/></svg><small><span class="so-pe">pular</span><span class="so-dir">freio / ré</span></small></button>
-  <button id="bt-bola" aria-label="Bola"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="12"/></svg><small><span class="so-pe">câmera</span><span class="so-dir">freio de mão</span></small></button>
+  <button id="bt-bola" aria-label="Bola"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="12"/></svg><small><span class="so-pe">câmera</span><span class="so-dir"><i class="n-moto">freio de mão</i><i class="s-moto">cortar giro</i></span></small></button>
   <button id="bt-x" aria-label="X"><svg viewBox="0 0 40 40"><path d="M9 9 L31 31 M31 9 L9 31"/></svg><small><span class="so-pe">correr</span><span class="so-dir">acelerar</span></small></button>
 </div>
 <button id="bt-buzina">BI-BI</button>

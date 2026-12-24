@@ -45,7 +45,7 @@ function rodaMoto(r, larg, { raios = 0, cravo = false, disco = true } = {}) {
 
 // tipo: 'rua' | 'trilha' | 'motoneta'
 export function modeloMoto(tinta, tipo = 'rua') {
-  const [g, p] = criar(), T = tinta, tri = tipo === 'trilha', mot = tipo === 'motoneta', rR = 0.31, zF = 0.72, zT = -0.72, rF = tri ? 0.335 : 0.31;
+  const [g, p] = criar(), T = tinta, tri = tipo === 'trilha', mot = tipo === 'motoneta', esp = tipo === 'esportiva', rR = 0.31, zF = 0.72, zT = -0.72, rF = tri ? 0.335 : 0.31;
   // ---------- balança, amortecedores, corrente ----------
   for (const s of [-1, 1]) { p(reto([s * 0.1, 0.4, -0.12], [s * 0.095, rR, zT], 0.02), M.preto); p(reto([s * 0.125, 0.37, zT + 0.03], [s * 0.125, 0.76, zT + 0.2], 0.013), M.aco); p(new THREE.CylinderGeometry(0.027, 0.027, 0.2, 10).rotateX(-0.43).translate(s * 0.125, 0.6, zT + 0.13), T === null ? M.preto : M.escuro); p(new THREE.CylinderGeometry(0.018, 0.018, 0.03, 8).rotateZ(Math.PI / 2).translate(s * 0.12, rR, zT), M.aco); }
   p(rc(0.03, 0.045, 0.66, 0.1, 0.37, -0.42, 0.015, -0.1), mot || tri ? M.preto : M.aco); p(new THREE.CylinderGeometry(0.095, 0.095, 0.012, 20).rotateZ(Math.PI / 2).translate(0.085, rR, zT), M.corrente);
@@ -83,6 +83,14 @@ export function modeloMoto(tinta, tipo = 'rua') {
     for (const s of [-1, 1]) { p(casco([[-0.02, 0.72, 0.012, 0.05, 4], [-0.16, 0.7, 0.025, 0.11, 3.4], [-0.36, 0.74, 0.018, 0.08, 3.4], [-0.46, 0.78, 0.008, 0.03, 4]]).translate(s * 0.115, 0, 0), T); } // tampas laterais
     p(casco([[0.0, 0.905, 0.075, 0.025, 3], [-0.14, 0.905, 0.125, 0.05, 3], [-0.42, 0.91, 0.135, 0.05, 3], [-0.62, 0.935, 0.12, 0.05, 3], [-0.8, 0.945, 0.095, 0.035, 3]]), M.banco);
     p(casco([[-0.4, 0.825, 0.12, 0.045, 3], [-0.7, 0.86, 0.12, 0.05, 3], [-0.95, 0.9, 0.075, 0.035, 2.8]]), T); // rabeta
+    if (esp) { // esportiva: carenagem fechada dos lados, quilha embaixo e rabeta alta
+      for (const s of [-1, 1]) {
+        p(casco([[0.6, 0.86, 0.012, 0.1, 4], [0.42, 0.74, 0.03, 0.23, 3.6], [0.2, 0.6, 0.035, 0.25, 3.6], [0.0, 0.5, 0.028, 0.17, 3.6], [-0.18, 0.44, 0.012, 0.08, 4]]).translate(s * 0.165, 0, 0), T);
+        p(casco([[0.5, 0.79, 0.006, 0.03, 4], [0.25, 0.66, 0.012, 0.045, 4], [0.02, 0.55, 0.006, 0.02, 4]]).translate(s * 0.2, 0, 0), M.preto);
+        p(casco([[-0.38, 0.86, 0.02, 0.05, 3], [-0.7, 0.95, 0.03, 0.05, 3], [-1.02, 1.05, 0.012, 0.02, 3]]).translate(s * 0.085, 0, 0), T);
+      }
+      p(casco([[0.32, 0.3, 0.1, 0.06, 3], [0.1, 0.26, 0.14, 0.075, 3], [-0.2, 0.27, 0.09, 0.04, 3]]), T); p(casco([[-0.45, 0.96, 0.09, 0.04, 3], [-0.62, 1.03, 0.11, 0.05, 3], [-0.95, 1.06, 0.06, 0.02, 3]]), T);
+    }
   }
   // ---------- traseira: alça, para-lama, lanterna, setas e placa ----------
   if (!tri) for (const s of [-1, 1]) p(tubo([[s * 0.125, 0.87, -0.5], [s * 0.15, 0.95, -0.72], [s * 0.1, 0.99, -0.97], [0, 0.99, -1.0]], 0.012, 12), M.aco);
@@ -98,6 +106,7 @@ export function modeloMoto(tinta, tipo = 'rua') {
   if (tri) { f(casco([[0.7, 0.98, 0.09, 0.09, 3], [0.62, 1.03, 0.12, 0.14, 3], [0.54, 1.06, 0.1, 0.12, 3]]), T); f(rc(0.15, 0.1, 0.03, 0, 0.98, 0.705, 0.03), M.farol); }
   else if (mot) { f(casco([[0.62, 1.08, 0.1, 0.055, 2.6], [0.52, 1.1, 0.15, 0.085, 2.8], [0.4, 1.11, 0.12, 0.06, 2.8]]), T); f(elips(0.08, 0.055, 0.03, 0, 1.085, 0.63), M.farol); f(casco([[0.6, 0.86, 0.06, 0.08, 3], [0.52, 0.84, 0.13, 0.15, 3], [0.46, 0.84, 0.13, 0.15, 3]]), T); }
   else { f(casco([[0.72, 0.965, 0.085, 0.075, 3], [0.64, 0.97, 0.12, 0.1, 3], [0.54, 0.98, 0.1, 0.085, 3]]), T); f(rc(0.17, 0.115, 0.03, 0, 0.965, 0.722, 0.035), M.farol); f(casco([[0.7, 1.06, 0.09, 0.02, 3], [0.6, 1.09, 0.1, 0.035, 3], [0.52, 1.1, 0.085, 0.03, 3]]), M.preto); }
+  if (esp) { f(casco([[0.88, 0.96, 0.04, 0.03, 2.6], [0.76, 0.99, 0.13, 0.1, 2.8], [0.62, 1.02, 0.17, 0.14, 3], [0.52, 1.0, 0.16, 0.12, 3]]), T); f(casco([[0.72, 1.11, 0.05, 0.015, 3], [0.62, 1.19, 0.12, 0.05, 3], [0.54, 1.25, 0.11, 0.035, 3]]), M.espelho); for (const s of [-1, 1]) f(rc(0.075, 0.035, 0.03, s * 0.07, 0.99, 0.825, 0.012), M.farol); }
   f(rc(0.2, 0.075, 0.03, 0, 1.125, 0.55, 0.02, -0.75), M.painel); for (const s of [-1, 1]) f(new THREE.CylinderGeometry(0.032, 0.032, 0.012, 16).rotateX(0.82).translate(s * 0.05, 1.137, 0.535), M.branco);
   f(tubo([[-0.36, 1.18, 0.45], [-0.24, 1.2, 0.5], [-0.1, 1.12, 0.49], [0.1, 1.12, 0.49], [0.24, 1.2, 0.5], [0.36, 1.18, 0.45]], 0.012, 22), M.preto);
   for (const s of [-1, 1]) {
@@ -138,4 +147,4 @@ export function modeloBicicleta(T) {
     piv.add(k); g.add(piv); rodas.push(k); if (z > 0) frente.push(piv); }
   void sel; return { grupo: g, rodas, frente, partes: { direcao: D, coroa: C } };
 }
-export const MOTOS = ['rua', 'rua', 'motoneta', 'trilha'];
+export const MOTOS = ['rua', 'motoneta', 'rua', 'trilha', 'esportiva', 'rua', 'motoneta'];

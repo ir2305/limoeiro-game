@@ -1160,7 +1160,7 @@ async function iniciar(salvo) {
     else if (emVeiculo) {
       emVeiculo.dirigir(dt, ent, veiculos);
       if (emVeiculo.spec.montado) jogador.montar(emVeiculo, dt); else jogador.sentarCarro(emVeiculo, dt);
-      som.motor(true, emVeiculo.vel, ent.frente > 0.1, emVeiculo.tipo);
+      som.motor(true, emVeiculo.vel, ent.frente > 0.1, emVeiculo.tipo, emVeiculo.estilo, emVeiculo.corte);
     } else {
       jogador.armado = arma.estado.armado && arma.arma.tipo !== 'corpo';
       jogador.pitchMira = ctl.pitch * 0.9 - 0.08;
@@ -1249,7 +1249,7 @@ async function iniciar(salvo) {
     // cantar de pneu: freada, freio de mão, cavalo de pau, curva escorregando e arrancada
     { let f = 0; const v = emVeiculo; if (v && v.tipo !== 'bicicleta' && !v.explodiu) {
       const a = Math.abs(v.vel), rua = distRua(v.pos.x, v.pos.z) < 0.4; if (a < 0.6) v.arr = 0; else if (ent.frente > 0.7 && v.vel > 0 && v.vel < 8) v.arr = (v.arr || 0) + dt;
-      const mt = v.tipo === 'moto'; if (ent.frente < -0.1 && v.vel > (mt ? 11 : 6)) f = (mt ? 0.22 : 0.32) + (v.vel - 6) / 26; if (ent.pular && a > 3.5) f = Math.max(f, 0.45 + a / 40);
+      const mt = v.tipo === 'moto'; if (ent.frente < -0.1 && v.vel > (mt ? 11 : 6)) f = (mt ? 0.22 : 0.32) + (v.vel - 6) / 26; if (ent.pular && a > 3.5 && !mt) f = Math.max(f, 0.45 + a / 40);
       f = Math.max(f, (Math.abs(v.deriva) - 1.6) / 5, v.patina > 0.2 ? v.patina : 0); if (!v.spec.caminhao && !mt && ent.frente > 0.7 && v.vel > 0.6 && v.vel < 7 && v.arr < 0.75) f = Math.max(f, 0.34 * (1 - v.arr / 0.75));
       if (a > 9 && !v.spec.montado) f = Math.max(f, (v.lateral - 0.8) * 1.9); // curva no limite do pneu
       if (v.alt > 0.3) f = 0; som.pneu(f, v.spec.caminhao ? 0.68 : v.tipo === 'moto' ? 1.16 : 1, rua ? 1 : 0.18);
@@ -1257,6 +1257,7 @@ async function iniciar(salvo) {
       if (f > 0.4 && rua) { marcas(v, f); if (ent.frente < -0.1 && f > 0.6 && !v.spec.montado && Math.random() < 0.3) { const [x, z] = v.ponto(Math.random() < 0.5 ? -0.8 : 0.8, -v.spec.meioComp * 0.6); particulas.fumaca(x, v.pos.y, z); } } else marcas(null);
     } else { som.pneu(0); marcas(null); } }
     // fumaça de pneu na derrapagem e poeira fora do asfalto
+    if (emVeiculo && emVeiculo.tipo === 'moto' && emVeiculo.patina > 0.25 && Math.random() < 0.8) { const [x, z] = emVeiculo.ponto(0, -0.75); particulas.fumaca(x, emVeiculo.pos.y, z); }
     if (emVeiculo && !emVeiculo.spec.montado && ((Math.abs(emVeiculo.deriva) > 2.5 && Math.abs(emVeiculo.vel) > 3) || (emVeiculo.patina > 0.25 && Math.random() < 0.25 + emVeiculo.patina * 0.6))) {
       for (const lx of [-0.8, 0.8]) { const [x, z] = emVeiculo.ponto(lx, -emVeiculo.spec.meioComp * 0.6); particulas.fumaca(x, emVeiculo.pos.y, z); }
     }
@@ -1321,7 +1322,7 @@ async function iniciar(salvo) {
     // interior dos carros (volante, painel, bancos) só de perto
     // (e o carro inteiro vira uma malha simples quando está longe)
     if ((tViz += dt) > 0.12) { // motor dos dois veículos do trânsito mais perto
-      tViz = 0; const viz = []; for (const v of veiculos) if (v !== emVeiculo && v.ia && !v.explodiu && v.tipo !== 'bicicleta') { const d = Math.hypot(v.pos.x - camera.position.x, v.pos.z - camera.position.z); if (d < 45) viz.push({ tipo: v.tipo, d, vel: Math.abs(v.vel) }); }
+      tViz = 0; const viz = []; for (const v of veiculos) if (v !== emVeiculo && v.ia && !v.explodiu && v.tipo !== 'bicicleta') { const d = Math.hypot(v.pos.x - camera.position.x, v.pos.z - camera.position.z); if (d < 45) viz.push({ tipo: v.tipo, estilo: v.estilo, d, vel: Math.abs(v.vel) }); }
       viz.sort((a, b) => a.d - b.d); som.vizinhos(viz);
     }
     if ((tInterior += dt) > 0.2) {
@@ -1412,7 +1413,7 @@ async function iniciar(salvo) {
       $('kmh').textContent = Math.round(Math.abs(emVeiculo.vel) * 3.6);
       $('tipo-veiculo').textContent = emVeiculo.spec.nome;
       $('dica').classList.remove('ve');
-      document.body.classList.add('dirigindo');
+      document.body.classList.add('dirigindo'); document.body.classList.toggle('de-moto', emVeiculo.tipo === 'moto');
     } else {
       $('velocimetro').classList.remove('ve');
       document.body.classList.remove('dirigindo');

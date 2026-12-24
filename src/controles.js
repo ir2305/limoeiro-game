@@ -112,11 +112,13 @@ export class Controles {
     } else {
       if (b.q) pular = true;
     }
+    // acelerador e freio juntos: o pneu canta parado (virando, dá o zerinho)
+    const queimar = this.dirigindo && ((!!b.x && !!b.q) || ((t.has('KeyW') || t.has('ArrowUp')) && (t.has('KeyS') || t.has('ArrowDown')))); if (queimar) frente = 1;
     // no volante o joystick é macio no começo: pouco dedo = pouca curva, dedo todo = curva toda
     if (this.dirigindo && analogico) lado = Math.sign(lado) * Math.pow(Math.min(1, Math.max(0, Math.abs(lado) - 0.06) / 0.84), 1.2);
     // empinar a moto: Shift no PC (Ctrl+W fecha a aba do navegador) · celular: segurar ✕ e puxar o joystick para trás
     const empinar = this.dirigindo && (teclaCorre || (!!b.x && this.joy.y > 0.8 && Math.abs(this.joy.x) < 0.35));
     const pressa = teclaCorre || !!b.x; // correr de bicicleta e entrar no carro com pressa
-    return { pressa, frente: Math.max(-1, Math.min(1, frente)), lado: Math.max(-1, Math.min(1, lado)), correr, sprint, pular, empinar, forca: analogico ? forcaJoy : 1, analogico };
+    return { queimar, pressa, frente: Math.max(-1, Math.min(1, frente)), lado: Math.max(-1, Math.min(1, lado)), correr, sprint, pular, empinar, forca: analogico ? forcaJoy : 1, analogico };
   }
 }

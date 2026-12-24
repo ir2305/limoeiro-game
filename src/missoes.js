@@ -7,7 +7,7 @@ import { bate } from './colisao.js';
 import { rota } from './gps.js';
 import { Veiculo } from './veiculos.js';
 import { criarPessoa, sentar } from './pessoas.js';
-import { criarPessoaRB, RB } from './rocketbox.js';
+import { criarPessoaRB, RB, maosEm } from './rocketbox.js';
 import { CASAS } from './bairros.js';
 import { LANCHONETES, ALTURA_SALA } from './pizzarias.js';
 import { ATACAREJO, POSTOS } from './saida.js';
@@ -59,8 +59,22 @@ export function criarMissoes(cena, X) {
   // ---------- gente das missões (cliente, passageiro, atendente) ----------
   const gente = [];
   const pessoa = (x, y, z, ry, pose = 'Idle') => { const p = RB.pronto ? criarPessoaRB({}) : criarPessoa({ simples: true }); p.grupo.position.set(x, y, z); p.grupo.rotation.y = ry; cena.add(p.grupo); const g = { p, pose, acc: 9 }; gente.push(g); return g; };
-  const tirar = (g) => { if (!g) return; cena.remove(g.p.grupo); const i = gente.indexOf(g); if (i >= 0) gente.splice(i, 1); };
-  const animar = (dt) => { for (const g of gente) { if (!g.p.anim) continue; g.acc += dt; if (g.acc > 0.05) { g.p.anim.fixar(g.pose); g.p.anim.atualizar(Math.min(0.2, g.acc), 8); g.acc = 0; } } };
+  const tirar = (g) => { if (!g) return; cena.remove(g.p.grupo); if (g.leva) { cena.remove(g.leva); g.leva = null; } const i = gente.indexOf(g); if (i >= 0) gente.splice(i, 1); };
+  const animar = (dt) => { for (const g of [...gente]) {
+    const G = g.p.grupo;
+    if (g.espera > 0) g.espera -= dt;
+    else if (g.ir) { // andando até um ponto
+      const dx = g.ir[0] - G.position.x, dz = g.ir[1] - G.position.z, d = Math.hypot(dx, dz), a = Math.min(d, (g.vel || 1.9) * dt); if (d < 0.12) { g.ir = null; g.pose = 'Idle'; g.chegou?.(); }
+      else { G.position.x += dx / d * a; G.position.z += dz / d * a; G.position.y += (chao(G.position.x, G.position.z).h - G.position.y) * Math.min(1, dt * 12); g.pose = 'WalkFast'; g.olha = Math.atan2(dx, dz); }
+    }
+    if (g.olha !== undefined) { let q = g.olha - G.rotation.y; while (q > Math.PI) q -= Math.PI * 2; while (q < -Math.PI) q += Math.PI * 2; G.rotation.y += q * Math.min(1, dt * 8); }
+    if (!G.parent) continue; // já entrou em casa
+    if (g.leva) { const s = Math.sin(G.rotation.y) * 0.36, q = Math.cos(G.rotation.y) * 0.36; g.leva.position.set(G.position.x + s, G.position.y + 1.08, G.position.z + q); g.leva.rotation.y = G.rotation.y; g.mao = [G.position.x + s, G.position.y + 1.08, G.position.z + q, 1, 0]; }
+    if (!g.p.anim) continue; g.acc += dt; if (g.acc > (g.mao || g.ir ? 0.02 : 0.05)) { g.p.anim.fixar(g.pose); g.p.anim.atualizar(Math.min(0.2, g.acc), 8); g.acc = 0; if (g.mao && g.p.rb) { G.updateMatrixWorld(true); maosEm(g.p, ...g.mao); } }
+  } };
+  // encomenda e dinheiro que passam de mão em mão
+  const mPac = new THREE.MeshStandardMaterial({ color: '#c79a62', roughness: 0.9 }), mPiz = new THREE.MeshStandardMaterial({ color: '#efe6d4', roughness: 0.85 }), mNota = new THREE.MeshStandardMaterial({ color: '#5fae6b', roughness: 0.8, side: THREE.DoubleSide });
+  const pacote = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mPac), nota = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.075).rotateX(-0.9), mNota); pacote.visible = nota.visible = false; pacote.castShadow = true; cena.add(pacote, nota);
 
   // ---------- entrar e sair das lanchonetes ----------
   let dentro = null, escuro = 0, acao = null, tranca = 1.5;
@@ -101,15 +115,32 @@ export function criarMissoes(cena, X) {
     const lista = []; let ax = x, az = z; for (let i = 0; i < n; i++) { const c = sortearCasa(ax, az, 90, 420, lista.map((q) => q.p)); if (!c) break; lista.push(c); [ax, az] = c.p; }
     if (!lista.length) { X.mensagem('Sem pedido agora, volte daqui a pouco'); return; }
     let i = 0, ganho = 0, cliente = null, est = 100;
-    const m = { tipo: 'entrega', nome, t: 0, bateu(b) { if (b > 5) { est = Math.max(0, est - (b - 3) * 3); X.mensagem(est <= 0 ? 'O pedido virou bagunça!' : 'Cuidado com o pedido!'); } }, limpar() { tirar(cliente); X.mochila(false); } };
-    const proximo = () => { const c = lista[i], p = jog(), L = compr(rota(p.x, p.z, ...c.p)); m.t += 32 + L / 7; m.L = L; m.t0 = m.t; tirar(cliente); cliente = null; alvo(...c.p); };
-    m.passo = () => {
+    const m = { tipo: 'entrega', nome, t: 0, bateu(b) { if (b > 5) { est = Math.max(0, est - (b - 3) * 3); X.mensagem(est <= 0 ? 'O pedido virou bagunça!' : 'Cuidado com o pedido!'); } }, limpar() { tirar(cliente); pacote.visible = nota.visible = false; X.mochila(false); } };
+    let fe = 0, te = 0, aviso = false; // fase da entrega: 0 vindo, 1 chegando em você, 2 pega, 3 paga
+    const proximo = () => { const c = lista[i], p = jog(), L = compr(rota(p.x, p.z, ...c.p)); m.t += 32 + L / 7; m.L = L; m.t0 = m.t; tirar(cliente); cliente = null; fe = te = 0; aviso = false; alvo(...c.p); };
+    m.passo = (dt = 0.016) => {
       const c = lista[i], d = perto(...c.p);
       m.txt = `Entregar ${comida} ${i + 1} de ${lista.length} · pedido ${Math.round(est)}%`;
       if (!cliente && d < 60) cliente = pessoa(c.casa[0], chao(...c.casa).h, c.casa[1], c.ry);
-      if (d < 4.2 && parado()) {
-        const v = 9 + m.L * 0.03, gorj = Math.max(0, m.t / m.t0) * v * 0.6 * est / 100, tot = Math.round((v + gorj) * (est <= 0 ? 0.3 : 1)); ganho += tot; i++;
-        X.som.moeda?.(); if (i < lista.length) { X.mensagem(`Entregue! ${real(tot)}. Próximo pedido`); proximo(); } else cumprir(ganho, 'gorjeta incluída');
+      const P = cliente?.p.grupo.position;
+      if (cliente && !aviso && d < 24) { aviso = true; cliente.ir = [c.casa[0] + (c.p[0] - c.casa[0]) * 0.5, c.casa[1] + (c.p[1] - c.casa[1]) * 0.5]; } // viu você chegando e já vem saindo de casa
+      if (fe && (d > 6.5 || !parado())) { fe = te = 0; alvo(...c.p); pacote.visible = nota.visible = false; if (cliente) { cliente.mao = null; cliente.ir = null; cliente.pose = 'Idle'; } } // saiu antes da hora
+      if (d < 4.2 && parado() && cliente) {
+        const j = jog(), v0 = X.veiculo(), h = P.y, lado = v0 ? [1, -1].map((s) => v0.ponto(s * (v0.spec.meioLarg + 0.62), 0)).sort((q, w) => Math.hypot(q[0] - P.x, q[1] - P.z) - Math.hypot(w[0] - P.x, w[1] - P.z))[0] : (() => { const L = Math.hypot(P.x - j.x, P.z - j.z) || 1; return [j.x + (P.x - j.x) / L * 0.95, j.z + (P.z - j.z) / L * 0.95]; })();
+        m.t += dt; te += dt; // o relógio espera
+        if (fe === 0) { fe = 1; te = 0; alvoM.visible = false; X.marcar(null); } // some o facho para dar para ver
+        if (fe === 1) { const f = Math.hypot(lado[0] - P.x, lado[1] - P.z); if (f > 0.35 && te < 4) { cliente.ir = lado; cliente.vel = 2.3; } else { cliente.ir = null; cliente.pose = 'Idle'; fe = 2; te = 0; const pz = comida === 'a pizza'; pacote.material = pz ? mPiz : mPac; pacote.scale.set(pz ? 0.36 : 0.24, pz ? 0.055 : 0.28, pz ? 0.36 : 0.17); } }
+        const meu = [j.x, h + (v0?.spec.montado ? 1.15 : v0 ? 1.1 : 1.12), j.z], dx = j.x - P.x, dz = j.z - P.z, D = Math.hypot(dx, dz) || 1, dele = [P.x + dx / D * 0.36, h + 1.08, P.z + dz / D * 0.36];
+        if (fe >= 2) {
+          cliente.olha = Math.atan2(dx, dz); const k = Math.min(1, te / 0.45), s = k * k * (3 - 2 * k), mx = (q, w, u) => q + (w - q) * u;
+          if (fe === 2) { cliente.mao = [...dele, Math.min(1, te / 0.3), 0]; pacote.visible = true; pacote.position.set(mx(meu[0], dele[0], s), mx(meu[1], dele[1], s) + Math.sin(s * 3.14) * 0.12, mx(meu[2], dele[2], s)); pacote.rotation.y = cliente.olha; if (te > 0.95) { fe = 3; te = 0; } }
+          else { pacote.position.set(dele[0], dele[1], dele[2]); cliente.mao = [...dele, 1, 0]; nota.visible = te < 0.55; nota.position.set(mx(dele[0], meu[0], s), mx(dele[1] + 0.12, meu[1], s) + Math.sin(s * 3.14) * 0.1, mx(dele[2], meu[2], s)); nota.rotation.y = cliente.olha; }
+        }
+        if (fe === 3 && te > 0.85) {
+          const v = 9 + m.L * 0.03, gorj = Math.max(0, m.t / m.t0) * v * 0.6 * est / 100, tot = Math.round((v + gorj) * (est <= 0 ? 0.3 : 1)); ganho += tot; i++;
+          const g = cliente, cx = pacote.clone(); g.mao = null; g.vel = 1.5; g.espera = 0.9; g.ir = c.casa; cliente = null; pacote.visible = nota.visible = false; cx.visible = true; cena.add(cx); g.leva = cx; g.chegou = () => tirar(g); setTimeout(() => tirar(g), 12000); // leva para dentro de casa
+          X.som.moeda?.(); if (i < lista.length) { X.mensagem(est <= 0 ? `"Chegou todo amassado..." ${real(tot)}` : `"Valeu, meu patrão!" ${real(tot)}. Próximo pedido`); proximo(); } else cumprir(ganho, 'gorjeta incluída');
+        }
       } else if (m.t <= 0) { if (ganho > 0) { const g = ganho; fimM(); ganhar(g); festa('ATRASOU!', 'Só pagaram o que chegou: ' + real(g), true); } else falhar('O cliente cansou de esperar'); }
     };
     comecar(m); X.mochila(true); proximo(); X.mensagem(`${lista.length} ${lista.length > 1 ? 'entregas' : 'entrega'}. Pega uma moto e corre!`);

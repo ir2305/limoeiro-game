@@ -1,6 +1,6 @@
 Sons do jogo (gravações livres, recortadas e remontadas em laço)
-- moto0 e moto1.mp3: "Motorbike Idling", de lmbubec (freesound.org/s/119455) - CC0
-- moto2, moto3 e moto4.mp3: "motor2", do ml-motorcycles, de Mathias Baske (github.com/mbaske/ml-motorcycles) - MIT, Copyright (c) 2021 Mathias Baske
+- moto*, biz*, trilha*.mp3: mistura de som calculado (escapamento) com "motor2", do ml-motorcycles, de Mathias Baske (github.com/mbaske/ml-motorcycles) - MIT, Copyright (c) 2021 Mathias Baske
+- esporte*.mp3: som calculado (motor de quatro cilindros), feito para este jogo
 - carro*.mp3: "engine_idle_loop", de ReadeOnly (freesound.org/s/186935) - CC0
 - truck*.mp3: "Diesel-drive", de fastson (freesound.org/s/243783) - CC0
 - sirene.mp3: "Whelen WPS-3016 Siren", de 2887679652 (freesound.org/s/133989) - CC0

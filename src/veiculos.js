@@ -104,17 +104,20 @@ const pintura = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.4
 // peso (carro = 1): decide quem é jogado longe na batida
 // quanto a roda vira (rad) e quanto o pneu segura de lado (m/s²): carro curto vira muito, ônibus abre a curva
 const DIRECAO = (sp, tipo) => (sp.onibus ? [0.85, 7] : sp.caminhao ? [0.78, 8] : tipo === 'bicicleta' ? [0.75, 9] : sp.montado ? [0.6, 16.5] : [0.72, 15]);
+const ESPORTIVA = { max: 44, acel: 11.5, freio: 19, nome: 'Moto esportiva' };
 export const massa = (v) => (v.tipo === 'bicicleta' ? 0.09 : v.tipo === 'moto' ? 0.16 : v.spec.caminhao ? 6 : v.tipo === 'picape' ? 1.35 : 1);
 const _n1 = [0, 0];
 
+const bici0 = (v) => v.tipo === 'bicicleta';
 export class Veiculo {
-  constructor(tipo, cor, x, z, ang) {
+  constructor(tipo, cor, x, z, ang, estilo) {
     this.tipo = tipo;
     this.spec = TIPOS[tipo];
     // cada tipo é montado uma vez e fundido em poucas malhas (carroleve.js); aqui só muda a cor
     const m = tipo === 'viatura' ? carroLeve('popular', cor, FROTA.popular.modelo)
       : FROTA[tipo] ? carroLeve(tipo, cor, ['sapao', 'escadinha', 'popular', 'carro', 'picape'].includes(tipo) ? FROTA[tipo].modelo : () => FROTA[tipo].modelo())
-        : tipo === 'bicicleta' ? carroLeve(tipo, cor, (c) => modeloBicicleta(pintura(c))) : carroLeve('moto-' + (this.estilo = MOTOS[Math.abs(Math.floor(x * 7.3 + z * 13.1 + ang * 5)) % MOTOS.length]), cor, (c) => modeloMoto(pintura(c), this.estilo));
+        : tipo === 'bicicleta' ? carroLeve(tipo, cor, (c) => modeloBicicleta(pintura(c))) : carroLeve('moto-' + (this.estilo = estilo || MOTOS[Math.floor(Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1 * MOTOS.length)]), cor, (c) => modeloMoto(pintura(c), this.estilo));
+    if (this.estilo === 'esportiva') this.spec = { ...this.spec, ...ESPORTIVA };
     this.perto = m.perto; this.longe = m.longe;
     this.modelo = new THREE.Group();
     this.modelo.add(m.grupo);
@@ -260,9 +263,12 @@ export class Veiculo {
     let s = Math.sin(this.ang), c = Math.cos(this.ang);
     let vf = this.vx * s + this.vz * c;      // velocidade para a frente
     let vl = -this.vx * c + this.vz * s;     // velocidade de lado (derrapagem)
+    this.corte = false;
+    if (this.tipo === 'moto' && ent.pular && ent.frente > 0.1 && !ent.queimar) { this.corte = true; ent = { ...ent, frente: 0, pular: false }; } // embreagem apertada e acelerando: corta giro
+    if (ent.queimar && (vf > 7 || bici0(this))) ent = { ...ent, queimar: false, frente: -1 };
     // zerinho: carro (não moto/bike), acelerando com freio de mão e ainda devagar
-    const queimando = !sp.montado && ent.pular && ent.frente > 0.1 && vf < 9;
-    this.patina += ((queimando ? 1 : 0) - this.patina) * Math.min(1, dt * (queimando ? 1.6 : 2.5));
+    const queimando = ent.frente > 0.1 && (ent.queimar || (!sp.montado && ent.pular && vf < 9)); if (queimando) this.corte = true;
+    this.patina += ((queimando ? 1 : 0) - this.patina) * Math.min(1, dt * (queimando ? (ent.queimar ? 4 : 1.6) : 2.5));
     // bicicleta: pedalada normal; com Shift (ou ✕) fica em pé no pedal e corre
     const bici = this.tipo === 'bicicleta', topo = bici ? (ent.pressa ? sp.max : 5.6) : sp.max; if (bici) { this.pedalando = ent.frente > 0.1 ? 1 : 0; this.pressa = !!ent.pressa && ent.frente > 0.1; }
     if (this.perdeu > 0) { this.perdeu -= dt; ent = { ...ent, frente: ent.frente * 0.25, lado: ent.lado * 0.3 }; } // zonzo da pancada: o carro escorrega e roda
@@ -273,8 +279,8 @@ export class Veiculo {
     }
     if (queimando) {
       // a força vai para o pneu girando em falso: o carro quase não sai do lugar
-      const alvoVf = 1.2 + 2.2 * Math.abs(this.esterco * 2) * this.patina;
-      vf += (alvoVf - vf) * Math.min(1, dt * 1.8);
+      const alvoVf = ent.queimar ? (sp.montado ? 0.3 : 1.5) * Math.abs(this.esterco * 2) * this.patina : 1.2 + 2.2 * Math.abs(this.esterco * 2) * this.patina;
+      vf += (alvoVf - vf) * Math.min(1, dt * (ent.queimar ? 4 : 1.8));
     } else {
       vf += a * dt;
       if (ent.pular) vf -= Math.sign(vf) * Math.min(Math.abs(vf), sp.freio * 0.5 * dt); // freio de mão
@@ -300,7 +306,7 @@ export class Veiculo {
     const segue = solta || this.patina > 0.02 || this.perdeu > 0 ? 0 : -this.w * B; vl = segue + (vl - segue) * Math.exp(-aderencia * dt);
     if (this.patina > 0.02) {
       // pneu patinando: a traseira escapa e o carro roda no lugar (caminhão roda bem menos)
-      const giroZ = this.esterco * 2 * 2.7 * (sp.caminhao ? 0.35 : 1);
+      const giroZ = this.esterco * 2 * 2.7 * (sp.caminhao ? 0.35 : 1) * (sp.montado ? 0.85 : 1);
       wAlvo += (giroZ - wAlvo) * this.patina;
     }
     this.w += (wAlvo - this.w) * Math.min(1, dt * (this.perdeu > 0 ? 1.3 : this.patina > 0.3 ? 2.2 : ent.pular ? 4 : pesado ? 5 : sp.montado ? 15 : 9));
@@ -430,7 +436,7 @@ export class Veiculo {
   }
 
   animarRodas(dt) {
-    for (const r of this.rodas) r.rotation.x += this.vel * dt / (this.spec.caminhao ? 0.5 : 0.31);
+    for (const r of this.rodas) r.rotation.x += this.vel * dt / (this.spec.caminhao ? 0.5 : 0.31) + (this.patina > 0.05 && !this.frente.includes(r.parent) ? this.patina * 38 * dt : 0);
     this.giroGuidao = this.esterco * 0.9 * (this.spec.montado ? 1 - 0.8 * Math.min(1, Math.abs(this.vel) / 9) : 1);
     for (const f of this.frente) f.rotation.y = this.giroGuidao; if (this.partes?.direcao) this.partes.direcao.rotation.y = this.giroGuidao;
   }
@@ -446,10 +452,11 @@ export class Veiculo {
 export function criarVeiculos(cena) {
   const r = rng(808);
   const lista = [];
-  const add = (tipo, cor, x, z, ang) => { const v = new Veiculo(tipo, cor, x, z, ang); cena.add(v.modelo); lista.push(v); return v; };
+  const add = (tipo, cor, x, z, ang, estilo) => { const v = new Veiculo(tipo, cor, x, z, ang, estilo); cena.add(v.modelo); lista.push(v); return v; };
   // os primeiros ficam pertinho do começo do jogo (Praça da Matriz)
   add('carro', '#c1121f', -22, 23.9, Math.PI / 2);
   add('moto', '#1d1f24', -14.5, 23.9, Math.PI / 2);
+  add('moto', '#c1121f', -17.9, 23.9, Math.PI / 2, 'esportiva');
   add('bicicleta', '#2a9d8f', -10.5, 23.7, Math.PI / 2);
   add('picape', '#f4f4f2', 9, 23.9, Math.PI / 2);
   // a frota com apelido, estacionada perto do começo

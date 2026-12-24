@@ -2,24 +2,60 @@
 // se o arquivo não carregar, fica o som feito na hora.
 // Cada motor tem gravações em várias rotações: [explosões por segundo de cada uma, duração do laço]. O arquivo guarda três voltas: toca a do meio.
 const MOTOR = {
-  moto: { f: [14, 22, 36, 50, 62], T: [3, 3, 3, 3, 1.25807], lenta: 13, max: 70, marchas: [0, 6.5, 12, 18, 25, 36], vol: 1.8 },
+  moto: { f: [13, 21, 34, 48, 62], T: [2.23077, 2.19048, 2.20587, 2.20834, 1.2258], lenta: 13, max: 70, troca: 60, marchas: [0, 6.5, 12, 18, 25, 36], vol: 1.5, moto: true },
+  biz: { f: [15, 24, 37, 51, 66], T: [2.2, 2.20834, 2.18918, 2.19608, 1.15152], lenta: 15, max: 72, troca: 62, marchas: [0, 8, 15, 23, 36], vol: 1.15, moto: true },
+  trilha: { f: [12, 20, 32, 46, 60], T: [2.16667, 2.2, 2.18751, 2.19565, 1.26667], lenta: 12, max: 65, troca: 55, marchas: [0, 5.5, 10.5, 16, 22.5, 36], vol: 1.7, moto: true, pipoco: 1 },
+  esporte: { f: [44, 76, 130, 215, 345], T: [1.90909, 1.89474, 1.87692, 1.89766, 1.90145], lenta: 44, max: 372, troca: 330, marchas: [0, 13, 20, 27, 34, 44], vol: 1.5, moto: true, pipoco: 0.8 },
   carro: { f: [27, 46, 74, 112, 160], T: [1.48148, 1.5, 1.5, 1.5, 1.5], lenta: 27, max: 128, marchas: [0, 6.5, 12, 18, 25, 38], vol: 0.7 },
   truck: { f: [25, 38, 56, 80], T: [1.6, 1.60526, 1.60714, 1.6], lenta: 25, max: 70, marchas: [0, 3.5, 7, 11, 16, 27], vol: 1 },
 };
 const LACO = { pneu: 1.35, sirene: 1.5, buzina: 1.4, buzinao: 1.3 };
-const classe = (t) => (t === 'moto' ? 'moto' : /onibus|vintao|bobEsponja|cacambao/.test(t) ? 'truck' : 'carro');
+const ESTILO = { motoneta: 'biz', trilha: 'trilha', esportiva: 'esporte' }; // tipo de moto -> som
+const classe = (t, estilo) => (t === 'moto' ? ESTILO[estilo] || 'moto' : /onibus|vintao|bobEsponja|cacambao/.test(t) ? 'truck' : 'carro');
 export class Som {
   constructor() { this.ctx = null; this.mudo = false; this.buf = {}; }
 
   async carregar() {
     const nomes = [...Object.entries(MOTOR).flatMap(([n, m]) => m.f.map((_, i) => n + i)), 'pneu', 'buzina', 'buzinao', 'sirene', 'batida0', 'batida1', 'batida2'];
-    await Promise.all(nomes.map(async (n) => { try { const r = await fetch('sons/' + n + '.mp3'); if (r.ok) this.buf[n] = await this.ctx.decodeAudioData(await r.arrayBuffer()); } catch (e) { /* fica o som feito na hora */ } }));
+    await Promise.all(nomes.map(async (n) => { try { const r = await fetch('sons/' + n + '.mp3'); if (r.ok) this.buf[n] = this.miolo(n, await this.ctx.decodeAudioData(await r.arrayBuffer())); } catch (e) { /* fica o som feito na hora */ } }));
+  }
+  // guarda só a volta do meio (gasta um terço da memória)
+  miolo(n, b) {
+    const p = /^([a-z]+)(\d)$/.exec(n), T = p && MOTOR[p[1]]?.T[+p[2]]; if (!T || b.duration < 2.5 * T) return b;
+    const sr = b.sampleRate, L = Math.round(T * sr), a = Math.round((b.duration - 3 * T) / 2 * sr) + L, c = this.ctx.createBuffer(1, L, sr); c.copyToChannel(b.getChannelData(0).subarray(a, a + L), 0); return c;
   }
   // toca a volta do meio de um laço gravado, sem emenda
-  laco(nome, T, saida) { const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = this.buf[nome]; s.loop = true; const at = Math.max(0, (s.buffer.duration - 3 * T) / 2); s.loopStart = at + T; s.loopEnd = at + 2 * T; g.gain.value = 0; s.connect(g); g.connect(saida); s.start(0, at + T + Math.random() * T * 0.9); return { s, g }; }
+  laco(nome, T, saida) { const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = this.buf[nome]; s.loop = true; const um = s.buffer.duration < 2.5 * T, at = um ? -T : Math.max(0, (s.buffer.duration - 3 * T) / 2); s.loopStart = at + T; s.loopEnd = at + 2 * T; g.gain.value = 0; s.connect(g); g.connect(saida); s.start(0, at + T + Math.random() * T * 0.9); return { s, g }; }
   temMotor(k) { return MOTOR[k].f.every((_, i) => this.buf[k + i]); }
   // um motor completo: as gravações tocam juntas e só as duas mais perto da rotação aparecem
-  novoMotor(k) { const f = this.ctx.createBiquadFilter(), g = this.ctx.createGain(); f.type = 'lowpass'; f.frequency.value = 2500; g.gain.value = 0; f.connect(g); g.connect(this.saida); return { k, f, g, v: MOTOR[k].f.map((_, i) => this.laco(k + i, MOTOR[k].T[i], f)) }; }
+  novoMotor(k) { const f = this.ctx.createBiquadFilter(), g = this.ctx.createGain(); f.type = 'lowpass'; f.frequency.value = 2500; g.gain.value = 0;
+    // corte de giro: a ignição falha umas 13 vezes por segundo (liga só no limite)
+    const co = this.ctx.createGain(), lf = this.ctx.createOscillator(), lg = this.ctx.createGain(); lf.type = 'square'; lf.frequency.value = MOTOR[k].lenta > 40 ? 17 : 12.5; lg.gain.value = 0; lf.connect(lg); lg.connect(co.gain); lf.start();
+    f.connect(co); co.connect(g); g.connect(this.saida); return { k, f, g, co, lg, lf, v: MOTOR[k].f.map((_, i) => this.laco(k + i, MOTOR[k].T[i], f)) }; }
+  cortar(m, sim) { const t = this.ctx.currentTime; m.lg.gain.setTargetAtTime(sim ? 0.42 : 0, t, 0.02); m.co.gain.setTargetAtTime(sim ? 0.58 : 1, t, 0.02); }
+  desligar(m, dep = 0) { const fim = () => { m.v.forEach((q) => q.s.stop()); m.lf.stop(); m.g.disconnect(); }; if (dep) { m.g.gain.cancelScheduledValues(this.ctx.currentTime); m.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05); setTimeout(fim, dep); } else fim(); }
+  // estouros no escapamento quando solta o acelerador
+  pipocar(forca) {
+    if (this.mudo) return; const c = this.ctx, n = 2 + Math.floor(Math.random() * 3); let t = c.currentTime + 0.05;
+    if (!this.estouro) { const b = c.createBuffer(1, Math.floor(c.sampleRate * 0.07), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.012)); this.estouro = b; }
+    for (let i = 0; i < n; i++) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.estouro; s.playbackRate.value = 0.6 + Math.random() * 0.5; f.type = 'lowpass'; f.frequency.value = 900 + Math.random() * 900; g.gain.value = forca * (0.5 + Math.random() * 0.6); s.connect(f); f.connect(g); g.connect(this.saida); s.start(t); t += 0.05 + Math.random() * 0.12; }
+  }
+  // turbina do caminhão: assobia enchendo e, quando tira o pé ou troca de marcha, o "pente" solta aquele assobio comprido descendo
+  turbina(enche, dt) {
+    const c = this.ctx, t = c.currentTime;
+    if (!this.tb) { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; g.gain.value = 0; o.connect(g); g.connect(this.saida); o.start(); this.tb = { o, g, p: 0, pq: 0, dep: 0 }; }
+    const B = this.tb; B.dep -= dt; B.p += (enche - B.p) * Math.min(1, dt * (enche > B.p ? 1.5 : 5)); B.pq = Math.max(B.p, B.pq - dt * 0.8);
+    B.o.frequency.setTargetAtTime(1150 + B.p * 1500, t, 0.05); const g = B.g.gain; g.cancelScheduledValues(t); g.setTargetAtTime(this.mudo ? 0 : 0.055 * B.p * B.p, t, 0.06); g.setTargetAtTime(0, t + 0.35, 0.1);
+    if (enche < 0.1 && B.pq > 0.42 && B.dep <= 0) { this.pente(B.pq); B.dep = 1.1; B.pq = 0; }
+  }
+  pente(p) {
+    if (this.mudo) return; const c = this.ctx, t = c.currentTime, dur = 0.8 + p * 0.7, f0 = 1000 + p * 900, g = c.createGain(), tr = c.createGain(), lf = c.createOscillator(), lg = c.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.34 * p, t + 0.05); g.gain.setTargetAtTime(0, t + dur * 0.45, dur * 0.2); lf.frequency.setValueAtTime(34, t); lf.frequency.linearRampToValueAtTime(17, t + dur); lg.gain.value = 0.22; tr.gain.value = 0.78; lf.connect(lg); lg.connect(tr.gain); tr.connect(g); g.connect(this.saida); lf.start(t); lf.stop(t + dur + 0.4);
+    const b = c.createBuffer(1, Math.floor(c.sampleRate * (dur + 0.4)), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const nota = (q, v) => { q.frequency.setValueAtTime(f0 * v, t); q.frequency.exponentialRampToValueAtTime(f0 * v * 0.36, t + dur); };
+    const r = c.createBufferSource(), rf = c.createBiquadFilter(), rg = c.createGain(); r.buffer = b; rf.type = 'bandpass'; rf.Q.value = 7; nota(rf, 1); rg.gain.value = 2.2; r.connect(rf); rf.connect(rg); rg.connect(tr); r.start(t);
+    for (const [v, a, tipo] of [[1, 0.5, 'triangle'], [1.012, 0.3, 'triangle'], [2.01, 0.1, 'sine']]) { const o = c.createOscillator(), og = c.createGain(); o.type = tipo; nota(o, v); og.gain.value = a; o.connect(og); og.connect(tr); o.start(t); o.stop(t + dur + 0.4); }
+  }
   girar(m, hz, vol, brilho) {
     const M = MOTOR[m.k], t = this.ctx.currentTime; let i = 0; while (i < M.f.length - 2 && hz > M.f[i + 1]) i++; const u = Math.max(0, Math.min(1, Math.log(hz / M.f[i]) / Math.log(M.f[i + 1] / M.f[i])));
     m.v.forEach((q, k) => { q.s.playbackRate.setTargetAtTime(Math.max(0.5, Math.min(2, hz / M.f[k])), t, 0.03); q.g.gain.setTargetAtTime(k === i ? Math.cos(u * Math.PI / 2) : k === i + 1 ? Math.sin(u * Math.PI / 2) : 0, t, 0.05); });
@@ -43,23 +79,27 @@ export class Som {
     } catch (e) { this.ctx = null; }
   }
 
-  motor(ligado, vel, acelerando, tipo) {
+  // corte = motor no limite sem ganhar velocidade (embreagem apertada ou pneu patinando)
+  motor(ligado, vel, acelerando, tipo, estilo, corte = false) {
     if (!this.ctx) return;
-    const t = this.ctx.currentTime, bike = tipo === 'bicicleta', K = classe(tipo);
+    const t = this.ctx.currentTime, bike = tipo === 'bicicleta', K = this.temMotor(classe(tipo, estilo)) ? classe(tipo, estilo) : classe(tipo);
     if (this.temMotor(K)) {
       this.motorGanho.gain.setTargetAtTime(0, t, 0.05); if (!ligado || bike) { this.hz = 0; return; }
-      if (!this.meu || this.meu.k !== K) { if (this.meu) { const v = this.meu; v.g.gain.setTargetAtTime(0, t, 0.05); setTimeout(() => { v.v.forEach((q) => q.s.stop()); v.g.disconnect(); }, 400); } this.meu = this.novoMotor(K); this.marcha = 0; this.hz = 0; }
+      if (!this.meu || this.meu.k !== K) { if (this.meu) this.desligar(this.meu, 400); this.meu = this.novoMotor(K); this.marcha = 0; this.hz = 0; }
       const M = MOTOR[K], G = M.marchas, a = Math.abs(vel), dt = Math.min(0.1, t - (this.tMot || t)); this.tMot = t; let k = Math.min(this.marcha || 0, G.length - 2);
       if (this.trocando > 0) this.trocando -= dt; else if (a > G[k + 1] && k < G.length - 2) { k++; this.trocando = K === 'truck' ? 0.45 : 0.2; } else if (k > 0 && a < G[k] - 1.6) { k--; this.trocando = 0.12; } this.marcha = k;
-      if (K === 'moto') { // moto: o giro anda preso na roda (cada marcha tem a sua relação); embreagem na saída, giro cai na troca e o motor segura quando solta
-        const troca = 63, corta = (q) => troca * a / G[q + 1]; k = Math.min(this.marcha || 0, G.length - 2);
-        if (!(this.trocando > 0)) { if (acelerando && corta(k) > troca && k < G.length - 2) { k++; this.trocando = 0.16; } else if (k > 0 && corta(k) < (acelerando ? 27 : 24)) { k--; this.trocando = 0.1; } } this.marcha = k;
-        const puxa = acelerando && !(this.trocando > 0); let alvo = Math.max(M.lenta, corta(k)); if (k === 0 && puxa) alvo = Math.max(alvo, 30); alvo = Math.min(M.max, alvo);
-        this.hz = this.hz ? this.hz + (alvo - this.hz) * Math.min(1, dt * (alvo < this.hz ? 11 : 9)) : M.lenta; const r = (this.hz - M.lenta) / (M.max - M.lenta); this.carga = (this.carga || 0) + ((puxa ? 1 : 0) - (this.carga || 0)) * Math.min(1, dt * 12);
-        const tremido = a < 0.5 ? 1 + Math.sin(t * 5.1) * 0.02 + Math.sin(t * 13.7) * 0.012 : 1 + Math.sin(t * 8.3) * 0.004 + Math.sin(t * 21.1) * 0.003; // parada, a marcha lenta oscila um pouco
-        this.girar(this.meu, this.hz * tremido, M.vol * (0.34 + r * 0.2 + this.carga * (0.24 + r * 0.22)), 1300 + r * 1700 + this.carga * (1800 + r * 5200)); return;
+      if (M.moto) { // moto: o giro anda preso na roda (cada marcha tem a sua relação); embreagem na saída, giro cai na troca e o motor segura quando solta
+        const troca = M.troca, rel = (q) => troca * a / G[q + 1]; k = Math.min(this.marcha || 0, G.length - 2);
+        if (!(this.trocando > 0) && !corte) { if (acelerando && rel(k) > troca && k < G.length - 2) { k++; this.trocando = 0.16; } else if (k > 0 && rel(k) < troca * (acelerando ? 0.43 : 0.38)) { k--; this.trocando = 0.1; } } this.marcha = k;
+        const puxa = (acelerando || corte) && !(this.trocando > 0); let alvo = Math.max(M.lenta, rel(k)); if (k === 0 && puxa) alvo = Math.max(alvo, troca * 0.48); alvo = corte ? M.max * 1.02 : Math.min(M.max, alvo);
+        this.hz = this.hz ? this.hz + (alvo - this.hz) * Math.min(1, dt * (corte ? 7 : alvo < this.hz ? 11 : 9)) : M.lenta; const r = (this.hz - M.lenta) / (M.max - M.lenta);
+        if (M.pipoco && !puxa && this.carga > 0.6 && r > 0.5 && !(this.trocando > 0)) { this.pipocar(M.pipoco); this.carga = 0.5; }
+        this.carga = (this.carga || 0) + ((puxa ? 1 : 0) - (this.carga || 0)) * Math.min(1, dt * 12); this.cortar(this.meu, corte && r > 0.93);
+        const tremido = a < 0.5 && !corte ? 1 + Math.sin(t * 5.1) * 0.02 + Math.sin(t * 13.7) * 0.012 : 1 + Math.sin(t * 8.3) * 0.004 + Math.sin(t * 21.1) * 0.003; // parada, a marcha lenta oscila um pouco
+        this.girar(this.meu, this.hz * tremido, M.vol * (0.34 + r * 0.2 + this.carga * (0.24 + r * 0.22)), 1500 + r * 1900 + this.carga * (2200 + r * 6000)); return;
       }
       const giro = Math.max(0, Math.min(1.08, (a - G[k] * 0.5) / (G[k + 1] - G[k] * 0.5))), puxa = acelerando && !(this.trocando > 0); let alvo = M.lenta + (M.max - M.lenta) * giro * (0.9 + (puxa ? 0.1 : 0)); if (puxa && a < 4) alvo = Math.max(alvo, M.lenta * 1.9); // arrancando, o motor já sobe
+      if (corte) alvo = M.max * 0.97; if (K === 'truck') this.turbina(puxa ? Math.max(0, Math.min(1, giro * 1.15)) : 0, dt);
       this.hz = this.hz ? this.hz + (alvo - this.hz) * Math.min(1, dt * (alvo < this.hz ? 9 : 6)) : M.lenta; const r = (this.hz - M.lenta) / (M.max - M.lenta);
       this.girar(this.meu, this.hz * (1 + Math.sin(t * 7.3) * 0.006), M.vol * (puxa ? 0.62 + r * 0.38 : 0.36 + r * 0.24), puxa ? 2200 + r * 5200 : 1100 + r * 2200); return;
     }
@@ -98,8 +138,8 @@ export class Som {
   // motores do trânsito: os dois veículos mais perto (perto = [{ tipo, d, vel }])
   vizinhos(perto) {
     if (!this.ctx) return; this.viz = this.viz || [null, null];
-    for (let i = 0; i < 2; i++) { const p = perto[i]; if (!p) { if (this.viz[i]) this.girar(this.viz[i], this.viz[i].hz, 0, 900); continue; } const K = classe(p.tipo); if (!this.temMotor(K)) continue; let m = this.viz[i];
-      if (m && m.k !== K) { m.v.forEach((q) => q.s.stop()); m.g.disconnect(); m = null; } if (!m) { m = this.viz[i] = this.novoMotor(K); m.hz = MOTOR[K].lenta; } const M = MOTOR[K]; m.hz += (M.lenta + (M.max - M.lenta) * Math.min(0.75, 0.12 + (p.vel % 7.5) / 11) * (p.vel > 0.5 ? 1 : 0) - m.hz) * 0.12;
+    for (let i = 0; i < 2; i++) { const p = perto[i]; if (!p) { if (this.viz[i]) this.girar(this.viz[i], this.viz[i].hz, 0, 900); continue; } const K = classe(p.tipo, p.estilo); if (!this.temMotor(K)) continue; let m = this.viz[i];
+      if (m && m.k !== K) { this.desligar(m); m = null; } if (!m) { m = this.viz[i] = this.novoMotor(K); m.hz = MOTOR[K].lenta; } const M = MOTOR[K]; m.hz += (M.lenta + (M.max - M.lenta) * Math.min(0.75, 0.12 + (p.vel % 7.5) / 11) * (p.vel > 0.5 ? 1 : 0) - m.hz) * 0.12;
       this.girar(m, m.hz, M.vol * 0.5 / (1 + p.d * p.d / 55), 900 + 4200 / (1 + p.d / 9)); }
   }
   // ar do freio de caminhão e ônibus quando para

@@ -181,3 +181,10 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - Som da moto: `ferramentas/sommoto.py` monta os laços de uma gravação real (ml-motorcycles, MIT) e da marcha lenta (CC0). Em `som.js`, o giro da moto anda preso na velocidade, com 5 marchas; `carga` = acelerador.
 - Direção da moto: `DIRECAO` [0,6; 16,5], limite 2,35 rad/s, resposta em ~0,17 s; amortecedor (`ySua`, `pSua`); joystick na vertical só conta acima de 0,4 no volante.
 - La Chefia na Clóvis Alexandrino (207, 499), colada no Posto Imperial (181, 506), esquina com a Nair Holanda Maia. Nomes de ruas acertados: Nair Holanda Maia, Sousa Andrade, Climério Osterine, Valderez Gurgel.
+
+## Parte 41
+- Som por tipo de moto: `ferramentas/sonsmotos.py` faz `moto*` (rua), `biz*`, `trilha*`, `esporte*`. Em `som.js`: `ESTILO` (tipo de moto -> som), `cortar` (corte de giro), `pipocar`, `turbina` e `pente` (assobio do caminhão na troca de marcha).
+- `ent.queimar` (acelerador + freio): pneu canta parado, virando faz zerinho (carro, moto e caminhão). Na moto, ○/Espaço + acelerar = `corte` (corta giro).
+- `duasrodas.js`: moto `esportiva` (uma na Matriz, x -17,9 z 23,9). `new Veiculo(..., estilo)`.
+- `primeira.js` `atras`: bancos, carroceria e o que fica atrás do motorista; `passageiros`: gente sentada congelada numa malha (`assar`).
+- `missoes.js` `entrega`: fases `fe` 0 vindo, 1 chega, 2 pega, 3 paga; `g.ir`, `g.leva`, `g.espera` movem o cliente.
