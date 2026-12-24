@@ -175,3 +175,4 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `primeira.js`: primeira pessoa (tecla V / botão 1ª PESSOA). Dentro do carro o corpo do carro some e aparece `cabine(v)`; a cabeça do boneco fica encolhida.
 - `veiculos.js`: moto com giro limitado (1,75 rad/s) e `rumoDaRua` (soltou a direção, ela endireita no rumo da rua). `controles.js`: joystick com curva suave no volante.
 - Ônibus parados dentro do pátio da rodoviária.
+- Ruas do João XXIII, Pitombeira e Populares na forma do OpenStreetMap (`estradas.js`): Evaristo Gadelha até o Campo Florestal, Napoleão Nunes Maia, Cândido Gadelha, Francisco Bandeira, José Brito, Mixico Nonato até o fim, Dr. Gaspar e Lopes Maranhão tortas como são. Posto São Luís foi para x 350.

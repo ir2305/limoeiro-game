@@ -89,24 +89,28 @@ export const ESTRADAS = [
   // ---------- João XXIII e Monsenhor Otávio (leste do Centro) ----------
   { tipo: 'rua', w: 8, pts: [[237.5, -40], [558, -40]] },
   { nome: 'Av. Cel. Francisco Remígio', tipo: 'rua', w: 9, asfalto: true, pts: [[440, 92], [500, 98], [553, 128]] },
-  { tipo: 'rua', w: 8, pts: [[235, 155], [548, 155]] },
-  { tipo: 'rua', w: 8, pts: [[235, 206], [543, 215]] },
-  { tipo: 'rua', w: 8, pts: [[235, 251.5], [410, 262], [538, 264]] },
-  { tipo: 'rua', w: 8, pts: [[235, 341], [360, 345], [534, 346]] },
-  { nome: 'Rua Joaquim Evaristo Gadelha', tipo: 'rua', w: 8, pts: [[324, -594], [322, -548], [318, -491], [318, -436], [318, -385], [318, -203], [312, -124], [300, -40], [300, 255.4]] }, // para no Campo Florestal
-  { nome: 'Rua Joaquim Evaristo Gadelha', tipo: 'rua', w: 8, pts: [[300, 343.1], [300, 408], [300, 934]] },
-  { nome: 'Rua Dr. Gaspar de Oliveira', tipo: 'avenida', w: 10, pts: [[424, -513], [424, -385], [427, -279], [436, -203], [440, -116], [440, 92], [440, 408], [440, 795]] },
-  { nome: 'Rua Lopes Maranhão', tipo: 'rua', w: 8, pts: [[372, -564], [371, -491], [372, -385], [373, -279], [382, -203], [378, -120], [370, -40], [370, 408], [370, 875]] },
+  { nome: 'Rua Camilo Brasiliense', tipo: 'rua', w: 8, pts: [[235, 155], [346, 156], [403, 159], [548, 164]] },
+  { nome: 'Rua Cap. João Eduardo', tipo: 'rua', w: 8, pts: [[235, 206], [543, 215]] },
+  { nome: 'Rua Cel. José Nunes', tipo: 'rua', w: 8, pts: [[235, 251.5], [410, 262], [538, 264]] },
+  { nome: 'Rua João Maria de Freitas', tipo: 'rua', w: 8, pts: [[235, 341], [360, 345], [534, 346]] },
+  { nome: 'Rua Joaquim Evaristo Gadelha', tipo: 'rua', w: 8, pts: [[324, -594], [322, -548], [318, -491], [318, -436], [318, -385], [318, -203], [312, -124], [317, -40], [328, 92], [334, 155], [327, 208], [330, 256.4]] }, // para no Campo Florestal
+  { nome: 'Rua Napoleão Nunes Maia', tipo: 'rua', w: 8, principal: true, pts: [[300, 343.1], [303, 408], [326, 482], [328, 520], [314, 588], [306, 640], [311, 698], [318, 762], [322, 838], [300, 934]] },
+  { nome: 'Rua Francisco Bandeira', tipo: 'rua', w: 8, pts: [[283, 482], [284, 535], [285, 588], [286, 640]] },
+  { nome: 'Rua José Brito', tipo: 'rua', w: 7, pts: [[494, 263], [484, 290], [475, 345], [474, 408], [470, 481], [472, 535]] },
+  { nome: 'Rua Dr. Gaspar de Oliveira', tipo: 'avenida', w: 10, pts: [[424, -513], [424, -385], [427, -279], [436, -203], [440, -116], [440, 92], [435, 155], [430, 209], [428, 262], [429, 345], [432, 408], [427, 481], [425, 535], [428, 588], [433, 640], [440, 698], [440, 795]] },
+  { nome: 'Rua Lopes Maranhão', tipo: 'rua', w: 8, pts: [[372, -564], [371, -491], [372, -385], [373, -279], [382, -203], [378, -120], [383, -40], [387, 92], [387, 155], [394, 210], [377, 260], [371, 300], [371, 345]] },
+  { nome: 'Rua Cândido Gadelha', tipo: 'rua', w: 8, pts: [[371, 345], [370, 408], [376, 482], [377, 535], [374, 588], [372, 640], [370, 875]] },
+  { nome: 'Rua Augusto Fidélis', tipo: 'rua', w: 7, pts: [[286, 92], [286, 155]] },
   { nome: 'Rua Augusto Fidélis', tipo: 'rua', w: 7, pts: [[266, -435], [266, -338], [266, -279], [274, -203], [279, -124]] },
-  { nome: 'Rua Mixico Nonato', tipo: 'rua', w: 7, pts: [[472, -385], [471, -338], [476, -279], [490, -203], [500, -112], [500, 98]] },
-  { tipo: 'rua', w: 8, pts: [[298, 408], [533.5, 408]] },
+  { nome: 'Rua Mixico Nonato', tipo: 'rua', w: 7, pts: [[472, -385], [471, -338], [476, -279], [490, -203], [500, -112], [500, 98], [504, 155], [500, 213], [494, 263], [500, 345], [499, 408]] },
+  { nome: 'Rua Luís Vicente Ferreira Lima', tipo: 'rua', w: 8, pts: [[298, 408], [533.5, 408]] },
   // ---------- Brotolândia, Socorro, Pitombeira e Populares (sul da Clóvis Alexandrino) ----------
   { tipo: 'rua', w: 8, pts: [[-228, 535], [-114.9, 535]] }, // na quadra das lojas de carro (Cândido José de Sousa) não passa rua
   { nome: 'Rua Engenheira Gerlêni de Castro', tipo: 'rua', w: 8, pts: [[17, 535], [527.5, 535]] },
   { nome: 'Rua Climério Osterine', tipo: 'rua', w: 8, pts: [[-228, 588], [440, 588]] }, // acaba no estádio Bandeirão
-  { tipo: 'rua', w: 8, pts: [[-229, 640], [505, 640]] },
-  { tipo: 'rua', w: 8, pts: [[-230, 698], [488, 698]] },
-  { tipo: 'rua', w: 8, pts: [[-33, 762], [90, 762], [456, 762]] },
+  { nome: 'Rua Cosme Damião da Silva', tipo: 'rua', w: 8, pts: [[-229, 640], [505, 640]] },
+  { nome: 'Rua Antônio de Castro Sobrinho', tipo: 'rua', w: 8, pts: [[-230, 698], [488, 698]] },
+  { nome: 'Rua Francisco Augusto de Oliveira', tipo: 'rua', w: 8, pts: [[-33, 762], [90, 762], [456, 762]] },
   { nome: 'Rua Erbas Cavalcante', tipo: 'rua', w: 8, pts: [[-33, 785], [-8, 828], [27, 836], [160, 838], [418, 838]] },
   // Limoeirinho: a Nicolau Rodrigues sobe da rotatória (a João Adolfo liga ela na avenida)
   { nome: 'Rua Nicolau Rodrigues', tipo: 'rua', w: 9, asfalto: true, pts: [naRot(-Math.PI / 2 + 0.12), [-231, 738], [-230, 640], [-228, 535], [-226, 481], [-220, 402], [-212, 337], [-214, 246]] },

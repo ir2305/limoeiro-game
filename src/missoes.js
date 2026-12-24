@@ -163,7 +163,7 @@ export function criarMissoes(cena, X) {
   const faxina = () => { for (let i = meus.length - 1; i >= 0; i--) { const v = meus[i], p = jog(); if (v === X.veiculo() || Math.hypot(v.pos.x - p.x, v.pos.z - p.z) < 60) continue; const k = X.veiculos.indexOf(v); if (k >= 0) X.veiculos.splice(k, 1); cena.remove(v.modelo); meus.splice(i, 1); } };
   const frete = () => {
     faxina();
-    const D = [['o supermercado da Cidade Alta', PX(1068), ZCA + 24], ['a Boa Fé', 60, -700], ['o Mercado da Carne', -150, -76], ['os Populares', 440, 560]], d = D[Math.floor(Math.random() * D.length)];
+    const D = [['o supermercado da Cidade Alta', PX(1068), ZCA + 24], ['a Boa Fé', 60, -700], ['o Mercado da Carne', -150, -76], ['os Populares', 426, 560]], d = D[Math.floor(Math.random() * D.length)];
     let v = X.veiculos.find((q) => q.spec.caminhao && !q.ia && !q.npc && !q.explodiu && Math.hypot(q.pos.x - ATACAREJO.x, q.pos.z - ATACAREJO.z) < 90);
     if (!v) { v = guardar(new Veiculo('cacambao', null, ATACAREJO.x + 8, ATACAREJO.z + 38.5, Math.PI / 2)); cena.add(v.modelo); X.veiculos.push(v); }
     v.vida = 160; let carga = 100; const L = compr(rota(v.pos.x, v.pos.z, d[1], d[2])); let fase = 0;

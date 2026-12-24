@@ -195,3 +195,8 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 - [ ] Bairros do norte (Boa Fé, Santa Luzia, Luís Alves, Bom Nome): comércio e praças
 - [ ] Populares, Pitombeira e Brotolândia
 - [ ] Cidade Alta: comércio de hoje
+
+## Depois da Parte 39 (24/12)
+- [x] Forma das ruas do João XXIII, Pitombeira e Populares.
+- [ ] Evaristo Gadelha da Remígio até o Campo Florestal: a forma está certa, falta fazer as casas pelas fotos da rua.
+- [ ] Som: se ele quiser, trocar pelo áudio da moto dele gravada (parada, acelerando, freando).
