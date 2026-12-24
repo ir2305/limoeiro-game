@@ -210,3 +210,8 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 - [x] Polícia: batida de carro não chama mais; moto fecha curva; tiro no escape; porta do ônibus na direita e corredor
 - [ ] 31 comércios não couberam no lugar certo (ver `jogo._lojas().FORA`)
 - [ ] Próximas partes do mapa: Limoeirinho e Bom Jesus; Roçado e Boa Fé; Cidade Alta e saídas
+
+## FEITO na Parte 45 (24/12, pedido de 16:14)
+- [x] Mapa no tamanho real: ruas esticadas, prédios no lugar, casas e quintais preenchidos (3170 -> ~9000 casas), missões, GPS, bairros e mapa refeitos
+- [ ] Conferir quadra por quadra: Limoeirinho e Bom Jesus; Roçado e Boa Fé; Bom Nome e Mons. Otávio; Pitombeira e Populares; Cidade Alta
+- [ ] Ver no celular do Isaac: tempo de abrir e memória (se pesar, baixar o tamanho para uns 75%)

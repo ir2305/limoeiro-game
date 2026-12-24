@@ -204,3 +204,12 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `veiculos.js`: moto com mais aderência (23), alivia o motor na curva fechada e fecha a curva com ○/Espaço.
 - `onibus.js`: porta na direita, caminho de entrada, corredor (`noBus` em main.js; C / botão CORREDOR).
 - main.js `escapar()`: tiro no escape (F, clique ou TIRO na moto); som em `som.tiroEscape`.
+
+## Parte 45: mapa no tamanho real (LER ANTES DE MEXER EM COORDENADA)
+- `src/esticar.js`. A cidade agora é 1 m = 1 m (Matriz não saiu do lugar: x -84..42, z -66..27 = igual). Campo até a Cidade Alta é encurtado (1,2).
+- Lugares feitos à mão continuam com a MEDIDA ANTIGA dentro de `velho(() => ...)`; cada prédio vai inteiro com `em([x0,x1,z0,z1], fn, esquina?)`. `cenaDe(cena)` faz o mesmo com o que vai direto na cena.
+- Medida antiga: listas de ruas em `estradas.js` (menos as com `novo()`/`ca()`), `dadoscomercio.js`, `dadosquadras.js`, lugares*.js, saida, pizzarias, evaristo, ruasreais, predios de ruascentro.
+- Medida nova: Cidade Alta (`X(px)`, `ZCA`), bairros.js (casas), rios, pontes, tudo que roda com o jogo andando.
+- Ponto antigo solto usado no jogo (missão, ícone): `N(x, z)` depois da cidade pronta; `E(x, z)` para cruzamento de rua. `lugaresnovos.js` muda as constantes dos lugares.
+- `volta(X, Z)` = do novo para o antigo (só `bairroEm` e cor do chão).
+- Testes: `/tmp/ob2.js` OB2() = caixa no meio da rua (tem que dar 0); CK() = portas, vagas, rotas.

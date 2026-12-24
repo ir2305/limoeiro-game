@@ -19,7 +19,7 @@ export const ARENINHA = { x: X(690), z: ZCA + 178 };
 export const IFCE = { x: X(574), z: ZCA + 200 };
 // lojas de moto (concessionárias sem nome) na Av. Dom Aureliano Matos, entre a rotatória e a Matriz
 export const LOJAS_MOTO = [
-  { x: -27.5, z: 398, ry: -Math.PI / 2, cor: '#c1121f', cor2: '#ffffff' },
+  { x: -27.5, z: 389.5, ry: -Math.PI / 2, cor: '#c1121f', cor2: '#ffffff' },
 ];
 export const HAMBURGUERIAS = [];
 
