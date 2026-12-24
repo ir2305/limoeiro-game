@@ -1,4 +1,5 @@
 // Parte 2: veículos — carros, motos e bicicletas que dá para dirigir
+import { NAS_LOJAS } from './lugares5.js';
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/jsm/BufferGeometryUtils.js';
 import { chao } from './terreno.js';
@@ -430,6 +431,7 @@ export function criarVeiculos(cena) {
   add('vintao', null, -109.6, -96, 0);
   add('bobEsponja', null, -39.6, 212, Math.PI);
   add('cacambao', null, 103, 226, Math.PI);
+  for (const v of NAS_LOJAS) add(...v); // os carros e motos à venda na RR e nas vizinhas
   for (const e of ESTRADAS) {
     if (e.tipo !== 'rua' && e.tipo !== 'avenida') continue;
     for (let i = 0; i < e.pts.length - 1; i++) {

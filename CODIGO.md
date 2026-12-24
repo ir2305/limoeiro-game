@@ -154,3 +154,9 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `src/sertao.js`: vegetação daqui (jurema, juazeiro, algaroba, mandacaru, palma, mata ciliar, aguapé). Usa sorteio próprio. As plantas estão no fim de `plantas.js`.
 - `terreno.js` `aterro`: altura da CE-265 (0,55 a 1,25 m na Cidade Alta e até 2,7 m antes da ponte); barro vermelho na beira em `corChao`.
 - `bairros.js` `PAREDES_CA`: cores das casas da Cidade Alta pelas fotos.
+
+## Parte 37
+- `src/lugares5.js`: quadra das lojas de carro e moto (AJ entre Clóvis e Limério Osterne), dos dois lados. `NAS_LOJAS` = carros e motos à venda (de verdade, entram na frota em `veiculos.js`).
+- `src/lugares4.js` `emporioSushi`: refeito pelas fotos (salão de tijolinho à direita, pátio, salas no fundo) + as duas vizinhas até a esquina.
+- `ferramentas/comercio.py`: 2ª leva de comércio (prints `c0` a `c8`, rua `*` = a mais perto do alfinete, lado `?` = calculado).
+- Rua z=535 não atravessa mais a quadra da RR; Posto Limoeiro foi para x -61,5 z 612.

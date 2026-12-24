@@ -1,4 +1,4 @@
-// Parte 36: Praça do Seminário e o Seminário, Hospital São Camilo, Polo Sushi e os enfeites das casas da Cidade Alta.
+// Parte 36: Praça do Seminário e o Seminário, Hospital São Camilo, Empório Sushi e os enfeites das casas da Cidade Alta.
 // Tamanho e lugar do satélite; cor e jeito das fotos de rua (março de 2024).
 import * as THREE from 'three';
 import { PECA, local } from './construtor.js';
@@ -15,7 +15,7 @@ import { bloco, parede, janela, duas, chapa, niveis } from './lugares3.js';
 import { rng } from './util.js';
 
 const C = PECA.caixa, MEIO = Math.PI / 2;
-export const LUGARES4 = [[116, -177, '#2f8f4e', 'S'], [-24, 175, '#c1272d', '✚'], [-63, 168, '#17181a', '鮨']];
+export const LUGARES4 = [[116, -177, '#2f8f4e', 'S'], [-24, 175, '#c1272d', '✚'], [-74, 166, '#17181a', '鮨']];
 
 // ---------- Seminário: prédio comprido de dois andares, branco embaixo e amarelo em cima, com a capela e a torre do relógio no meio ----------
 function seminario(cons, cena) {
@@ -90,23 +90,33 @@ function saoCamilo(cons, cena) {
   { const h = y, bx = x0 + 2.2, bz = s0 + 10.8; bloco(cons, '#d9b13a', bx - 1.9, bx + 1.6, bz - 2.3, bz - 2.18, h, 0.03); bloco(cons, '#d9b13a', bx - 1.9, bx + 1.6, bz + 2.18, bz + 2.3, h, 0.03); }
 }
 
-// ---------- Polo Sushi: portão preto, pátio de vagas com nim, e no fundo o salão de tijolinho com testeira preta e lanternas ----------
-function poloSushi(cons, cena) {
-  const x0 = -71.4, x1 = -57, z0 = 157.6, z1 = 180, [, hh] = niveis(x0, x1, z0, z1), y = hh + 0.08, r = rng(357), pt = '#1c1b1c', zf = 169.6; reservar(x0 - 0.2, z0, x1 + 0.2, z1 + 0.2);
-  chapa(cons, '#a9a79f', x0, x1, z0, z1, y); for (let z = z0 + 1; z < zf; z += 1.2) bloco(cons, '#97958d', x0 + 0.2, x1 - 0.2, z - 0.02, z + 0.02, y, 0.012, { det: true });
-  bloco(cons, '#a5583a', x0 + 0.2, x1 - 0.2, zf, z1, y, 3.6, { mat: 'tijolo' }); bloco(cons, pt, x0 + 0.1, x1 - 0.1, zf - 0.35, z1, y + 3.4, 1.35); duas(cons, '#8a3f2c', x0 + 0.3, x1 - 0.3, zf + 0.4, z1 - 0.1, y + 4.5, 1.5); parede(x0 + 0.2, x1 - 0.2, zf, z1); sombraCasa((x0 + x1) / 2, (zf + z1) / 2, x1 - x0, z1 - zf, 0);
-  bloco(cons, '#b3201f', x0 + 1, x0 + 9.4, zf - 0.45, zf - 0.33, y + 3.5, 1.15); letreiro(cena, ['POLO SUSHI'], x0 + 5.2, y + 4.08, zf - 0.47, Math.PI, 7.6, 0.95, { fundo: '#b3201f', cor: '#ffffff' }); cons.add(PECA.redondo, '#f4efe4', x1 - 2.4, y + 4.08, zf - 0.36, { sx: 0.55, sy: 0.08, sz: 0.55, rx: -MEIO }); cons.add(PECA.redondo, '#b3201f', x1 - 2.4, y + 4.08, zf - 0.44, { sx: 0.34, sy: 0.04, sz: 0.34, rx: -MEIO });
-  for (const [a, b] of [[1.1, 5.4], [9, 13.2]]) { bloco(cons, '#3a2417', x0 + a - 0.12, x0 + b + 0.12, zf - 0.08, zf, y + 0.4, 2.6); bloco(cons, '#e8b56a', x0 + a, x0 + b, zf - 0.11, zf - 0.07, y + 0.5, 2.4, { mat: 'vidro' }); for (let x = x0 + a + 0.7; x < x0 + b; x += 0.72) bloco(cons, '#3a2417', x - 0.03, x + 0.03, zf - 0.14, zf - 0.1, y + 0.5, 2.4); for (const h of [1.3, 2.1]) bloco(cons, '#3a2417', x0 + a, x0 + b, zf - 0.14, zf - 0.1, y + h, 0.05); }
-  bloco(cons, '#3a2417', x0 + 6, x0 + 8.4, zf - 0.1, zf, y, 2.95); bloco(cons, '#1d2a30', x0 + 6.15, x0 + 8.25, zf - 0.13, zf - 0.09, y, 2.75, { mat: 'vidro' }); for (let k = 0; k < 3; k++) bloco(cons, '#b3201f', x0 + 6.1 + k * 0.74, x0 + 6.76 + k * 0.74, zf - 0.2, zf - 0.17, y + 2.05, 0.75); // cortininha noren
-  for (const a of [5.7, 8.7]) { cons.add(PECA.bola, '#e0402c', x0 + a, y + 2.35, zf - 0.5, { sx: 0.27, sy: 0.36, sz: 0.27, mat: 'lampada' }); bloco(cons, pt, x0 + a - 0.12, x0 + a + 0.12, zf - 0.62, zf - 0.38, y + 2.7, 0.06); } registrarLampada(x0 + 7.2, y + 3, zf - 1.6);
-  // grade preta com portão de correr aberto, toldo de estacionamento e vagas
-  for (const [a, b] of [[x0 + 0.1, x0 + 4.2], [x1 - 4.6, x1 - 0.1]]) { for (const h of [0.1, 1.95]) bloco(cons, pt, a, b, z0 + 0.12, z0 + 0.2, y + h, 0.08); for (let x = a; x <= b + 0.01; x += 0.19) bloco(cons, pt, x - 0.02, x + 0.02, z0 + 0.13, z0 + 0.19, y, 2, { det: Math.round((x - a) / 0.19) % 4 !== 0 }); for (const x of [a, b]) bloco(cons, pt, x - 0.09, x + 0.09, z0 + 0.07, z0 + 0.25, y, 2.3); parede(a, b, z0 + 0.08, z0 + 0.24); }
-  for (const s of [x0 + 0.1, x1 - 0.1]) { bloco(cons, '#d8d2c4', s - 0.1, s + 0.1, z0 + 0.3, zf, y, 2.2); parede(s - 0.1, s + 0.1, z0 + 0.3, zf); } for (let k = 0; k < 4; k++) bloco(cons, '#f1f1ec', x0 + 0.4, x0 + 4.4, z0 + 2 + k * 2.6, z0 + 2.1 + k * 2.6, y, 0.02);
-  nim(cons, x1 - 1.8, z0 + 2.6, r, y); for (const x of [x1 - 5.4, x1 - 2.3]) { cons.add(PECA.disco, '#3a2417', x, y + 0.74, zf - 2.3, { sx: 0.5, sy: 0.05, sz: 0.5 }); cons.add(PECA.cilindroFino, pt, x, y, zf - 2.3, { sx: 0.05, sy: 0.74, sz: 0.05 }); addCaixa(x - 0.4, zf - 2.7, x + 0.4, zf - 1.9); for (const s of [-1, 1]) bloco(cons, '#5a3a26', x + s * 0.85 - 0.2, x + s * 0.85 + 0.2, zf - 2.5, zf - 2.1, y, 0.45); }
-  for (const x of [x0 + 5.6, x0 + 9.4]) { cons.add(PECA.tambor, '#2a2a2a', x, y, zf - 0.75, { sx: 0.3, sy: 0.55, sz: 0.3 }); flores(cons, '#7fa84a', x, y + 0.75, zf - 0.75, 0.5); }
+// ---------- Empório Sushi: salão de tijolinho até a calçada, testeira escura com a quina branca, pátio com portão preto e as salas de advocacia no fundo ----------
+function emporioSushi(cons, cena) {
+  const x0 = -83, x1 = -64, z0 = 157.6, z1 = 184, xa = -74.2, zb = 177, [, hh] = niveis(x0, x1, z0, z1), y = hh + 0.08, r = rng(357), pt = '#1c1b1c', tj = '#c9814f', esc2 = '#222c38'; reservar(x0 - 0.2, z0 - 0.2, x1 + 0.2, z1 + 0.2);
+  chapa(cons, '#a19c90', x0, x1, z0, z1, y); cons.add(PECA.redondo, '#c9c6bc', -68.4, y - 0.1, 167.6, { sx: 3.2, sy: 0.15, sz: 5.4 }); cons.add(PECA.redondo, '#b5b2a8', -68.4, y - 0.1, 167.6, { sx: 2.95, sy: 0.16, sz: 5.15 });
+  // salão do sushi (à direita de quem olha da rua) e a ala do fundo, com a quina cortada
+  bloco(cons, tj, x0, xa, z0 + 0.3, zb, y, 3.4, { mat: 'tijolo' }); bloco(cons, tj, x0, x1, zb, z1, y, 3.2, { mat: 'tijolo' }); parede(x0, xa, z0 + 0.3, zb); parede(x0, x1, zb, z1); cons.add(C, tj, xa + 0.2, y, zb - 0.2, { sx: 3.2, sy: 3.2, sz: 3.2, ry: Math.PI / 4, mat: 'tijolo' }); addCaixa(xa, zb - 1.4, xa + 1.4, zb);
+  bloco(cons, '#d8d4c8', xa, xa + 1.3, z0 + 0.4, zb - 1.6, y - 0.02, 0.16); bloco(cons, '#5a5f66', x0 + 0.2, xa - 0.2, z0 + 0.5, z1 - 0.2, y + 3.3, 0.3, { mat: 'metal' });
+  bloco(cons, esc2, x0, xa + 0.15, z0 - 0.35, zb - 1.6, y + 3.1, 1.75, { mat: 'metal' }); for (let z = z0 + 5.6; z < zb - 1.6; z += 2.6) bloco(cons, '#3b4857', xa + 0.15, xa + 0.17, z, z + 0.05, y + 3.1, 1.75); for (let x = x0 + 2.4; x < xa - 3; x += 2.4) bloco(cons, '#3b4857', x, x + 0.05, z0 - 0.37, z0 - 0.35, y + 3.1, 1.75);
+  { const br = '#f3f3f0'; bloco(cons, br, xa - 2.6, xa + 0.3, z0 - 0.5, z0 + 5.4, y + 2.95, 1.6); for (const [d, h] of [[0.7, 1.05], [2.2, 0.75], [3.7, 0.45]]) bloco(cons, br, xa - 2.6, xa + 0.3, z0 - 0.5, z0 + d + 0.7, y + 4.55, h); }
+  letreiro(cena, ['EMPÓRIO SUSHI'], xa + 0.32, y + 3.78, z0 + 2.7, MEIO, 4.8, 0.8, { fundo: '#f3f3f0', cor: '#24262a' }); letreiro(cena, ['EMPÓRIO', 'SUSHI'], xa - 1.15, y + 4.1, z0 - 0.53, Math.PI, 2.5, 1.3, { fundo: '#f3f3f0', cor: '#c1272d' });
+  for (const [a, b] of [[1, 4.4], [7.4, 10], [11, 14.6]]) { bloco(cons, '#3a3634', xa - 0.02, xa + 0.04, z0 + a, z0 + b, y + 0.55, 2.1); bloco(cons, '#b9b0a2', xa + 0.03, xa + 0.07, z0 + a + 0.08, z0 + b - 0.08, y + 0.62, 1.95); for (let z = z0 + a + 0.3; z < z0 + b; z += 0.32) bloco(cons, '#a59b8c', xa + 0.07, xa + 0.09, z, z + 0.07, y + 0.62, 1.95, { det: true }); }
+  for (const z of [5.2, 6.6]) bloco(cons, '#a8242a', xa, xa + 0.12, z0 + z - 0.08, z0 + z + 0.08, y, 2.75); bloco(cons, '#a8242a', xa, xa + 0.12, z0 + 5.1, z0 + 6.7, y + 2.65, 0.16); bloco(cons, '#1f1a1a', xa, xa + 0.06, z0 + 5.28, z0 + 6.52, y, 2.6, { mat: 'vidro' }); for (const z of [4.8, 7]) cons.add(PECA.bola, '#e8602c', xa + 0.32, y + 2.35, z0 + z, { sx: 0.2, sy: 0.27, sz: 0.2, mat: 'lampada' }); registrarLampada(xa + 1.4, y + 2.9, z0 + 6);
+  bloco(cons, pt, x0 + 1.7, x0 + 2.9, z0 + 0.24, z0 + 0.3, y, 2.3); bloco(cons, '#6d5a4c', x0 + 0.3, x0 + 1, z0 + 0.24, z0 + 0.3, y + 0.4, 1.6);
+  // ala do fundo: azulejo laranja e branco em cima, placas dos escritórios
+  bloco(cons, '#efede6', xa - 0.4, x1, zb - 0.3, zb, y + 3, 1.15); for (const [a, b] of [[-73.4, -70.6], [-70.4, -67.2], [-67, -64.2]]) bloco(cons, '#dc6a3c', a, b, zb - 0.36, zb - 0.3, y + 3.12, 0.92, { mat: 'azulejo' }); letreiro(cena, ['ADVOCACIA'], -72, y + 3.58, zb - 0.38, Math.PI, 2.7, 0.85, { fundo: '#8a1f22', cor: '#e9c46a' }); for (const x of [-73.4, -70.5, -67.1, -64.2]) bloco(cons, '#b5522c', x - 0.1, x + 0.1, zb - 0.6, zb - 0.1, y + 2.8, 0.25);
+  for (const [x, w, k] of [[-72.6, 1, '#8a1f22'], [-71.2, 1, '#22323a'], [-69.6, 1.5, '#dfe1e0'], [-67.6, 1, '#1c2226'], [-65.6, 2, '#dfe1e0']]) bloco(cons, k, x - w / 2, x + w / 2, zb - 0.05, zb, y + (w === 1 ? 0 : 0.8), w === 1 ? 2.4 : 1.6, w === 1 ? { mat: 'vidro' } : {});
+  // grade e portão pretos com losangos em cima; os vãos ficam abertos
+  const grade = (a, b) => { const z = z0 + 0.12; bloco(cons, pt, a, b, z - 0.04, z + 0.04, y, 0.45); for (const h of [1.72, 2.16]) bloco(cons, pt, a, b, z - 0.04, z + 0.04, y + h, 0.06); for (let x = a; x <= b + 0.01; x += 0.17) bloco(cons, pt, x - 0.018, x + 0.018, z - 0.02, z + 0.02, y + 0.4, 1.35, { det: Math.round((x - a) / 0.17) % 4 !== 0 }); for (let x = a + 0.2; x < b; x += 0.38) for (const s of [-1, 1]) cons.add(C, pt, x, y + 1.76, z, { sx: 0.03, sy: 0.44, sz: 0.03, rz: s * 0.7, det: true }); for (const x of [a, b]) bloco(cons, pt, x - 0.07, x + 0.07, z - 0.08, z + 0.08, y, 2.3); parede(a, b, z - 0.08, z + 0.08); };
+  grade(xa + 0.3, xa + 1.1); grade(-69.9, -65.8); grade(x1 - 0.5, x1 - 0.1); letreiro(cena, ['ESTACIONAMENTO', 'PARA CLIENTES'], -69.2, y + 1.35, z0 + 0.03, Math.PI, 1, 0.65, { fundo: '#f4f4f2', cor: '#222222' });
+  bloco(cons, '#cfc5ac', x1 - 0.15, x1, z0 + 0.3, zb, y, 2.6, { mat: 'reboco' }); parede(x1 - 0.15, x1, z0 + 0.3, zb); for (const z of [161.5, 165.6, 169.8]) nim(cons, x1 - 1.6, z, r, y); sombraCasa((x0 + xa) / 2, 170, xa - x0, 26, 0); sombraCasa((xa + x1) / 2, 180.5, x1 - xa, 7, 0);
+  // vizinhas até a esquina: a estreita de azulejo bege e a branca de quina verde
+  { const a = -63.8, b = -59.6, zc = 172; reservar(a, z0 - 0.2, -53, zc); bloco(cons, '#efeeea', a, b, z0, zc, y, 3, { mat: 'reboco' }); bloco(cons, '#cbb07c', a, b, z0, zc, y + 3, 2.6, { mat: 'azulejo' }); bloco(cons, '#8d7f74', a, a + 0.3, z0 - 0.06, z0, y, 5.6); bloco(cons, '#a08f84', -62.4, -60.9, z0 - 0.05, z0, y + 4.3, 1); janela(cons, -61.6, z0, y + 4.5, 0.9, 0.55, 'z', '#39464e'); bloco(cons, '#cfc6b2', b - 1.8, b - 0.3, z0 - 0.06, z0, y, 2.9, { mat: 'metal' }); letreiro(cena, ['LABORATÓRIO'], -62.2, y + 2, z0 - 0.04, Math.PI, 1.4, 0.8, { fundo: '#a04f9a', cor: '#ffffff' });
+    const c = -59.5, d = -53.2, vd = '#1f7a48'; bloco(cons, '#f1f1ee', c, d, z0, zc, y, 4.7); for (const x of [c, d - 0.4]) bloco(cons, vd, x, x + 0.4, z0 - 0.12, z0, y, 4.9); bloco(cons, vd, c, d + 0.1, z0 - 0.12, zc, y + 4.6, 0.35); bloco(cons, vd, d, d + 0.1, zc - 0.4, zc, y, 4.7); bloco(cons, vd, c, d + 0.02, z0 - 0.1, z0, y + 2.6, 0.35); cons.add(C, '#f4f4f1', (c + d) / 2, y + 2.95, z0 - 0.6, { sx: d - c - 0.8, sy: 0.07, sz: 1.3, rx: -0.3 }); bloco(cons, '#1f1c1c', d - 4, d - 0.5, z0 - 0.05, z0, y + 0.1, 2.5, { mat: 'vidro' }); for (const x of [c + 0.7, c + 1.5]) bloco(cons, '#6b4630', x - 0.32, x + 0.32, z0 - 0.05, z0, y, 2.6); for (const z of [z0 + 3, z0 + 8]) bloco(cons, '#2b3d4b', d, d + 0.05, z - 1.3, z + 1.3, y + 0.5, 2.2, { mat: 'vidro' });
+    letreiro(cena, ['LIMO CELULARES'], (c + d) / 2, y + 3.85, z0 - 0.03, Math.PI, 4.6, 0.8, { fundo: '#f1f1ee', cor: vd }); parede(a, d, z0, zc); sombraCasa((a + d) / 2, (z0 + zc) / 2, d - a, zc - z0, 0); }
 }
 
-export function criarLugares4(cena, cons) { seminario(cons, cena); pracaSeminario(cons, cena); saoCamilo(cons, cena); poloSushi(cons, cena); }
+export function criarLugares4(cena, cons) { seminario(cons, cena); pracaSeminario(cons, cena); saoCamilo(cons, cena); emporioSushi(cons, cena); }
 
 // ---------- Cidade Alta: antena parabólica, calçada de piso, canteirinho de nim, cobogó, cacto e bananeira nas casas que já estão prontas ----------
 export function enfeitarCidadeAlta(cons) {

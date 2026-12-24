@@ -183,3 +183,12 @@ Falta do plano: 4 (ruas da Matriz e Bons Amigos), 5 (Praça do Bom Nome, Policl�
 Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (ao lado do Fórum), escola Evaldo Holanda, calçada mais alta na cidade toda.
 
 - **Nadar nos rios** (Isaac pediu para pensar depois, 24/12): boneco entrar na água, nadar e sair pela margem.
+
+### Deixar a cidade toda igual à de hoje (Isaac, 24/12), por partes
+- [x] Quadra da RR Autos, Empório Sushi e comércio do Centro, leste e Socorro (Parte 37)
+- [ ] Av. Dom Aureliano e Cel. Antônio Joaquim, casa por casa
+- [ ] Rua Sindulfo Chaves e José Osterne, casa por casa
+- [ ] João XXIII e Remígio até o Contorno: comércio e casas
+- [ ] Bairros do norte (Boa Fé, Santa Luzia, Luís Alves, Bom Nome): comércio e praças
+- [ ] Populares, Pitombeira e Brotolândia
+- [ ] Cidade Alta: comércio de hoje

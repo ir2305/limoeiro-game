@@ -11,10 +11,11 @@ import { rng } from './util.js';
 export const LOJAS_REAIS = []; // { nome, x, z, ry, rua } de quem coube
 export const FORA = []; // quem não coube (para teste)
 
-function perto(nome, x, z) { // ponto da rua mais perto: pedaço, distância ao longo e lado
+function perto(nome, x, z) { // nome '*' = qualquer rua
+  // ponto da rua mais perto: pedaço, distância ao longo e lado
   let m = null;
   for (const e of ESTRADAS) {
-    if (e.nome !== nome) continue; let u = 0;
+    if (nome === '*' ? !e.pts || e.tipo === 'terra' || e.anel : e.nome !== nome) continue; let u = 0;
     for (let i = 0; i < e.pts.length - 1; i++) {
       const [ax, az] = e.pts[i], [bx, bz] = e.pts[i + 1], L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L, t = Math.max(0, Math.min(L, (x - ax) * dx + (z - az) * dz)), d = Math.hypot(ax + dx * t - x, az + dz * t - z);
       if (!m || d < m.d) m = { e, u: u + t, d }; u += L;
@@ -28,8 +29,9 @@ export function criarComercio(cena, cons) {
   const r = rng(2212), filas = new Map();
   for (const c of [...COMERCIO].sort((a, b) => !!b[10].pos - !!a[10].pos)) { // quem tem lugar marcado (esquina da Matriz) entra primeiro
    
-    const [rua, lado, x, z, nome, cor, fundo, letra, vaos, w, ex] = c, p = perto(RUAS[rua], ...(ex.pos || [x, z])); if (!p) { FORA.push(nome[0]); continue; }
-    const k = rua + lado + ESTRADAS.indexOf(p.e); if (!filas.has(k)) filas.set(k, []);
+    let [rua, lado, x, z, nome, cor, fundo, letra, vaos, w, ex] = c; const p = perto(rua === '*' ? '*' : RUAS[rua], ...(ex.pos || [x, z])); if (!p) { FORA.push(nome[0]); continue; }
+    if (lado === '?') { const q = naRua(p.e, Math.max(0.1, p.u - 0.1)), nx = -q.dz, nz = q.dx, s = (x - q.x) * nx + (z - q.z) * nz < 0 ? -1 : 1; lado = Math.abs(nx) > Math.abs(nz) ? (nx * s < 0 ? 'O' : 'L') : (nz * s < 0 ? 'N' : 'S'); }
+    const k = lado + ESTRADAS.indexOf(p.e); if (!filas.has(k)) filas.set(k, []);
     filas.get(k).push({ e: p.e, u: p.u, lado, nome, w, o: { cor, fundo, letra, ex, vaos } });
   }
   for (const F of filas.values()) {

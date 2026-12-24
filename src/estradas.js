@@ -101,7 +101,8 @@ export const ESTRADAS = [
   { tipo: 'rua', w: 8, pts: [[500, -410], [500, -110], [500, 98]] },
   { tipo: 'rua', w: 8, pts: [[298, 408], [533.5, 408]] },
   // ---------- Brotolândia, Socorro, Pitombeira e Populares (sul da Clóvis Alexandrino) ----------
-  { tipo: 'rua', w: 8, pts: [[-228, 535], [527.5, 535]] },
+  { tipo: 'rua', w: 8, pts: [[-228, 535], [-114.9, 535]] }, // na quadra das lojas de carro (Cândido José de Sousa) não passa rua
+  { nome: 'Rua Engenheira Gerlêni de Castro', tipo: 'rua', w: 8, pts: [[17, 535], [527.5, 535]] },
   { nome: 'Rua Climério Osterine', tipo: 'rua', w: 8, pts: [[-228, 588], [440, 588]] }, // acaba no estádio Bandeirão
   { tipo: 'rua', w: 8, pts: [[-229, 640], [505, 640]] },
   { tipo: 'rua', w: 8, pts: [[-230, 698], [488, 698]] },

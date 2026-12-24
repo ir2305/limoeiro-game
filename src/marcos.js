@@ -18,8 +18,6 @@ export const IFCE = { x: X(574), z: ZCA + 200 };
 // lojas de moto (concessionárias sem nome) na Av. Dom Aureliano Matos, entre a rotatória e a Matriz
 export const LOJAS_MOTO = [
   { x: -27.5, z: 398, ry: -Math.PI / 2, cor: '#c1121f', cor2: '#ffffff' },
-  { x: -61, z: 224, ry: Math.PI / 2, cor: '#1d4e89', cor2: '#e9eef5' },
-  { x: -60.5, z: 501, ry: Math.PI / 2, cor: '#d62828', cor2: '#1b1b1b' },
 ];
 export const HAMBURGUERIAS = [];
 
@@ -91,7 +89,7 @@ function cidadeAlta(cons, cena, r) {
 }
 
 // Concessionária de moto: fachada de vidro, faixa colorida (sem nome nem marca) e motos expostas na frente
-function motoExposta(cons, x, h, z, ry, cor) {
+export function motoExposta(cons, x, h, z, ry, cor) {
   const c = Math.cos(ry), s = Math.sin(ry);
   const P = (peca, cr, lx, ly, lz, o) => cons.add(peca, cr, x + lx * c + lz * s, h + ly, z - lx * s + lz * c, { ...o, ry: ry + (o.ry || 0) });
   for (const lz of [-0.65, 0.65]) P(PECA.disco, '#1c1c1c', 0, 0.32, lz, { sx: 0.32, sy: 0.1, sz: 0.32, rz: Math.PI / 2 });
