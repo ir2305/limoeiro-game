@@ -1,5 +1,6 @@
 // Lugares conhecidos de Limoeiro: rodoviária, hamburguerias, campo de futebol,
 // praça e areninha da Cidade Alta e o IFCE
+import { vaga } from './vagas.js';
 import * as THREE from 'three';
 import { PECA, local } from './construtor.js';
 import { chao, ROTATORIA, ZCA, X } from './terreno.js';
@@ -89,17 +90,8 @@ function cidadeAlta(cons, cena, r) {
 }
 
 // Concessionária de moto: fachada de vidro, faixa colorida (sem nome nem marca) e motos expostas na frente
-export function motoExposta(cons, x, h, z, ry, cor) {
-  const c = Math.cos(ry), s = Math.sin(ry);
-  const P = (peca, cr, lx, ly, lz, o) => cons.add(peca, cr, x + lx * c + lz * s, h + ly, z - lx * s + lz * c, { ...o, ry: ry + (o.ry || 0) });
-  for (const lz of [-0.65, 0.65]) P(PECA.disco, '#1c1c1c', 0, 0.32, lz, { sx: 0.32, sy: 0.1, sz: 0.32, rz: Math.PI / 2 });
-  P(PECA.caixa, cor, 0, 0.45, 0.1, { sx: 0.3, sy: 0.35, sz: 0.9 });       // tanque/carenagem
-  P(PECA.caixa, '#1d1d1d', 0, 0.78, -0.25, { sx: 0.28, sy: 0.1, sz: 0.6 }); // banco
-  P(PECA.caixa, '#9aa0a6', 0, 0.3, -0.1, { sx: 0.22, sy: 0.25, sz: 0.5, mat: 'metal' }); // motor
-  P(PECA.caixa, '#3a3c40', 0, 0.55, 0.6, { sx: 0.05, sy: 0.55, sz: 0.05, rx: 0.35, mat: 'metal' }); // garfo
-  P(PECA.caixa, '#3a3c40', 0, 1.05, 0.5, { sx: 0.7, sy: 0.04, sz: 0.04, mat: 'metal' }); // guidão
-  P(PECA.caixa, '#f4f4f2', 0, 0.95, 0.62, { sx: 0.2, sy: 0.15, sz: 0.1 }); // farol
-}
+// (moto da frente da loja é veículo de verdade: ver vagas.js)
+export const motoExposta = (cons, x, h, z, ry, cor) => vaga('moto', cor, x, z, ry);
 function lojasDeMoto(cons, cena, r) {
   const CORES_MOTO = ['#c1121f', '#1d1f24', '#1d4e89', '#f4f4f2', '#e9c46a', '#2a7d4f'];
   for (const l of LOJAS_MOTO) {
@@ -123,10 +115,6 @@ function lojasDeMoto(cons, cena, r) {
     for (let k = 0; k < 5; k++) {
       const [mx, mz] = L.pos(-W / 2 + 2 + k * 2.6, D / 2 - 0.6);
       motoExposta(cons, mx, h + 0.05, mz, l.ry + 0.5, CORES_MOTO[(k + Math.floor(r() * 6)) % 6]);
-    }
-    for (let k = 0; k < 4; k++) {
-      const [mx, mz] = L.pos(-W / 2 + 3 + k * 3.8, D / 2 - 4.5);
-      motoExposta(cons, mx, h + 0.15, mz, l.ry - 0.4, CORES_MOTO[(k * 2 + 1) % 6]);
     }
     addCaixaGirada(...L.pos(0, -1.5), W, D - 3, l.ry);
     sombraCasa(...L.pos(0, -1), W, D - 2, l.ry);

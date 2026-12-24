@@ -14,7 +14,7 @@ import { rng } from './util.js';
 
 const C = PECA.caixa, MEIO = Math.PI / 2;
 export const LUGARES3 = [ // ícones do mapa
-  [468, -377, '#2f8f4e', 'BN'], [336, 376, '#1f8a57', '✚'], [388, 372, '#3b4a63', 'F'], [-83, 228, '#1d4fa0', 'CD'], [471, 588, '#2a62b0', '⚽'], [-22, 125, '#b8960a', '$'],
+  [493, -361, '#2f8f4e', 'BN'], [336, 376, '#1f8a57', '✚'], [388, 372, '#3b4a63', 'F'], [-83, 228, '#1d4fa0', 'CD'], [471, 588, '#2a62b0', '⚽'], [-22, 125, '#b8960a', '$'],
 ];
 export const niveis = (x0, x1, z0, z1) => { let a = 1e9, b = -1e9; for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { const h = alturaTerreno(x0 + (x1 - x0) * i / 4, z0 + (z1 - z0) * j / 4); a = Math.min(a, h); b = Math.max(b, h); } return [a, b]; };
 // caixa entre dois cantos do mapa, da altura y até y + h
@@ -35,7 +35,7 @@ export function janela(cons, x, z, y, w, h, face, cor, moldura = '#f4f4f0') { co
 
 // ---------- Praça do Bom Nome ----------
 function bomNome(cons, cena) {
-  const r = rng(1012), x0 = 447.2, x1 = 489.5, z0 = -398.5, z1 = -356.8, [, hh] = niveis(x0, x1, z0, z1), y = hh + 0.12, cx = 468, cz = -377;
+  const r = rng(1012), x0 = 478, x1 = 508.6, z0 = -379.4, z1 = -343.6, [, hh] = niveis(x0, x1, z0, z1), y = hh + 0.12, cx = 493.3, cz = -361.5;
   reservar(x0 - 0.5, z0 - 0.5, x1 + 0.5, z1 + 0.5); chapa(cons, '#8fa35c', x0, x1, z0, z1, y); const br = '#ebe6da', p = (a, b, c, d, cor = br, e = 0.035) => bloco(cons, cor, a, b, c, d, y - 0.03, 0.03 + e);
   p(x0, x1, z0, z0 + 2.4); p(x0, x1, z1 - 2.4, z1); p(x0, x0 + 2.4, z0, z1); p(x1 - 2.4, x1, z0, z1); p(cx - 1.6, cx + 1.6, z0, z1); p(x0, x1, cz - 1.5, cz + 1.5); // calçada de pedra portuguesa e os dois caminhos
   for (let k = z0 + 3; k < z1 - 2; k += 3.2) p(cx - 1.6, cx + 1.6, k, k + 0.35, '#a7a094', 0.045);

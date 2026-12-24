@@ -16,7 +16,7 @@ export const GANGUES = {
 // cantos onde a turma fica (o primeiro é a base)
 export const AREAS = {
   alta: { nome: 'Cidade Alta', cx: PX(420), cz: ZCA + 70, raio: 330, cantos: [[PX(515) - 40, ZCA + 47], [PX(209), ZCA + 60], [PX(860), ZCA + 70]] },
-  bomnome: { nome: 'Bom Nome', cx: 420, cz: -345, raio: 170, cantos: [[420, -340], [370, -270], [468, -420]] },
+  bomnome: { nome: 'Bom Nome', cx: 420, cz: -345, raio: 170, cantos: [[430, -331], [380, -272], [418, -429]] },
   rocado: { nome: 'Luís Alves (Roçado)', cx: -65, cz: -500, raio: 160, cantos: [[-60, -495], [-110, -430], [-70, -590]] },
 };
 // acha a beira de rua livre mais perto do ponto marcado

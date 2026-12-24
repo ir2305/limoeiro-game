@@ -160,3 +160,12 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `src/lugares4.js` `emporioSushi`: refeito pelas fotos (salão de tijolinho à direita, pátio, salas no fundo) + as duas vizinhas até a esquina.
 - `ferramentas/comercio.py`: 2ª leva de comércio (prints `c0` a `c8`, rua `*` = a mais perto do alfinete, lado `?` = calculado).
 - Rua z=535 não atravessa mais a quadra da RR; Posto Limoeiro foi para x -61,5 z 612.
+
+## Parte 38
+- `vagas.js`: moto e bicicleta parada (casas, lojas, hospital) = veículo de verdade que só existe perto do jogador. `vaga(tipo, cor, x, z, ang)`.
+- `frota.js`: `onibus`, `onibusAzul`, `ambulancia` (tipos em `veiculos.js`, banco em `rocketbox.js`).
+- `samu.js`: ambulância. Fases vem, corre, cuida, volta, some. Dirige pela rota do GPS (`tracar`/`seguir`).
+- `veiculos.js` `dirigir`: a roda da frente aponta e a traseira vem atrás (`DIRECAO` = quanto vira e quanto o pneu segura). Batida abaixo de 4 m/s é só encostão (`levar`, fator `mole`).
+- `transito.js`: a frente do carro segue o caminho (`ia.F`) e a traseira é puxada; rua sem saída faz meia-volta em arco.
+- `som.js`: `pneu`, `arFreio`, `sireneSamu` e marchas no motor. `marcaspneu.js`: risco preto no chão.
+- `evaristo.js`: Rua Joaquim Evaristo Gadelha perto da Manfredo. Ruas do nordeste (Santa Luzia, Bom Nome, Monsenhor) com a forma do OpenStreetMap (`/tmp/osm/ne.py` tinha os pontos).

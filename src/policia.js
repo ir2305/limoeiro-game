@@ -222,6 +222,7 @@ export function criarPolicia(cena, ctx) {
 
   // para onde cada pessoa brava corre
   pedestres.definirAlvo((q) => {
+    if (q.medico) return q.medico(q); // socorrista: vai para onde a ambulância mandar
     const j = ctx.jogadorPos();
     if (q.policial) {
       const v = q.carro, carroOk = v && !v.explodiu && v.pol.ativo && v.motorista !== ctx.jogador;
@@ -440,6 +441,6 @@ export function criarPolicia(cena, ctx) {
   return {
     radar, enxerga, crime, atualizar, zerar, donoBravo, pontosMapa, definirNivel,
     get nivel() { return nivel; }, get denuncia() { return denuncia; }, get pontos() { return pontos; }, get pendente() { return pendente; }, get fugindo() { return nivel > 0 && tempoFuga > 2; },
-    viaturas,
+    viaturas, dirigir, lugarSpawn,
   };
 }

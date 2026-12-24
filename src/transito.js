@@ -19,7 +19,7 @@ const faixaDe = (e, r) => (e.mao ? (e.w > 10.5 ? (r() < 0.5 ? -1 : 1) * e.w / 4 
 export function porMotorista(v, r = Math.random) {
   const tipo = v.tipo, npc = criarPessoa({ r, simples: true }); sentar(npc, tipo === 'moto');
   if (tipo === 'moto') npc.grupo.position.set(0, 0.27, -0.3);
-  else if (['vintao', 'bobEsponja', 'cacambao'].includes(tipo)) npc.grupo.position.set(0.55, 1.05, { vintao: 0.45, bobEsponja: 3.0, cacambao: 2.1 }[tipo]);
+  else if (['vintao', 'bobEsponja', 'cacambao', 'onibus', 'onibusAzul'].includes(tipo)) npc.grupo.position.set(0.55, 1.05, { vintao: 0.45, bobEsponja: 3.0, cacambao: 2.1, onibus: 5, onibusAzul: 5 }[tipo]);
   else if (tipo === 'picape') npc.grupo.position.set(0.4, 0.12, 0.25);
   else { npc.grupo.position.set(0.36, -0.1, -0.08); npc.grupo.scale.setScalar(0.92); } // sentado baixo: a cabeça não sai pelo teto
   v.modelo.add(npc.grupo); v.npc = npc;
@@ -39,7 +39,7 @@ export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3, semafor
     }
     const q = r();
     // Limoeiro tem moto em todo canto: um terço do trânsito é moto
-    const tipo = q < 0.12 ? 'picape' : q < 0.42 ? 'moto' : q < 0.38 ? 'sapao' : q < 0.46 ? 'escadinha' : e.tipo === 'avenida' && q < 0.53 ? ['vintao', 'bobEsponja', 'cacambao'][Math.floor(r() * 3)] : r() < 0.55 ? 'popular' : 'carro';
+    const tipo = q < 0.12 ? 'picape' : q < 0.42 ? 'moto' : q < 0.38 ? 'sapao' : q < 0.46 ? 'escadinha' : e.tipo === 'avenida' && q < 0.53 ? ['vintao', 'bobEsponja', 'cacambao', 'onibus'][Math.floor(r() * 4)] : r() < 0.55 ? 'popular' : 'carro';
     const v = new Veiculo(tipo, CORES[Math.floor(r() * CORES.length)], 0, 0, 0);
     v.ia = { seg, total, s: 10 + r() * (total - 20), dir: e.mao || r() < 0.5 ? 1 : -1, faixa: faixaDe(e, r), alvo: 9 + r() * 5, e };
     { const p = (() => { let s = v.ia.s, q = seg.find((k) => s >= k.ini && s <= k.ini + k.L) || seg[0]; const u = (s - q.ini) / q.L; return [q.a[0] + (q.b[0] - q.a[0]) * u, q.a[1] + (q.b[1] - q.a[1]) * u, Math.atan2((q.b[0] - q.a[0]) * v.ia.dir, (q.b[1] - q.a[1]) * v.ia.dir)]; })(); v.pos.x = p[0] - Math.cos(p[2]) * v.ia.faixa; v.pos.z = p[1] + Math.sin(p[2]) * v.ia.faixa; v.ang = p[2]; } // já nasce no lugar
@@ -58,24 +58,30 @@ export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3, semafor
   // a curva saindo de onde o carro está (ou a volta na rotatória) e depois a faixa da rua escolhida
   const RT = ROTATORIA;
   const virar = (v) => {
-    const ia = v.ia, x = v.pos.x, z = v.pos.z, hx = Math.sin(v.ang), hz = Math.cos(v.ang), op = [];
+    const ia = v.ia, x = ia.F ? ia.F[0] : v.pos.x, z = ia.F ? ia.F[1] : v.pos.z, hx = Math.sin(v.ang), hz = Math.cos(v.ang), op = [];
     const roda = Math.hypot(x - RT.x, z - RT.z) < 36;
     for (const t of trechosPerto(x, z)) {
-      const e = t.e; if (e === ia.e || !rotaSet.has(e) || (v.spec.caminhao && e.tipo !== 'avenida')) continue;
+      const e = t.e; if (e === ia.e || !rotaSet.has(e)) continue;
       const base = roda ? [RT.x, RT.z] : [x, z];
       const u = Math.max(0, Math.min(1, ((base[0] - t.ax) * t.dx + (base[1] - t.az) * t.dz) / t.L2)); if (Math.hypot(base[0] - t.ax - t.dx * u, base[1] - t.az - t.dz * u) > (roda ? 20 : t.w / 2 + 6)) continue;
       const S = segDe(e), s = S.seg[t.i].ini + S.seg[t.i].L * u, L = Math.sqrt(t.L2);
       for (const d of e.mao ? [1] : [1, -1]) { if ((d > 0 ? S.total - s : s) < 30) continue; if (!roda && (t.dx * hx + t.dz * hz) / L * d < -0.75) continue; op.push({ e, S, s, d }); }
     }
-    if (!op.length) return false;
+    if (v.spec.caminhao && op.some((q) => q.e.tipo === 'avenida')) for (let k = op.length - 1; k >= 0; k--) if (op[k].e.tipo !== 'avenida') op.splice(k, 1); // caminhão prefere avenida, mas entra em rua em vez de dar a volta no lugar
+    if (!op.length) { // rua sem saída: meia-volta de verdade, fazendo o arco
+      if (ia.e.mao) return false; const S = segDe(ia.e); let m = null;
+      for (const q of S.seg) { const dx = (q.b[0] - q.a[0]) / q.L, dz = (q.b[1] - q.a[1]) / q.L, u = Math.max(0, Math.min(q.L, (x - q.a[0]) * dx + (z - q.a[1]) * dz)), d = Math.hypot(x - q.a[0] - dx * u, z - q.a[1] - dz * u); if (!m || d < m.d) m = { d, s: q.ini + u, k: dx * hx + dz * hz }; }
+      const d = m.k > 0 ? -1 : 1; if (m.d > 12 || (d > 0 ? S.total - m.s : m.s) < 30) return false; op.push({ e: ia.e, S, s: m.s, d, volta: true });
+    }
     const o = op[Math.floor(r() * op.length)], f = faixaDe(o.e, r), P = [[x, z]];
     // rua nova no sentido em que vai andar, já deslocada para a faixa
     const eixo = [], S = o.S, pega = (s) => { const sg = S.seg.find((q) => s >= q.ini && s <= q.ini + q.L) || S.seg[S.seg.length - 1], u = (s - sg.ini) / sg.L; return [sg.a[0] + (sg.b[0] - sg.a[0]) * u, sg.a[1] + (sg.b[1] - sg.a[1]) * u]; };
-    const s0 = Math.max(0.5, Math.min(S.total - 0.5, o.s + o.d * (roda ? 4 : o.e.w / 2 + 3))); eixo.push(pega(s0));
+    const s0 = Math.max(0.5, Math.min(S.total - 0.5, o.s + o.d * (o.volta ? 5 : roda ? 4 : o.e.w / 2 + 3))); eixo.push(pega(s0));
     const nos = S.seg.map((q) => [q.ini, q.a]).concat([[S.total, S.seg[S.seg.length - 1].b]]); if (o.d < 0) nos.reverse();
     for (const [s, p] of nos) if ((s - s0) * o.d > 1) eixo.push(p);
     const faixa = eixo.map((p, i) => { const a = eixo[Math.max(0, i - 1)], b = eixo[Math.min(eixo.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; return [p[0] - dz / L * f, p[1] + dx / L * f]; });
-    if (roda) { // dá a volta na rotatória pela direita
+    if (o.volta) { const lx = hz, lz = -hx, q = (faixa[0][0] - x) * lx + (faixa[0][1] - z) * lz, sg = q < 0 ? -1 : 1, R = Math.max(2.2, Math.abs(q) / 2); for (let k = 1; k <= 6; k++) { const a = k / 6 * Math.PI; P.push([x + hx * Math.sin(a) * R * 1.3 + lx * sg * (1 - Math.cos(a)) * R, z + hz * Math.sin(a) * R * 1.3 + lz * sg * (1 - Math.cos(a)) * R]); } }
+    else if (roda) { // dá a volta na rotatória pela direita
       const a0 = Math.atan2(z - RT.z, x - RT.x) - 0.3; let a1 = Math.atan2(faixa[0][1] - RT.z, faixa[0][0] - RT.x) + 0.3; while (a1 > a0) a1 -= Math.PI * 2;
       const n = Math.max(1, Math.ceil((a0 - a1) / 0.35)); for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; P.push([RT.x + Math.cos(a) * (RT.r + 1), RT.z + Math.sin(a) * (RT.r + 1)]); }
     } else {
@@ -85,7 +91,7 @@ export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3, semafor
     }
     P.push(...faixa);
     const seg = []; let total = 0; for (let k = 0; k < P.length - 1; k++) { const L = Math.hypot(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1]); if (L < 0.05) continue; seg.push({ a: P[k], b: P[k + 1], L, ini: total }); total += L; }
-    ia.e = o.e; ia.seg = seg; ia.total = total; ia.dir = 1; ia.s = 0.1; ia.faixa = 0; ia.curva = roda ? 6 : 2.4; ia.novo = true; return true;
+    ia.e = o.e; ia.seg = seg; ia.total = total; ia.dir = 1; ia.s = 0.1; ia.faixa = 0; ia.curva = o.volta ? 4 : roda ? 6 : 2.4; ia.novo = true; return true;
   };
 
   // trânsito sempre perto de você: carro muito longe "renasce" numa rua a uns 100–200 m (fora da vista)
@@ -111,7 +117,7 @@ export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3, semafor
         const ia = v.ia; ia.seg = seg; ia.total = total; ia.s = s0; ia.dir = e.mao || r() < 0.5 ? 1 : -1; ia.e = e; ia.novo = false; ia.desv = 0;
         ia.faixa = faixaDe(e, r);
         const dx = (sg.b[0] - sg.a[0]) / sg.L * ia.dir, dz = (sg.b[1] - sg.a[1]) / sg.L * ia.dir;
-        v.pos.x = px - dz * ia.faixa; v.pos.z = pz + dx * ia.faixa; v.ang = Math.atan2(dx, dz); v.vel = ia.alvo * 0.6;
+        v.pos.x = px - dz * ia.faixa; v.pos.z = pz + dx * ia.faixa; v.ang = Math.atan2(dx, dz); v.vel = ia.alvo * 0.6; ia.F = null;
         v.ajustarAoChao(0);
         return;
       }
@@ -176,12 +182,18 @@ export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3, semafor
       const dx = (sg.b[0] - sg.a[0]) / sg.L * ia.dir, dz = (sg.b[1] - sg.a[1]) / sg.L * ia.dir;
       const nx = sg.a[0] + (sg.b[0] - sg.a[0]) * u - dz * (ia.faixa - ia.desv);
       const nz = sg.a[1] + (sg.b[1] - sg.a[1]) * u + dx * (ia.faixa - ia.desv);
-      const angAlvo = Math.atan2(dx, dz);
+      // a frente segue o caminho e a traseira vem atrás dela, puxada (antes o carro escorregava de lado e dava um pulo para voltar)
+      const angAlvo = Math.atan2(dx, dz), b = (v.spec.meioComp || 2) * 0.6, a0 = v.ang, ex = v.pos.x + Math.sin(a0) * b, ez = v.pos.z + Math.cos(a0) * b;
+      if (!ia.F || Math.hypot(ia.F[0] - ex, ia.F[1] - ez) > 0.7) { ia.F = [ex, ez]; ia.s = Math.max(0.1, Math.min(ia.total - 0.1, ia.s + b * ia.dir)); }
+      const F = ia.F, tx = nx - F[0], tz = nz - F[1], td = Math.hypot(tx, tz);
+      if (td > 9 || (td > 4 && !visto)) { v.ang = angAlvo; v.pos.x = nx - Math.sin(angAlvo) * b; v.pos.z = nz - Math.cos(angAlvo) * b; F[0] = nx; F[1] = nz; } // muito fora do caminho: recoloca
+      else if (td > 1e-4 && v.vel > 0.02) {
+        const at = tx * Math.sin(a0) + tz * Math.cos(a0) < -0.2 && !(ia.curva > 0) ? 0 : Math.min(td, v.vel * dt * 1.4), rx = v.pos.x - Math.sin(a0) * b, rz = v.pos.z - Math.cos(a0) * b;
+        F[0] += tx / td * at; F[1] += tz / td * at; const gx = F[0] - rx, gz = F[1] - rz, g = Math.hypot(gx, gz) || 1; v.ang = Math.atan2(gx, gz); v.pos.x = F[0] - gx / g * b; v.pos.z = F[1] - gz / g * b;
+      }
       let d = angAlvo - v.ang; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
-      v.ang += d * Math.min(1, dt * 5);
-      v.pos.x += (nx - v.pos.x) * Math.min(1, dt * 6);
-      v.pos.z += (nz - v.pos.z) * Math.min(1, dt * 6);
-      v.esterco = Math.max(-0.5, Math.min(0.5, d));
+      let da = v.ang - a0; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; v.w = Math.max(-1.5, Math.min(1.5, da / Math.max(dt, 1e-3)));
+      v.esterco += (Math.max(-0.5, Math.min(0.5, d * 0.9)) - v.esterco) * Math.min(1, dt * 8);
       v.vx = Math.sin(v.ang) * v.vel; v.vz = Math.cos(v.ang) * v.vel;
       v.animarRodas(dt);
       v.ajustarAoChao(dt);

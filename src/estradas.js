@@ -93,12 +93,12 @@ export const ESTRADAS = [
   { tipo: 'rua', w: 8, pts: [[235, 206], [543, 215]] },
   { tipo: 'rua', w: 8, pts: [[235, 251.5], [410, 262], [538, 264]] },
   { tipo: 'rua', w: 8, pts: [[235, 341], [360, 345], [534, 346]] },
-  { nome: 'Rua Joaquim Evaristo Gadelha', tipo: 'rua', w: 8, pts: [[300, -226], [300, -110], [300, 255.4]] }, // para no Campo Florestal
+  { nome: 'Rua Joaquim Evaristo Gadelha', tipo: 'rua', w: 8, pts: [[324, -594], [322, -548], [318, -491], [318, -436], [318, -385], [318, -203], [312, -124], [300, -40], [300, 255.4]] }, // para no Campo Florestal
   { nome: 'Rua Joaquim Evaristo Gadelha', tipo: 'rua', w: 8, pts: [[300, 343.1], [300, 408], [300, 934]] },
-  { tipo: 'rua', w: 8, pts: [[370, -565], [370, -226], [370, 408], [370, 875]] },
-  { tipo: 'rua', w: 8, pts: [[440, -520], [440, -230]] },
-  { nome: 'Rua Dr. Gaspar de Oliveira', tipo: 'avenida', w: 10, pts: [[440, -230], [440, 92], [440, 408], [440, 795]] },
-  { tipo: 'rua', w: 8, pts: [[500, -410], [500, -110], [500, 98]] },
+  { nome: 'Rua Dr. Gaspar de Oliveira', tipo: 'avenida', w: 10, pts: [[424, -513], [424, -385], [427, -279], [436, -203], [440, -116], [440, 92], [440, 408], [440, 795]] },
+  { nome: 'Rua Lopes Maranhão', tipo: 'rua', w: 8, pts: [[372, -564], [371, -491], [372, -385], [373, -279], [382, -203], [378, -120], [370, -40], [370, 408], [370, 875]] },
+  { nome: 'Rua Augusto Fidélis', tipo: 'rua', w: 7, pts: [[266, -435], [266, -338], [266, -279], [274, -203], [279, -124]] },
+  { nome: 'Rua Mixico Nonato', tipo: 'rua', w: 7, pts: [[472, -385], [471, -338], [476, -279], [490, -203], [500, -112], [500, 98]] },
   { tipo: 'rua', w: 8, pts: [[298, 408], [533.5, 408]] },
   // ---------- Brotolândia, Socorro, Pitombeira e Populares (sul da Clóvis Alexandrino) ----------
   { tipo: 'rua', w: 8, pts: [[-228, 535], [-114.9, 535]] }, // na quadra das lojas de carro (Cândido José de Sousa) não passa rua
@@ -118,18 +118,19 @@ export const ESTRADAS = [
   { tipo: 'terra', w: 6, pts: [[-428, 868], [-430, 960], [-300, 975], [-258, 1010]] },
   { tipo: 'terra', w: 6, pts: [[-640, 858], [-645, 980], [-560, 1100], [-430, 960]] },
   // ---------- Santa Luzia e Bom Nome (nordeste) ----------
-  { tipo: 'rua', w: 8, pts: [[235.6, -127.6], [300, -110], [558, -100]] },
-  { tipo: 'rua', w: 8, pts: [[227.5, -165], [557, -165]] },
-  { tipo: 'rua', w: 8, pts: [[220, -203], [300, -226], [420, -230], [551, -230]] },
-  { nome: 'Rua Francisco Nunes Guerreiro', tipo: 'rua', w: 8, pts: [[208.5, -281], [395, -290], [546, -290]] },
-  { tipo: 'rua', w: 8, pts: [[203, -345], [372, -350], [529, -350]] },
-  { nome: 'Rua Manfredo de Oliveira', tipo: 'rua', w: 8, asfalto: true, pts: [[-150, -402], [95, -402], [505, -405]] },
-  { tipo: 'rua', w: 8, pts: [[-150, -460], [95, -460], [477, -462]] },
+  // forma tirada do OpenStreetMap (© colaboradores do OpenStreetMap), quadra por quadra
+  { tipo: 'rua', w: 8, pts: [[235.6, -127.6], [279, -124], [312, -124], [378, -120], [440, -116], [500, -112], [558, -108]] },
+  { nome: 'Rua Francisco das Chagas Celedônio', tipo: 'rua', w: 8, pts: [[220, -203], [274, -203], [318, -203], [382, -203], [436, -203], [490, -203], [555, -203]] },
+  { nome: 'Rua Manoel Saraiva', tipo: 'rua', w: 8, pts: [[208.5, -281], [266, -279], [427, -279], [476, -279], [548, -279]] },
+  { nome: 'Rua Raimundo Felipe Neto', tipo: 'rua', w: 8, pts: [[203, -345], [220, -339], [266, -338], [424, -338], [471, -338], [536, -338]] },
+  { nome: 'Rua Raimundo Remígio', tipo: 'rua', w: 8, pts: [[203, -385], [266, -385], [318, -385], [372, -385], [424, -385], [472, -385], [514, -385]] },
+  { nome: 'Rua Manfredo de Oliveira', tipo: 'rua', w: 8, asfalto: true, pts: [[-150, -402], [95, -402], [150, -418], [203, -435], [266, -435], [318, -436], [371, -436], [424, -436]] },
+  { nome: 'Rua Francisco Holanda Oliveira', tipo: 'rua', w: 8, pts: [[-150, -460], [95, -460], [150, -477], [203, -491], [318, -491], [371, -491], [424, -486], [463, -484]] },
   { tipo: 'rua', w: 8, pts: [[95, -338], [95, -575], [95, -640]] },
   { tipo: 'rua', w: 8, pts: [[203, -345], [203, -625]] },
-  { tipo: 'rua', w: 8, pts: [[300, -350], [300, -600]] },
   // ---------- Luís Alves de Freitas, que o povo chama de Roçado (noroeste, na beira do rio) ----------
-  { nome: 'Rua João Lopes de Assis', tipo: 'rua', w: 8, pts: [[-150, -520], [95, -520], [412, -522]] },
+  { nome: 'Rua João Lopes de Assis', tipo: 'rua', w: 8, pts: [[-150, -520], [95, -520]] },
+  { nome: 'Rua Francisco Nunes Guerreiro', tipo: 'rua', w: 8, pts: [[95, -520], [150, -535], [203, -546], [322, -548], [372, -548], [391, -547]] },
   { tipo: 'rua', w: 8, pts: [[-150, -580], [95, -580]] },
   { tipo: 'rua', w: 8, pts: [[-150, -402], [-150, -640], [-47, -645]] },
   // ---------- Boa Fé (norte, na saída) ----------

@@ -94,22 +94,6 @@ function portaRolo(L, x, z, w, h, cor, y = 0) {
   L(PECA.caixa, cor, x, y, z + 0.05, { sx: w, sy: h, sz: 0.08, mat: 'metal' });
   for (let k = 0.15; k < h - 0.05; k += 0.16) L(PECA.caixa, '#6f7377', x, y + k, z + 0.1, { sx: w - 0.06, sy: 0.02, sz: 0.012, det: true });
 }
-function onibus(cons, x, z, ry, cor, cor2) {
-  const L = local(cons, x, chao(x, z).h, z, ry);
-  L(PECA.caixa, '#f6f6f4', 0, 0.42, 0, { sx: 2.5, sy: 2.95, sz: 12 }); L(PECA.caixa, '#eeeeec', 0, 3.37, -0.2, { sx: 2.3, sy: 0.14, sz: 11.2 });
-  L(PECA.caixa, '#e9e9e7', 0, 3.4, -2.5, { sx: 1.6, sy: 0.25, sz: 2.4 }); // ar-condicionado
-  L(PECA.caixa, '#141a20', 0, 1.75, 0.15, { sx: 2.53, sy: 1.05, sz: 11.2, mat: 'vidro' }); // janelas fumê de ponta a ponta
-  L(PECA.caixa, '#141a20', 0, 1.35, 6.0, { sx: 2.3, sy: 1.75, sz: 0.08, mat: 'vidro' }); L(PECA.caixa, '#141a20', 0, 2.0, -6.0, { sx: 1.9, sy: 0.8, sz: 0.08, mat: 'vidro' });
-  for (const s of [-1, 1]) {
-    for (let k = 0; k < 5; k++) L(PECA.caixa, k % 2 ? cor2 : cor, s * 1.258, 0.75 + k * 0.17, 4.2 - k * 0.55, { sx: 0.012, sy: 0.17, sz: 2.4 - k * 0.28 });
-    L(PECA.caixa, cor, s * 1.258, 1.6, -1.2, { sx: 0.012, sy: 0.07, sz: 9 }); L(PECA.caixa, cor2, s * 1.258, 1.5, -1.2, { sx: 0.012, sy: 0.05, sz: 9 });
-    for (const q of [-2.6, -0.4, 1.8]) L(PECA.caixa, '#c9c9c6', s * 1.258, 0.6, q, { sx: 0.012, sy: 0.75, sz: 2.0, det: true });
-    L(PECA.caixa, '#fff6da', s * 0.85, 0.75, 6.02, { sx: 0.45, sy: 0.22, sz: 0.05 }); L(PECA.caixa, '#a01818', s * 1.05, 0.9, -6.02, { sx: 0.2, sy: 0.6, sz: 0.05 });
-    L(PECA.caixa, '#1a1a1a', s * 1.42, 2.3, 6.1, { sx: 0.16, sy: 0.45, sz: 0.2 }); // retrovisor
-    for (const q of [-3.6, 3.9]) { L(PECA.cilindro, '#17181a', s * 1.27, 0.5, q, { sx: 0.5, sy: s * -0.28, sz: 0.5, rz: Math.PI / 2 }); L(PECA.cilindro, '#b9bcc0', s * 1.275, 0.5, q, { sx: 0.24, sy: s * -0.02, sz: 0.24, rz: Math.PI / 2, mat: 'metal' }); }
-  }
-  addCaixaGirada(x, z, 2.6, 12.1, ry); sombraCasa(x, z, 2.6, 12, ry);
-}
 
 // ---------- RODOVIÁRIA ----------
 function rodoviaria(cons, cena, r) {
@@ -176,8 +160,7 @@ function rodoviaria(cons, cena, r) {
   // pátio dos ônibus ao sul da rua de pedra (o calçamento é desenhado em estradas.js: PATIOS)
   meioFio(cons, 35, 324.3, 12, 324.3, '#e0a526', h + 0.02); meioFio(cons, 35, 316.0, 29, 316.0, '#e0a526', h + 0.02); meioFio(cons, 6, 324.3, -5, 324.3, '#e0a526', h + 0.02);
   for (const [ax, az] of [[16, 325.6], [22, 325.6], [28.5, 325.6], [33, 338.8], [26, 338.8]]) arvoreRedonda(cons, ax, az, r, 0.95);
-  onibus(cons, 14.3, 333, 0.42, '#1f8a45', '#8fc93a'); onibus(cons, 24, 333.2, -0.35, '#1f8a45', '#8fc93a');
-  onibus(cons, 20, 315.6, Math.PI / 2, '#1d4e89', '#e9c46a');
+  // (os ônibus são veículos de verdade: veiculos.js)
   // roda de árvores no canteiro
   cons.add(PECA.caixa, '#a79a6c', -2, h - 0.3, 332.5, { sx: 14, sy: 0.38, sz: 14 });
   cons.add(PECA.disco, '#87965a', -2, h - 0.2, 332.5, { sx: 4.6, sy: 0.34, sz: 4.6 }); cons.add(PECA.disco, '#c9bf9c', -2, h - 0.2, 332.5, { sx: 2.4, sy: 0.36, sz: 2.4 });

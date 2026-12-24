@@ -189,6 +189,9 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 - [ ] Av. Dom Aureliano e Cel. Antônio Joaquim, casa por casa
 - [ ] Rua Sindulfo Chaves e José Osterne, casa por casa
 - [ ] João XXIII e Remígio até o Contorno: comércio e casas
+- [x] Ruas de Santa Luzia, Bom Nome e Monsenhor na forma real; Joaquim Evaristo Gadelha perto da Manfredo casa por casa (Parte 38)
+- [ ] Joaquim Evaristo Gadelha: o resto da rua
+- [ ] Ruas do João XXIII e Populares na forma real
 - [ ] Bairros do norte (Boa Fé, Santa Luzia, Luís Alves, Bom Nome): comércio e praças
 - [ ] Populares, Pitombeira e Brotolândia
 - [ ] Cidade Alta: comércio de hoje

@@ -356,7 +356,48 @@ function cacambao(cor = '#f4f4f0') {
   return { grupo: g, rodas, frente, comp: 7.3, alt: 2.95 };
 }
 
+// ---------- Ônibus de viagem: branco, janelas fumê de ponta a ponta e listras inclinadas ----------
+function onibus(cor = '#1f8a45') {
+  const g = new THREE.Group(), P = [], br = mat('#f4f4f2', { roughness: 0.45 }), p = tintaF(cor), preto = mat('#14191f', { roughness: 0.18 }), claro = mat(cor === '#1d4e89' ? '#e9c46a' : '#8fc93a', { roughness: 0.5 }), cinza = mat('#c4c5c3', { roughness: 0.6 });
+  P.push([rcaixa(2.5, 2.75, 12, 0, 1.87, 0, 0.2), br]); P.push([rcaixa(2.3, 0.2, 11.3, 0, 3.27, -0.1, 0.09), br]); P.push([rcaixa(1.6, 0.26, 2.4, 0, 3.45, -2.5, 0.08), cinza]); P.push([rcaixa(2.3, 0.35, 11.4, 0, 0.42, 0, 0.06), M.ferro]);
+  for (const s of [-1, 1]) {
+    P.push([rcaixa(0.03, 1.02, 10.9, s * 1.245, 2.3, 0.1, 0.01), preto]); for (const z of [-4.1, -2.3, -0.5, 1.3, 3.1]) P.push([rcaixa(0.035, 1.02, 0.07, s * 1.246, 2.3, z, 0.01), cinza]);
+    for (let k = 0; k < 5; k++) P.push([rcaixa(0.02, 0.17, 2.4 - k * 0.28, s * 1.252, 0.85 + k * 0.17, 4.1 - k * 0.55, 0.005), k % 2 ? claro : p]);
+    P.push([rcaixa(0.02, 0.08, 9, s * 1.252, 1.65, -1.3, 0.005), p]); P.push([rcaixa(0.02, 0.05, 9, s * 1.252, 1.55, -1.3, 0.005), claro]); for (const z of [-1.9, 0, 1.9]) P.push([rcaixa(0.02, 0.72, 1.75, s * 1.251, 0.98, z, 0.005), cinza]);
+    P.push([rcaixa(0.46, 0.22, 0.06, s * 0.85, 0.98, 5.99, 0.04), M.lente]); P.push([rcaixa(0.14, 0.2, 0.06, s * 1.13, 1.0, 5.97, 0.03), M.seta]); P.push([rcaixa(0.2, 0.6, 0.06, s * 1.05, 1.3, -5.99, 0.02), MAT.lanterna]);
+    P.push([rcaixa(0.34, 0.05, 0.05, s * 1.3, 2.85, 5.95, 0.015), preto]); P.push([rcaixa(0.12, 0.46, 0.2, s * 1.46, 2.55, 5.98, 0.04), preto]);
+  }
+  P.push([rcaixa(2.3, 1.55, 0.12, 0, 2.2, 6.06, 0.03), preto]); P.push([rcaixa(1.9, 0.8, 0.12, 0, 2.45, -6.06, 0.03), preto]); P.push([rcaixa(1.5, 0.22, 0.05, 0, 3.12, 5.98, 0.02), mat('#1b1b1b', { roughness: 0.6 })]); P.push([rcaixa(2.48, 0.3, 0.2, 0, 0.62, 5.95, 0.07), cinza]); P.push([rcaixa(2.48, 0.3, 0.2, 0, 0.62, -5.95, 0.07), cinza]); P.push([rcaixa(0.02, 2.05, 0.95, 1.256, 1.75, 5.05, 0.005), preto]);
+  g.add(juntar(P));
+  const rodas = [], frente = [];
+  for (const [x, z, dupla] of [[1.08, 3.9, false], [1.02, -3.6, true]]) for (const s of [-1, 1]) {
+    const piv = new THREE.Group(); piv.position.set(s * x, 0.5, z);
+    const rd = rodaDetalhada(s); rd.scale.set(dupla ? 1.9 : 1.3, 1.58, 1.58); piv.add(rd); g.add(piv); rodas.push(rd); if (z > 0) frente.push(piv);
+  }
+  return { grupo: g, rodas, frente, comp: 12, alt: 3.55 };
+}
+
+// ---------- Ambulância: furgão branco com faixa vermelha ----------
+function ambulancia(cor = '#f4f4f2') {
+  const g = new THREE.Group(), P = [], br = mat('#f4f4f2', { roughness: 0.45 }), vm = mat('#c8202b', { roughness: 0.5 }), preto = mat('#1a1c1f', { roughness: 0.6 }); void cor;
+  P.push([rcaixa(1.94, 1.0, 5.1, 0, 0.98, -0.05, 0.14), br]); P.push([rcaixa(1.88, 1.05, 3.75, 0, 1.98, -0.72, 0.14), br]); P.push([rcaixa(1.9, 0.32, 1.2, 0, 1.44, 1.85, 0.14), br]); P.push([rcaixa(1.7, 0.3, 4.8, 0, 0.42, -0.05, 0.05), M.ferro]);
+  P.push([extrudar([[2.02, 1.52], [1.12, 2.42], [0.9, 2.42], [0.9, 1.52]], 1.74, 0.03), mat('#16212a', { roughness: 0.12 })]); P.push([rcaixa(1.8, 0.1, 0.4, 0, 2.45, 1.0, 0.04), br]);
+  for (const s of [-1, 1]) {
+    P.push([rcaixa(0.03, 0.2, 4.7, s * 0.972, 1.18, -0.1, 0.005), vm]); P.push([rcaixa(0.03, 0.07, 4.7, s * 0.972, 1.36, -0.1, 0.005), vm]); P.push([rcaixa(0.03, 0.55, 0.85, s * 0.945, 1.92, 0.62, 0.02), M.grade]); P.push([rcaixa(0.03, 0.5, 1.1, s * 0.945, 1.95, -1.6, 0.02), M.grade]);
+    P.push([rcaixa(0.02, 1.5, 0.02, s * 0.95, 1.6, 0.12, 0.004), preto]); P.push([rcaixa(0.03, 0.5, 0.15, s * 0.965, 1.95, -0.35, 0.01), vm]); P.push([rcaixa(0.03, 0.15, 0.5, s * 0.965, 1.95, -0.35, 0.01), vm]);
+    P.push([rcaixa(0.36, 0.2, 0.08, s * 0.7, 1.12, 2.49, 0.04), M.lente]); P.push([rcaixa(0.12, 0.18, 0.08, s * 0.9, 1.12, 2.46, 0.03), M.seta]); P.push([rcaixa(0.14, 0.5, 0.06, s * 0.86, 1.4, -2.6, 0.02), MAT.lanterna]); P.push([rcaixa(0.3, 0.05, 0.05, s * 1.08, 1.68, 1.25, 0.015), preto]); P.push([rcaixa(0.07, 0.3, 0.18, s * 1.2, 1.72, 1.25, 0.03), preto]);
+  }
+  P.push([rcaixa(1.1, 0.22, 0.05, 0, 1.1, 2.51, 0.02), M.grade]); P.push([rcaixa(1.9, 0.28, 0.16, 0, 0.66, 2.5, 0.06), preto]); P.push([rcaixa(1.9, 0.26, 0.16, 0, 0.66, -2.6, 0.06), preto]); for (const s of [-1, 1]) P.push([rcaixa(0.72, 0.6, 0.04, s * 0.42, 1.98, -2.6, 0.02), M.grade]); P.push([rcaixa(0.02, 1.7, 0.03, 0, 1.6, -2.6, 0.004), preto]);
+  g.add(juntar(P));
+  const rodas = [], frente = [];
+  for (const z of [1.62, -1.62]) for (const s of [-1, 1]) { const piv = new THREE.Group(); piv.position.set(s * 0.86, 0.36, z); const rd = rodaDetalhada(s); rd.scale.set(1.05, 1.14, 1.14); piv.add(rd); g.add(piv); rodas.push(rd); if (z > 0) frente.push(piv); }
+  return { grupo: g, rodas, frente, comp: 5.2, alt: 2.5 };
+}
+
 export const FROTA = {
+  ambulancia: { nome: 'Ambulância', modelo: () => ambulancia() },
+  onibus: { nome: 'Ônibus', modelo: () => onibus('#1f8a45') },
+  onibusAzul: { nome: 'Ônibus', modelo: () => onibus('#1d4e89') },
   sapao: { nome: 'Sapão', modelo: sapao },
   escadinha: { nome: 'Uninho da Escada', modelo: escadinha },
   popular: { nome: 'Uninho', modelo: (cor) => escadinha(cor, false) },

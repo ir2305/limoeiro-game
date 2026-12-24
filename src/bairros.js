@@ -1,4 +1,5 @@
 // Os bairros: nomes, casas, comércio, árvores, postes e placas
+import { vaga } from './vagas.js';
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/jsm/BufferGeometryUtils.js';
 import { PECA, local } from './construtor.js';
@@ -163,16 +164,7 @@ function vaso(L, x, base, z, r) {
   L(FOLHAGEM[0], ['#8fae5c', '#9dbb66', '#7f9e52'][Math.floor(r() * 3)], x, base + 0.5, z, { sx: 0.5, sy: 0.6, sz: 0.5, mat: 'copa' });
 }
 
-function bicicletaEncostada(L, x, base, z) {
-  for (const lx of [-0.52, 0.52]) {
-    L(PECA.disco, '#1c1c1c', x + lx, base + 0.34, z, { sx: 0.34, sy: 0.04, sz: 0.34, rx: Math.PI / 2 });
-    L(PECA.disco, '#9aa0a6', x + lx, base + 0.34, z + 0.01, { sx: 0.05, sy: 0.05, sz: 0.05, rx: Math.PI / 2, mat: 'metal' });
-  }
-  L(PECA.caixa, '#b22222', x, base + 0.55, z, { sx: 0.95, sy: 0.05, sz: 0.04, rz: 0.1 });
-  L(PECA.caixa, '#b22222', x - 0.15, base + 0.35, z, { sx: 0.05, sy: 0.5, sz: 0.04, rz: -0.35 });
-  L(PECA.caixa, '#222', x - 0.25, base + 0.72, z, { sx: 0.25, sy: 0.05, sz: 0.1 });
-  L(PECA.caixa, '#555', x + 0.45, base + 0.82, z, { sx: 0.04, sy: 0.04, sz: 0.5, mat: 'metal' });
-}
+const CORES_BICI = ['#d62828', '#1d3557', '#2a9d8f', '#f4a261', '#6a4c93', '#1d1f24', '#c1121f']; let nBici = 0;
 
 // detalhes da frente de uma casa: relógio de luz, azulejo, alpendre, cadeiras, vaso, bicicleta, pichação
 function detalhesCasa(L, w, d, h, base, fz, lp, parede, tipoCasa, r, cx, cz, ry) {
@@ -204,7 +196,7 @@ function detalhesCasa(L, w, d, h, base, fz, lp, parede, tipoCasa, r, cx, cz, ry)
   }
   if (r() < 0.4) vaso(L, -lado * (w / 2 - 0.5), base, fz + 0.45, r);
   if (r() < 0.35) vaso(L, lado * (w / 2 - 1.0), base, fz + 0.45, r);
-  if (r() < 0.14) bicicletaEncostada(L, lado * (w / 2 - 1.3), base, fz + 0.3);
+  if (r() < 0.14 && ++nBici % 5 === 0) { const [bx, bz] = L.pos(lado * (w / 2 - 1.4), fz + 0.62); vaga(nBici % 15 ? 'bicicleta' : 'moto', CORES_BICI[nBici % 7], bx, bz, ry + (lado > 0 ? 1 : -1) * Math.PI / 2); } // uma em cada cinco casas que tinham (dá para pegar)
   // pichação ou propaganda pintada na lateral/frente
   if (r() < 0.12) { const [px, pz] = L.pos(lado * w * 0.28, fz + 0.06); PINTURAS.push([px, L.y0 + base + 0.7, pz, ry, 1.8, 0.75, true]); }
 }
@@ -613,7 +605,7 @@ function placasDeBairro(cena) {
   P(['CENTRO'], -89.5, -330, 0);
   P(['ROÇADO'], -89.5, -390, 0);
   P(['SANTA LUZIA'], 14, -350, 0);
-  P(['BOM NOME'], 377, -278, 0);
+  P(['BOM NOME'], 431, -329, 0);
   P(['JOÃO XXIII'], 244, 52, Math.PI / 2);
   P(['PITOMBEIRA'], 245, 493, 0);
   P(['SOCORRO'], 30, 650, 0); P(['LIMOEIRINHO'], -103, 494, 0);
