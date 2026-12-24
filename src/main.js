@@ -854,10 +854,10 @@ async function iniciar(salvo) {
       alvoCam.set(emVeiculo.pos.x, emVeiculo.pos.y + emVeiculo.spec.camAlt, emVeiculo.pos.z);
       w = 9; wy = 6;
       // câmera volta sozinha para trás do veículo quando você não mexe o mouse
-      if (Math.abs(emVeiculo.vel) > 2 && performance.now() - ctl.ultimoMouse > 1200) {
-        const atras = emVeiculo.ang + (emVeiculo.vel < 0 ? 0 : Math.PI);
+      if (Math.abs(emVeiculo.vel) > 2 && performance.now() - ctl.ultimoMouse > (emVeiculo.spec.montado ? 700 : 1200)) {
+        const mt = emVeiculo.spec.montado, atras = emVeiculo.ang + (emVeiculo.vel < 0 ? 0 : Math.PI) + (mt && emVeiculo.vel > 0 ? emVeiculo.w * 0.12 : 0); // na moto a câmera já olha para dentro da curva
         let d = atras - ctl.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
-        ctl.yaw += d * Math.min(1, dt * 2.5);
+        ctl.yaw += d * Math.min(1, dt * (mt ? 4 : 2.5));
         ctl.pitch += (0.22 - ctl.pitch) * Math.min(1, dt * 1.5);
       }
       ombroK += (0 - ombroK) * Math.min(1, dt * 6);

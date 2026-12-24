@@ -176,3 +176,8 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `veiculos.js`: moto com giro limitado (1,75 rad/s) e `rumoDaRua` (soltou a direção, ela endireita no rumo da rua). `controles.js`: joystick com curva suave no volante.
 - Ônibus parados dentro do pátio da rodoviária.
 - Ruas do João XXIII, Pitombeira e Populares na forma do OpenStreetMap (`estradas.js`): Evaristo Gadelha até o Campo Florestal, Napoleão Nunes Maia, Cândido Gadelha, Francisco Bandeira, José Brito, Mixico Nonato até o fim, Dr. Gaspar e Lopes Maranhão tortas como são. Posto São Luís foi para x 350.
+
+## Parte 40
+- Som da moto: `ferramentas/sommoto.py` monta os laços de uma gravação real (ml-motorcycles, MIT) e da marcha lenta (CC0). Em `som.js`, o giro da moto anda preso na velocidade, com 5 marchas; `carga` = acelerador.
+- Direção da moto: `DIRECAO` [0,6; 16,5], limite 2,35 rad/s, resposta em ~0,17 s; amortecedor (`ySua`, `pSua`); joystick na vertical só conta acima de 0,4 no volante.
+- La Chefia na Clóvis Alexandrino (207, 499), colada no Posto Imperial (181, 506), esquina com a Nair Holanda Maia. Nomes de ruas acertados: Nair Holanda Maia, Sousa Andrade, Climério Osterine, Valderez Gurgel.

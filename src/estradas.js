@@ -77,8 +77,10 @@ export const ESTRADAS = [
   { nome: 'Rua Joaquim Rodrigues dos Santos', tipo: 'rua', w: 8, pts: [[-114, 443], [-44.5, 443], [18.7, 443]] },
   { nome: 'Rua José Satino', tipo: 'rua', w: 7, pts: [[20, 294], [97, 296]] },
   { nome: 'Av. Cel. Clóvis Alexandrino', tipo: 'avenida', w: 12, principal: true, pts: [[-114, 481], [17, 481], [95, 482], [235, 484], [500, 480]] },
-  { nome: 'Rua Francisco Bandeira', tipo: 'rua', w: 8, pts: [[179.6, 92], [171.6, 154], [159, 204], [160, 252], [158, 340], [159, 407], [160, 482], [160, 952]] },
-  { nome: 'Rua Estevam Remígio', tipo: 'rua', w: 9, principal: true, pts: [[203, -345], [206, -307], [220, -203], [235.6, -127.6], [238, -22], [235, 40], [235, 946]] },
+  { nome: 'Rua Célio Santiago', tipo: 'rua', w: 8, pts: [[179.6, 92], [171.6, 154], [159, 204], [160, 252], [158, 340], [159, 407], [160, 482]] },
+  { nome: 'Rua Nair Holanda Maia', tipo: 'rua', w: 8, pts: [[160, 482], [160, 952]] },
+  { nome: 'Rua Estevam Remígio', tipo: 'rua', w: 9, principal: true, pts: [[203, -345], [206, -307], [220, -203], [235.6, -127.6], [238, -22], [235, 40], [235, 341]] },
+  { nome: 'Rua Sousa Andrade', tipo: 'rua', w: 9, principal: true, pts: [[235, 341], [235, 946]] },
   { nome: 'Rua Manoel Saraiva', tipo: 'rua', w: 8, pts: [[-130, -280], [-98.7, -280], [208.5, -281]] },
   { nome: 'Rua Raimundo Felipe Neto', tipo: 'rua', w: 8, pts: [[-165, -341], [-98.3, -340], [103, -338], [203, -345]] },
   { nome: 'Rua Padre Custódio', tipo: 'rua', w: 8, pts: [[-98, -204], [-46.7, -224], [25, -247.6], [105, -270.5]] },
@@ -106,8 +108,9 @@ export const ESTRADAS = [
   { nome: 'Rua Luís Vicente Ferreira Lima', tipo: 'rua', w: 8, pts: [[298, 408], [533.5, 408]] },
   // ---------- Brotolândia, Socorro, Pitombeira e Populares (sul da Clóvis Alexandrino) ----------
   { tipo: 'rua', w: 8, pts: [[-228, 535], [-114.9, 535]] }, // na quadra das lojas de carro (Cândido José de Sousa) não passa rua
-  { nome: 'Rua Engenheira Gerlêni de Castro', tipo: 'rua', w: 8, pts: [[17, 535], [527.5, 535]] },
-  { nome: 'Rua Climério Osterine', tipo: 'rua', w: 8, pts: [[-228, 588], [440, 588]] }, // acaba no estádio Bandeirão
+  { nome: 'Rua Climério Osterine', tipo: 'rua', w: 8, pts: [[17, 535], [527.5, 535]] },
+  { nome: 'Rua Climério Osterine', tipo: 'rua', w: 8, pts: [[-228, 588], [17, 588]] },
+  { nome: 'Rua Valderez Gurgel', tipo: 'rua', w: 8, pts: [[17, 588], [440, 588]] }, // acaba no estádio Bandeirão
   { nome: 'Rua Cosme Damião da Silva', tipo: 'rua', w: 8, pts: [[-229, 640], [505, 640]] },
   { nome: 'Rua Antônio de Castro Sobrinho', tipo: 'rua', w: 8, pts: [[-230, 698], [488, 698]] },
   { nome: 'Rua Francisco Augusto de Oliveira', tipo: 'rua', w: 8, pts: [[-33, 762], [90, 762], [456, 762]] },

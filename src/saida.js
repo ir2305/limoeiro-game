@@ -20,6 +20,7 @@ export const POSTOS = [
   { x: 12.3, z: 124.3, ry: Math.PI, w: 27, d: 22, nome: 'POSTO IMPÉRIO', proprio: true },
   { x: -133.4, z: 421, ry: Math.PI / 2, w: 27, d: 22, cor: '#d8363c', cor2: '#2a4fae', nome: 'POSTO SÃO MATHEUS' },
   { x: 350, z: 505, ry: Math.PI, w: 32, d: 30, cor: '#e2672f', cor2: '#1f8a4c', nome: 'POSTO SÃO LUÍS', oficina: 'AUTO CENTER' },
+  { x: 181, z: 506.5, ry: Math.PI, w: 32, d: 30, cor: '#c9a227', cor2: '#17181b', nome: 'POSTO IMPERIAL II' }, // esquina da Clóvis com a Nair Holanda; a La Chefia fica colada nele
 ];
 const reservaG = (x, z, ry, w, d) => { const g = Math.abs(Math.sin(ry)) > 0.5, a = (g ? d : w) / 2, b = (g ? w : d) / 2; reservar(x - a, z - b, x + a, z + b); };
 

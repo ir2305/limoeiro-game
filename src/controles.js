@@ -90,7 +90,9 @@ export class Controles {
     if (t.has('KeyA')) lado -= 1;
     if (t.has('ArrowLeft')) { this.yaw += dt * 2; this.ultimoMouse = performance.now(); }
     if (t.has('ArrowRight')) { this.yaw -= dt * 2; this.ultimoMouse = performance.now(); }
-    frente -= this.joy.y; lado += this.joy.x;
+    // no volante, o dedo escorregando um pouco para cima ou para baixo não acelera nem freia sozinho
+    const jy = this.joy.y, jz = this.dirigindo ? Math.sign(jy) * Math.max(0, Math.abs(jy) - 0.4) / 0.6 : jy;
+    frente -= jz; lado += this.joy.x;
     // força do joystick: um pouquinho = caminhando devagar; todo = corridinha (o ✕ é o pique)
     const forcaJoy = Math.min(1, Math.hypot(this.joy.x, this.joy.y));
     const analogico = forcaJoy > 0.05;
@@ -111,7 +113,7 @@ export class Controles {
       if (b.q) pular = true;
     }
     // no volante o joystick é macio no começo: pouco dedo = pouca curva, dedo todo = curva toda
-    if (this.dirigindo && analogico) lado = Math.sign(lado) * Math.pow(Math.min(1, Math.abs(lado)), 1.6);
+    if (this.dirigindo && analogico) lado = Math.sign(lado) * Math.pow(Math.min(1, Math.max(0, Math.abs(lado) - 0.06) / 0.84), 1.2);
     // empinar a moto: Shift no PC (Ctrl+W fecha a aba do navegador) · celular: segurar ✕ e puxar o joystick para trás
     const empinar = this.dirigindo && (teclaCorre || (!!b.x && this.joy.y > 0.8 && Math.abs(this.joy.x) < 0.35));
     const pressa = teclaCorre || !!b.x; // correr de bicicleta e entrar no carro com pressa

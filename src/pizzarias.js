@@ -13,7 +13,7 @@ const C = PECA.caixa, Y0 = 4;
 // porta = onde pisa para entrar; fora = para onde olha quando sai; sala = centro da sala por dentro
 export const LANCHONETES = {
   hey: { nome: 'Hey! Burguer', porta: [-19.3, 343.7], olhar: Math.PI, sala: [2400, 2400], comida: 'hambúrguer', cores: { par: '#1b1b1c', det: '#e8dcc0', piso: '#5b4a3c', mesa: '#8a5a34', cad: '#1f2022', balcao: '#262627' } },
-  chefia: { nome: 'La Chefia Pizzaria', porta: [163.4, 522], olhar: -Math.PI / 2, sala: [2440, 2400], comida: 'pizza', cores: { par: '#7a2438', det: '#f4efe2', piso: '#7d6a52', mesa: '#a9713f', cad: '#7a4a28', balcao: '#3a2a2c' } },
+  chefia: { nome: 'La Chefia Pizzaria', porta: [207, 489.6], olhar: Math.PI, sala: [2440, 2400], comida: 'pizza', cores: { par: '#7a2438', det: '#f4efe2', piso: '#7d6a52', mesa: '#a9713f', cad: '#7a4a28', balcao: '#3a2a2c' } },
   forno: { nome: 'Pizzaria Fornalha', porta: [521, 149.6], olhar: 0, sala: [2480, 2400], comida: 'pizza', cores: { par: '#e9d7b8', det: '#c2502c', piso: '#8c7a62', mesa: '#9a6236', cad: '#8a5430', balcao: '#b5502f' } },
 };
 
@@ -22,11 +22,11 @@ function mesa(L, x, z, cor, cad, y = 0) {
   for (const [a, b, g] of [[0, 0.85, 0], [0, -0.85, 1]]) { L(C, cad, x + a, y + 0.42, z + b, { sx: 0.44, sy: 0.05, sz: 0.42 }); L(C, cad, x + a, y + 0.45, z + b + (g ? -0.2 : 0.2), { sx: 0.44, sy: 0.5, sz: 0.05 }); for (const s of [-0.18, 0.18]) L(C, cad, x + a + s, y, z + b, { sx: 0.05, sy: 0.44, sz: 0.38 }); }
 }
 
-// La Chefia: galpão de estrutura preta aberto na frente, parede vinho, vidro, jardim e mesas de madeira (fica perto do posto)
+// La Chefia: galpão de estrutura preta aberto na frente, parede vinho, vidro, jardim e mesas de madeira (na Clóvis Alexandrino, colada no posto da esquina)
 function fachadaChefia(cons, cena, r) {
-  const x = 173.6, z = 520.5, ry = -Math.PI / 2, W = 17, D = 15, h = chao(x, z).h, L = local(cons, x, h, z, ry), f = D / 2, pr = '#26272a', vi = '#7a2438';
-  reservar(x - D / 2 - 1, z - W / 2, x + D / 2, z + W / 2);
-  L(C, '#b7ab97', 0, -0.35, 0, { sx: W, sy: 0.43, sz: D }); PLATAFORMAS.push({ x0: x - D / 2, x1: x + D / 2, z0: z - W / 2, z1: z + W / 2, y: h + 0.08 });
+  const x = 207, z = 499.2, ry = Math.PI, W = 17, D = 15, h = chao(x, z).h, L = local(cons, x, h, z, ry), f = D / 2, pr = '#26272a', vi = '#7a2438';
+  reservar(x - W / 2, z - D / 2 - 1, x + W / 2, z + D / 2);
+  L(C, '#b7ab97', 0, -0.35, 0, { sx: W, sy: 0.43, sz: D }); PLATAFORMAS.push({ x0: x - W / 2, x1: x + W / 2, z0: z - D / 2, z1: z + D / 2, y: h + 0.08 });
   L(C, vi, 0, 0, -3.4, { sx: W, sy: 5.2, sz: 8 }); L(C, '#8f979c', 0, 5.2, 0, { sx: W + 0.6, sy: 0.28, sz: D + 1, mat: 'metal' });
   for (const s of [-1, -0.33, 0.33, 1]) { L(C, pr, s * (W / 2 - 0.25), 0, f - 0.3, { sx: 0.3, sy: 5.2, sz: 0.3 }); L(C, pr, s * (W / 2 - 0.25), 4.8, 3, { sx: 0.16, sy: 0.35, sz: 8.6 }); } L(C, pr, 0, 4.75, f - 0.3, { sx: W, sy: 0.45, sz: 0.34 });
   L(C, '#17181b', 0, 3.55, f - 0.05, { sx: W, sy: 1.3, sz: 0.14 }); { const [px, pz] = L.pos(0, f + 0.06); letreiro(cena, ['LA CHEFIA', 'PIZZARIA'], px, h + 4.2, pz, ry, 6.4, 1.2, { fundo: '#17181b', cor: '#f4efe2' }); }

@@ -2,7 +2,7 @@
 // se o arquivo não carregar, fica o som feito na hora.
 // Cada motor tem gravações em várias rotações: [explosões por segundo de cada uma, duração do laço]. O arquivo guarda três voltas: toca a do meio.
 const MOTOR = {
-  moto: { f: [14, 23, 36, 54, 76], T: [1.5, 1.47826, 1.5, 1.5, 1.5], lenta: 14, max: 72, marchas: [0, 7, 13, 19, 26, 36], vol: 0.85 },
+  moto: { f: [14, 22, 36, 50, 62], T: [3, 3, 3, 3, 1.25807], lenta: 13, max: 70, marchas: [0, 6.5, 12, 18, 25, 36], vol: 1.8 },
   carro: { f: [27, 46, 74, 112, 160], T: [1.48148, 1.5, 1.5, 1.5, 1.5], lenta: 27, max: 128, marchas: [0, 6.5, 12, 18, 25, 38], vol: 0.7 },
   truck: { f: [25, 38, 56, 80], T: [1.6, 1.60526, 1.60714, 1.6], lenta: 25, max: 70, marchas: [0, 3.5, 7, 11, 16, 27], vol: 1 },
 };
@@ -51,6 +51,14 @@ export class Som {
       if (!this.meu || this.meu.k !== K) { if (this.meu) { const v = this.meu; v.g.gain.setTargetAtTime(0, t, 0.05); setTimeout(() => { v.v.forEach((q) => q.s.stop()); v.g.disconnect(); }, 400); } this.meu = this.novoMotor(K); this.marcha = 0; this.hz = 0; }
       const M = MOTOR[K], G = M.marchas, a = Math.abs(vel), dt = Math.min(0.1, t - (this.tMot || t)); this.tMot = t; let k = Math.min(this.marcha || 0, G.length - 2);
       if (this.trocando > 0) this.trocando -= dt; else if (a > G[k + 1] && k < G.length - 2) { k++; this.trocando = K === 'truck' ? 0.45 : 0.2; } else if (k > 0 && a < G[k] - 1.6) { k--; this.trocando = 0.12; } this.marcha = k;
+      if (K === 'moto') { // moto: o giro anda preso na roda (cada marcha tem a sua relação); embreagem na saída, giro cai na troca e o motor segura quando solta
+        const troca = 63, corta = (q) => troca * a / G[q + 1]; k = Math.min(this.marcha || 0, G.length - 2);
+        if (!(this.trocando > 0)) { if (acelerando && corta(k) > troca && k < G.length - 2) { k++; this.trocando = 0.16; } else if (k > 0 && corta(k) < (acelerando ? 27 : 24)) { k--; this.trocando = 0.1; } } this.marcha = k;
+        const puxa = acelerando && !(this.trocando > 0); let alvo = Math.max(M.lenta, corta(k)); if (k === 0 && puxa) alvo = Math.max(alvo, 30); alvo = Math.min(M.max, alvo);
+        this.hz = this.hz ? this.hz + (alvo - this.hz) * Math.min(1, dt * (alvo < this.hz ? 11 : 9)) : M.lenta; const r = (this.hz - M.lenta) / (M.max - M.lenta); this.carga = (this.carga || 0) + ((puxa ? 1 : 0) - (this.carga || 0)) * Math.min(1, dt * 12);
+        const tremido = a < 0.5 ? 1 + Math.sin(t * 5.1) * 0.02 + Math.sin(t * 13.7) * 0.012 : 1 + Math.sin(t * 8.3) * 0.004 + Math.sin(t * 21.1) * 0.003; // parada, a marcha lenta oscila um pouco
+        this.girar(this.meu, this.hz * tremido, M.vol * (0.34 + r * 0.2 + this.carga * (0.24 + r * 0.22)), 1300 + r * 1700 + this.carga * (1800 + r * 5200)); return;
+      }
       const giro = Math.max(0, Math.min(1.08, (a - G[k] * 0.5) / (G[k + 1] - G[k] * 0.5))), puxa = acelerando && !(this.trocando > 0); let alvo = M.lenta + (M.max - M.lenta) * giro * (0.9 + (puxa ? 0.1 : 0)); if (puxa && a < 4) alvo = Math.max(alvo, M.lenta * 1.9); // arrancando, o motor já sobe
       this.hz = this.hz ? this.hz + (alvo - this.hz) * Math.min(1, dt * (alvo < this.hz ? 9 : 6)) : M.lenta; const r = (this.hz - M.lenta) / (M.max - M.lenta);
       this.girar(this.meu, this.hz * (1 + Math.sin(t * 7.3) * 0.006), M.vol * (puxa ? 0.62 + r * 0.38 : 0.36 + r * 0.24), puxa ? 2200 + r * 5200 : 1100 + r * 2200); return;
