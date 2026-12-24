@@ -1,15 +1,16 @@
-// O chão de Limoeiro do Norte (mapa grande, "vai se abrindo"). Escala: ~1 m do jogo = 5 m reais entre lugares.
+// O chão de Limoeiro do Norte (mapa grande, "vai se abrindo"). Desde a Parte 45 o mapa tem o tamanho de verdade (1 m = 1 m na cidade; ver esticar.js).
 // De oeste para leste: Cidade Alta (comprida, ao longo da CE-265), a ponte sobre o braço do Banabuiú,
 // o Sítio Ilha (entre o braço, o Banabuiú e o riacho), o Centro (Matriz perto da origem), o Roçado (norte),
 // Bom Nome e Pitombeira (leste, dentro da Av. do Contorno) e, longe, o Rio Jaguaribe com a Barragem das Pedrinhas.
 // +x = leste, +z = sul.
 import * as THREE from 'three';
+import { E, Ex, Ez, F, fora, guardaNovo, linha, quanto, volta } from './esticar.js';
 import { sm, hash2 } from './util.js';
 import { luzDoCeu } from './ambiente.js';
 
 // Área jogável (retângulo). Fora dela ainda tem chão de verdade (roças, carnaúbas, estradas que continuam)
 // e depois o chão vai liso até o horizonte: não tem "parede".
-export const MUNDO = { x0: -2100, x1: 1100, z0: -750, z1: 1250 };
+export const MUNDO = { x0: -3388, x1: 1704, z0: -1360, z1: 2504 };
 export const BORDA = 380;        // faixa de terreno detalhado em volta da área jogável
 export const LIMITE_DURO = 140;  // passando disto (fora do MUNDO) não dá mais para andar
 export const TAM = Math.max(MUNDO.x1 - MUNDO.x0, MUNDO.z1 - MUNDO.z0); // (compatibilidade)
@@ -43,18 +44,19 @@ export function distLinha(x, z, pts) { return distSegs(x, z, pts._segs || (pts._
 // ---------- Rio Banabuiú ----------
 // vem do oeste correndo ao lado (norte) da Cidade Alta; no fim dela se divide: o braço desce para o sul
 // (é ele que a CE-265 cruza na ponte) e o rio segue para o leste e depois sobe para o norte, colado no Centro e no Roçado.
-export const BANABUIU = [[-2650, 560], [-2100, 610], [-1800, 635], [-1580, 645], [-1380, 662], [-1180, 685], [-1040, 690], [-900, 560], [-790, 390], [-690, 220], [-590, 50], [-470, -90],
-  [-330, -138], [-262, -156], [-238, -205], [-229, -330], [-226, -520], [-226, -750], [-240, -1150]];
-export const BRACO = [[-1040, 690], [-960, 742], [-905, 800], [-892, 840], [-905, 880], [-926, 925], [-935, 995], [-915, 1085],
-  [-920, 1185], [-950, 1355], [-980, 1700]];
+export const BANABUIU = linha([[-2650, 560], [-2100, 610], [-1800, 635], [-1580, 645], [-1380, 662], [-1180, 685], [-1040, 690], [-900, 560], [-790, 390], [-690, 220], [-590, 50], [-470, -90],
+  [-330, -138], [-262, -156], [-238, -205], [-229, -330], [-226, -520], [-226, -750], [-240, -1150]], 1);
+export const BRACO = linha([[-1040, 690], [-960, 742], [-905, 800], [-892, 840], [-905, 880], [-926, 925], [-935, 995], [-915, 1085],
+  [-920, 1185], [-950, 1355], [-980, 1700]], 1);
 // riacho da Ilha: sai do rio ao lado do Centro, passa no fundo da FAFIDAM e volta para o rio lá no oeste (a baixada verde do mapa)
-export const RIACHO = [[-240, -150], [-238, -60], [-244, 60], [-254, 180], [-278, 290], [-335, 375], [-440, 425], [-560, 440], [-680, 425], [-790, 390]];
+export const RIACHO = linha([[-240, -150], [-238, -60], [-244, 60], [-254, 180], [-278, 290], [-335, 375], [-440, 425], [-560, 440], [-680, 425], [-790, 390]], 1);
 export const VARZEA = RIACHO; // (nome antigo)
 
 // ---------- Rio Jaguaribe (bem a leste, descendo de nordeste para sudoeste; a água corre para o norte) ----------
-export function rioX(z) {
-  return 760 - 0.3 * z + 12 * Math.sin(z / 130) + 6 * Math.sin(z / 47);
-}
+const zAntigo = (z) => volta(600, z)[1];
+// (conta feita uma vez só, de 6 em 6 m: esta função roda milhares de vezes por quadro)
+const RIO0 = -5200, RIOT = Float64Array.from({ length: 1900 }, (_, i) => { const a = zAntigo(RIO0 + i * 6); return Ex(760 - 0.3 * a + 12 * Math.sin(a / 130) + 6 * Math.sin(a / 47), a); });
+export function rioX(z) { const u = Math.max(0, Math.min(1898.999, (z - RIO0) / 6)), i = Math.floor(u); return RIOT[i] + (RIOT[i + 1] - RIOT[i]) * (u - i); }
 
 export const distBanabuiu = (x, z) => Math.min(distLinha(x, z, BANABUIU), distLinha(x, z, BRACO));
 export const distVarzea = (x, z) => distLinha(x, z, RIACHO);
@@ -64,11 +66,11 @@ export const distRios = (x, z) => Math.min(distJaguaribe(x, z), distBanabuiu(x, 
 // ---------- CE-265: a estrada principal, da Cidade Alta até a rotatória do Centro ----------
 // (fica aqui porque o terreno e os bairros precisam dela)
 // A rotatória da saída fica onde é de verdade: bem ao sul da Clóvis Alexandrino, com o atacarejo e o Pinheiro do lado
-export const ROTATORIA = { x: -238, z: 843, r: 16 };
+export const ROTATORIA = { x: Ex(-238, 843), z: Ez(843, -238), r: 16 };
 // Cidade Alta: X(px) passa o x do mapa (zoom 17, centro -5.15,-38.14) para o jogo. Lá a CE-265 corre reta em z = ZCA
-export const ZCA = 950, X = (px) => Math.round((-905 + (px - 1815) * 0.62) * 10) / 10;
-export const CE265 = [[-2100, 985], [-2045, 964], [-1998, 950], [-1190, 950], [-1120, 947], [-1045, 934], [-962, 902.8], [-905, 880], [-850, 858], [-780, 850],
-  [-640, 858], [-428, 868], [-310, 853], [ROTATORIA.x - ROTATORIA.r, ROTATORIA.z]];
+export const ZCA = Ez(950, -1500), X = (px) => Math.round(Ex(-905 + (px - 1815) * 0.62, 950) * 10) / 10;
+export const CE265 = [...linha([[-2100, 985], [-2045, 964], [-1998, 950], [-1190, 950], [-1120, 947], [-1045, 934], [-962, 902.8], [-905, 880], [-850, 858], [-780, 850],
+  [-640, 858], [-428, 868], [-310, 853]]), [ROTATORIA.x - ROTATORIA.r, ROTATORIA.z]];
 // z da CE-265 num x (a estrada só anda para o leste)
 export function zCE265(x) {
   if (x <= CE265[0][0]) return CE265[0][1];
@@ -81,17 +83,17 @@ export function zCE265(x) {
 
 // ---------- Barragem e pontes ----------
 // passagem molhada: o carro passa por cima e a água corre uns 25 cm por cima do concreto
-export const BARRAGEM = { z: 560, larg: 9, topo: 0.1, lamina: 0.25 };
+export const BARRAGEM = { z: Ez(560, 600), larg: 9, topo: 0.1, lamina: 0.25 };
 BARRAGEM.x = rioX(BARRAGEM.z);
 const dirDe = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; };
 // dir = direção do comprimento da ponte; semGuarda = sem guarda-corpo (pontezinha)
-export const PONTE = { z: 40, larg: 13, comp: 110, y: 0.7 };
+export const PONTE = { z: Ez(40, 700), larg: 13, comp: 110, y: 0.7 };
 PONTE.x = rioX(PONTE.z);
 export const PONTES = [
   { nome: 'PONTE DO RIO JAGUARIBE', x: PONTE.x, z: PONTE.z, comp: 110, larg: 15, arco: 1.3, dir: [1, 0] },
-  { nome: 'PONTE DO RIO BANABUIÚ', x: -905, z: 880, comp: 98, larg: 15, arco: 1.4, dir: dirDe([-960, 902], [-850, 858]) },
-  { nome: null, x: -560, z: 440, comp: 24, larg: 7.6, arco: 0.7, dir: dirDe([-568, 480], [-552, 400]) },
-  { nome: null, x: -238.5, z: -108, comp: 22, larg: 4.2, arco: 0.7, dir: [1, 0], semGuarda: true }, // pontezinha da Ilha
+  { nome: 'PONTE DO RIO BANABUIÚ', x: Ex(-905, 880), z: Ez(880, -905), comp: 98, larg: 15, arco: 1.4, dir: dirDe(E(-960, 902), E(-850, 858)) },
+  { nome: null, x: Ex(-560, 440), z: Ez(440, -560), comp: 24, larg: 7.6, arco: 0.7, dir: dirDe(E(-568, 480), E(-552, 400)) },
+  { nome: null, x: Ex(-238.5, -108), z: Ez(-108, -238.5), comp: 22, larg: 4.2, arco: 0.7, dir: [1, 0], semGuarda: true }, // pontezinha da Ilha
 ];
 for (const p of PONTES) p.ang = Math.atan2(p.dir[0], p.dir[1]);
 // altura do piso da ponte: começa e termina na altura do chão (sem degrau) e faz um arco por cima da água
@@ -118,23 +120,25 @@ export function nivelAgua(x, z) {
 }
 
 // Cidade Alta: terreno mais alto, comprido ao longo da CE-265, descendo antes da ponte
-export const CIDADE_ALTA = { x0: -2060, x1: -1030, z: 1010, altura: 5 };
+export const CIDADE_ALTA = { x0: Ex(-2060, 950), x1: Ex(-1030, 950), z: ZCA + 60, altura: 5 };
+const K = Object.fromEntries([-2095, -2050, -1100, -1060, -990, -985, -830, -740, -480, -360, -315, -262, -258].map((v) => [v, Ex(v, 950)]));
 
 // Aterro da CE-265: a pista corre mais alta que o mato dos lados, e sobe mais perto da ponte (fotos de rua de 2026)
 export function aterro(x, z) {
-  if (x < -2095 || x > -258) return 0; const zc = zCE265(x), dz = Math.abs(z - zc); if (dz > 34) return 0;
+  if (x < K[-2095] || x > K[-258]) return 0; const zc = zCE265(x), dz = Math.abs(z - zc); if (dz > 34) return 0;
   const inc = (zCE265(x + 3) - zCE265(x - 3)) / 6, d = dz / Math.hypot(1, inc);
   // dentro da Cidade Alta a altura muda de um trecho para o outro (55 cm a 1,25 m); no caminho até a ponte chega a 2,7 m
-  const alta = 0.9 + 0.35 * Math.sin(x / 88 + 0.7), sobe = sm(-1060, -985, x), h = alta * (1 - sobe) + sobe * (2.7 - 0.9 * sm(-830, -740, x) - 0.9 * sm(-480, -360, x)), lado = 0.45 + (h - 0.45) * 1;
-  return lado * (1 - sm(9.2, 11.5 + h * 4.2, d)) * sm(-2095, -2050, x) * (1 - sm(-315, -262, x));
+  const alta = 0.9 + 0.35 * Math.sin(x / 88 + 0.7), sobe = sm(K[-1060], K[-985], x), h = alta * (1 - sobe) + sobe * (2.7 - 0.9 * sm(K[-830], K[-740], x) - 0.9 * sm(K[-480], K[-360], x)), lado = 0.45 + (h - 0.45) * 1;
+  return lado * (1 - sm(9.2, 11.5 + h * 4.2, d)) * sm(K[-2095], K[-2050], x) * (1 - sm(K[-315], K[-262], x));
 }
 export function alturaTerreno(x, z) {
+  if (F.on) return fora(alturaTerreno, x, z);
   const dc = Math.hypot(x, z);
-  let h = 0.7 * Math.sin(x / 55) * Math.cos(z / 70) * sm(160, 260, dc);
+  let h = 0.7 * Math.sin(x / 55) * Math.cos(z / 70) * sm(400, 600, dc);
   // ondulação larga do sertão (bem suave) fora da cidade
-  h += 0.9 * Math.sin(x / 210 + 1.3) * Math.sin(z / 170) * sm(500, 900, dc);
+  h += 0.9 * Math.sin(x / 210 + 1.3) * Math.sin(z / 170) * sm(1100, 1900, dc);
   // Cidade Alta: platô que desce antes da ponte
-  const fx = 1 - sm(-1100, -990, x), fz = 1 - sm(255, 325, Math.abs(z - CIDADE_ALTA.z));
+  const fx = 1 - sm(K[-1100], K[-990], x), fz = 1 - sm(255, 325, Math.abs(z - CIDADE_ALTA.z));
   h += CIDADE_ALTA.altura * fx * fz;
   // riacho da Ilha: chão baixo e largo, com o filete d'água no meio
   const dv = distVarzea(x, z);
@@ -157,12 +161,14 @@ export function alturaTerreno(x, z) {
 // Onde o jogador pisa (inclui pontes e barragem). ok=false: água funda ou longe demais
 // pisos elevados feitos à mão (adro da Matriz, degraus): retângulos com altura absoluta
 // Campo Florestal: a quadra de mata fechada entre a Cel. José Nunes e a João Maria de Freitas (px = a entrada)
-export const MATO = { x0: 242.4, x1: 363.2, px: 298 };
-export const matoN = (x) => 258.2 + (x - 235) * 0.06, matoS = (x) => 334.6 + (x - 235) * 0.03;
-export const PLATAFORMAS = []; // (com 'poli' = lista de pontos, o piso tem a forma dela)
+export const MATO = { x0: Ex(235, 300) + 7.4, x1: Ex(371, 300) - 7.8, px: Ex(298, 300) };
+const retaMato = (x, a, b, c, d, o) => { const [p, q] = E(a, b), [r, s] = E(c, d); return q + (s - q) * (x - p) / (r - p) + o; };
+export const matoN = (x) => retaMato(x, 235, 251.5, 410, 262, 6.7), matoS = (x) => retaMato(x, 235, 341, 360, 345, -6.4);
+export const PLATAFORMAS = guardaNovo([], (p) => { const [a, b] = quanto((p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2); return { ...p, x0: p.x0 + a, x1: p.x1 + a, z0: p.z0 + b, z1: p.z1 + b, ...(p.poli ? { poli: p.poli.map(([x, z]) => [x + a, z + b]) } : {}) }; }); // (com 'poli' = lista de pontos, o piso tem a forma dela)
 export function dentroDe(P, x, z) { let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, az] = P[i], [bx, bz] = P[j]; if (az > z !== bz > z && x < (bx - ax) * (z - az) / (bz - az) + ax) d = !d; } return d; }
 let _ao = 0;
 export function naPonte(x, z, folga = 0) {
+  if (F.on) return fora(naPonte, x, z, folga);
   for (const p of PONTES) {
     const dx = x - p.x, dz = z - p.z;
     if (Math.abs(dx) > p.comp || Math.abs(dz) > p.comp) continue;
@@ -178,6 +184,7 @@ export function definirPiso(f) { piso = f; }
 export const CANTEIROS = []; // canteiro do meio das avenidas: o pé e o pneu sobem nele (antes ficavam enterrados)
 
 export function chao(x, z) {
+  if (F.on) return fora(chao, x, z);
   for (const p of PLATAFORMAS) {
     if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1 && (!p.poli || dentroDe(p.poli, x, z))) return { h: Math.max(p.y, alturaTerreno(x, z)), ok: true };
   }
@@ -218,36 +225,36 @@ function roca(x, z) {
 }
 
 // zona urbana aproximada (para não pintar roça embaixo das casas)
-function urbano(x, z) {
+function urbano(x, z) { // (medida antiga)
   if (x > -2060 && x < -1020 && z > 765 && z < 1230 && !(x > -1380 && z < 940)) return true;            // Cidade Alta
   if (x > -255 && x < 480 && z > -620 && z < 900) return true;             // Centro, Roçado, Bom Nome, Pitombeira
   return false;
 }
 
 function corChao(x, z, h, out) {
-  const dr = distRios(x, z), dv = distVarzea(x, z);
+  const dr = distRios(x, z), dv = distVarzea(x, z), [xa, za] = volta(x, z); // xa, za = o ponto no mapa antigo (só para saber a região)
   const n = hash2(Math.floor(x / 6), Math.floor(z / 6));
   if (h < -2) out.copy(CORES.leito);
   else if (dr < 30) out.copy(CORES.areia);
   else if (x > MATO.x0 && x < MATO.x1 && z > matoN(x) && z < matoS(x)) out.copy(CORES.varzea).lerp(CORES.arado, 0.35 + n * 0.3);
   else if (dv < 25) out.copy(CORES.varzea).lerp(CORES.grama, n * 0.5);
-  else if (x > -1075 && x < -300 && Math.abs(z - zCE265(x)) < 19) out.set('#c08a5a').lerp(CORES.seco, 0.15 + n * 0.35); // barro vermelho na beira da CE-265
+  else if (xa > -1075 && xa < -300 && Math.abs(z - zCE265(x)) < 19) out.set('#c08a5a').lerp(CORES.seco, 0.15 + n * 0.35); // barro vermelho na beira da CE-265
   else if (dr < 55) out.copy(CORES.grama).lerp(CORES.seco, (dr - 30) / 40 * 0.6);
-  else if (x > -600 && x < -245 && z > -140 && z < 300) out.copy(CORES.sitio).lerp(CORES.grama, n * 0.5); // Sítio Ilha: verde
-  else if (!urbano(x, z) && roca(x, z)) out.copy(roca(x, z)).lerp(CORES.seco, n * 0.25);
+  else if (xa > -600 && xa < -245 && za > -140 && za < 300) out.copy(CORES.sitio).lerp(CORES.grama, n * 0.5); // Sítio Ilha: verde
+  else if (!urbano(xa, za) && roca(x, z)) out.copy(roca(x, z)).lerp(CORES.seco, n * 0.25);
   else if (x > rioX(z)) out.copy(CORES.sitio).lerp(CORES.seco, n * 0.45);
-  else if (x > 26 && x < 229 && z > 490 && z < 830) out.copy(CORES.grama).lerp(CORES.seco, 0.1 + n * 0.45); // Brotolândia: terreno vazio é verde de mato
+  else if (xa > 26 && xa < 229 && za > 490 && za < 830) out.copy(CORES.grama).lerp(CORES.seco, 0.1 + n * 0.45); // Brotolândia: terreno vazio é verde de mato
   else if (h > 3) out.copy(CORES.alto).lerp(CORES.grama, n * 0.25);
   else out.copy(CORES.seco).lerp(CORES.grama, n * 0.3);
   out.multiplyScalar(0.94 + n * 0.1);
 }
 
 // coordenadas da malha: fina dentro do mundo, grossa na borda e uma última linha bem longe (chão até o horizonte)
-function eixo(a0, a1, fino, grosso) {
+function eixo(a0, a1, fino, grosso, largos = []) { // largos: trechos só de campo, com quadrados maiores
   const v = [a0 - 3200];
   for (let a = a0 - BORDA; a < a0; a += grosso) v.push(a);
-  const n = Math.round((a1 - a0) / fino);
-  for (let i = 0; i <= n; i++) v.push(a0 + (a1 - a0) * i / n);
+  const P = [a0, ...largos.flat(), a1]; v.push(a0);
+  for (let k = 0; k < P.length - 1; k++) { const n = Math.round((P[k + 1] - P[k]) / (k % 2 ? fino * 1.9 : fino)); for (let i = 1; i <= n; i++) v.push(P[k] + (P[k + 1] - P[k]) * i / n); }
   for (let a = a1 + grosso; a <= a1 + BORDA + 0.1; a += grosso) v.push(a);
   if (v[v.length - 1] < a1 + BORDA) v.push(a1 + BORDA);
   v.push(a1 + 3200);
@@ -256,7 +263,7 @@ function eixo(a0, a1, fino, grosso) {
 
 export function criarTerreno(cena, tex) {
   // ~5,5 m entre vértices dentro do mundo (o mapa antigo tinha 4,35 m em uma área 4x menor)
-  const xs = eixo(MUNDO.x0, MUNDO.x1, 5.6, 19), zs = eixo(MUNDO.z0, MUNDO.z1, 5.6, 19);
+  const xs = eixo(MUNDO.x0, MUNDO.x1, 6, 19, [[-1250, -640], [1150, 1690]]), zs = eixo(MUNDO.z0, MUNDO.z1, 6, 19, [[2330, 2490]]);
   const nx = xs.length, nz = zs.length;
   const alt = new Float32Array(nx * nz);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) alt[j * nx + i] = i === 0 || j === 0 || i === nx - 1 || j === nz - 1 ? 0 : alturaTerreno(xs[i], zs[j]);

@@ -1,4 +1,5 @@
 // GPS: descobre o caminho pelas ruas até o destino marcado no mapa
+import { PONTES } from './terreno.js';
 import { ESTRADAS } from './estradas.js';
 
 const chave = (x, z) => Math.round(x) + ',' + Math.round(z);
@@ -7,7 +8,7 @@ const chave = (x, z) => Math.round(x) + ',' + Math.round(z);
 function montarRede() {
   const segs = [];
   for (const e of ESTRADAS) for (let i = 0; i < e.pts.length - 1; i++) segs.push({ a: e.pts[i], b: e.pts[i + 1], cortes: [0, 1], mao: e.mao });
-  segs.push({ a: [-227, -108], b: [-249, -108], cortes: [0, 1] }); // a pontezinha da Ilha
+  segs.push({ a: [PONTES[3].x + 10.5, PONTES[3].z], b: [PONTES[3].x - 10.5, PONTES[3].z], cortes: [0, 1] }); // a pontezinha da Ilha
   // onde as ruas se cruzam
   for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
     const p = segs[i], q = segs[j];

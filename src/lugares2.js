@@ -1,5 +1,6 @@
 // Parte 34: Campo Florestal, Demacia (box de treino), praça da fonte luminosa na rotatória da entrada
 // e a Igreja de Santo Antônio. Tudo desenhado a partir das fotos de rua (2024 a 2026).
+import { cenaDe, em, velho } from './esticar.js';
 import * as THREE from 'three';
 import { PECA, local } from './construtor.js';
 import { chao, alturaTerreno, PLATAFORMAS, MATO, matoN, matoS } from './terreno.js';
@@ -49,8 +50,8 @@ function campoFlorestal(cons, cena) {
     registrarLampada(px, h + 3.3, z - 1);
   }
   // trilha de areia: entra pela porteira, dá a volta na clareira
-  const zc = (N(px) + S(px)) / 2 + 2, trilha = [[px, N(px) - 1.5], [px + 1, N(px) + 9], [px - 4, N(px) + 18], [px - 2, zc - 7]], volta = [];
-  for (let i = 0; i <= 26; i++) { const a = i / 26 * Math.PI * 2 - MEIO; volta.push([px - 2 + Math.cos(a) * (33 + Math.sin(a * 3) * 4), zc + Math.sin(a) * (19 + Math.cos(a * 2) * 3)]); }
+  const zc = (N(px) + S(px)) / 2 + 2, trilha = [[px, N(px) - 1.5], [px + 2, N(px) + 22], [px - 7, N(px) + 55], [px - 2, zc - 7]], volta = [];
+  for (let i = 0; i <= 26; i++) { const a = i / 26 * Math.PI * 2 - MEIO; volta.push([px - 2 + Math.cos(a) * (74 + Math.sin(a * 3) * 9), zc + Math.sin(a) * (54 + Math.cos(a * 2) * 7)]); }
   const fita = (P, w) => {
     const pos = [], idx = []; let n = 0; const fino = []; // pontos a cada 2 m para acompanhar o chão
     for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i], k = Math.ceil(Math.hypot(c - a, d - b) / 2); for (let j = 0; j < k; j++) fino.push([a + (c - a) * j / k, b + (d - b) * j / k]); } fino.push(P[P.length - 1]);
@@ -70,7 +71,7 @@ function campoFlorestal(cons, cena) {
   // as árvores: sementes numa grade torta, mais juntas na beira (de fora ninguém enxerga o outro lado)
   const perto = (x, z) => { let m = 1e9; for (const P of [trilha, volta]) for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i], l = (c - a) ** 2 + (d - b) ** 2, t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / l)); m = Math.min(m, Math.hypot(x - a - (c - a) * t, z - b - (d - b) * t)); } return Math.min(m, Math.hypot((x - px + 2) / 1.1, z - zc) - 7.2); };
   const arvore = (x, z, s) => { const k = r(); if (k < 0.8) arvoreRedonda(cons, x, z, r, s); else if (k < 0.92) carnauba(cons, x, z, r); else flamboyant(cons, x, z, r); };
-  const P6 = 6.3;
+  const P6 = 8.6;
   for (let x = x0 + 3; x < x1 - 2; x += P6) for (let z = N(x) + 3; z < S(x) - 2; z += P6) {
     const qx = Math.max(x0 + 2, Math.min(x1 - 2, x + (r() - 0.5) * 2.6)), qz = Math.max(N(qx) + 1.8, Math.min(S(qx) - 1.8, z + (r() - 0.5) * 2.6)), d = perto(qx, qz);
     if (d > 2.4) arvore(qx, qz, 1.25 + r() * 0.65); else if (d > 1.7 && r() < 0.5) moita(cons, qx, qz, r);
@@ -231,4 +232,4 @@ export function dispensario(cons, cena, r, fachada) {
   return true;
 }
 
-export function criarLugares2(cena, cons) { campoFlorestal(cons, cena); demacia(cons, cena); pracaDaFonte(cons, cena); void coroaDePalmeira; }
+export function criarLugares2(cena, cons) { campoFlorestal(cons, cena); velho(() => { const c = cenaDe(cena); em([243, 260, 346, 365], () => demacia(cons, c)); em([-205, -147, 793, 842], () => pracaDaFonte(cons, c)); }); void coroaDePalmeira; }

@@ -1,5 +1,6 @@
 // Lugares das missões: as fachadas das duas pizzarias (jeito tirado das fotos públicas, nome trocado) e as salas por dentro.
 // As salas ficam fora do mapa, num chão alto (Y0): ao entrar, o jogador é levado para lá, como no San Andreas.
+import { cenaDe, em, velho } from './esticar.js';
 import { PECA, local } from './construtor.js';
 import { chao, PLATAFORMAS } from './terreno.js';
 import { addCaixa, addCaixaGirada, reservar } from './colisao.js';
@@ -103,4 +104,4 @@ function sala(cons, cena, id, r) {
   void r;
 }
 export const ALTURA_SALA = Y0;
-export function criarPizzarias(cena, cons) { const r = rng(515); fachadaChefia(cons, cena, r); galpoes(cons, cena); fachadaFornalha(cons, cena, r); for (const id of Object.keys(LANCHONETES)) sala(cons, cena, id, r); }
+export function criarPizzarias(cena, cons) { const r = rng(515); velho(() => { const c = cenaDe(cena); em([101, 154, 489, 530], () => { fachadaChefia(cons, c, r); galpoes(cons, c); }, [160, 482.7]); em([507, 535, 126, 150.5], () => fachadaFornalha(cons, c, r)); }); for (const id of Object.keys(LANCHONETES)) sala(cons, cena, id, r); }

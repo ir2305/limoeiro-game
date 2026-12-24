@@ -1,5 +1,6 @@
 // Parte 35: Praça do Bom Nome, Policlínica, Fórum, Colégio Diocesano, estádio Bandeirão, CREA e churrascaria da rotatória.
 // Tamanho e lugar tirados do satélite; cor e jeito tirados das fotos de rua (2012, 2024 e 2026).
+import { cenaDe, em, velho } from './esticar.js';
 import * as THREE from 'three';
 import { PECA } from './construtor.js';
 import { chao, alturaTerreno, PLATAFORMAS } from './terreno.js';
@@ -207,4 +208,4 @@ function postoImperio(cons, cena) {
   bloco(cons, br, 27, 28.3, 114.5, 114.7, y + 0.1, 2.5); bloco(cons, vd, 26.98, 28.32, 114.48, 114.72, y + 0.1, 0.55); letreiro(cena, ['GASOLINA 6,49', 'ETANOL 5,15', 'DIESEL 6,19'], 27.65, y + 1.6, 114.46, Math.PI, 1.2, 1.5, { fundo: '#23272b', cor: '#ffffff' }); void r;
 }
 
-export function criarLugares3(cena, cons) { bancoDoBrasil(cons, cena); postoImperio(cons, cena); bomNome(cons, cena); policlinica(cons, cena); forum(cons, cena); diocesano(cons, cena); bandeirao(cons, cena); crea(cons, cena); churrascaria(cons, cena); }
+export function criarLugares3(cena, cons) { velho(() => { const c = cenaDe(cena); em([-34, 1, 116, 145], () => bancoDoBrasil(cons, c)); em([0.9, 30, 113, 139], () => postoImperio(cons, c)); em([478, 520, -380, -344], () => bomNome(cons, c)); em([308, 363, 351, 403], () => policlinica(cons, c)); em([375, 403, 351, 393], () => forum(cons, c)); em([-104, -53, 203, 241], () => diocesano(cons, c)); em([447, 495, 541, 633], () => bandeirao(cons, c)); em([-142, -124, 807, 832], () => crea(cons, c)); em([-221, -197, 863, 877], () => churrascaria(cons, c)); }); }

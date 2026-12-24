@@ -1,5 +1,6 @@
 // Ambulância: quando alguém morre perto, um tempinho depois ela chega com a sirene, dois socorristas descem,
 // tentam reanimar a pessoa e ela levanta (ou é levada). Depois a ambulância vai embora. Dá para roubar.
+import { N } from './esticar.js';
 import * as THREE from 'three';
 import { Veiculo } from './veiculos.js';
 import { criarPessoa, sentar } from './pessoas.js';
@@ -92,7 +93,7 @@ export function criarSamu(cena, X) {
       for (const m of [...A.fora]) if (Math.hypot(m.pos.x - v.pos.x, m.pos.z - v.pos.z) < 2.5 || A.t > 16) pedestres.remover(m);
       if (A.fora.every((m) => m.removido)) { motorista(v, true); A.fase = 'some'; A.t = 0; A.rota = null; }
     } else { // vai embora para o lado do hospital
-      if (!A.rota) { const h = [-48, -345], longe = Math.hypot(h[0] - v.pos.x, h[1] - v.pos.z) > 190; A.rota = tracar(v, ...(longe ? h : [20, 285])); } const falta = seguir(v, A.rota, dt);
+      if (!A.rota) { const h = N(-48, -345), longe = Math.hypot(h[0] - v.pos.x, h[1] - v.pos.z) > 190; A.rota = tracar(v, ...(longe ? h : N(20, 285))); } const falta = seguir(v, A.rota, dt);
       if (dj > 150 || (falta < 3 && dj > 45) || A.t > 60) { tirarCarro(v); A = null; espera = 5; }
     }
   };

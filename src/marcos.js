@@ -1,5 +1,6 @@
 // Lugares conhecidos de Limoeiro: rodoviária, hamburguerias, campo de futebol,
 // praça e areninha da Cidade Alta e o IFCE
+import { cenaDe, em, velho } from './esticar.js';
 import { vaga } from './vagas.js';
 import * as THREE from 'three';
 import { PECA, local } from './construtor.js';
@@ -29,7 +30,7 @@ function hamburguerias(cons, cena, r) {
     { nome: 'BAGUETES E PASTÉIS', x: 33, z: 281, ry: -Math.PI / 2, cores: ['#ffb703', '#3a2410'] },
     { nome: 'BURGUER DA PRAÇA', x: 33, z: 312, ry: -Math.PI / 2, cores: ['#1d3557', '#ffffff'] },
   ];
-  for (const l of lojas) {
+  for (const l of lojas) em([l.x - 7.5, l.x + 5.5, l.z - 5, l.z + 5], () => {
     reservar(l.x - 6, l.z - 6, l.x + 6, l.z + 6);
     casa(cons, l.x, l.z, l.ry, 10, 11, r, true, cena, -1, l.nome, l.cores);
     HAMBURGUERIAS.push(l);
@@ -43,7 +44,7 @@ function hamburguerias(cons, cena, r) {
       cons.add(PECA.cilindroFino, '#dddddd', mx, h, mz, { sx: 0.04, sy: 2.4, sz: 0.04 });
       cons.add(PECA.cone, l.cores[0], mx, h + 2.2, mz, { sx: 1.3, sy: 0.5, sz: 1.3 }); // guarda-sol
     }
-  }
+  });
 }
 
 // Cidade Alta: praça, areninha e o IFCE
@@ -94,7 +95,7 @@ function cidadeAlta(cons, cena, r) {
 export const motoExposta = (cons, x, h, z, ry, cor) => vaga('moto', cor, x, z, ry);
 function lojasDeMoto(cons, cena, r) {
   const CORES_MOTO = ['#c1121f', '#1d1f24', '#1d4e89', '#f4f4f2', '#e9c46a', '#2a7d4f'];
-  for (const l of LOJAS_MOTO) {
+  for (const l of LOJAS_MOTO) em([l.x - 8, l.x + 8, l.z - 9, l.z + 9], () => {
     const W = 18, D = 16, h = chao(l.x, l.z).h - 0.1;
     const c = Math.abs(Math.cos(l.ry)), s = Math.abs(Math.sin(l.ry));
     const hw = (W * c + D * s) / 2, hd = (W * s + D * c) / 2;
@@ -118,7 +119,7 @@ function lojasDeMoto(cons, cena, r) {
     }
     addCaixaGirada(...L.pos(0, -1.5), W, D - 3, l.ry);
     sombraCasa(...L.pos(0, -1), W, D - 2, l.ry);
-  }
+  });
 }
 
 // Rotatória da entrada do Centro: canteiro redondo com grama, flores e carnaúbas
@@ -139,8 +140,6 @@ function rotatoria(cons, cena, r) {
 
 export function criarMarcos(cena, cons) {
   const r = rng(4321);
-  rotatoria(cons, cena, r);
-  hamburguerias(cons, cena, r);
-  cidadeAlta(cons, cena, r);
-  lojasDeMoto(cons, cena, r);
+  rotatoria(cons, cena, r); cidadeAlta(cons, cena, r); // (estes dois já estão na medida nova)
+  velho(() => { const c = cenaDe(cena); hamburguerias(cons, c, r); lojasDeMoto(cons, c, r); });
 }

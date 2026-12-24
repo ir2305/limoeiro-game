@@ -1,4 +1,5 @@
 // Rua Joaquim Evaristo Gadelha perto da Manfredo de Oliveira (Santa Luzia), casa por casa, pelas fotos de rua de março de 2024.
+import { cenaDe, em, velho } from './esticar.js';
 import { PECA, local } from './construtor.js';
 import { chao } from './terreno.js';
 import { addCaixa, addCaixaGirada, reservar } from './colisao.js';
@@ -33,7 +34,8 @@ function parDeSobrados(cons, z0, r) {
   bloco(cons, '#c9b7a2', LE - 1.7, LE, z0, z0 + W, y0 - 0.3, 0.34); for (let z = z0 + 0.5; z < z0 + W; z += 1) bloco(cons, '#b59f88', LE - 1.7, LE, z, z + 0.46, y0 - 0.3, 0.346, { det: true }); void r;
 }
 
-export function criarEvaristo(cena, cons) {
+export function criarEvaristo(cena, cons) { velho(() => em([284, 370, -462, -343], () => evaristo(cenaDe(cena), cons), [318, -385])); }
+function evaristo(cena, cons) {
   const r = rng(3101); reservar(LE - 0.1, -430, 340, -391.1); reservar(LE - 0.1, -379, 364, -344); reservar(288, -430, LO + 0.1, -391.1); reservar(286, -379, LO + 0.1, -367.4);
   // ---------- lado leste, da esquina da Raimundo Remígio para a Manfredo ----------
   parDeSobrados(cons, -401.2, r); parDeSobrados(cons, -412.6, r); // a casa da esquina é a primeira
@@ -61,6 +63,6 @@ export function criarEvaristo(cena, cons) {
   { const x0 = LE, x1 = 363, a = -378.6, b = -355; chapa(cons, '#86984f', x0, x1, a, b, chao((x0 + x1) / 2, a).h - 0.02); for (let k = 0; k < 34; k++) { const x = x0 + 1.5 + r() * (x1 - x0 - 3), z = a + 1.5 + r() * (b - a - 3); moita(cons, x, z, r); } for (const [x, z] of [[352, -371], [357, -360]]) arvoreRedonda(cons, x, z, r, 1); const y = chao(x1, -366).h; bloco(cons, '#b5603f', x1, x1 + 0.2, a, b, y - 0.3, 2.3, { mat: 'tijolo' }); parede(x1, x1 + 0.2, a, b); }
   { const a = -354.4, b = -344.4, x = LE + 1.5, m = (a + b) / 2, [, y] = niveis(x, x + 17, a, b); bloco(cons, '#f1efe9', x, x + 17, a, b, y - 0.2, 4.7); cons.add(PECA.duasAguas, '#f1efe9', x + 0.15, y + 4.4, m, { sx: 10, sy: 2, sz: 0.3, ry: MEIO }); cons.add(PECA.duasAguas, '#b4553a', x + 8.6, y + 4.45, m, { sx: 10.4, sy: 1.8, sz: 17, ry: MEIO, mat: 'telha' }); bloco(cons, '#5a3a26', x - 0.06, x, m - 0.9, m + 0.9, y, 2.6); for (const s of [-3, 3]) janela(cons, x, m + s, y + 1.2, 1, 1.7, 'x', '#5f7f93'); letreiro(cena, ['IGREJA BATISTA'], x - 0.05, y + 3.4, m, -MEIO, 5, 0.6, { fundo: '#f1efe9', cor: '#27406b' }); parede(x, x + 17, a, b); sombraCasa(x + 8.5, m, 17, 10, 0); }
   // galpão de portas de aço do outro lado da Manfredo
-  { const x0 = 325, x1 = 365.5, b = -442.6, a = -459, [, y] = niveis(x0, x1, a, b); reservar(x0, a, x1, b + 0.1); bloco(cons, '#d9dbdc', x0, x1, a, b, y - 0.2, 6.6, { mat: 'metal' }); parede(x0, x1, a, b); for (let k = 0; k < 4; k++) { const p = x0 + 0.5 + k * 10; bloco(cons, '#7f8b98', p, p + 9.5, b, b + 0.05, y, 4.1, { mat: 'metal' }); for (let h = 0.3; h < 4; h += 0.3) bloco(cons, '#6d7885', p, p + 9.5, b + 0.05, b + 0.08, y + h, 0.05, { det: true }); } sombraCasa((x0 + x1) / 2, (a + b) / 2, x1 - x0, b - a, 0); }
+  { const x0 = 325, x1 = 365.5, b = -442.6 - 62, a = -459 - 62, [, y] = niveis(x0, x1, a, b); reservar(x0, a, x1, b + 0.1); bloco(cons, '#d9dbdc', x0, x1, a, b, y - 0.2, 6.6, { mat: 'metal' }); parede(x0, x1, a, b); for (let k = 0; k < 4; k++) { const p = x0 + 0.5 + k * 10; bloco(cons, '#7f8b98', p, p + 9.5, b, b + 0.05, y, 4.1, { mat: 'metal' }); for (let h = 0.3; h < 4; h += 0.3) bloco(cons, '#6d7885', p, p + 9.5, b + 0.05, b + 0.08, y + h, 0.05, { det: true }); } sombraCasa((x0 + x1) / 2, (a + b) / 2, x1 - x0, b - a, 0); }
   for (const [x, z] of [[309.4, -431], [304, -431.2], [298.6, -431]]) if (Math.abs(z) > 0) nim(cons, x, z, r, chao(x, z).h);
 }

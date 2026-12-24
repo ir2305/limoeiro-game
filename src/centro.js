@@ -1,4 +1,5 @@
 // Centro: Catedral, Praça da Matriz, Mercado Público e Coluna da Hora
+import { em, novo } from './esticar.js';
 import * as THREE from 'three';
 import { PECA, local, setor } from './construtor.js';
 import { chao, PLATAFORMAS } from './terreno.js';
@@ -46,7 +47,7 @@ PLATAFORMAS.push({ x0: PRACA.x0, x1: PRACA.x1, z0: PRACA.z0, z1: PRACA.z1, y: H_
 export const MERCADO = { x: -96.5, z: -111.5 };
 export const COLUNA = { x: -92, z: -83 };
 export const PRACA_COLUNA = { x0: -106, x1: -74, z0: -94.5, z1: -71 };
-export const CORREDOR = [[-79, -72], [-72, -61], [-60, -45]]; // o corredorzinho a pé entre a Coluna da Hora e a Matriz
+export const CORREDOR = [[-137, -85], [-104, -66], [-60, -45]]; // o corredorzinho a pé entre a Coluna da Hora e a Matriz
 
 
 // arco: janela ou porta com a parte de cima redonda (na parede da frente, olhando para +lz)
@@ -366,9 +367,9 @@ function relogio(cena) {
 // corredorzinho a pé entre a Praça da Matriz e a da Coluna da Hora (as lojas em volta vêm das ruas)
 function corredor(cons) {
   { // o miolo do quarteirão é cimentado (fundo das lojas), não terra solta
-    const P = [[-104.5, -69.5], [-73, -69.5], [-49.5, -61.5], [-63.2, -45], [-57.2, -19], [-54, -5], [-104.5, -5]], h = chao(-80, -40).h;
+    const P = [[-160, -69.5], [-73, -69.5], [-49.5, -61.5], [-63.2, -45], [-57.2, -19], [-54, -5], [-160, -5]], h = chao(-80, -40).h;
     cons.addPronta(new THREE.ExtrudeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: 0.2, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, h - 0.13, 0), '#c2b9a6', -80, -40);
-    PLATAFORMAS.push({ x0: -104.5, x1: -49.5, z0: -69.5, z1: -5, y: h + 0.07, poli: P });
+    PLATAFORMAS.push({ x0: -160, x1: -49.5, z0: -69.5, z1: -5, y: h + 0.07, poli: P });
   }
   for (let i = 0; i < CORREDOR.length - 1; i++) {
     const [ax, az] = CORREDOR[i], [bx, bz] = CORREDOR[i + 1], L = Math.hypot(bx - ax, bz - az), ry = Math.atan2(bx - ax, bz - az), mx = (ax + bx) / 2, mz = (az + bz) / 2, h = chao(mx, mz).h;
@@ -382,12 +383,7 @@ function corredor(cons) {
 
 export function criarCentro(cena, cons) {
   const r = rng(2024);
-  catedral(cons, cena);
-  praca(cons, r);
-  pracaColuna(cons, r);
-  mercado(cons, cena);
-  coluna(cons);
-  corredor(cons);
-  reservar(MERCADO.x - 11, MERCADO.z - 16, MERCADO.x + 11, MERCADO.z + 16);
-  return relogio(cena);
+  em([-64, 40, -62, 27], () => { catedral(cons, cena); praca(cons, r); }, [0, 0]); // a Matriz não sai do lugar
+  novo(() => corredor(cons));
+  return em([-107, -73, -127, -70], () => { pracaColuna(cons, r); mercado(cons, cena); coluna(cons); reservar(MERCADO.x - 11, MERCADO.z - 16, MERCADO.x + 11, MERCADO.z + 16); return relogio(cena); }, [-115.4, -95]);
 }

@@ -1,5 +1,6 @@
 // Detalhes que deixam a cidade mais real: postes com fios, mato, meio-fio,
 // faixa de pedestre e a Chapada do Apodi no horizonte
+import { N } from './esticar.js';
 import * as THREE from 'three';
 import { ESTRADAS, distRua, pertoDeOutra } from './estradas.js';
 import { chao, alturaTerreno, rioX, MUNDO, distRios, distVarzea } from './terreno.js';
@@ -79,7 +80,7 @@ export function criarPlacasDeRua(cena, cons) {
   for (const e of ESTRADAS) {
     if (!e.nome || e.tipo === 'terra' || e.tipo === 'calcamento') continue;
     for (const outra of ESTRADAS) {
-      if (outra === e || outra.tipo === 'terra' || outra.tipo === 'calcamento' || n > 90) continue;
+      if (outra === e || outra.tipo === 'terra' || outra.tipo === 'calcamento' || n > 170) continue;
       for (const [px, pz] of [outra.pts[0], outra.pts[outra.pts.length - 1]]) {
         // a outra rua começa/termina em cima desta: é uma esquina
         let perto = false, dir = [1, 0];
@@ -102,7 +103,7 @@ export function criarPlacasDeRua(cena, cons) {
     }
   }
   // orelhões azuis no Centro
-  for (const [x, z] of [[-26, 58], [-52.8, 160], [-107, -135], [46, 100], [-104.5, 200], [30, 344], [-68, -96]]) {
+  for (const [x, z] of [[-26, 58], [-52.8, 160], [-107, -135], [46, 100], [-104.5, 200], [30, 344], [-68, -96]].map(([a, b]) => N(a, b))) {
     const c = chao(x, z); if (!c.ok || distRua(x, z) < 0.8) continue; // orelhão nunca no meio da pista
     cons.add(PECA.cilindroFino, '#3a3c40', x, c.h, z, { sx: 0.06, sy: 2.2, sz: 0.06, mat: 'metal' });
     cons.add(PECA.bola, '#2a6fb5', x, c.h + 2.25, z + 0.1, { sx: 0.55, sy: 0.7, sz: 0.55 });
@@ -151,7 +152,7 @@ export function criarMato(cena, qtd = 9000) {
     const dRua0 = distRua(x, z);
     const dr = Math.min(distRios(x, z), distVarzea(x, z) + 15);
     if (dRua0 > 45 && dr > 60) continue;
-    const rural = x > rioX(z) || dr < 70 || Math.hypot(x, z) > 330;
+    const rural = x > rioX(z) || dr < 70 || Math.hypot(x, z) > 700;
     if (!rural && r() > 0.25) continue;
     if (distRua(x, z) < 0.8 || bate(x, z, 0.4) || !livreDeTudo(x, z, x, z, 0)) continue; // nada de capim nascendo no piso das praças
     const s = 0.5 + r() * 0.8;

@@ -1,4 +1,5 @@
 // Parte 2: veículos — carros, motos e bicicletas que dá para dirigir
+import { N } from './esticar.js';
 import { NAS_LOJAS } from './lugares5.js';
 import * as THREE from 'three';
 import { folhaDaPorta, moverFolha } from './onibus.js';
@@ -469,10 +470,10 @@ export function criarVeiculos(cena) {
   // a frota com apelido, estacionada perto do começo
   add('sapao', '#3f8f3a', -2, 30.2, Math.PI / 2);
   add('escadinha', '#eeeeea', 6, 30.2, Math.PI / 2);
-  add('vintao', null, -109.6, -96, 0);
-  add('bobEsponja', null, -39.6, 212, Math.PI);
-  add('cacambao', null, 103, 226, Math.PI);
-  add('onibus', null, -33.2, 312, 0); add('onibus', null, -29.7, 312, 0); add('onibusAzul', null, -16, 312, 0); // ônibus da rodoviária
+  add('vintao', null, ...N(-109.6, -96), 0);
+  add('bobEsponja', null, ...N(-39.6, 212), Math.PI);
+  add('cacambao', null, ...N(103, 226), Math.PI);
+  for (const [t, x] of [['onibus', -33.2], ['onibus', -29.7], ['onibusAzul', -16]]) add(t, null, ...N(x, 312), 0); // ônibus da rodoviária
   for (const v of NAS_LOJAS) add(...v); // os carros e motos à venda na RR e nas vizinhas
   for (const e of ESTRADAS) {
     if (e.tipo !== 'rua' && e.tipo !== 'avenida') continue;
@@ -480,7 +481,7 @@ export function criarVeiculos(cena) {
       const [ax, az] = e.pts[i], [bx, bz] = e.pts[i + 1];
       const L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L;
       for (let t = 14 + r() * 30; t < L - 14; t += 35 + r() * 55) {
-        if (lista.length > 75) break;
+        if (lista.length > 105) break;
         const lado = r() < 0.5 ? 1 : -1;
         const off = e.w / 2 - 0.6;
         const x = ax + dx * t - dz * off * lado, z = az + dz * t + dx * off * lado;

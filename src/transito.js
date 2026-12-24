@@ -27,7 +27,7 @@ export function porMotorista(v, r = Math.random) {
 
 export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3, semaforos = null) {
   const r = rng(4242);
-  const rotas = ESTRADAS.filter((e) => !e.anel && (e.tipo === 'avenida' || (e.tipo === 'rua' && (Math.abs(e.pts[0][0]) < 260 || r() < 0.6))));
+  const rotas = ESTRADAS.filter((e) => !e.anel && (e.tipo === 'avenida' || (e.tipo === 'rua' && (Math.abs(e.v0[0]) < 260 || r() < 0.6))));
   const carros = [];
   const rotaSet = new Set(rotas);
   for (let i = 0; i < qtd; i++) {

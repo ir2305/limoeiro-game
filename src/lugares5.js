@@ -1,5 +1,6 @@
 // Parte 37: a rua das lojas de carro e moto (Cândido José de Sousa, no jogo Cel. Antônio Joaquim, entre a Clóvis e a Limério Osterne), dos dois lados.
 // Ordem, tamanho e cor pelas fotos de rua (2024) e pela foto da RR de novembro de 2026.
+import { cenaDe, em, velho } from './esticar.js';
 import { PECA, local } from './construtor.js';
 import { chao, alturaTerreno } from './terreno.js';
 import { addCaixa, reservar } from './colisao.js';
@@ -79,4 +80,4 @@ function lojasDoLeste(cons, cena) {
 }
 void alturaTerreno; void palmeira;
 
-export function criarLugares5(cena, cons) { lojasDoOeste(cons, cena); lojasDoLeste(cons, cena); }
+export function criarLugares5(cena, cons) { velho(() => { const c = cenaDe(cena); em([-87, -49.5, 488, 584], () => lojasDoOeste(cons, c), [-44.3, 481.5]); em([-37, -3, 489, 586], () => lojasDoLeste(cons, c), [-44.3, 481.5]); }); }

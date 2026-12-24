@@ -1,6 +1,7 @@
 // A saída de Limoeiro para a Cidade Alta: rotatória com o atacarejo de um lado, o supermercado Pinheiro do outro,
 // o gramado com carnaúbas entre as duas avenidas e os postos. Posições tiradas do mapa e jeito tirado das fotos de rua.
 // Só o nome escrito em letra simples: nenhuma logomarca foi copiada.
+import { cenaDe, em, velho } from './esticar.js';
 import * as THREE from 'three';
 import { PECA, local } from './construtor.js';
 import { chao } from './terreno.js';
@@ -111,10 +112,11 @@ function gramado(cons, cena, r) {
   placa(cena, ['BOA VIAGEM', 'Volte sempre a Limoeiro'], -117.5, 811, -0.6, { w: 6.5, h: 1.7, fundo: '#1f5f8b' });
 }
 
-export function criarSaida(cena, cons) {
+export function criarSaida(cena, cons) { velho(() => saida(cenaDe(cena), cons)); }
+function saida(cena, cons) {
   const r = rng(2612);
-  atacarejo(cons, cena); pinheiro(cons, cena, r); gramado(cons, cena, r);
-  for (const p of POSTOS) if (!p.proprio) posto(cons, cena, p);
+  em([-334, -266, 774, 841], () => atacarejo(cons, cena)); em([-96, -32, 825, 896], () => pinheiro(cons, cena, r)); em([-123, -42, 766, 838], () => gramado(cons, cena, r));
+  for (const p of POSTOS) if (!p.proprio) { const g = Math.abs(Math.sin(p.ry)) > 0.5, a = (g ? p.d : p.w) / 2, b = (g ? p.w : p.d) / 2; em([p.x - a, p.x + a, p.z - b, p.z + b], () => posto(cons, cena, p)); }
   // placas verdes da rodovia
   const V = (l, x, z, ry) => placa(cena, l, x, z, ry, { w: 6.8, h: 1.9, fundo: '#17663a' });
   V(['← CIDADE ALTA  CE-265', '↓ TABULEIRO  CE-377'], -205, 805, Math.PI + 0.7); V(['CENTRO →', 'AV. DO CONTORNO ↘'], -345, 875, -Math.PI / 2); V(['↑ CENTRO', '← CIDADE ALTA'], -226, 962, 0);

@@ -1,5 +1,6 @@
 // Dinheiro, missões e as lanchonetes por dentro.
 // Tudo conversa com o jogo pelo objeto X (passado em main.js): posição, veículo, mapa, mensagens.
+import { E, N } from './esticar.js';
 import * as THREE from 'three';
 import { chao } from './terreno.js';
 import { distRua } from './estradas.js';
@@ -146,10 +147,10 @@ export function criarMissoes(cena, X) {
     comecar(m); X.mochila(true); proximo(); X.mensagem(`${lista.length} ${lista.length > 1 ? 'entregas' : 'entrega'}. Pega uma moto e corre!`);
   };
 
-  const LUGARES = [['a Matriz', -30, 24], ['a rodoviária', -20, 334], ['o Hospital', -48, -345], ['a FAFIDAM', -115, 176], ['o Atacarejo', -262, 850], ['o Supermercado Pinheiro', -62, 836], ['a Barragem', 540, 540], ['a praça da Cidade Alta', PX(515) - 20, ZCA + 24], ['o IFCE', PX(574), ZCA + 158], ['o Bom Nome', 440, -350], ['o Roçado', -50, -522], ['a Câmara', -118, 92], ['a Delegacia', 97, 300], ['a caixa d\'água da Cidade Alta', PX(90), ZCA + 2]];
+  const LUGARES = [['a Matriz', -30, 24], ['a rodoviária', -20, 334], ['o Hospital', -48, -345], ['a FAFIDAM', -115, 176], ['o Atacarejo', -262, 850], ['o Supermercado Pinheiro', -62, 836], ['a Barragem', 540, 540], ['a praça da Cidade Alta', PX(515) - 20, ZCA + 24], ['o IFCE', PX(574), ZCA + 158], ['o Bom Nome', 440, -350], ['o Roçado', -50, -522], ['a Câmara', -118, 92], ['a Delegacia', 97, 300], ['a caixa d\'água da Cidade Alta', PX(90), ZCA + 2]].map((l) => (l[1] < -1000 ? l : [l[0], ...N(l[1], l[2])]));
   const corrida = (ponto) => {
     const v0 = X.veiculo(); if (!v0 || v0.tipo === 'bicicleta') { X.mensagem('Volte de moto ou de carro para fazer corrida'); return; }
-    const p0 = jog(), ops = LUGARES.filter((l) => { const d = Math.hypot(l[1] - p0.x, l[2] - p0.z); return d > 220 && d < 2600; }), dest = ops[Math.floor(Math.random() * ops.length)];
+    const p0 = jog(), ops = LUGARES.filter((l) => { const d = Math.hypot(l[1] - p0.x, l[2] - p0.z); return d > 350 && d < 4200; }), dest = ops[Math.floor(Math.random() * ops.length)];
     const L = compr(rota(p0.x, p0.z, dest[1], dest[2])), moto = v0.spec.montado, sp = v0.ponto(moto ? 1.6 : -1.9, -0.6);
     let pas = pessoa(sp[0], chao(...sp).h, sp[1], v0.ang + (moto ? -1 : 1) * Math.PI / 2), g = null, fase = 0, tf = 0, calma = 100;
     const m = { tipo: 'corrida', nome: moto ? 'Mototáxi' : 'Táxi', t: 45 + L / 7.5, t0: 45 + L / 7.5, bateu(b) { if (b > 5 && fase === 1) { calma = Math.max(0, calma - (b - 3) * 4); X.mensagem(calma > 0 ? '"Vai com calma, homem de Deus!"' : '"Para que eu quero descer!"'); } }, limpar() { tirar(pas); if (g) { g.grupo.parent?.remove(g.grupo); if (v0.garupa === g) v0.garupa = null; g = null; } } };
@@ -174,7 +175,7 @@ export function criarMissoes(cena, X) {
 
   const racha = (ponto) => {
     const v0 = X.veiculo(); if (!v0) { X.mensagem('A corrida é de carro ou de moto'); return; }
-    const pl = ponto.id === 'racha1' ? [[60, 92], [440, 92], [553, 128], [602, 300], [566, 440], [540, 553]] : [[-252, 940], ...CONTORNO.slice(1), [-45, -645]];
+    const pl = ponto.id === 'racha1' ? [[60, 92], [440, 92], [553, 128], [596, 190], [604, 300], [566, 440], [540, 553]].map((p) => E(...p)) : CONTORNO;
     const cp = []; for (let i = 0; i < pl.length - 1; i++) { const [ax, az] = pl[i], [bx, bz] = pl[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 85)); for (let k = 1; k <= n; k++) cp.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); }
     const L = compr(pl); let i = 0, tempo = 0, larga = 3; const ouro = L / 19, prata = L / 14.5, bronze = L / 10;
     const m = { tipo: 'racha', nome: ponto.nome, t: null };
@@ -194,7 +195,7 @@ export function criarMissoes(cena, X) {
   const faxina = () => { for (let i = meus.length - 1; i >= 0; i--) { const v = meus[i], p = jog(); if (v === X.veiculo() || Math.hypot(v.pos.x - p.x, v.pos.z - p.z) < 60) continue; const k = X.veiculos.indexOf(v); if (k >= 0) X.veiculos.splice(k, 1); cena.remove(v.modelo); meus.splice(i, 1); } };
   const frete = () => {
     faxina();
-    const D = [['o supermercado da Cidade Alta', PX(1068), ZCA + 24], ['a Boa Fé', 60, -700], ['o Mercado da Carne', -150, -76], ['os Populares', 426, 560]], d = D[Math.floor(Math.random() * D.length)];
+    const D = [['o supermercado da Cidade Alta', PX(1068), ZCA + 24], ['a Boa Fé', 60, -700], ['o Mercado da Carne', -150, -76], ['os Populares', 426, 560]].map((l) => (l[1] < -1000 ? l : [l[0], ...N(l[1], l[2])])), d = D[Math.floor(Math.random() * D.length)];
     let v = X.veiculos.find((q) => q.spec.caminhao && !q.ia && !q.npc && !q.explodiu && Math.hypot(q.pos.x - ATACAREJO.x, q.pos.z - ATACAREJO.z) < 90);
     if (!v) { v = guardar(new Veiculo('cacambao', null, ATACAREJO.x + 8, ATACAREJO.z + 38.5, Math.PI / 2)); cena.add(v.modelo); X.veiculos.push(v); }
     v.vida = 160; let carga = 100; const L = compr(rota(v.pos.x, v.pos.z, d[1], d[2])); let fase = 0;
@@ -210,7 +211,7 @@ export function criarMissoes(cena, X) {
 
   const resgate = () => {
     faxina();
-    const L = [[-1200, 1210], [540, 610], [200, -705], [-330, 60], [-640, 1090], [430, 700]].filter(([a, b]) => chao(a, b).ok), [x0, z0] = L[Math.floor(Math.random() * L.length)]; let x = x0, z = z0;
+    const L = [[-1200, 1210], [540, 610], [200, -705], [-330, 60], [-640, 1090], [430, 700]].map((p) => E(...p)).filter(([a, b]) => chao(a, b).ok), [x0, z0] = L[Math.floor(Math.random() * L.length)]; let x = x0, z = z0;
     for (let k = 0; k < 60 && (bate(x, z, 1.4) || !chao(x, z).ok); k++) { x = x0 + (Math.random() - 0.5) * 24; z = z0 + (Math.random() - 0.5) * 24; }
     const v = guardar(new Veiculo('moto', '#e2612a', x, z, Math.random() * 6)); cena.add(v.modelo); X.veiculos.push(v); let fase = 0, caras = [];
     const m = { tipo: 'resgate', nome: 'Moto roubada', t: null };
@@ -219,11 +220,11 @@ export function criarMissoes(cena, X) {
       if (!fase) {
         m.txt = 'Ache a moto laranja roubada'; const d = perto(v.pos.x, v.pos.z);
         if (d < 26 && !caras.length) { for (const s of [-1, 1]) { const [a, b] = v.ponto(s * 2.2, 1.2), q = X.pedestres.adicionarAgente(criarPessoa(), a, b, { vida: 70 }); X.brigar(q, v); caras.push(q); } X.mensagem('Os ladrões te viram! Derrube os dois primeiro'); }
-        if (X.veiculo() === v) { fase = 1; alvo(100, 306); X.mensagem('Agora leva a moto para a Delegacia'); }
+        if (X.veiculo() === v) { fase = 1; alvo(...N(100, 306)); X.mensagem('Agora leva a moto para a Delegacia'); }
         return;
       }
       m.txt = X.veiculo() === v ? 'Levar a moto para a Delegacia' : 'Volte para a moto';
-      if (X.veiculo() === v && perto(100, 306) < 9 && parado()) cumprir(140, 'o dono agradece');
+      if (X.veiculo() === v && perto(...N(100, 306)) < 9 && parado()) cumprir(140, 'o dono agradece');
     };
     comecar(m); alvo(x, z);
   };

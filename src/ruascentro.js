@@ -1,6 +1,7 @@
 // O que faz as ruas do Centro parecerem as de verdade: canteiro no meio das avenidas de duas pistas, seta de mão única
 // pintada no chão, faixa de pedestre e semáforo nos cruzamentos onde existem, pracinhas e prédios conhecidos.
 // Ruas, nomes e mão: © colaboradores do OpenStreetMap.
+import { cenaDe, E, em, velho } from './esticar.js';
 import * as THREE from 'three';
 import { PECA, local } from './construtor.js';
 import { ESTRADAS, distRua, pertoDeOutra } from './estradas.js';
@@ -106,8 +107,8 @@ function bracos(x, z) {
 // até onde vai o miolo do cruzamento, seguindo um braço
 const saida = (x, z, b) => { let t = 4; while (t < 22 && pertoDeOutra(x + b.dx * t, z + b.dz * t, b.e, 0.8)) t += 0.5; return t; };
 
-const FAIXAS = [[-112, 21.5], [-112, 151.5], [-112, 338], [-45, 338], [-44.5, 198], [20, 251.5], [97, 251.5], [40, 98], [128.5, 92], [-116, -102], [-31, 26], [38.5, 27], [-70.2, -113], [20, 338], [235, 92]];
-const SEMAFOROS = [[-122, -170], [-112, 92], [-44.5, 151], [-45, 251.5], [-98.7, -280], [-114, 481], [441, 92]];
+const FAIXAS = [[-112, 21.5], [-112, 151.5], [-112, 338], [-45, 338], [-44.5, 198], [20, 251.5], [97, 251.5], [40, 98], [128.5, 92], [-116, -102], [-31, 26], [38.5, 27], [-70.2, -113], [20, 338], [235, 92]].map(([x, z]) => E(x, z));
+const SEMAFOROS = [[-122, -170], [-112, 92], [-44.5, 151], [-45, 251.5], [-98.7, -280], [-114, 481], [440, 92]].map(([x, z]) => E(x, z));
 
 // ---------- semáforo ----------
 function semaforos(cena, cons, fita) {
@@ -242,32 +243,36 @@ function galpaoDasFrutas(cons, cena, x, z, w, d, r) {
 }
 
 export const PREDIOS = { hospital: { x: -48, z: -371 }, camara: { x: -157.5, z: 92 }, fafidam: { x: -150, z: 176 }, teatro: { x: 68, z: 272 }, delegacia: { x: 113, z: 300 }, cemiterio: { x: -166, z: 426 } };
-export function criarPrediosDoCentro(cena, cons) {
+export function criarPrediosDoCentro(cena, cons) { velho(() => predios(cenaDe(cena), cons)); }
+function predios(cena, cons) {
   const r = rng(777), Q = PREDIOS;
+  em([-81, -15, -384, -343], () => {
   predio(cons, cena, { ...Q.hospital, w: 62, d: 22, h: 4.4, cor: '#ecdfb6', faixa: '#a9c08a', nome: ['HOSPITAL REGIONAL', 'Dr. Deoclécio Lima Verde'], telha: false });
   reservar(Q.hospital.x - 33, Q.hospital.z, Q.hospital.x + 33, -344); // pátio da frente
   cons.add(PECA.caixa, '#c4bda9', Q.hospital.x, chao(Q.hospital.x, -352).h - 0.2, -352, { sx: 60, sy: 0.27, sz: 14 }); for (const k of [-24, -12, 12, 24]) arvoreRedonda(cons, Q.hospital.x + k, -350, r, 0.9);
   { const h = chao(Q.hospital.x, Q.hospital.z + 15).h; cons.add(PECA.caixa, '#c1121f', Q.hospital.x + 17, h + 3.0, Q.hospital.z + 11.2, { sx: 0.6, sy: 1.8, sz: 0.1 }); cons.add(PECA.caixa, '#c1121f', Q.hospital.x + 17, h + 3.6, Q.hospital.z + 11.2, { sx: 1.8, sy: 0.6, sz: 0.1 }); }
-  camaraMunicipal(cons, cena, Q.camara.x, Q.camara.z);
-  predio(cons, cena, { ...Q.fafidam, ry: Math.PI / 2, w: 40, d: 13, h: 4.4, cor: '#f4f5f1', faixa: '#7fa88a', nome: ['FAFIDAM', 'UECE'] });
+  });
+  em([-166, -148, 81, 103], () => camaraMunicipal(cons, cena, Q.camara.x, Q.camara.z), [-145, 88]);
+  em([-173, -118, 155, 197], () => { predio(cons, cena, { ...Q.fafidam, ry: Math.PI / 2, w: 40, d: 13, h: 4.4, cor: '#f4f5f1', faixa: '#7fa88a', nome: ['FAFIDAM', 'UECE'] });
   { // muro baixo verde com cobogó e a fileira de nim na calçada, como na foto
     const x = -121.3, h = chao(x, Q.fafidam.z).h; for (let k = -9; k <= 9; k++) { const z = Q.fafidam.z + k * 2.1; if (Math.abs(k) === 1 || k === 0) continue; cons.add(PECA.caixa, '#8fb08c', x, h - 0.1, z, { sx: 0.22, sy: 1.35, sz: 0.4 }); cons.add(PECA.caixa, '#a9c4a2', x, h - 0.1, z + 1.05, { sx: 0.16, sy: 0.5, sz: 1.72 }); cons.add(PECA.caixa, '#a9c4a2', x, h + 1.05, z + 1.05, { sx: 0.2, sy: 0.16, sz: 1.72 }); for (let a = 0; a < 5; a++) for (const y of [0.42, 0.63, 0.84]) cons.add(PECA.caixa, '#e9e6da', x, h + y, z + 0.42 + a * 0.32, { sx: 0.12, sy: 0.13, sz: 0.2, det: true }); } addCaixa(x - 0.15, Q.fafidam.z - 19, x + 0.15, Q.fafidam.z - 2.3); addCaixa(x - 0.15, Q.fafidam.z + 3.2, x + 0.15, Q.fafidam.z + 21); reservar(-143, Q.fafidam.z - 20, x + 0.3, Q.fafidam.z + 21);
     for (let k = -3; k <= 3; k++) nim(cons, -119.4, Q.fafidam.z + k * 6 + 1, r, h); }
-  predio(cons, cena, { ...Q.teatro, ry: 0, w: 26, d: 16, h: 7.5, cor: '#f3f5f5', faixa: '#6d9fd0', nome: ['TEATRO MUNICIPAL'], telha: false });
-  for (const [x, z] of [[47, 266], [50, 279], [88, 268]]) carnauba(cons, x, z, r, chao(x, z).h);
-  predio(cons, cena, { ...Q.delegacia, ry: -Math.PI / 2, w: 18, d: 12, h: 4.4, cor: '#eef0f2', faixa: '#1f2f4a', nome: ['DELEGACIA'], telha: false });
-  predio(cons, cena, { x: -164.5, z: -87.5, ry: Math.PI / 2, w: 18, d: 13, h: 4.6, cor: '#f2ece0', faixa: '#a8322a', nome: ['MERCADO DA CARNE'] });
-  predio(cons, cena, { x: -166, z: -119, ry: Math.PI / 2, w: 14, d: 13, h: 4.4, cor: '#e8f0f2', faixa: '#1f5f8b', nome: ['MERCADO DO PEIXE'] });
-  galpaoDasFrutas(cons, cena, -130, -86, 12.5, 20, r);
-  pracinha(cons, cena, 'PRAÇA DEOCLÉCIO LIMA VERDE', [[-138.5, 103], [-139.5, 76], [-121, 76], [-121, 109], [-136, 110]], r, 5);
-  pracinha(cons, cena, null, [[-119, -227], [-117.5, -182], [-105.5, -182], [-109, -227]], r, 4);
-  { // cemitério: muro branco e cruzes
+  });
+  em([44, 90, 263, 281], () => { predio(cons, cena, { ...Q.teatro, ry: 0, w: 26, d: 16, h: 7.5, cor: '#f3f5f5', faixa: '#6d9fd0', nome: ['TEATRO MUNICIPAL'], telha: false });
+  for (const [x, z] of [[47, 266], [50, 279], [88, 268]]) carnauba(cons, x, z, r, chao(x, z).h); });
+  em([104, 119, 291, 309], () => predio(cons, cena, { ...Q.delegacia, ry: -Math.PI / 2, w: 18, d: 12, h: 4.4, cor: '#eef0f2', faixa: '#1f2f4a', nome: ['DELEGACIA'], telha: false }));
+  em([-173, -155, -127, -78], () => { predio(cons, cena, { x: -164.5, z: -87.5, ry: Math.PI / 2, w: 18, d: 13, h: 4.6, cor: '#f2ece0', faixa: '#a8322a', nome: ['MERCADO DA CARNE'] });
+  predio(cons, cena, { x: -166, z: -119, ry: Math.PI / 2, w: 14, d: 13, h: 4.4, cor: '#e8f0f2', faixa: '#1f5f8b', nome: ['MERCADO DO PEIXE'] }); });
+  em([-137, -119, -97, -75], () => galpaoDasFrutas(cons, cena, -130, -86, 12.5, 20, r));
+  em([-140, -120, 75, 111], () => pracinha(cons, cena, 'PRAÇA DEOCLÉCIO LIMA VERDE', [[-138.5, 103], [-139.5, 76], [-121, 76], [-121, 109], [-136, 110]], r, 5));
+  em([-120, -105, -228, -181], () => pracinha(cons, cena, null, [[-119, -227], [-117.5, -182], [-105.5, -182], [-109, -227]], r, 4));
+  em([-188, -144, 410, 442], () => { // cemitério: muro branco e cruzes
     const { x, z } = Q.cemiterio, h = chao(x, z).h, w = 42, d = 30; reservar(x - w / 2, z - d / 2, x + w / 2, z + d / 2);
     for (const [a, b, sx, sz] of [[0, d / 2, w, 0.3], [-w / 2, 0, 0.3, d], [w / 2, 0, 0.3, d], [-w / 4 - 1.5, -d / 2, w / 2 - 3, 0.3], [w / 4 + 1.5, -d / 2, w / 2 - 3, 0.3]]) { cons.add(PECA.caixa, '#f4f2ea', x + a, h - 0.2, z + b, { sx, sy: 2.4, sz }); addCaixa(x + a - sx / 2, z + b - sz / 2, x + a + sx / 2, z + b + sz / 2); }
     for (const s of [-1, 1]) cons.add(PECA.caixa, '#e9e4d6', x + s * 3, h, z - d / 2, { sx: 0.9, sy: 3.6, sz: 0.9 }); cons.add(PECA.caixa, '#e9e4d6', x, h + 3.4, z - d / 2, { sx: 7.2, sy: 0.6, sz: 0.9 }); cons.add(PECA.caixa, '#3a3a3a', x, h + 4, z - d / 2, { sx: 0.14, sy: 1.4, sz: 0.14 }); cons.add(PECA.caixa, '#3a3a3a', x, h + 4.8, z - d / 2, { sx: 0.8, sy: 0.14, sz: 0.14 });
     letreiro(cena, ['CEMITÉRIO MUNICIPAL'], x, h + 3.7, z - d / 2 - 0.47, Math.PI, 5, 0.45, { fundo: '#e9e4d6', cor: '#333333' });
     for (let i = 0; i < 9; i++) for (let k = 0; k < 5; k++) { if (i === 4) continue; const tx = x - 17 + i * 4.25, tz = z - 10 + k * 5.2; cons.add(PECA.caixa, ['#ffffff', '#dfe6ea', '#d8d2c4', '#bcd4e0'][(i * 3 + k) % 4], tx, h, tz, { sx: 1.2, sy: 0.6 + (i + k) % 3 * 0.15, sz: 2.3 }); cons.add(PECA.caixa, '#f4f4f0', tx, h + 0.6, tz - 0.9, { sx: 0.12, sy: 1.1, sz: 0.12 }); cons.add(PECA.caixa, '#f4f4f0', tx, h + 1.3, tz - 0.9, { sx: 0.6, sy: 0.12, sz: 0.12 }); addCaixa(tx - 0.6, tz - 1.15, tx + 0.6, tz + 1.15); }
-  }
+  });
 }
 export function criarRuasDoCentro(cena, cons) {
   const r = rng(4040); canteiros(cons, r);

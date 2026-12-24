@@ -1,6 +1,7 @@
 // Ruas que o Isaac pediu casa por casa: Av. Cel. Francisco Remígio (da Dom Aureliano até a Dr. Gaspar), Rua Dr. Gaspar de Oliveira
 // e Rua Cel. Clóvis Alexandrino. A ordem, a cor e o tipo de cada fachada seguem as fotos de rua (2024 e 2025).
 // Nada de número de casa nem nome de morador; comércio com nome genérico.
+import { cenaDe, E, em, F, velho } from './esticar.js';
 import { PECA, local } from './construtor.js';
 import { chao, alturaTerreno } from './terreno.js';
 import { addCaixa, addCaixaGirada, reservar, livreGirado, livre } from './colisao.js';
@@ -61,12 +62,18 @@ const ANDA = (t) => t; void ANDA;
 // O: ponto na linha da frente das casas onde u = 0; a rua corre em (ux, uz) e a frente das casas olha para ry
 export function lado(cons, cena, r, { ox, oz, ux, uz, ry }) {
   const fx = Math.sin(ry), fz = Math.cos(ry), at = (u, v = 0) => [ox + ux * u + fx * v, oz + uz * u + fz * v];
+  // com medida antiga: a casa vai inteira para o lugar dela na rua; muro e terreno também crescem com a rua
+  const caixa = (u0, w, d) => { const a = at(u0), b = at(u0 + w, -d); return [Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])]; };
+  const cresce = (u0, w) => { if (!F.on || F.q) return [u0, w]; const a = E(...at(u0)), b = E(...at(u0 + w)), k = Math.min(2.4, Math.max(1, Math.hypot(b[0] - a[0], b[1] - a[1]) / w)) * 0.98; return [u0 + w / 2 - w * k / 2, w * k]; };
   const cabe = (u0, w, d) => { const [x, z] = at(u0 + w / 2, -d / 2); if (!livreGirado(x, z, w, d, ry, 0.02)) return false; const n = Math.ceil(w / 3); for (let i = 0; i <= n; i++) for (const b of [0, -d / 2, -d]) { const [px, pz] = at(u0 + 0.2 + (w - 0.4) * i / n, b); if (distRua(px, pz) < 1.2 || !chao(px, pz).ok) return false; } return true; };
   const A = {
     at,
-    casa(u0, w, o) { const d = o.d || 13; if (!cabe(u0, w, d)) { SOBROU.push([Math.round(at(u0)[0]), Math.round(at(u0)[1]), w]); return null; } const [x, z] = at(u0 + w / 2, -d / 2); return fachada(cons, cena, r, { ...o, x, z, ry, w, d }); },
+    tenta(u0, w, o, faz) { const [, K] = cresce(u0, w), M = u0 + w / 2; for (const k of [K, K * 0.72, K * 0.5, w * 0.8]) { const u = M - k / 2; if (em(caixa(u, k, o.d || 12), () => cabe(u, k, o.d || 12) && (faz(u, k), true), null, true)) return; if (k <= w) break; } SOBROU.push([Math.round(at(u0)[0]), Math.round(at(u0)[1]), w]); },
+    casa(u0, w, o) { const d = o.d || 13; return em(caixa(u0, w, d), () => A.casa_(u0, w, o)); },
+    casa_(u0, w, o) { const d = o.d || 13; if (!cabe(u0, w, d)) { SOBROU.push([Math.round(at(u0)[0]), Math.round(at(u0)[1]), w]); return null; } const [x, z] = at(u0 + w / 2, -d / 2); return fachada(cons, cena, r, { ...o, x, z, ry, w, d }); },
     // muro comprido na calçada; o que tem atrás fica livre (mato e árvore)
-    muro(u0, w, { cor = '#f1efe8', alt = 2.4, prop = 0, verde = 0, d = 12, portao = null, cerca = false } = {}) {
+    muro(u0, w, o = {}) { A.tenta(u0, w, o, (u, k) => { const s = k / w; A.muro_(u, k, { ...o, verde: Math.round((o.verde || 0) * s), portao: o.portao == null ? null : o.portao * s }); }); },
+    muro_(u0, w, { cor = '#f1efe8', alt = 2.4, prop = 0, verde = 0, d = 12, portao = null, cerca = false } = {}) {
       if (!cabe(u0, w, d)) { SOBROU.push([Math.round(at(u0)[0]), Math.round(at(u0)[1]), w]); return; }
       const [x, z] = at(u0 + w / 2, -0.12), [y0, b] = base(x, z, ry, w, 0.3), L = local(cons, x, y0, z, ry), pano = (a, c) => { if (c - a < 0.1) return; L(C, cor, (a + c) / 2, 0, 0, { sx: c - a, sy: b + alt, sz: 0.2 }); mofo(L, (a + c) / 2, b, 0, c - a, 0.2, cor, r); L(C, esc(cor, 0.86), (a + c) / 2, b + alt, 0, { sx: c - a, sy: 0.07, sz: 0.28 }); };
       if (portao === null) pano(-w / 2, w / 2); else { const g = portao - w / 2; pano(-w / 2, g - 2); pano(g + 2, w / 2); L(C, '#3a3f44', g, b, 0, { sx: 4, sy: 0.12, sz: 0.1, mat: 'metal' }); L(C, '#3a3f44', g, b + alt - 0.1, 0, { sx: 4, sy: 0.1, sz: 0.1, mat: 'metal' }); for (let k = -1.9; k < 2; k += 0.22) L(C, '#3a3f44', g + k, b, 0, { sx: 0.05, sy: alt, sz: 0.05, mat: 'metal', det: true }); L(C, '#2a2d30', g, b + 0.1, -0.03, { sx: 3.9, sy: alt * 0.55, sz: 0.04 }); }
@@ -76,13 +83,14 @@ export function lado(cons, cena, r, { ox, oz, ux, uz, ry }) {
       const [cx, cz] = at(u0 + w / 2, -d / 2), g = Math.abs(Math.sin(ry)) > 0.5; addCaixaGirada(x, z, w, 0.3, ry); reservar(cx - (g ? d : w) / 2, cz - (g ? w : d) / 2, cx + (g ? d : w) / 2, cz + (g ? w : d) / 2);
     },
     // terreno vazio com mato (e, se tiver, faixa de propaganda na cerca)
-    vazio(u0, w, { d = 12, faixa = 0 } = {}) {
+    vazio(u0, w, o = {}) { A.tenta(u0, w, o, (u, k) => A.vazio_(u, k, o)); },
+    vazio_(u0, w, { d = 12, faixa = 0 } = {}) {
       if (!cabe(u0, w, d)) { SOBROU.push([Math.round(at(u0)[0]), Math.round(at(u0)[1]), w]); return; }
       const [cx, cz] = at(u0 + w / 2, -d / 2), g = Math.abs(Math.sin(ry)) > 0.5; reservar(cx - (g ? d : w) / 2, cz - (g ? w : d) / 2, cx + (g ? d : w) / 2, cz + (g ? w : d) / 2);
       for (let k = 0; k < w / 3; k++) { const [px, pz] = at(u0 + r() * w, -1 - r() * (d - 2)); moita(cons, px, pz, r); }
       if (faixa) { const [x, z] = at(u0 + w / 2, -0.5), h = chao(x, z).h, L = local(cons, x, h, z, ry), T = [['SUPER OFERTA', 'SÓ ESTE MÊS', '#1f5fae', '#ffffff'], ['PRÊMIOS TODO MÊS', 'CADASTRE-SE', '#f4f1e4', '#e2612a'], ['CONSÓRCIO', 'CARRO E MOTO', '#1d3a7a', '#f4c430']]; for (let k = 0; k < faixa; k++) { const lx = (k + 0.5 - faixa / 2) * w / faixa, t = T[k % 3], [px, pz] = L.pos(lx, 0.08); L(C, '#d9d5c9', lx, 0.5, 0, { sx: w / faixa - 0.3, sy: 2, sz: 0.08 }); letreiro(cena, [t[0], t[1]], px, h + 1.5, pz, ry, w / faixa - 0.5, 1.8, { fundo: t[2], cor: t[3] }); } for (let k = 0; k <= faixa; k++) L(C, '#7b5b3a', (k - faixa / 2) * w / faixa, 0, 0, { sx: 0.12, sy: 2.6, sz: 0.12 }); addCaixaGirada(x, z, w, 0.2, ry); }
     },
-    nims(u0, u1, passo) { for (let u = u0; u <= u1; u += passo) { const [x, z] = at(u, 1.45); if (livre(x - 0.4, z - 0.4, x + 0.4, z + 0.4, 0) && distRua(x, z) > 0.2) nim(cons, x, z, r, chao(x, z).h); } },
+    nims(u0, u1, passo) { passo *= Math.max(1, u1 - u0) / Math.max(1, cresce(u0, Math.max(1, u1 - u0))[1]); for (let u = u0; u <= u1; u += passo) em([at(u, 1.45)[0] - 0.5, at(u, 1.45)[0] + 0.5, at(u, 1.45)[1] - 0.5, at(u, 1.45)[1] + 0.5], () => { const [x, z] = at(u, 1.45); if (livre(x - 0.4, z - 0.4, x + 0.4, z + 0.4, 0) && distRua(x, z) > 0.2) nim(cons, x, z, r, chao(x, z).h); }); },
   };
   return A;
 }
@@ -121,7 +129,7 @@ function remigio(cons, cena, r) {
 
   // lado sul (olham para o norte): u anda para o oeste; frente em z 104,4
   const s = lado(cons, cena, r, { ox: 0, oz: 104.4, ux: 1, uz: 0, ry: S }), k = (...a) => s.casa(...a);
-  if (!igrejaSantoAntonio(cons, cena)) SOBROU.push(['igreja']); largo(cons, cena, -3.6, 7.6, 90, 106, r); { const h = chao(-3, 89.6).h; cons.add(C, '#c4bba8', -0.4, h - 0.45, 98, { sx: 62, sy: 0.5, sz: 17 }); for (const [x, z] of [[27.4, 92.5], [27.4, 98], [27.4, 103.5]]) nim(cons, x, z, r, chao(x, z).h); } if (!dispensario(cons, cena, r, fachada)) SOBROU.push(['dispensario']);
+  em([-37.5, 37, 85.6, 110.4], () => { if (!igrejaSantoAntonio(cons, cena)) SOBROU.push(['igreja']); largo(cons, cena, -3.6, 7.6, 90, 106, r); { const h = chao(-3, 89.6).h; cons.add(C, '#c4bba8', -0.4, h - 0.45, 98, { sx: 62, sy: 0.5, sz: 17 }); for (const [x, z] of [[27.4, 92.5], [27.4, 98], [27.4, 103.5]]) nim(cons, x, z, r, chao(x, z).h); } if (!dispensario(cons, cena, r, fachada)) SOBROU.push(['dispensario']); }, [0, 98]);
   // do outro lado da pista de baixo: casas de telha e o prédio cinza de cobertura de metal
   { const b = lado(cons, cena, r, { ox: 0, oz: 116.4, ux: 1, uz: 0, ry: S }), q = (...a) => b.casa(...a);
     q(-9.6, 9.4, { cor: '#9fd8bd', d: 12, pav: ['pj', 'jj'], teto: 'telha', faixa: '#cfd6cf', altFaixa: 0.8, grade: '#f1f1ee' }); }
@@ -163,8 +171,8 @@ function joaoMaria(cons, cena, r) {
 // (do lado norte fica o muro comprido da Escola Normal)
   s.vazio(-91, 10); s.casa(-80.6, 11, { cor: '#f0efea', pav: ['g-p', 'jj'], teto: 'telha', recuo: true, sacada: [1], faixa: '#5d6673', altFaixa: 2.6 }); s.casa(-69.2, 13, { cor: '#efeeea', pav: ['-pg', 'jjj'], teto: 'telha', faixa: '#5d6673', altFaixa: 2.5 }); s.nims(-79, -57, 11);
   // quarteirão do Hey!: rádio azul e laranja, Hey!, cookies, sobrado verde de grade branca e o boteco na esquina
-  s.casa(-36.6, 5, { cor: '#24346f', pav: ['VV'], platibanda: 1.6, corPlat: '#c9ced2', cor2: '#c9ced2', quadro: '#e2622a', testeira: true, nome: ['RÁDIO', 'UIRAPURÚ'], fundo: '#f2f4f6', letra: '#24346f', altNome: 3.6, hNome: 1.3, wNome: 4.4 });
-  s.casa(-8.2, 5.4, { cor: '#f3e4c6', pav: ['V'], platibanda: 0.9, testeira: true, nome: 'COOKIES', fundo: '#5a3420', letra: '#ffd9a0', altNome: 3.45 }); s.casa(-2.7, 7.4, { cor: '#8f9a84', pav: ['gg', 'bb'], teto: 'telha', recuo: true, sacada: [1], portao: '#f1f1ee', corGrade: '#f4f4f1' }); s.casa(4.8, 7.8, { cor: '#e7b95c', pav: ['GG'], teto: 'telha', testeira: true, nome: 'BOTECO DO MAGÃO', fundo: '#7a2318', letra: '#ffe3a3', altNome: 3.15, hNome: 0.8 }); s.nims(-3.2, -3, 9);
+  em([-38, 13, 344, 360], () => { s.casa(-36.6, 5, { cor: '#24346f', pav: ['VV'], platibanda: 1.6, corPlat: '#c9ced2', cor2: '#c9ced2', quadro: '#e2622a', testeira: true, nome: ['RÁDIO', 'UIRAPURÚ'], fundo: '#f2f4f6', letra: '#24346f', altNome: 3.6, hNome: 1.3, wNome: 4.4 });
+  s.casa(-8.2, 5.4, { cor: '#f3e4c6', pav: ['V'], platibanda: 0.9, testeira: true, nome: 'COOKIES', fundo: '#5a3420', letra: '#ffd9a0', altNome: 3.45 }); s.casa(-2.7, 7.4, { cor: '#8f9a84', pav: ['gg', 'bb'], teto: 'telha', recuo: true, sacada: [1], portao: '#f1f1ee', corGrade: '#f4f4f1' }); s.casa(4.8, 7.8, { cor: '#e7b95c', pav: ['GG'], teto: 'telha', testeira: true, nome: 'BOTECO DO MAGÃO', fundo: '#7a2318', letra: '#ffe3a3', altNome: 3.15, hNome: 0.8 }); s.nims(-3.2, -3, 9); }, [-45, 338]);
   // depois da Sindulfo Chaves: sobrado comprido bege, terreno de mato e a loja de estética de carro; no norte o sobrado cor de barro e o galpão velho
   s.casa(26.8, 17, { cor: '#e6dcc6', pav: ['pggp', 'jjjj'], teto: 'telha', portao: '#eceff0', d: 15 }); s.vazio(44.2, 35, { d: 14 }); s.casa(80, 9.4, { cor: '#e9e6dd', pav: ['GG'], platibanda: 1.3, testeira: true, nome: 'ESTÉTICA DE CARRO', fundo: '#17181c', letra: '#f4c430' });
   n.casa(26.8, 14, { cor: '#b98c6c', pav: ['pgj', 'j-j'], teto: 'telha', portao: '#6b4a34' }); n.casa(44, 18, { cor: '#e4e2dc', pav: ['-G-'], pe: 3.4, teto: 'oitao', queda: 2, telha: '#8d8d88' }); n.vazio(62.4, 27, { d: 14 }); n.nims(28, 40, 6);
@@ -208,7 +216,8 @@ function clovis(cons, cena, r) {
 }
 
 // nas duas entradas da avenida: palmeiras e a placa com o nome da rua
-export function criarRuasReais(cena, cons) {
+export function criarRuasReais(cena, cons) { velho(() => ruas(cenaDe(cena), cons)); }
+function ruas(cena, cons) {
   const r = rng(9092);
   remigio(cons, cena, r); gaspar(cons, cena, r); clovis(cons, cena, r); joaoMaria(cons, cena, r); clovisOeste(cons, cena, r);
   for (const [t, x, z, ry] of [['AV. CEL. FRANCISCO REMÍGIO', -100, 104, Math.PI / 2], ['RUA DR. GASPAR DE OLIVEIRA', 431.5, 106, Math.PI], ['RUA CEL. CLÓVIS ALEXANDRINO', -104, 472, Math.PI / 2], ['RUA JOÃO MARIA DE FREITAS', -53, 331, Math.PI / 2]]) placa(cena, [t], x, z, ry, { w: 3.4, h: 0.5, alt: 2.3, fundo: '#1d3f8a' });

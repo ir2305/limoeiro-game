@@ -1,5 +1,6 @@
 // Junta milhares de peças simples (casas, árvores, postes) em poucas malhas,
 // para o jogo rodar leve. Cada peça leva sua cor nos vértices.
+import { F, T, quanto, comQ } from './esticar.js';
 import * as THREE from 'three';
 import { mergeVertices } from '../lib/jsm/BufferGeometryUtils.js';
 import { Mundo, formasSimples } from './mundo.js';
@@ -56,6 +57,7 @@ export class Construtor {
 
   // Adiciona uma peça: geometria, cor, posição, giro (y, x, z) e escala
   add(geo, cor, x, y, z, o = {}) {
+    if (F.on) [x, z] = T(x, z);
     _e.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ');
     _q.setFromEuler(_e);
     _p.set(x, y, z);
@@ -66,7 +68,7 @@ export class Construtor {
 
   // Adiciona uma geometria já posicionada no mundo
   // det = detalhe pequeno: vai para quadradinhos menores, que só aparecem perto da câmera
-  addPronta(g, cor, x, z, mat = 'padrao', det = false) { this.mundo.anotar(prep(g), null, cor, x, z, mat, det); }
+  addPronta(g, cor, x, z, mat = 'padrao', det = false) { if (F.on) { const q = quanto(x, z); g.translate(q[0], 0, q[1]); x += q[0]; z += q[1]; } this.mundo.anotar(prep(g), null, cor, x, z, mat, det); }
 
   montar(cena, materiais) { return this.mundo.montar(cena, materiais); }
 }
@@ -75,7 +77,8 @@ export class Construtor {
 // lx = para o lado, lz = para a frente (a frente olha para a rua)
 export function local(cons, cx, y0, cz, ry) {
   const c = Math.cos(ry), s = Math.sin(ry);
-  const f = (peca, cor, lx, ly, lz, o = {}) =>
+  const q = F.on ? quanto(cx, cz) : null; // com medida antiga e sem dono: o prédio inteiro anda junto
+  const f = (peca, cor, lx, ly, lz, o = {}) => q ? comQ(q, () => cons.add(peca, cor, cx + lx * c + lz * s, y0 + ly, cz - lx * s + lz * c, { ...o, ry: ry + (o.ry || 0) })) :
     cons.add(peca, cor, cx + lx * c + lz * s, y0 + ly, cz - lx * s + lz * c, { ...o, ry: ry + (o.ry || 0) });
   f.pos = (lx, lz) => [cx + lx * c + lz * s, cz - lx * s + lz * c];
   f.y0 = y0; f.ry = ry;

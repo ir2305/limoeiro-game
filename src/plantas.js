@@ -1,6 +1,8 @@
 // Vegetação: árvore, flamboyant, palmeira-imperial, carnaúba e moita.
 // A copa é feita de "cartões" com desenho de folhas recortadas (como nos jogos): parece folha de verdade,
 // balança no vento e usa bem menos triângulos que as bolas de antes.
+import { F, em } from './esticar.js';
+const solto = (x, z, f) => em([x - 0.5, x + 0.5, z - 0.5, z + 0.5], f); // planta com medida antiga: anda inteira
 import * as THREE from 'three';
 import { rng } from './util.js';
 import { luzDoCeu } from './ambiente.js';
@@ -139,7 +141,7 @@ const FLOR = copa(99, 7, { quadro: 'flor', chato: 0.7, ymin: 0, tam: 1.2, miolo:
 const gastar = (r, n) => { for (let i = 0; i < n; i++) r(); }; // mantém o sorteio do resto da cidade igual
 const de = (l, r) => l[Math.floor(r() * l.length) % l.length];
 
-export function arvoreRedonda(cons, x, z, r, s = 1, h0) {
+export function arvoreRedonda(cons, x, z, r, s = 1, h0) { if (F.on && !F.q) return solto(x, z, () => arvoreRedonda(cons, x, z, r, s, h0));
   const h = h0 ?? chao(x, z).h, tronco = 2.2 * s + r() * 1.2, inc = (r() - 0.5) * 0.12;
   const cor = ['#97ba5e', '#a6c869', '#86aa58'][Math.floor(r() * 3)], raio = (2.2 + r() * 1.4) * s, g = r() * 6.28;
   cons.add(PECA.cilindroFino, '#6b5038', x, h, z, { sx: 0.24 * s, sy: tronco + raio * 0.5, sz: 0.24 * s, rz: inc });
@@ -153,7 +155,7 @@ export function arvoreRedonda(cons, x, z, r, s = 1, h0) {
   sombraRedonda(x, z, raio * 1.1);
 }
 // Nim podado redondo na calçada: tronco escuro que abre em dois e copa cheia, baixa e larga
-export function nim(cons, x, z, r, h) {
+export function nim(cons, x, z, r, h) { if (F.on && !F.q) return solto(x, z, () => nim(cons, x, z, r, h));
   const t = 2 + r() * 0.6, q = 1.55 + r() * 0.75, g = r() * 6.28, cor = ['#7fa84a', '#8db552', '#74a046', '#9cc05c'][Math.floor(r() * 4)];
   cons.add(PECA.cilindroFino, '#4d3a2b', x, h, z, { sx: 0.15, sy: t + 0.4, sz: 0.15, rz: (r() - 0.5) * 0.16 });
   for (const s of [-1, 1]) cons.add(PECA.cilindroFino, '#4d3a2b', x, h + t * 0.72, z, { sx: 0.08, sy: q, sz: 0.08, rx: Math.cos(g) * 0.7 * s, rz: Math.sin(g) * 0.7 * s, det: true });
@@ -162,7 +164,7 @@ export function nim(cons, x, z, r, h) {
   addCaixa(x - 0.2, z - 0.2, x + 0.2, z + 0.2); sombraRedonda(x, z, q);
 }
 // Flamboyant: copa larga e baixa, verde por baixo e coberta de flor vermelha
-export function flamboyant(cons, x, z, r, h0) {
+export function flamboyant(cons, x, z, r, h0) { if (F.on && !F.q) return solto(x, z, () => flamboyant(cons, x, z, r, h0));
   const h = h0 ?? chao(x, z).h, t = 2.6 + r() * 0.8, raio = 3.4 + r() * 1.2, g = r() * 6.28;
   cons.add(PECA.cilindroFino, '#6a5140', x, h, z, { sx: 0.3, sy: t + 1.4, sz: 0.3 });
   for (let i = 0; i < 4; i++) { const a = g + i * 1.57; cons.add(PECA.cilindroFino, '#604838', x, h + t * 0.8, z, { sx: 0.12, sy: raio * 0.7, sz: 0.12, rx: Math.sin(a) * 1.05, rz: Math.cos(a) * 1.05 }); }
@@ -174,7 +176,7 @@ export function flamboyant(cons, x, z, r, h0) {
   sombraRedonda(x, z, raio * 1.2);
 }
 // palmeira-imperial: tronco cinza alto e liso
-export function palmeira(cons, x, z, r, h0) {
+export function palmeira(cons, x, z, r, h0) { if (F.on && !F.q) return solto(x, z, () => palmeira(cons, x, z, r, h0));
   const h = h0 ?? chao(x, z).h, alt = 10 + r() * 3;
   cons.add(PECA.cilindro, '#b9b3a6', x, h, z, { sx: 0.3, sy: alt, sz: 0.3 });
   cons.add(PECA.cilindro, '#c7c0b1', x, h, z, { sx: 0.42, sy: 1, sz: 0.42 });
@@ -186,7 +188,7 @@ export function palmeira(cons, x, z, r, h0) {
 }
 export function coroaDePalmeira(cons, x, y, z, r, L = 3.6) { cons.add(de(PAL, r), '#9cbd62', x, y, z, { sx: L, sy: L, sz: L, ry: r() * 6.28, mat: 'copa' }); }
 // Carnaúba: a palmeira típica do Vale do Jaguaribe
-export function carnauba(cons, x, z, r, h0) {
+export function carnauba(cons, x, z, r, h0) { if (F.on && !F.q) return solto(x, z, () => carnauba(cons, x, z, r, h0));
   const h = h0 ?? chao(x, z).h, alt = 7 + r() * 6, incl = (r() - 0.5) * 0.15;
   cons.add(PECA.cilindroFino, '#8a7760', x, h, z, { sx: 0.2, sy: alt, sz: 0.2, rz: incl });
   cons.add(PECA.cilindroFino, '#6d5c48', x, h, z, { sx: 0.27, sy: 1.6, sz: 0.27, rz: incl });
@@ -195,7 +197,7 @@ export function carnauba(cons, x, z, r, h0) {
   addCaixa(x - 0.3, z - 0.3, x + 0.3, z + 0.3);
   sombraRedonda(x, z, 2.2);
 }
-export function moita(cons, x, z, r) {
+export function moita(cons, x, z, r) { if (F.on && !F.q) return solto(x, z, () => moita(cons, x, z, r));
   const h = chao(x, z).h, s = 0.7 + r() * 0.9, i = Math.floor(r() * 3);
   cons.add(MOI[i % 2], ['#98a55e', '#a9b56e', '#8a9a55'][i], x, h, z, { sx: s * 1.25, sy: s * 1.15, sz: s * 1.1, ry: x * 7.3 + z, mat: 'copa' });
 }
@@ -204,37 +206,37 @@ export const FOLHAGEM = MOI; // para vasos e canteiros
 
 // ---------- plantas do sertão (Parte 36) ----------
 // Juazeiro: copa larga, fechada e verde-escura o ano todo, quase encostando no chão
-export function juazeiro(cons, x, z, r, s = 1) {
+export function juazeiro(cons, x, z, r, s = 1) { if (F.on && !F.q) return solto(x, z, () => juazeiro(cons, x, z, r, s));
   const h = chao(x, z).h, q = (2.9 + r() * 1.3) * s, t = 1.7 + r() * 0.6, g = r() * 6.28, cor = ['#6f9a46', '#668f42', '#7aa34e'][Math.floor(r() * 3)];
   cons.add(PECA.cilindroFino, '#5d4a38', x, h, z, { sx: 0.3 * s, sy: t + q * 0.4, sz: 0.3 * s, rz: (r() - 0.5) * 0.2 }); cons.add(PECA.cilindroFino, '#5d4a38', x, h + t * 0.6, z, { sx: 0.16, sy: q * 0.8, sz: 0.16, rx: 0.7, ry: g });
   cons.add(de(ARV, r), cor, x, h + t + q * 0.42, z, { sx: q * 1.25, sy: q * 0.82, sz: q * 1.2, ry: g, mat: 'copa' }); addCaixa(x - 0.4, z - 0.4, x + 0.4, z + 0.4); sombraRedonda(x, z, q * 1.2);
 }
 // Algaroba: dois ou três troncos tortos e copa rala, achatada, verde-amarelada
-export function algaroba(cons, x, z, r) {
+export function algaroba(cons, x, z, r) { if (F.on && !F.q) return solto(x, z, () => algaroba(cons, x, z, r));
   const h = chao(x, z).h, q = 2.4 + r() * 1.2, t = 2 + r() * 0.8, g = r() * 6.28; for (let i = 0; i < 3; i++) { const a = g + i * 2.1; cons.add(PECA.cilindroFino, '#6b5846', x, h - 0.1, z, { sx: 0.13, sy: t + 1, sz: 0.13, rx: Math.sin(a) * 0.38, rz: Math.cos(a) * 0.38, det: i === 2 }); }
   cons.add(de(FLA, r), r() < 0.5 ? '#a9ad62' : '#9aa75c', x, h + t + 0.7, z, { sx: q * 1.15, sy: q * 0.9, sz: q * 1.05, ry: g, mat: 'copa' }); addCaixa(x - 0.25, z - 0.25, x + 0.25, z + 0.25); sombraRedonda(x, z, q);
 }
 // Jurema e marmeleiro: arbusto alto de galho cinza saindo do chão
-export function jurema(cons, x, z, r) {
+export function jurema(cons, x, z, r) { if (F.on && !F.q) return solto(x, z, () => jurema(cons, x, z, r));
   const h = chao(x, z).h, s = 1.2 + r() * 0.9, g = r() * 6.28; for (let i = 0; i < 4; i++) { const a = g + i * 1.57; cons.add(PECA.cilindroFino, '#81715f', x, h - 0.1, z, { sx: 0.05, sy: s * 0.95, sz: 0.05, rx: Math.sin(a) * 0.5, rz: Math.cos(a) * 0.5, det: i > 1 }); }
   cons.add(MOI[Math.floor(r() * 2)], ['#8f9650', '#a39f5a', '#7f8d48', '#b0a267'][Math.floor(r() * 4)], x, h + s * 0.45, z, { sx: s * 1.35, sy: s * 1.35, sz: s * 1.25, ry: g, mat: 'copa' });
 }
 // Mandacaru: coluna de gomos com braços que sobem
-export function mandacaru(cons, x, z, r, s = 1, vaso = false) {
+export function mandacaru(cons, x, z, r, s = 1, vaso = false) { if (F.on && !F.q) return solto(x, z, () => mandacaru(cons, x, z, r, s, vaso));
   const h = chao(x, z).h, a0 = (2.6 + r() * 1.6) * s, cor = r() < 0.5 ? '#5f8450' : '#6b8f58', g = r() * 6.28; if (vaso) cons.add(PECA.tambor, '#b5613c', x, h, z, { sx: 0.32, sy: 0.4, sz: 0.32 });
   cons.add(PECA.oito, cor, x, h, z, { sx: 0.17 * s, sy: a0, sz: 0.17 * s, ry: g }); const n = 2 + Math.floor(r() * 3);
   for (let i = 0; i < n; i++) { const a = g + i * 6.28 / n, y = a0 * (0.3 + r() * 0.25), d = (0.38 + r() * 0.15) * s, bx = x + Math.cos(a) * d, bz = z + Math.sin(a) * d; cons.add(PECA.caixa, cor, x + Math.cos(a) * d / 2, h + y, z + Math.sin(a) * d / 2, { sx: d, sy: 0.17 * s, sz: 0.17 * s, ry: -a }); cons.add(PECA.oito, cor, bx, h + y, bz, { sx: 0.12 * s, sy: a0 * (0.35 + r() * 0.3), sz: 0.12 * s, ry: a }); }
   addCaixa(x - 0.25 * s, z - 0.25 * s, x + 0.25 * s, z + 0.25 * s);
 }
 // Palma forrageira: raquetes verdes, uma saindo da outra
-export function palma(cons, x, z, r) {
+export function palma(cons, x, z, r) { if (F.on && !F.q) return solto(x, z, () => palma(cons, x, z, r));
   for (let k = 0; k < 3; k++) { const px = x + (r() - 0.5) * 2.4, pz = z + (r() - 0.5) * 2.4, h = chao(px, pz).h, g = r() * 6.28; let y = h - 0.05; for (let i = 0; i < 3; i++) { const q = 0.34 - i * 0.05; cons.add(PECA.bola, ['#7f9f5a', '#8aab62', '#769653'][i], px + (r() - 0.5) * 0.3 * i, y + q, pz + (r() - 0.5) * 0.3 * i, { sx: q, sy: q * 1.35, sz: 0.07, ry: g + i * 0.9, rz: (r() - 0.5) * 0.7 }); y += q * 1.6; } }
 }
-export function coqueiro(cons, x, z, r) {
+export function coqueiro(cons, x, z, r) { if (F.on && !F.q) return solto(x, z, () => coqueiro(cons, x, z, r));
   const h = chao(x, z).h, a = 7 + r() * 3.5, inc = (r() - 0.5) * 0.34; cons.add(PECA.cilindroFino, '#94846e', x, h, z, { sx: 0.17, sy: a, sz: 0.17, rz: inc }); cons.add(PECA.cilindroFino, '#7d6d58', x, h, z, { sx: 0.27, sy: 0.8, sz: 0.27, rz: inc });
   const tx = x - Math.sin(inc) * a, ty = h + Math.cos(inc) * a; coroaDePalmeira(cons, tx, ty, z, r, 3.3); for (let i = 0; i < 3; i++) cons.add(PECA.bola, '#86924a', tx + Math.cos(i * 2.1) * 0.28, ty - 0.35, z + Math.sin(i * 2.1) * 0.28, { sx: 0.16, sy: 0.19, sz: 0.16, det: true }); addCaixa(x - 0.25, z - 0.25, x + 0.25, z + 0.25); sombraRedonda(x, z, 2.3);
 }
-export function bananeira(cons, x, z, r) {
+export function bananeira(cons, x, z, r) { if (F.on && !F.q) return solto(x, z, () => bananeira(cons, x, z, r));
   for (let k = 0; k < 3; k++) { const px = x + (r() - 0.5) * 1.7, pz = z + (r() - 0.5) * 1.7, h = chao(px, pz).h, a = 1.5 + r() * 0.9; cons.add(PECA.cilindroFino, '#8d9a5a', px, h, pz, { sx: 0.13, sy: a, sz: 0.13 }); cons.add(de(PAL, r), '#a7cf62', px, h + a, pz, { sx: 1.5, sy: 1.9, sz: 1.5, ry: r() * 6.28, mat: 'copa' }); } sombraRedonda(x, z, 1.5);
 }
 // Aguapé: folhas redondas boiando e umas flores lilás

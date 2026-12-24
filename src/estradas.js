@@ -1,38 +1,43 @@
 // Ruas, avenidas e estradas de terra do mapa grande
 import * as THREE from 'three';
 import { luzDoCeu } from './ambiente.js';
-import { chao, alturaTerreno, BARRAGEM, CE265, ROTATORIA, zCE265, rioX, MUNDO, ZCA, X } from './terreno.js';
+import { chao, alturaTerreno, CE265, ROTATORIA, MUNDO, ZCA, X, PONTES } from './terreno.js';
+import { E, F, fora, linha, ruasVelhas } from './esticar.js';
 
-const RB = BARRAGEM.x; // x da barragem
-const R = ROTATORIA;
+// ATENÇÃO: os pontos das ruas abaixo são do mapa antigo (metade do tamanho). Logo depois da lista eles são esticados (esticar.js).
+// Ponto já com a medida nova: marque a lista com novo() (Cidade Alta e CE-265).
+const novo = (p) => { p.novo = true; return p; };
+const rioV = (z) => 760 - 0.3 * z + 12 * Math.sin(z / 130) + 6 * Math.sin(z / 47), BZ = 560, RB = rioV(BZ), LESTE = 1100; // barragem e fim do mapa, no mapa antigo
+const R = { x: -238, z: 843, r: ROTATORIA.r };
 const naRot = (ang) => [R.x + Math.cos(ang) * R.r, R.z + Math.sin(ang) * R.r]; // ponto na borda da rotatória
-const bj = (z, d = 95) => [Math.round(rioX(z) + d), z]; // margem leste do Jaguaribe
+const bj = (z, d = 95) => [Math.round(rioV(z) + d), z]; // margem leste do Jaguaribe
 
 // Cidade Alta: pontos [px do mapa, metros ao sul (+) ou norte (-) da CE-265]. As quadras seguem o OpenStreetMap
-const ca = (...p) => p.map(([px, d]) => [X(px), ZCA + d]);
+const ca = (...p) => novo(p.map(([px, d]) => [X(px), ZCA + d]));
 const FID = 23, MJ = 69, RT = 114, RN = 159, VF = 205; // níveis: Manoel Fidélis, Maria José, Rosa Tereza, Raimundo Nonato, Valdeci
 
 // tipo: avenida (asfalto com faixa), rua (asfalto com calçada), terra, calcamento.
 // principal: true = caminho que o povo mais usa (traçado vermelho dos prints do Isaac): mais largo e bem acabado
 // Av. do Contorno: dá a volta na cidade toda (Socorro, Pitombeira, Populares, João XXIII, Bom Nome), como no mapa
-export const CONTORNO = [[-252, 940], [-144, 950], [100, 957], [290, 942], [420, 835], [492, 690], [526, 560], [533, 470], [535, 300], [560, 60], [560, -150], [545, -320], [470, -480], [330, -590], [150, -640], [-45, -645]];
+const CONTORNO0 = [[-252, 940], [-144, 950], [100, 957], [290, 942], [420, 835], [492, 690], [526, 560], [533, 470], [535, 300], [560, 60], [560, -150], [545, -320], [470, -480], [330, -590], [150, -640], [-45, -645]];
+export const CONTORNO = linha(CONTORNO0);
 export const ESTRADAS = [
   // ---------- CE-265: vem da Cidade Alta, desce a curva suave, ponte do Banabuiú, ponte do riacho e rotatória ----------
-  { nome: 'CE-265', tipo: 'avenida', w: 12, principal: true, pts: CE265 },
+  { nome: 'CE-265', tipo: 'avenida', w: 12, principal: true, pts: novo([...CE265]) },
   // rotatória na entrada do Centro
-  { nome: 'Rotatória', tipo: 'avenida', w: 9, anel: { x: R.x, z: R.z, r: R.r } },
+  { nome: 'Rotatória', tipo: 'avenida', w: 9, anel: { x: ROTATORIA.x, z: ROTATORIA.z, r: R.r } },
   // ---------- CE-377: sai da rotatória para o sul ----------
   { nome: 'CE-377', tipo: 'avenida', w: 12, pts: [naRot(Math.PI / 2), [-252, 940], [-262, 1050], [-255, 1250]] },
   // ---------- Av. do Contorno: contorna o Centro pelo leste e pelo norte ----------
   { nome: 'Av. do Contorno', tipo: 'avenida', w: 11, principal: true,
-    pts: CONTORNO },
+    pts: CONTORNO0 },
   // ---------- leste: avenida até a ponte do Jaguaribe ----------
-  { nome: 'Estrada do Jaguaribe', tipo: 'avenida', w: 12, principal: true, pts: [[235, 40], [560, 40], [MUNDO.x1, 40]] },
+  { nome: 'Estrada do Jaguaribe', tipo: 'avenida', w: 12, principal: true, pts: [[235, 40], [560, 40], [LESTE, 40]] },
   // Estrada da Barragem das Pedrinhas: sai da Av. do Contorno e desce até a passagem molhada
-  { nome: 'Estrada das Pedrinhas', tipo: 'rua', w: 9, principal: true, pts: [[553, 128], [596, 190], [604, 300], [566, 440], [RB - 52, BARRAGEM.z]] },
-  { tipo: 'calcamento', w: 8, pts: [[RB - 52, BARRAGEM.z], [RB + 52, BARRAGEM.z]] },
+  { nome: 'Estrada das Pedrinhas', tipo: 'rua', w: 9, principal: true, pts: [[553, 128], [596, 190], [604, 300], [566, 440], [RB - 52, BZ]] },
+  { tipo: 'calcamento', w: 8, pts: [[RB - 52, BZ], [RB + 52, BZ]] },
   // do outro lado do Jaguaribe: estrada de terra pela margem até a ponte (dá para voltar por ela)
-  { tipo: 'terra', w: 7, pts: [[RB + 52, BARRAGEM.z], bj(450), bj(300), bj(150), bj(40)] },
+  { tipo: 'terra', w: 7, pts: [[RB + 52, BZ], bj(450), bj(300), bj(150), bj(40)] },
   { tipo: 'terra', w: 7, pts: [bj(40), bj(-300), bj(-700)] },
 
   // ---------- CENTRO: as ruas de verdade (forma, nome e mão tirados do OpenStreetMap, © colaboradores do OpenStreetMap) ----------
@@ -88,7 +93,7 @@ export const ESTRADAS = [
   { nome: 'Rua Raimundo Felipe Neto', tipo: 'rua', w: 8, pts: [[-165, -341], [-98.3, -340], [103, -338], [203, -345]] },
   { nome: 'Rua Padre Custódio', tipo: 'rua', w: 8, pts: [[-98, -204], [-46.7, -224], [25, -247.6], [105, -270.5]] },
   // rua de pedra tosca na frente da rodoviária (sai em frente à Hey! Burguer e dá a volta até a Cel. Antônio Joaquim)
-  { tipo: 'calcamento', w: 7.6, pts: [[-20, 334.1], [-20, 318], [-20, 293], [-21.3, 288.4], [-25, 286], [-31, 285.6], [-45, 285.6]] },
+  { tipo: 'calcamento', w: 7.6, presa: [-45, 338], pts: [[-20, 334.1], [-20, 318], [-20, 293], [-21.3, 288.4], [-25, 286], [-31, 285.6], [-45, 285.6]] },
   { tipo: 'terra', w: 6, pts: ca([16, -33], [132, -33]) }, // travessa atrás do largo da caixa d'água
 
   // ---------- João XXIII e Monsenhor Otávio (leste do Centro) ----------
@@ -200,7 +205,7 @@ export const ESTRADAS = [
   // ---------- Sítio Ilha: a Estrada da Várzea (terra) sai da CE-265 logo depois da ponte (lado esquerdo),
   // atravessa a várzea e o riacho (pontezinha) e chega na Ilha, que fica colada no Centro (a pontezinha passa sobre o riacho) ----------
   { nome: 'Estrada da Várzea', tipo: 'terra', w: 7, principal: true,
-    pts: [[-740, Math.round(zCE265(-740))], [-712, 740], [-640, 610], [-578, 530], [-560, 440], [-545, 365], [-480, 230], [-450, 90], [-420, 0], [-340, -60], [-275, -105], [-249, -108]] },
+    pts: [[-740, 852], [-712, 740], [-640, 610], [-578, 530], [-560, 440], [-545, 365], [-480, 230], [-450, 90], [-420, 0], [-340, -60], [-275, -105], [-249, -108]] },
   { tipo: 'terra', w: 6, pts: [[-420, 0], [-520, 30]] },
   { tipo: 'terra', w: 6, pts: [[-340, -60], [-330, 120], [-465, 165]] },
 ];
@@ -211,13 +216,25 @@ export const ESTRADAS_FORA = [
   { tipo: 'avenida', w: 12, pts: [[-2325, 880], [-2240, 1022], [-2195, 1200], [-2230, 1500]] },
   { tipo: 'avenida', w: 12, pts: [[-45, -750], [-55, -950], [-80, -1130]] },
   { tipo: 'avenida', w: 12, pts: [[-255, 1250], [-240, 1450], [-210, 1630]] },
-  { tipo: 'avenida', w: 12, pts: [[MUNDO.x1, 40], [1300, 45], [1480, 60]] },
+  { tipo: 'avenida', w: 12, pts: [[LESTE, 40], [1300, 45], [1480, 60]] },
   { tipo: 'terra', w: 7, pts: [bj(-700), bj(-900), bj(-1130)] },
-  { tipo: 'terra', w: 6, pts: [[X(1110), 1250], [X(1060), 1420], [X(1010), 1630]] },
+  { tipo: 'terra', w: 6, pts: novo([[X(1110), ZCA + 300], [X(1060), ZCA + 470], [X(1010), ZCA + 680]]) },
 ];
 
 // pátios de pedra tosca (só desenho)
-const PATIOS = [{ w: 13.5, pts: [[-31.4, 304], [-31.4, 333.5]] }, { w: 6, pts: [[-13.4, 289], [-13.4, 326]] }];
+const PATIOS = [{ w: 13.5, presa: [-45, 338], pts: [[-31.4, 304], [-31.4, 333.5]] }, { w: 6, presa: [-45, 338], pts: [[-13.4, 289], [-13.4, 326]] }];
+
+// ---------- do mapa antigo para o tamanho de verdade ----------
+const VELHAS = [], estica = (e) => {
+  e.v0 = e.pts?.novo ? [-2000, 950] : e.pts?.[0] || [R.x, R.z]; if (!e.pts || e.pts.novo) return;
+  const w = e.w + (e.principal && e.tipo !== 'terra' ? 1 : 0); if (!e.presa) for (let i = 1; i < e.pts.length; i++) VELHAS.push({ ax: e.pts[i - 1][0], az: e.pts[i - 1][1], bx: e.pts[i][0], bz: e.pts[i][1], w });
+  if (e.presa) { const [a, b] = E(...e.presa), dx = a - e.presa[0], dz = b - e.presa[1]; e.pts = e.pts.map(([x, z]) => [x + dx, z + dz]); return; }
+  e.pts = linha(e.pts, 0.35, (x, z) => (Math.hypot(x - R.x, z - R.z) <= R.r + 1.5 ? [ROTATORIA.x + x - R.x, ROTATORIA.z + z - R.z] : E(x, z)));
+};
+for (const l of [ESTRADAS, ESTRADAS_FORA, PATIOS]) l.forEach(estica);
+// as duas pontas da pontezinha da Ilha encostam na ponte (ela não estica)
+{ const p = PONTES[3], [a, b] = E(-227, -108), [c, d] = E(-249, -108); for (const e of ESTRADAS) { const u = e.pts?.[e.pts.length - 1]; if (!u) continue; if (Math.hypot(u[0] - a, u[1] - b) < 1) e.pts.push([p.x + 10.5, p.z]); else if (Math.hypot(u[0] - c, u[1] - d) < 1) e.pts.push([p.x - 10.5, p.z]); } }
+ruasVelhas(VELHAS);
 
 // Transforma o anel em pontos
 for (const e of ESTRADAS) {
@@ -259,10 +276,11 @@ for (const t of TRECHOS) {
 }
 const VAZIO = [];
 // trechos que passam a até ~50 m de (x, z)
-export function trechosPerto(x, z) { return grade.get(Math.floor(x / CEL) * 100003 + Math.floor(z / CEL)) || VAZIO; }
+export function trechosPerto(x, z) { if (F.on) return fora(trechosPerto, x, z); return grade.get(Math.floor(x / CEL) * 100003 + Math.floor(z / CEL)) || VAZIO; }
 
 // distância até a beira da rua mais próxima (999 = nenhuma rua a menos de ~50 m)
 export function distRua(x, z) {
+  if (F.on) return fora(distRua, x, z);
   let melhor = 999;
   for (const t of trechosPerto(x, z)) {
     const u = Math.max(0, Math.min(1, ((x - t.ax) * t.dx + (z - t.az) * t.dz) / t.L2));
@@ -274,6 +292,7 @@ export function distRua(x, z) {
 
 // algum trecho de outra estrada a menos de (w/2 + folga) deste ponto? (cruzamentos)
 export function pertoDeOutra(x, z, e, folga = 4) {
+  if (F.on) return fora(pertoDeOutra, x, z, e, folga);
   for (const t of trechosPerto(x, z)) {
     if (t.e === e) continue;
     const u = Math.max(0, Math.min(1, ((x - t.ax) * t.dx + (z - t.az) * t.dz) / t.L2));
@@ -386,7 +405,7 @@ function malha(pos, cor, uv, offset, mapa, rugosidade = 0.9) {
 
 // rua de bairro em Limoeiro é de paralelepípedo (visto nas fotos da Pitombeira, João XXIII, Bom Nome, Roçado e Boa Fé);
 // no Centro só as de asfalto que aparecem no mapa como principais ou as que têm mão marcada
-export const dePedra = (e) => e.tipo === 'rua' && !e.asfalto && !e.principal && !e.mao && !(Math.abs(e.pts[0][0]) < 236 && e.pts[0][1] > -285 && e.pts[0][1] < 260 && e.nome);
+export const dePedra = (e) => e.tipo === 'rua' && !e.asfalto && !e.principal && !e.mao && !(Math.abs(e.v0[0]) < 236 && e.v0[1] > -285 && e.v0[1] < 260 && e.nome);
 function texturaParalelepipedo() { // pedras cinza-claras em fileira, juntas de areia, algumas falhadas
   const n = 512, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d');
   let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;

@@ -1,5 +1,6 @@
 // Comércio de verdade como ponto de referência: cada loja fica na rua, no lado e na ordem em que está hoje.
 // O mapa do jogo é menor que a cidade, então as lojas vizinhas se apertam sem trocar de ordem.
+import { E, Ez } from './esticar.js';
 import { ESTRADAS, distRua, pertoDeOutra } from './estradas.js';
 import { chao } from './terreno.js';
 import { livreGirado, livre } from './colisao.js';
@@ -29,7 +30,7 @@ export function criarComercio(cena, cons) {
   const r = rng(2212), filas = new Map();
   for (const c of [...COMERCIO].sort((a, b) => !!b[10].pos - !!a[10].pos)) { // quem tem lugar marcado (esquina da Matriz) entra primeiro
    
-    let [rua, lado, x, z, nome, cor, fundo, letra, vaos, w, ex] = c; const p = perto(rua === '*' ? '*' : RUAS[rua], ...(ex.pos || [x, z])); if (!p) { FORA.push(nome[0]); continue; }
+    let [rua, lado, x, z, nome, cor, fundo, letra, vaos, w, ex] = c; [x, z] = E(x, z); w *= 1.12; const p = perto(rua === '*' ? '*' : RUAS[rua], ...(ex.pos ? E(...ex.pos) : [x, z])); if (!p) { FORA.push(nome[0]); continue; }
     if (lado === '?') { const q = naRua(p.e, Math.max(0.1, p.u - 0.1)), nx = -q.dz, nz = q.dx, s = (x - q.x) * nx + (z - q.z) * nz < 0 ? -1 : 1; lado = Math.abs(nx) > Math.abs(nz) ? (nx * s < 0 ? 'O' : 'L') : (nz * s < 0 ? 'N' : 'S'); }
     const k = lado + ESTRADAS.indexOf(p.e); if (!filas.has(k)) filas.set(k, []);
     filas.get(k).push({ e: p.e, u: p.u, lado, nome, w, o: { cor, fundo, letra, ex, vaos } });
@@ -38,7 +39,7 @@ export function criarComercio(cena, cons) {
     F.sort((a, b) => a.u - b.u);
     // aperta sem trocar a ordem, andando o mínimo possível (média dos grupos que se encostam)
     let s = 0; const G = []; for (const q of F) { q.s = s + q.w / 2; s += q.w + 0.12; G.push({ m: q.u - q.s, n: 1 }); while (G.length > 1 && G[G.length - 2].m > G[G.length - 1].m) { const b = G.pop(), a = G.pop(); G.push({ m: (a.m * a.n + b.m * b.n) / (a.n + b.n), n: a.n + b.n }); } }
-    let i = 0; for (const g of G) for (let k = 0; k < g.n; k++) { const q = F[i++]; q.v = q.o.ex.em !== undefined ? perto(q.e.nome, -30, q.o.ex.em).u : g.m + q.s; }
+    let i = 0; for (const g of G) for (let k = 0; k < g.n; k++) { const q = F[i++]; q.v = q.o.ex.em !== undefined ? perto(q.e.nome, -30, Ez(q.o.ex.em)).u : g.m + q.s; }
     // os mais conhecidos escolhem o lugar primeiro; ninguém passa na frente do vizinho
     for (const q of [...F].sort((a, b) => (b.o.ex.prio || 0) - (a.o.ex.prio || 0))) {
       const eu = F.indexOf(q); let ok = null, W = q.w, D = q.o.ex.d || 13, min = -1e9, max = 1e9;

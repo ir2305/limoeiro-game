@@ -1,6 +1,7 @@
 // Gangues de bairro (nomes inventados, nada de facção de verdade): turmas nos cantos, briga por área, parceiros que
 // andam com você e a tomada de bairro em três ondas. O jogador começa na da Cidade Alta e pode trocar na base.
 // Cada membro é um "agente" de pedestres com estado 'gangue': o movimento e a cabeça dele moram aqui (q.vive).
+import { E } from './esticar.js';
 import * as THREE from 'three';
 import { chao, X as PX, ZCA } from './terreno.js';
 import { bate } from './colisao.js';
@@ -15,9 +16,9 @@ export const GANGUES = {
 };
 // cantos onde a turma fica (o primeiro é a base)
 export const AREAS = {
-  alta: { nome: 'Cidade Alta', cx: PX(420), cz: ZCA + 70, raio: 330, cantos: [[PX(515) - 40, ZCA + 47], [PX(209), ZCA + 60], [PX(860), ZCA + 70]] },
-  bomnome: { nome: 'Bom Nome', cx: 420, cz: -345, raio: 170, cantos: [[430, -331], [380, -272], [418, -429]] },
-  rocado: { nome: 'Luís Alves (Roçado)', cx: -65, cz: -500, raio: 160, cantos: [[-60, -495], [-110, -430], [-70, -590]] },
+  alta: { nome: 'Cidade Alta', cx: PX(420), cz: ZCA + 70, raio: 560, cantos: [[PX(515) - 40, ZCA + 47], [PX(209), ZCA + 60], [PX(860), ZCA + 70]] },
+  bomnome: { nome: 'Bom Nome', cx: E(420, -345)[0], cz: E(420, -345)[1], raio: 360, cantos: [E(430, -331), E(380, -272), E(418, -429)] },
+  rocado: { nome: 'Luís Alves (Roçado)', cx: E(-65, -500)[0], cz: E(-65, -500)[1], raio: 340, cantos: [E(-60, -495), E(-110, -430), E(-70, -590)] },
 };
 // acha a beira de rua livre mais perto do ponto marcado
 for (const a of Object.values(AREAS)) a.cantos = a.cantos.map(([x, z]) => ({ x, z }));

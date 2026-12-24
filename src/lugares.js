@@ -1,6 +1,7 @@
 // Lugares de Limoeiro feitos a partir das fotos do Isaac e do Google Maps (22/12): rodoviária e o que tem em volta,
 // Hey! Burguer, Escola Normal, travessa a pé e Praça do Xadrez (Matriz), caixa d'água, Bar do Genival, casa da tia,
 // praça, posto de saúde, igreja, posto de gasolina e abatedouro da Cidade Alta.
+import { cenaDe, em, Ex, linha, velho } from './esticar.js';
 import { PECA, local } from './construtor.js';
 import * as T0 from './terreno.js';
 import * as C0 from './colisao.js';
@@ -35,11 +36,11 @@ const HEY0 = { x: 53.6, z: 320 };
 export const HEY = { x: GX - HEY0.z, z: GZ + HEY0.x };
 export const XADREZ = { x: 65.5, z: 8.5 };
 // a travessa sai em frente à praça, do outro lado da avenida, e desce em curva entre as casas até a Cel. Antônio Joaquim
-export const TRAVESSA = [[-54.5, -4], [-62, -7], [-71, -13], [-80, -22], [-91, -33.5], [-104, -47]];
+export const TRAVESSA = linha([[-54.5, -4], [-62, -7], [-71, -13], [-80, -22], [-91, -33.5], [-104, -47]]);
 export const CAIXA_DAGUA = { x: X(74), z: ZCA - 21 };
 export const PRACA_CA = { x: X(515) - 23, z: ZCA + 43 };
 export const IGREJA_CA = { x: X(513) - 31, z: ZCA + 136.5 };
-export const ABATEDOURO = { x: -1018, z: 994 };
+export const ABATEDOURO = { x: Ex(-1018, 994), z: ZCA + 44 };
 export const POSTO = { x: X(518) + 28, z: ZCA - 28.5 };
 
 const VID = '#26384a', FERRO = '#2b2b2b', CIM = '#c9c3b6';
@@ -470,7 +471,12 @@ function abatedouro(cons, cena, r) {
 
 export function criarLugares(cena, cons) {
   const r = rng(2212);
-  girado(cons, (g) => { rodoviaria(g, cena, r); heyBurguer(g, cena, r); escolaNormal(g, cena, r); });
-  travessa(cons, cena); pracaXadrez(cons, cena, r); comercioDaMatriz(cons, cena, r);
+  travessa(cons, cena);
+  velho(() => {
+    const c = cenaDe(cena), SO = [-45, 338]; // esquina da João Maria de Freitas com a Cel. Antônio Joaquim: prende a rodoviária e o Hey!
+    em([-41, 15, 256, 334], () => girado(cons, (g) => rodoviaria(g, c, r)), SO); em([-32.5, -4.5, 338, 368], () => girado(cons, (g) => heyBurguer(g, c, r)), SO);
+    em([-106, -51, 259, 334], () => girado(cons, (g) => escolaNormal(g, c, r)), [-113, 338]);
+    em([45, 83, 0, 17], () => pracaXadrez(cons, c, r), [38.5, 20]); em([-82, -53, -48, 12], () => comercioDaMatriz(cons, c, r), [0, 0]);
+  });
   caixaDagua(cons, cena, r); pracaCA(cons, cena, r); igrejaCA(cons, cena, r); posto(cons, cena, r); abatedouro(cons, cena, r);
 }

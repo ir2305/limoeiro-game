@@ -1,4 +1,6 @@
 // Limoeiro do Norte — Parte 1 (mapa) + Parte 2 (veículos e gráficos novos)
+import { cenaDe, N, velho } from './esticar.js';
+import { mudarLugares } from './lugaresnovos.js';
 import * as THREE from 'three';
 import { criarTerreno, chao, definirPiso, foraDoMundo, MUNDO } from './terreno.js';
 import { criarEstradas, alturaPiso } from './estradas.js';
@@ -177,7 +179,7 @@ async function iniciar(salvo) {
   for (const k of ['padrao', 'telha', 'tijolo']) luzDoCeu(materiais[k]);
 
   status('Erguendo a Catedral e a Praça da Matriz...'); await pausa();
-  const atualizarRelogio = criarCentro(cena, cons);
+  const atualizarRelogio = velho(() => criarCentro(cenaDe(cena), cons));
   criarMarcos(cena, cons);
   criarLugares2(cena, cons); criarLugares3(cena, cons); criarLugares4(cena, cons); criarLugares5(cena, cons); criarEvaristo(cena, cons);
   criarLugares(cena, cons);
@@ -186,13 +188,14 @@ async function iniciar(salvo) {
   criarRuasReais(cena, cons);
   criarCidadeAlta(cena, cons);
   criarPrediosDoCentro(cena, cons);
+  mudarLugares();
   criarComercio(cena, cons);
   criarQuadras(cena, cons);
   criarRelevo(cons);
   const atualizarRio = criarRio(cena, cons, tex);
 
   status('Construindo as casas dos bairros...'); await pausa();
-  criarBairros(cena, cons);
+  criarBairros(cena, cons, gfx.celular && gfx.qualidade === 'leve');
   enfeitarCidadeAlta(cons); criarSertao(cons);
   criarPostesEFios(cena, cons);
   criarPlacasDeRua(cena, cons);
@@ -224,8 +227,8 @@ async function iniciar(salvo) {
   const objetos = criarObjetos(cena);
   const particulas = criarParticulas(cena);
   // bicicletas e motos encostadas nas casas e lojas (de verdade: dá para pegar)
-  vaga('bicicleta', '#d62828', -49.5, 5, Math.PI / 2); vaga('bicicleta', '#2a9d8f', -49.8, 2.6, Math.PI / 2 + 0.1); vaga('bicicleta', '#f4a261', -76, -91, Math.PI / 2);
-  vaga('ambulancia', '#f4f4f2', -66, -350.5, Math.PI / 2); // a do hospital
+  vaga('bicicleta', '#d62828', -49.5, 5, Math.PI / 2); vaga('bicicleta', '#2a9d8f', -49.8, 2.6, Math.PI / 2 + 0.1); vaga('bicicleta', '#f4a261', ...N(-76, -91), Math.PI / 2);
+  vaga('ambulancia', '#f4f4f2', ...N(-66, -350.5), Math.PI / 2); // a do hospital
   const cuidarVagas = criarVagas(veiculos, (t, c, x, z, a) => { const v = new Veiculo(t, c, x, z, a); if (t === 'ambulancia') vestirAmbulancia(v); return v; }, cena), marcas = criarMarcasDePneu(cena);
 
   let emVeiculo = null;
@@ -802,7 +805,7 @@ async function iniciar(salvo) {
 
   // ---------- Vida, polícia, morrer e ser preso ----------
   let vida = 100, tempoDano = 99, fim = null;
-  const HOSPITAL = [-48, -350.5], DELEGACIA = [104.6, 300];
+  const HOSPITAL = N(-48, -350.5), DELEGACIA = N(104.6, 300);
   const mostrarFim = (titulo, sub, preso) => { $('fim').className = 've' + (preso ? ' preso' : ''); $('fim').querySelector('b').textContent = titulo; $('fim').querySelector('small').textContent = sub; };
   const ferir = (d) => {
     if (fim) return;

@@ -1,9 +1,10 @@
 // Lista dos postes (lâmpadas) da cidade, para acender de noite
 export const LAMPADAS = [];
-export function registrarLampada(x, y, z) { LAMPADAS.push([x, y, z]); }
+export function registrarLampada(x, y, z) { if (F.on) [x, z] = T(x, z); LAMPADAS.push([x, y, z]); }
 
 // Luzes de evento (tiro, explosão, giroflex): cada luz acesa na cena pesa em TODOS os pontos da tela,
 // então elas dividem uma luz só de verdade; a mais forte do momento é a que aparece.
+import { F, T } from './esticar.js';
 import { PointLight } from 'three';
 const EVENTOS = [];
 export function luzEvento(cor, dist, queda) { const l = new PointLight(cor, 0, dist, queda); EVENTOS.push(l); return l; }

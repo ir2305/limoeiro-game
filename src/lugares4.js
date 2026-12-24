@@ -1,5 +1,6 @@
 // Parte 36: Praça do Seminário e o Seminário, Hospital São Camilo, Empório Sushi e os enfeites das casas da Cidade Alta.
 // Tamanho e lugar do satélite; cor e jeito das fotos de rua (março de 2024).
+import { cenaDe, em, velho } from './esticar.js';
 import * as THREE from 'three';
 import { PECA, local } from './construtor.js';
 import { chao, alturaTerreno, PLATAFORMAS } from './terreno.js';
@@ -116,7 +117,7 @@ function emporioSushi(cons, cena) {
     letreiro(cena, ['LIMO CELULARES'], (c + d) / 2, y + 3.85, z0 - 0.03, Math.PI, 4.6, 0.8, { fundo: '#f1f1ee', cor: vd }); parede(a, d, z0, zc); sombraCasa((a + d) / 2, (z0 + zc) / 2, d - a, zc - z0, 0); }
 }
 
-export function criarLugares4(cena, cons) { seminario(cons, cena); pracaSeminario(cons, cena); saoCamilo(cons, cena); emporioSushi(cons, cena); }
+export function criarLugares4(cena, cons) { velho(() => { const c = cenaDe(cena); em([79, 140, -220, -163], () => { seminario(cons, c); pracaSeminario(cons, c); }); em([-37, -10, 158, 192], () => saoCamilo(cons, c)); em([-84, -52, 156, 185], () => emporioSushi(cons, c)); }); }
 
 // ---------- Cidade Alta: antena parabólica, calçada de piso, canteirinho de nim, cobogó, cacto e bananeira nas casas que já estão prontas ----------
 export function enfeitarCidadeAlta(cons) {

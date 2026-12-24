@@ -1,10 +1,11 @@
 // Sombra suave no pé das casas e árvores (deixa tudo "assentado" no chão)
+import { F, fora } from './esticar.js';
 import * as THREE from 'three';
 import { alturaTerreno } from './terreno.js';
 
 const RET = [], RED = [];
-export function sombraCasa(x, z, w, d, ry) { RET.push([x, z, w + 2.2, d + 2.2, ry]); }
-export function sombraRedonda(x, z, r) { RED.push([x, z, r * 2, r * 2, 0]); }
+export function sombraCasa(x, z, w, d, ry) { if (F.on) return fora(sombraCasa, x, z, w, d, ry); RET.push([x, z, w + 2.2, d + 2.2, ry]); }
+export function sombraRedonda(x, z, r) { if (F.on) return fora(sombraRedonda, x, z, r); RED.push([x, z, r * 2, r * 2, 0]); }
 
 function textura(redonda) {
   const n = 128, c = document.createElement('canvas');

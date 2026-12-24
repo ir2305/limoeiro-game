@@ -1,4 +1,5 @@
 // Minimapa no canto da tela (gira junto com a câmera, estilo GTA) e o mapa grande
+import { N } from './esticar.js';
 import { LOJAS_REAIS } from './comercio.js';
 import { MUNDO, alturaTerreno, nivelAgua, rioX, PONTES, BARRAGEM, MATO, matoN, matoS } from './terreno.js';
 import { HAMBURGUERIAS, IFCE, ARENINHA, LOJAS_MOTO } from './marcos.js';
@@ -20,7 +21,7 @@ import { ATACAREJO, PINHEIRO, POSTOS } from './saida.js';
 const MARGEM = 140;
 const TAM = Math.max(MUNDO.x1 - MUNDO.x0, MUNDO.z1 - MUNDO.z0) + 2 * MARGEM;
 const CX = (MUNDO.x0 + MUNDO.x1) / 2, CZ = (MUNDO.z0 + MUNDO.z1) / 2;
-const RES = 2048, ESC = RES / TAM; // pixels por metro
+const RES = matchMedia('(pointer: coarse)').matches ? 2048 : 3072, ESC = RES / TAM; // pixels por metro
 const m2p = (v) => (v - CX + TAM / 2) * ESC;  // x do mundo -> pixel
 const m2q = (v) => (v - CZ + TAM / 2) * ESC;  // z do mundo -> pixel
 
@@ -31,7 +32,7 @@ export function criarMinimapa(canvas) {
   const base = document.createElement('canvas');
   base.width = base.height = RES;
   const g = base.getContext('2d');
-  const P = 2, RP = RES / P;
+  const P = RES / 512, RP = RES / P;
   const chaoCv = document.createElement('canvas'); chaoCv.width = chaoCv.height = RP;
   const gc = chaoCv.getContext('2d');
   const img = gc.createImageData(RP, RP);
@@ -84,7 +85,7 @@ export function criarMinimapa(canvas) {
   g.fillStyle = '#7fbf5a';
   g.beginPath(); PRACA_FORMA.forEach(([x, z], i) => (i ? g.lineTo(m2p(x), m2q(z)) : g.moveTo(m2p(x), m2q(z)))); g.fill();
   for (const q of [PRACA_COLUNA]) g.fillRect(m2p(q.x0), m2q(q.z0), (q.x1 - q.x0) * ESC, (q.z1 - q.z0) * ESC);
-  for (const [q, w, d] of [[PRACA_CA, 26, 27], [XADREZ, 40, 15], [{ x: -13, z: 271 }, 53, 21]]) g.fillRect(m2p(q.x - w / 2), m2q(q.z - d / 2), w * ESC, d * ESC);
+  for (const [q, w, d] of [[PRACA_CA, 26, 27], [XADREZ, 40, 15], [{ x: N(-13, 271)[0], z: N(-13, 271)[1] }, 53, 21]]) g.fillRect(m2p(q.x - w / 2), m2q(q.z - d / 2), w * ESC, d * ESC);
   g.fillStyle = '#4fae5a';
   g.fillStyle = '#2f7a3a'; g.beginPath(); [[MATO.x0, matoN(MATO.x0)], [MATO.x1, matoN(MATO.x1)], [MATO.x1, matoS(MATO.x1)], [MATO.x0, matoS(MATO.x0)]].forEach(([x, z], i) => (i ? g.lineTo(m2p(x), m2q(z)) : g.moveTo(m2p(x), m2q(z)))); g.fill(); g.fillStyle = '#4fae5a';
   g.fillRect(m2p(ARENINHA.x - 14), m2q(ARENINHA.z - 8), 28 * ESC, 16 * ESC);
@@ -96,7 +97,7 @@ export function criarMinimapa(canvas) {
     g.fillText(letra, m2p(x), m2q(z) + 1);
   };
   icone(CATEDRAL.x, CATEDRAL.z, '#3d6fb4', '✝');
-  icone(-16.4, 98, '#c08a2e', '✝', 11); icone(MATO.px, 296, '#1f5e2c', '♣', 12); icone(251, 356, '#17181a', 'DM', 10); icone(-184, 829, '#2f8fc4', '♥', 11); // Santo Antônio, Campo Florestal, Demacia e praça da fonte
+  icone(...N(-16.4, 98), '#c08a2e', '✝', 11); icone(MATO.px, (matoN(MATO.px) + matoS(MATO.px)) / 2, '#1f5e2c', '♣', 12); icone(...N(251, 356), '#17181a', 'DM', 10); icone(...N(-184, 829), '#2f8fc4', '♥', 11); // Santo Antônio, Campo Florestal, Demacia e praça da fonte
   for (const l of [...LUGARES3, ...LUGARES4, ...LUGARES5, ...LUGARES6]) icone(l[0], l[1], l[2], l[3], l[3].length > 1 ? 10 : 12);
   icone(MERCADO.x, MERCADO.z, '#c0662b', 'M');
   icone(COLUNA.x, COLUNA.z - 10, '#6a4c93', '◷');
@@ -119,14 +120,14 @@ export function criarMinimapa(canvas) {
   // nomes das ruas do Centro (aparecem quando aproxima)
   g.font = 'bold 8.5px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   const postos = [];
-  for (const e of ESTRADAS) { if (!e.nome || (Math.abs(e.pts[0][0]) > 260 && e.pts[0][0] > -1100) || e.anel) continue; let mel = 0, k = 0; for (let i = 0; i < e.pts.length - 1; i++) { const L = Math.hypot(e.pts[i + 1][0] - e.pts[i][0], e.pts[i + 1][1] - e.pts[i][1]); if (L > mel) { mel = L; k = i; } } if (mel * ESC < 40) continue; const [ax, az] = e.pts[k], [bx, bz] = e.pts[k + 1]; let a = Math.atan2(bz - az, bx - ax); if (a > Math.PI / 2 || a < -Math.PI / 2) a += Math.PI; const f = 0.42, x = m2p(ax + (bx - ax) * f), y = m2q(az + (bz - az) * f); if (postos.some(([p, q]) => Math.hypot(p - x, q - y) < 26)) continue; postos.push([x, y]); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#4a3f2c'; g.fillText(e.nome.replace('Rua ', 'R. ').replace('Travessa', 'Tv.'), 0, 0); g.restore(); }
+  for (const e of ESTRADAS) { if (!e.nome || (Math.abs(e.v0[0]) > 260 && e.v0[0] > -1100) || e.anel) continue; let mel = 0, k = 0; for (let i = 0; i < e.pts.length - 1; i++) { const L = Math.hypot(e.pts[i + 1][0] - e.pts[i][0], e.pts[i + 1][1] - e.pts[i][1]); if (L > mel) { mel = L; k = i; } } if (mel * ESC < 40) continue; const [ax, az] = e.pts[k], [bx, bz] = e.pts[k + 1]; let a = Math.atan2(bz - az, bx - ax); if (a > Math.PI / 2 || a < -Math.PI / 2) a += Math.PI; const f = 0.42, x = m2p(ax + (bx - ax) * f), y = m2q(az + (bz - az) * f); if (postos.some(([p, q]) => Math.hypot(p - x, q - y) < 26)) continue; postos.push([x, y]); g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#4a3f2c'; g.fillText(e.nome.replace('Rua ', 'R. ').replace('Travessa', 'Tv.'), 0, 0); g.restore(); }
   g.font = '11px sans-serif'; g.fillStyle = 'rgba(60,50,40,0.8)'; g.textAlign = 'left'; g.fillText('Ruas do Centro e da Cidade Alta: © colaboradores do OpenStreetMap', m2p(MUNDO.x0) + 8, m2q(MUNDO.z1) - 10); g.textAlign = 'center';
   // nomes dos bairros
   g.font = 'bold 24px sans-serif'; g.textAlign = 'center';
   for (const b of BAIRROS) {
     if (b.nome === 'Barragem das Pedrinhas') continue;
     g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.fillStyle = '#2b2b2b';
-    const y = b.nome === 'Centro' ? 268 : 0;
+    const y = b.nome === 'Centro' ? 330 : 0;
     g.strokeText(b.nome.toUpperCase(), m2p(b.x), m2q(b.z + y)); g.fillText(b.nome.toUpperCase(), m2p(b.x), m2q(b.z + y));
   }
   const rotulo = (txt, x, z, ang) => {
@@ -134,10 +135,10 @@ export function criarMinimapa(canvas) {
     g.font = 'italic bold 18px sans-serif'; g.fillStyle = '#1d4e7a'; g.textAlign = 'center'; g.fillText(txt, 0, 0); g.restore();
   };
   rotulo('Rio Jaguaribe', rioX(-250) + 40, -250, Math.atan2(1, -0.3));
-  rotulo('Rio Banabuiú', -1500, 645, 0.03);
-  rotulo('Rio Jaguaribe', -240, -420, Math.PI / 2 + 0.05); // depois do encontro dos rios
-  rotulo('encontro dos rios', -1000, 640, 0);
-  rotulo('Rio Jaguaribe', -905, 1090, Math.PI / 2 - 0.05); rotulo('Rio Jaguaribe', -720, 330, -1.0);
+  rotulo('Rio Banabuiú', ...N(-1500, 645), 0.03);
+  rotulo('Rio Jaguaribe', ...N(-240, -420), Math.PI / 2 + 0.05); // depois do encontro dos rios
+  rotulo('encontro dos rios', ...N(-1000, 640), 0);
+  rotulo('Rio Jaguaribe', ...N(-905, 1090), Math.PI / 2 - 0.05); rotulo('Rio Jaguaribe', ...N(-720, 330), -1.0);
 
   const ctx = canvas.getContext('2d');
   const R = canvas.width / 2;

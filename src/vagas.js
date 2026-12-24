@@ -1,7 +1,8 @@
+import { F, T } from './esticar.js';
 // Moto e bicicleta parada na porta de casa e de loja: antes era enfeite, agora é veículo de verdade.
 // Para não pesar, ele só existe quando o jogador está perto; se ninguém mexeu, some de novo quando fica longe.
 export const VAGAS = [];
-export const vaga = (tipo, cor, x, z, ang) => VAGAS.push({ tipo, cor, x, z, ang, v: null, usada: false });
+export const vaga = (tipo, cor, x, z, ang) => { if (F.on) [x, z] = T(x, z); return VAGAS.push({ tipo, cor, x, z, ang, v: null, usada: false }); };
 
 export function criarVagas(veiculos, novo, cena) {
   const guardados = new Map(); // reaproveita os que sumiram, sem criar malha de novo

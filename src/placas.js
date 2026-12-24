@@ -1,4 +1,5 @@
 // Placas com texto (nomes de bairros, prédios e pontos turísticos)
+import { F, T, fora } from './esticar.js';
 import * as THREE from 'three';
 import { texturaTexto } from './util.js';
 import { chao } from './terreno.js';
@@ -9,6 +10,7 @@ const geoPoste = new THREE.CylinderGeometry(0.09, 0.09, 1, 6).translate(0, 0.5, 
 
 // Placa de estrada em dois postes (verde, estilo placa de bairro)
 export function placa(cena, linhas, x, z, ry, o = {}) {
+  if (F.on) return fora((a, b) => placa(cena, linhas, a, b, ry, o), x, z);
   const w = o.w || 6, h = o.h || 1.6, alt = o.alt || 2.6;
   const g = new THREE.Group();
   const tex = texturaTexto(linhas, { w: 512, h: Math.round(512 * h / w), fundo: o.fundo, cor: o.cor, corBorda: o.corBorda });
@@ -40,7 +42,7 @@ export function placa(cena, linhas, x, z, ry, o = {}) {
 // Letreiro grudado na fachada de um prédio. Todos vão para folhas grandes de desenho (atlas) e viram uma malha só:
 // antes cada placa era uma textura e uma chamada de desenho separada (eram mais de 200 no Centro).
 const FILA = [];
-export function letreiro(cena, linhas, x, y, z, ry, w, h, o = {}) { FILA.push({ linhas, x, y, z, ry, w, h, fundo: o.fundo || '#ffffff', cor: o.cor || '#1b3a6b', borda: o.borda ?? false }); }
+export function letreiro(cena, linhas, x, y, z, ry, w, h, o = {}) { if (F.on) [x, z] = T(x, z); FILA.push({ linhas, x, y, z, ry, w, h, fundo: o.fundo || '#ffffff', cor: o.cor || '#1b3a6b', borda: o.borda ?? false }); }
 export function montarLetreiros(cena) {
   const N = 2048, folhas = [], lugar = new Map();
   const itens = FILA.map((q) => { const pw = Math.round(Math.min(384, Math.max(144, q.w * 72)) / 8) * 8, ph = Math.max(24, Math.min(256, Math.round(pw * q.h / q.w))); return { ...q, pw, ph, k: [q.linhas.join('|'), q.fundo, q.cor, q.borda, pw, ph].join('#') }; });
