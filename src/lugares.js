@@ -38,7 +38,7 @@ export const XADREZ = { x: 65.5, z: 8.5 };
 // a travessa sai em frente à praça, do outro lado da avenida, e desce em curva entre as casas até a Cel. Antônio Joaquim
 export const TRAVESSA = [[-86, -19], [-101, -25], [-126, -39], [-150, -56], [-162, -66]];
 export const CAIXA_DAGUA = { x: X(74), z: ZCA - 21 };
-export const PRACA_CA = { x: X(515) - 23, z: ZCA + 45 };
+export const PRACA_CA = { x: X(518) - 35, z: ZCA + 45 };
 export const IGREJA_CA = { x: X(513) - 31, z: ZCA + 153.5 };
 export const ABATEDOURO = { x: Ex(-1018, 994), z: ZCA + 44 };
 export const POSTO = { x: X(518) + 28, z: ZCA - 28.5 };
@@ -385,23 +385,23 @@ function caixaDagua(cons, cena, r) {
 
 // praça da Cidade Alta, posto de saúde e o galpão amarelo do lado
 function pracaCA(cons, cena, r) {
-  const { x, z } = PRACA_CA, h = chao(x, z).h, x0 = x - 13, x1 = x + 13, z0 = z - 13, z1 = z + 14;
-  reservar(x0 - 40, z0 - 1.5, x1 + 1, z1 + 1);
-  cons.add(PECA.caixa, '#d5ccb9', x, h - 0.25, (z0 + z1) / 2, { sx: 26, sy: 0.37, sz: 27 }); PLATAFORMAS.push({ x0, x1, z0, z1, y: h + 0.12 });
+  const { x, z } = PRACA_CA, h = chao(x, z).h, x0 = x - 20, x1 = x + 20, z0 = z - 13, z1 = z + 14;
+  reservar(x0 - 46, z0 - 1.5, x1 + 1, z1 + 1);
+  cons.add(PECA.caixa, '#d5ccb9', x, h - 0.25, (z0 + z1) / 2, { sx: 40, sy: 0.37, sz: 27 }); PLATAFORMAS.push({ x0, x1, z0, z1, y: h + 0.12 });
   const y = h + 0.12; for (const [a, b, c, d] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x0, z1, x1, z1], [x0, z0, x0, z1]]) meioFio(cons, a, b, c, d, '#efe9da', h + 0.02);
   // canteiros de terra e capim em volta de um miolo, com caminhos em estrela
-  for (let k = 0; k < 6; k++) {
-    const a = k / 6 * 6.283 + 0.3, px = x + Math.cos(a) * 7.8, pz = z + 0.5 + Math.sin(a) * 8;
+  for (let k = 0; k < 8; k++) {
+    const a = k / 8 * 6.283 + 0.4, px = x + Math.cos(a) * 14.5, pz = z + 0.5 + Math.sin(a) * 8;
     cons.add(PECA.disco, '#e9e2d0', px, h - 0.1, pz, { sx: 3.5, sy: 0.34, sz: 3.2, ry: a }); cons.add(PECA.disco, k % 2 ? '#8f9a5a' : '#a8a068', px, h - 0.1, pz, { sx: 3.25, sy: 0.37, sz: 2.95, ry: a });
     arvoreRedonda(cons, px - 1.4, pz + 0.4, r, 0.8, h + 0.25); arvoreRedonda(cons, px + 1.5, pz - 0.6, r, 0.7, h + 0.25); if (k % 2) flores(cons, '#e86e2c', px, h + 0.27, pz + 1.9);
   }
   cons.add(PECA.disco, '#b9614a', x, h - 0.1, z + 0.5, { sx: 3.1, sy: 0.235, sz: 3.1 }); cons.add(PECA.disco, '#e4dbc7', x, h - 0.1, z + 0.5, { sx: 2.4, sy: 0.245, sz: 2.4 });
   for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.78; banco(cons, x + Math.cos(a) * 3.7, z + 0.5 + Math.sin(a) * 3.7, -a + Math.PI / 2, y); }
   // busto numa rodela na quina da pista
-  const bx = x + 9.2, bz = z - 9.6; cons.add(PECA.disco, '#efe9da', bx, h - 0.1, bz, { sx: 2.3, sy: 0.4, sz: 2.3 }); cons.add(PECA.caixa, '#8a8278', bx, h + 0.3, bz, { sx: 0.7, sy: 1.5, sz: 0.7 }); cons.add(PECA.caixa, '#a39b8f', bx, h + 1.8, bz, { sx: 0.85, sy: 0.1, sz: 0.85 }); cons.add(PECA.bola, '#5b4a35', bx, h + 2.05, bz, { sx: 0.34, sy: 0.26, sz: 0.2 }); cons.add(PECA.bola, '#5b4a35', bx, h + 2.42, bz, { sx: 0.16, sy: 0.21, sz: 0.18 }); addCaixa(bx - 0.4, bz - 0.4, bx + 0.4, bz + 0.4);
-  poste2(cons, x - 10.5, z - 10.5, y); poste2(cons, x + 10.5, z + 11, y);
+  const bx = x + 16.2, bz = z - 9.6; cons.add(PECA.disco, '#efe9da', bx, h - 0.1, bz, { sx: 2.3, sy: 0.4, sz: 2.3 }); cons.add(PECA.caixa, '#8a8278', bx, h + 0.3, bz, { sx: 0.7, sy: 1.5, sz: 0.7 }); cons.add(PECA.caixa, '#a39b8f', bx, h + 1.8, bz, { sx: 0.85, sy: 0.1, sz: 0.85 }); cons.add(PECA.bola, '#5b4a35', bx, h + 2.05, bz, { sx: 0.34, sy: 0.26, sz: 0.2 }); cons.add(PECA.bola, '#5b4a35', bx, h + 2.42, bz, { sx: 0.16, sy: 0.21, sz: 0.18 }); addCaixa(bx - 0.4, bz - 0.4, bx + 0.4, bz + 0.4);
+  poste2(cons, x - 17.5, z - 10.5, y); poste2(cons, x + 17.5, z + 11, y);
   // posto de saúde: platibanda branca, azulejo azul, rampa com corrimão amarelo e motos na sombra
-  const sx = x - 23, W = 15, D = 20, zc = z + 4, S = local(cons, sx, chao(sx, zc).h - 0.05, zc, Math.PI), f = D / 2;
+  const sx = x - 36, W = 15, D = 20, zc = z + 4, S = local(cons, sx, chao(sx, zc).h - 0.05, zc, Math.PI), f = D / 2;
   S(PECA.caixa, '#f1efea', 0, 0, 0, { sx: W, sy: 4.6, sz: D }); S(PECA.caixa, '#2b4fae', 0, 0.35, 0, { sx: W + 0.06, sy: 1.75, sz: D + 0.06, mat: 'azulejo' }); S(PECA.caixa, '#d9d5cc', 0, 4.6, 0, { sx: W + 0.2, sy: 0.18, sz: D + 0.2 });
   S(PECA.caixa, '#1f2a33', 0, 0.35, f + 0.05, { sx: 2.4, sy: 2.4, sz: 0.06, mat: 'vidro' }); for (const a of [-5, 5]) janelaS(S, a, 1.6, f + 0.02, 1.8, 1.1);
   S(PECA.caixa, '#8d9096', 0, 0, f + 1.2, { sx: 9, sy: 0.35, sz: 2.4 }); S(PECA.caixa, '#8d9096', 6.3, -0.02, f + 1.2, { sx: 3.8, sy: 0.3, sz: 2.4, rz: -0.09 });
@@ -411,7 +411,7 @@ function pracaCA(cons, cena, r) {
   for (const a of [-5.4, 5.2]) arvoreRedonda(cons, sx + a, z - 11, r, 0.9);
   for (let k = 0; k < 5; k++) motoParada(cons, sx - 3.4 + k * 1.5, z - 11.2, 0.25 + (k % 2) * 0.2, ['#c1121f', '#1d1f24', '#1d1f24', '#f4f4f2', '#1d4e89'][k]);
   // galpão amarelo da associação
-  const gx = x - 41, G = local(cons, gx, chao(gx, zc).h - 0.05, zc + 1, Math.PI); G(PECA.caixa, '#e5b94a', 0, 0, 0, { sx: 13, sy: 4, sz: 18 }); G(PECA.duasAguas, '#b06042', 0, 4, 0, { sx: 14.4, sy: 1.9, sz: 19, mat: 'telha' }); G(PECA.duasAguas, '#e5b94a', 0, 4, 8.9, { sx: 12.9, sy: 1.6, sz: 0.2 });
+  const gx = x - 55, G = local(cons, gx, chao(gx, zc).h - 0.05, zc + 1, Math.PI); G(PECA.caixa, '#e5b94a', 0, 0, 0, { sx: 13, sy: 4, sz: 18 }); G(PECA.duasAguas, '#b06042', 0, 4, 0, { sx: 14.4, sy: 1.9, sz: 19, mat: 'telha' }); G(PECA.duasAguas, '#e5b94a', 0, 4, 8.9, { sx: 12.9, sy: 1.6, sz: 0.2 });
   G(PECA.caixa, '#27476e', -2.8, 0, 9.03, { sx: 1.5, sy: 2.4, sz: 0.06 }); janelaS(G, 3, 1.4, 9, 1.5, 1.2, true); for (let k = 0; k < 3; k++) G(PECA.caixa, '#a89d8a', -2.8, -0.02, 9.3 + k * 0.4, { sx: 3.4, sy: 0.42 - k * 0.14, sz: 0.4 });
   addCaixa(gx - 6.5, zc - 8, gx + 6.5, zc + 10); sombraCasa(gx, zc + 1, 13, 18, 0);
 }
@@ -448,11 +448,11 @@ function igrejaCA(cons, cena, r) {
 function posto(cons, cena, r) {
   const { x, z } = POSTO, h = chao(x, z).h; reservar(x - 15, z - 16, x + 15, z + 17);
   cons.add(PECA.caixa, '#a8a7a3', x, h - 0.3, z + 2, { sx: 29, sy: 0.36, sz: 30 });
-  for (const a of [-7, 7]) { cons.add(PECA.caixa, '#e9e9e6', x + a, h, z + 6, { sx: 0.6, sy: 5, sz: 0.6 }); cons.add(PECA.caixa, '#c1121f', x + a, h, z + 6, { sx: 0.64, sy: 1.2, sz: 0.64 }); addCaixa(x + a - 0.35, z + 5.65, x + a + 0.35, z + 6.35);
-    cons.add(PECA.caixa, '#c9c6bd', x + a, h, z + 6, { sx: 1.3, sy: 0.18, sz: 6 }); for (const q of [-2, 2]) { cons.add(PECA.caixa, '#f4f4f2', x + a, h + 0.18, z + 6 + q, { sx: 0.7, sy: 1.7, sz: 0.55 }); cons.add(PECA.caixa, '#c1121f', x + a, h + 1.45, z + 6 + q, { sx: 0.74, sy: 0.45, sz: 0.59 }); for (const s of [-1, 1]) cons.add(PECA.caixa, '#1c2a22', x + a + s * 0.36, h + 1.05, z + 6 + q, { sx: 0.03, sy: 0.3, sz: 0.4, det: true }); addCaixa(x + a - 0.4, z + 5.7 + q, x + a + 0.4, z + 6.3 + q); } }
-  cons.add(PECA.caixa, '#f4f4f2', x, h + 5, z + 6, { sx: 21, sy: 0.75, sz: 11 }); cons.add(PECA.caixa, '#c1121f', x, h + 5.15, z + 6, { sx: 21.1, sy: 0.3, sz: 11.1 }); for (const a of [-7, 0, 7]) { cons.add(PECA.caixa, '#fff4cf', x + a, h + 4.93, z + 6, { sx: 1.2, sy: 0.08, sz: 1.2, mat: 'lampada' }); registrarLampada(x + a, h + 4.7, z + 6); }
+  for (const a of [-7, 7]) { cons.add(PECA.caixa, '#e9e9e6', x + a, h, z + 6, { sx: 0.6, sy: 5, sz: 0.6 }); cons.add(PECA.caixa, '#1f3f8f', x + a, h, z + 6, { sx: 0.64, sy: 1.2, sz: 0.64 }); addCaixa(x + a - 0.35, z + 5.65, x + a + 0.35, z + 6.35);
+    cons.add(PECA.caixa, '#c9c6bd', x + a, h, z + 6, { sx: 1.3, sy: 0.18, sz: 6 }); for (const q of [-2, 2]) { cons.add(PECA.caixa, '#f4f4f2', x + a, h + 0.18, z + 6 + q, { sx: 0.7, sy: 1.7, sz: 0.55 }); cons.add(PECA.caixa, '#1f3f8f', x + a, h + 1.45, z + 6 + q, { sx: 0.74, sy: 0.45, sz: 0.59 }); for (const s of [-1, 1]) cons.add(PECA.caixa, '#1c2a22', x + a + s * 0.36, h + 1.05, z + 6 + q, { sx: 0.03, sy: 0.3, sz: 0.4, det: true }); addCaixa(x + a - 0.4, z + 5.7 + q, x + a + 0.4, z + 6.3 + q); } }
+  cons.add(PECA.caixa, '#f4f4f2', x, h + 5, z + 6, { sx: 21, sy: 0.75, sz: 11 }); cons.add(PECA.caixa, '#1f3f8f', x, h + 5.15, z + 6, { sx: 21.1, sy: 0.3, sz: 11.1 }); for (const a of [-7, 0, 7]) { cons.add(PECA.caixa, '#fff4cf', x + a, h + 4.93, z + 6, { sx: 1.2, sy: 0.08, sz: 1.2, mat: 'lampada' }); registrarLampada(x + a, h + 4.7, z + 6); }
   const L = local(cons, x, h, z - 10, 0); L(PECA.caixa, '#f1efe9', 0, 0, 0, { sx: 18, sy: 3.8, sz: 8 }); L(PECA.caixa, '#c1121f', 0, 3.2, 0, { sx: 18.1, sy: 0.6, sz: 8.1 }); for (const a of [-5.5, 0, 5.5]) L(PECA.caixa, VID, a, 0.1, 4.03, { sx: 4, sy: 2.5, sz: 0.06, mat: 'vidro' });
-  addCaixa(x - 9, z - 14, x + 9, z - 6); sombraCasa(x, z - 10, 18, 8, 0); letreiro(cena, ['POSTO SÃO MATHEUS'], x, h + 5.38, z + 11.6, 0, 8, 0.6, { fundo: '#f4f4f2', cor: '#c1121f' });
+  addCaixa(x - 9, z - 14, x + 9, z - 6); sombraCasa(x, z - 10, 18, 8, 0); letreiro(cena, ['POSTO SÃO MATHEUS'], x, h + 5.38, z + 11.6, 0, 8, 0.6, { fundo: '#f4f4f2', cor: '#1f3f8f' });
 }
 // abatedouro: muro branco baixo, prédio branco com azul, portão azul e árvores, na beira da pista antes da ponte
 function abatedouro(cons, cena, r) {

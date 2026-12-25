@@ -238,3 +238,9 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `jogador.js`: `manobra` (estado em curso), `nadando`, `preparo` (agachadinha antes do pulo), `pouso`. Dentro de prédio (`semAgua`) não pula parede.
 - `veiculos.js`: `subirDescer()` + `voar()`: carro e moto do jogador voam em rampa e barranco; `ultimoPouso` tem a medida do salto. Cai se torto > 1 rad ou pancada > 16,5.
 - `src/pista.js`: traçado, saltos, grade de alturas de 0,5 m ligada em `RELEVO.f` (terreno.js). Corrida `racha3`. Quatro motos de trilha em `MOTOS_DA_PISTA`.
+
+## Parte 50: Cidade Alta na ordem de verdade
+- `cidadealta.js`: tabelas `SUL` e `NORTE` = `[começo, fim, casa]` em METROS reais a partir da Rua Raimundo Tomás de Aquino (praça). `NA_CA(m, sul)` passa para o x do jogo; `RUAS_S`/`RUAS_N` casam cada esquina real com a do jogo.
+- Conversão do satélite: metro = (longitude + 38,14321) × 110870. A CE-265 passa em lat -5,14911 na praça.
+- Ruas novas em `estradas.js`: px 794, 1005, 1033 (sul) e 164 (norte); a Adolfo Casimiro (443) sobe até a avenida.
+- Praça com 40 m de frente; posto de saúde e galpão amarelo mais para o lado do começo do bairro.

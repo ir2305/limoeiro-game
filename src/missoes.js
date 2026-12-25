@@ -22,7 +22,7 @@ const CHAVE = 'limoeiro-dinheiro';
 
 // onde começa cada serviço (a pé, de moto ou de carro). Os da lanchonete ficam no balcão, por dentro
 export const PONTOS = [
-  { id: 'churras', tipo: 'entrega', x: PX(860) + 18, z: ZCA - 22.4, nome: 'Churrascaria da Cidade Alta', letra: 'E', cor: '#e2612a' },
+  { id: 'churras', tipo: 'entrega', x: PX(518) - 80, z: ZCA - 22.4, nome: 'Comida Caseira da Cidade Alta', letra: 'E', cor: '#e2612a' },
   { id: 'frutas', tipo: 'entrega', x: -122.2, z: -86, nome: 'Galpão das Frutas', letra: 'E', cor: '#2a7d4f' },
   { id: 'taxi1', tipo: 'corrida', x: -23.5, z: 299, nome: 'Ponto da rodoviária', letra: 'T', cor: '#e8b52a' },
   { id: 'taxi2', tipo: 'corrida', x: PX(515) - 6, z: ZCA + 30, nome: 'Ponto da praça da Cidade Alta', letra: 'T', cor: '#e8b52a' },
@@ -149,7 +149,7 @@ export function criarMissoes(cena, X) {
     comecar(m); X.mochila(true); proximo(); X.mensagem(`${lista.length} ${lista.length > 1 ? 'entregas' : 'entrega'}. Pega uma moto e corre!`);
   };
 
-  const LUGARES = [['a Matriz', -8, 27], ['a rodoviária', -20, 334], ['o Hospital', -48, -345], ['a FAFIDAM', -162.6, 176], ['o Atacarejo', -420, 1892, 1], ['o Supermercado Pinheiro', -90, 1919, 1], ['a Barragem', 540, 540], ['a praça da Cidade Alta', PX(515) - 20, ZCA + 24], ['o IFCE', PX(574), ZCA + 183], ['o Bom Nome', 440, -350], ['o Roçado', -50, -522], ['a Câmara', -118, 92], ['a Delegacia', 97, 300], ['a caixa d\'água da Cidade Alta', PX(90), ZCA + 2]].map((l) => (l[1] < -1000 || l[3] ? l : [l[0], ...N(l[1], l[2])]));
+  const LUGARES = [['a Matriz', -8, 27], ['a rodoviária', -20, 334], ['o Hospital', -48, -345], ['a FAFIDAM', -162.6, 176], ['o Atacarejo', -420, 1892, 1], ['o Supermercado Pinheiro', -90, 1919, 1], ['a Barragem', 540, 540], ['a praça da Cidade Alta', PX(518) - 35, ZCA + 24], ['o IFCE', PX(574), ZCA + 183], ['o Bom Nome', 440, -350], ['o Roçado', -50, -522], ['a Câmara', -118, 92], ['a Delegacia', 97, 300], ['a caixa d\'água da Cidade Alta', PX(90), ZCA + 2]].map((l) => (l[1] < -1000 || l[3] ? l : [l[0], ...N(l[1], l[2])]));
   const corrida = (ponto) => {
     const v0 = X.veiculo(); if (!v0 || v0.tipo === 'bicicleta') { X.mensagem('Volte de moto ou de carro para fazer corrida'); return; }
     const p0 = jog(), ops = LUGARES.filter((l) => { const d = Math.hypot(l[1] - p0.x, l[2] - p0.z); return d > 350 && d < 4200; }), dest = ops[Math.floor(Math.random() * ops.length)];
@@ -198,7 +198,7 @@ export function criarMissoes(cena, X) {
   const faxina = () => { for (let i = meus.length - 1; i >= 0; i--) { const v = meus[i], p = jog(); if (v === X.veiculo() || Math.hypot(v.pos.x - p.x, v.pos.z - p.z) < 60) continue; const k = X.veiculos.indexOf(v); if (k >= 0) X.veiculos.splice(k, 1); cena.remove(v.modelo); meus.splice(i, 1); } };
   const frete = () => {
     faxina();
-    const D = [['o supermercado da Cidade Alta', PX(1068), ZCA + 24], ['a Boa Fé', 60, -700], ['o Mercado da Carne', -150, -76], ['os Populares', 426, 560]].map((l) => (l[1] < -1000 || l[3] ? l : [l[0], ...N(l[1], l[2])])), d = D[Math.floor(Math.random() * D.length)];
+    const D = [['o mercadinho da Cidade Alta', PX(518) + 170, ZCA + 125], ['a Boa Fé', 60, -700], ['o Mercado da Carne', -150, -76], ['os Populares', 426, 560]].map((l) => (l[1] < -1000 || l[3] ? l : [l[0], ...N(l[1], l[2])])), d = D[Math.floor(Math.random() * D.length)];
     let v = X.veiculos.find((q) => q.spec.caminhao && !q.ia && !q.npc && !q.explodiu && Math.hypot(q.pos.x - ATACAREJO.x, q.pos.z - ATACAREJO.z) < 90);
     if (!v) { v = guardar(new Veiculo('cacambao', null, -396, 1852, 0)); cena.add(v.modelo); X.veiculos.push(v); }
     v.vida = 160; let carga = 100; const L = compr(rota(v.pos.x, v.pos.z, d[1], d[2])); let fase = 0;

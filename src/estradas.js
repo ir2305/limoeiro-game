@@ -184,7 +184,11 @@ export const ESTRADAS = [
   { tipo: 'rua', w: 7, pts: ca([4, 344], [109, 344], [152, 347]) }, { tipo: 'rua', w: 7, pts: ca([1, 392], [107, 392], [150, 395]) }, { tipo: 'rua', w: 7, pts: ca([-2, 440], [104, 440], [148, 443]) }, { tipo: 'rua', w: 7, pts: ca([152, 347], [150, 395], [148, 443]) },
   { tipo: 'rua', w: 8, pts: ca([18, 206], [118, 206], [272, 206]) },
   { tipo: 'rua', w: 8, pts: ca([368, 0], [364, RN]) },
-  { tipo: 'rua', w: 8, pts: ca([437, MJ], [430, RN]) },
+  { nome: 'Rua Adolfo Casimiro', tipo: 'rua', w: 8, pts: ca([443, FID], [437, MJ], [430, RN]) }, // na quina do posto de saúde (sobe até a avenida)
+  { tipo: 'rua', w: 8, pts: ca([794, FID], [788, 190]) }, // Parte 50: ruas que faltavam, vistas no satélite
+  { nome: 'Rua Vila São Sebastião', tipo: 'rua', w: 7, pts: ca([1005, FID], [1003, 193]) },
+  { tipo: 'rua', w: 7, pts: ca([1033, FID], [1031, 194]) },
+  { tipo: 'rua', w: 7, pts: ca([164, -20], [164, -176]) },
   { nome: 'Rua Raimundo Tomás de Aquino', tipo: 'avenida', w: 16, canteiro: 4, pts: ca([518, 0], [512, RN]) },
   { nome: 'Rua João Conrado Guimarães', tipo: 'rua', w: 8, pts: ca([645, 0], [641, RN]) },
   { nome: 'Rua Caetano Emílio de Oliveira', tipo: 'rua', w: 8, pts: ca([757, 0], [748, 189]) },
