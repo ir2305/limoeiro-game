@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { chao } from './terreno.js';
 import { bate } from './colisao.js';
+import { agachar, fundura, planejar, poseAr, poseEscala, poseMao, poseNado } from './acrobacia.js';
 import { criarPessoa, animarPessoa, suavizar, zerarSuave, USAR3D } from './pessoas.js';
 import { M3D, criarPessoa3D, locomocao3D, locomocaoArmada3D } from './pessoas3d.js';
 import { RB, JOGADOR_RB, criarPessoaRB, locomocaoRB, montarRB, sentarCarroRB, fotoPose, misturarPose, passarPerna, maosEm, corpoMole } from './rocketbox.js';
@@ -10,6 +11,7 @@ const _qW = new THREE.Quaternion(), _qD = new THREE.Quaternion(), _e = new THREE
 const _da = new THREE.Vector3(), _bx = new THREE.Vector3(), _by = new THREE.Vector3(), _bz = new THREE.Vector3(), _mb = new THREE.Matrix4();
 const _om = new THREE.Vector3(), _mp = new THREE.Vector3(), _fw = new THREE.Vector3(), _ri = new THREE.Vector3(), _UP = new THREE.Vector3(0, 1, 0);
 
+const MEIOPI = Math.PI / 2;
 export class Jogador {
   constructor(cena) {
     this.pos = new THREE.Vector3(-66, 0, -4);
@@ -69,8 +71,8 @@ export class Jogador {
 
   podeIr(x, z, yAtual) {
     const c = chao(x, z);
-    if (!c.ok) return false;
-    if (c.h - yAtual > 1.0) return false; // degrau muito alto
+    if (!c.ok) { const f = fundura(x, z); if (!(f > -0.36) || this.semAgua) return false; } // rio: entra andando e nada
+    if (c.h - yAtual > (this.noChao ? 1.0 : 0.5)) return false; // degrau muito alto
     if (bate(x, z, 0.4)) return false;
     return !(this.extraBate && this.extraBate(x, z));
   }
@@ -114,7 +116,8 @@ export class Jogador {
       this.modelo.position.copy(v.modelo.position); this.modelo.quaternion.copy(v.modelo.quaternion);
       if (v.tipo === 'bicicleta') { const pd = v.pedalando ?? 1; this.fase += (v.vel < -0.2 ? v.vel * 1.2 : v.vel > 0.3 ? (1.5 + v.vel * 0.95) * pd : 0) * dt; this.pedalPe = (this.pedalPe || 0) + ((v.pressa && pd > 0.5 ? 1 : 0) - (this.pedalPe || 0)) * Math.min(1, dt * 5); if (v.partes?.coroa) v.partes.coroa.rotation.x = this.fase; }
       if (this.suporteArma) this.suporteArma.visible = false;
-      montarRB(this.boneco3d, v.tipo, this.fase, dt, { giro: v.giroGuidao || 0, pe: this.pedalPe || 0, tranco: v.tranco || 0 });
+      this.emPe = (this.emPe || 0) + ((v.tipo === 'moto' ? Math.max(v.noAr ? 1 : 0, v.terra || 0) : 0) - (this.emPe || 0)) * Math.min(1, dt * 7); // no ar e na buraqueira o piloto fica em pé na pedaleira
+      montarRB(this.boneco3d, v.tipo, this.fase, dt, { giro: v.giroGuidao || 0, pe: this.pedalPe || 0, tranco: v.tranco || 0, emPe: this.emPe, atras: v.noAr ? Math.max(-1, Math.min(1, -(v.pAr || 0) * 1.6)) : 0, amort: v.amort || 0 });
       this.boneco3d.grupo.rotation.set(0, 0, 0);
       this.pos.set(v.pos.x, v.pos.y, v.pos.z);
       this.montado = true;
@@ -135,9 +138,11 @@ export class Jogador {
   }
 
   atualizar(dt, ent, yawCam) {
+    if (this.manobra) { this.fazerManobra(dt); return; }
     const fx = -Math.sin(yawCam), fz = -Math.cos(yawCam); // para frente (para onde a câmera olha)
     const rx = Math.cos(yawCam), rz = -Math.sin(yawCam); // para a direita
     let mx = fx * ent.frente + rx * ent.lado, mz = fz * ent.frente + rz * ent.lado;
+    const seco = !this.nadando; // na água não tem pulo, só braçada
     if (this.trombada > 0) { this.trombada -= dt; mx = mz = 0; }
     const len = Math.hypot(mx, mz);
     const correndo = ent.correr;
@@ -145,14 +150,16 @@ export class Jogador {
     const rb = this.boneco3d?.rb, comArma = this.armado && this.tipoArma !== 'corpo' && this.mirando !== false;
     const trava = this.alvoTrava && !comArma; // travado num alvo com soco/facão: anda de lado olhando para ele
     // velocidades de gente: mirando de perto anda devagar; armado, passo firme; correndo, arrancada
-    const alvo = len > 0.01 ? (rb ? (comArma ? (this.ads ? 1.5 : correndo ? 3.6 : 2.6) : trava && !correndo ? 2.4 : correndo ? (ent.analogico ? 6.0 + 1.9 * Math.min(1, ent.sprint) : 5.6 + 2.3 * Math.min(1, ent.sprint ?? 0.65)) : ent.analogico ? (ent.forca < 0.8 ? 1.0 + 1.4 * ent.forca / 0.8 : 4.5) : 4.2) : (this.armado ? 4.2 : correndo ? 10 : 5)) : 0;
+    let alvo = len > 0.01 ? (rb ? (comArma ? (this.ads ? 1.5 : correndo ? 3.6 : 2.6) : trava && !correndo ? 2.4 : correndo ? (ent.analogico ? 6.0 + 1.9 * Math.min(1, ent.sprint) : 5.6 + 2.3 * Math.min(1, ent.sprint ?? 0.65)) : ent.analogico ? (ent.forca < 0.8 ? 1.0 + 1.4 * ent.forca / 0.8 : 4.5) : 4.2) : (this.armado ? 4.2 : correndo ? 10 : 5)) : 0;
     // arranca e para com peso: sem tecla ele ainda dá uns passos até parar (nada de parar seco)
+    const agua = this.fundo > 0.15 ? this.fundo : 0; if (this.nadando) alvo = len > 0.01 ? (correndo ? 2.9 : 1.75) * (ent.analogico ? Math.max(0.5, Math.min(1, ent.forca)) : 1) : 0; else if (agua) alvo *= 1 - 0.5 * Math.min(1, agua / 1.2);
+    if (!this.noChao && seco) alvo = len > 0.01 ? Math.max(this.velAtual * 0.985, 1.6) : this.velAtual * 0.97; // no ar vai no embalo
     this.velAtual += (alvo - this.velAtual) * (1 - Math.exp(-dt * (alvo < this.velAtual ? (rb ? (alvo > 0 ? 3.2 : 8) : 9) : (rb ? (this.velAtual < 4 ? 7.5 : 3.4) : 6))));
     if (len > 0.01) {
       mx /= len; mz /= len;
       // a direção do passo também tem inércia: mudar de lado faz uma curva curta, não um corte
       if (rb && this.dmx !== undefined) {
-        const k = 1 - Math.exp(-dt * (comArma ? 14 : this.velAtual > 5 ? 7 : 10));
+        const k = 1 - Math.exp(-dt * (this.nadando ? 3.5 : !this.noChao ? 1.6 : comArma ? 14 : this.velAtual > 5 ? 7 : 10));
         let ax = this.dmx + (mx - this.dmx) * k, az = this.dmz + (mz - this.dmz) * k; const L = Math.hypot(ax, az) || 1;
         if (mx * this.dmx + mz * this.dmz < -0.6 && this.velAtual > 2.5) { this.velAtual *= Math.exp(-dt * 6); } // inverter na corrida: freia antes
         this.dmx = ax / L; this.dmz = az / L;
@@ -163,7 +170,7 @@ export class Jogador {
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
       // virar tem limite de velocidade (corpo tem peso): correndo vira mais aberto
-      const kGiro = rb && !comArma && !trava ? (this.velAtual > 5 ? 8 : 12) : 11;
+      const kGiro = this.nadando ? 4 : !this.noChao ? 3 : rb && !comArma && !trava ? (this.velAtual > 5 ? 8 : 12) : 11;
       this.giro += d * (1 - Math.exp(-dt * kGiro));
     }
     if (this.dmx !== undefined && this.velAtual > 0.02) {
@@ -177,16 +184,30 @@ export class Jogador {
         else this.velAtual *= 0.5;
       } else if (this.velAtual > 4 && Math.hypot(this.pos.x - antX, this.pos.z - antZ) < passo * 0.75) this.velAtual *= Math.exp(-dt * 2.5); // raspando na parede
     }
-    // pulo e gravidade
-    const solo = chao(this.pos.x, this.pos.z).h;
-    if (ent.pular && this.noChao) { this.vy = 7.5; this.noChao = false; }
-    this.vy -= 22 * dt;
-    this.pos.y += this.vy * dt;
-    if (this.pos.y <= solo) {
-      this.pos.y = solo; this.vy = 0; this.noChao = true;
-    } else if (this.noChao && this.pos.y - solo < 0.6) {
-      this.pos.y = solo; this.vy = 0; // desce ladeira grudado no chão
-    } else this.noChao = false;
+    // ---------- água, pulo e gravidade ----------
+    const cs = chao(this.pos.x, this.pos.z), solo = cs.h, fu = cs.ok ? null : fundura(this.pos.x, this.pos.z), tona = solo + (fu ?? -9), nada = tona - 1.3; this.fundo = fu > 0 ? fu : 0;
+    if (!this.nadando && fu > 1.32 && this.pos.y <= nada + 0.05) { this.nadando = true; this.entrouAgua = Math.min(1, 0.25 + Math.max(0, -this.vy) / 11); this.vy *= 0.35; this.noChao = false; this.fNado = 0; this.caiuDe = 0; }
+    else if (this.nadando && fu < 1.26) { this.nadando = false; this.noChao = true; this.vy = 0; this.pos.y = solo; }
+    if (this.nadando) { // boia: a água empurra para cima até o ombro ficar de fora
+      this.vy += ((nada + Math.sin(this.tempo * 2.1) * 0.025 - this.pos.y) * 26 - this.vy * 7) * dt; this.pos.y = Math.max(solo, this.pos.y + this.vy * dt); this.tona = tona;
+      const f0 = this.fNado; this.fNado += dt * (1.9 + this.velAtual * 1.75); this.qNado = (this.qNado || 0) + ((this.velAtual > 0.55 ? 1 : 0) - (this.qNado || 0)) * Math.min(1, dt * 3.2); if (Math.floor(f0 / Math.PI) !== Math.floor(this.fNado / Math.PI) && this.qNado > 0.5) this.bracada = true;
+    }
+    this.descanso = Math.max(0, (this.descanso || 0) - dt); const apertou = ent.pular && !this.pulAnt; this.pulAnt = ent.pular;
+    const dirX = Math.abs(this.dmx ?? 0) + Math.abs(this.dmz ?? 0) > 0.1 && len > 0.01 ? this.dmx : Math.sin(this.giro), dirZ = Math.abs(this.dmx ?? 0) + Math.abs(this.dmz ?? 0) > 0.1 && len > 0.01 ? this.dmz : Math.cos(this.giro);
+    if (apertou && (this.noChao || this.nadando) && this.descanso <= 0 && !(this.trombada > 0) && !(this.preparo > 0) && !this.semAgua) {
+      const P = rb && this.boneco3d ? planejar(this, dirX, dirZ, this.velAtual, this.veiculos || [], this.nadando) : null;
+      if (P) { this.comecarManobra(P, dirX, dirZ); this.fazerManobra(dt); return; }
+    }
+    if (apertou && this.noChao && this.descanso <= 0 && !(this.preparo > 0) && agua < 0.8) this.preparo = this.velAtual > 2.5 ? 0.045 : 0.13; // dobra o joelho antes de sair do chão
+    if (this.preparo > 0) { this.preparo -= dt; if (this.preparo <= 0) { this.preparo = 0; if (this.noChao) { this.vy = 5.7 + Math.min(0.75, this.velAtual * 0.1); this.noChao = false; this.saiu = this.velAtual; this.tAr = 0; this.trocaPe = !this.trocaPe; } } }
+    if (!this.nadando) {
+      // segurando o pulo no ar, de frente para um muro: agarra na beira
+      if (!this.noChao && ent.pular && rb && len > 0.01 && this.vy < 3.5 && this.vy > -7 && this.tAr > 0.12 && !this.semAgua && (this.tAg = (this.tAg || 0) - dt) <= 0) { this.tAg = 0.12; const P = planejar(this, dirX, dirZ, 0, this.veiculos || [], true); if (P && P.topo > this.pos.y + 0.5) { this.comecarManobra(P, dirX, dirZ, true); this.fazerManobra(dt); return; } }
+      this.vy -= 17 * dt; this.pos.y += this.vy * dt; if (!this.noChao) this.tAr = (this.tAr || 0) + dt;
+      if (this.pos.y <= solo) { if (!this.noChao) { this.bateu = -this.vy; this.descanso = 0.16; if (this.vy < -13.5) this.caiuDe = -this.vy; } this.pos.y = solo; this.vy = 0; this.noChao = true; }
+      else if (this.noChao && this.pos.y - solo < 0.6) { this.pos.y = solo; this.vy = 0; } // desce ladeira grudado no chão
+      else this.noChao = false;
+    }
     // ---------- animação de andar (procedural) ----------
     const v = this.velAtual;
     this.tempo += dt;
@@ -356,13 +377,57 @@ export class Jogador {
     this.rol = (this.rol || 0) + (alvoRol - (this.rol || 0)) * Math.min(1, dt * 5);
     p.grupo.rotation.set(this.noChao ? this.incl : 0, 0, this.noChao ? this.rol : 0);
     // pouso do pulo: afunda um pouco e volta (mola)
-    if (!this.estavaNoChao && this.noChao) this.pouso = 0.25;
+    if (!this.estavaNoChao && this.noChao) { const b = Math.min(1, (this.bateu || 4) / 13); this.pouso = this.pousoT = 0.2 + 0.28 * b; this.pousoF = (v > 3 ? 0.1 : 0.17) + 0.24 * b * b; this.bateu = 0; }
     this.estavaNoChao = this.noChao;
-    this.pouso = Math.max(0, (this.pouso || 0) - dt);
-    p.grupo.position.y = -Math.sin((this.pouso / 0.25) * Math.PI) * 0.09;
+    this.pouso = Math.max(0, (this.pouso || 0) - dt); p.grupo.position.set(0, 0, 0);
     this.modelo.position.copy(this.pos);
     this.modelo.rotation.set(0, this.giro, 0);
     this.modelo.updateMatrixWorld(true);
+    const soltoNo = !this.noChao || this.nadando; if (soltoNo) { p.miraForca *= this.nadando ? 0 : 1; p.guarda = false; if (this.nadando) { p.porta = null; p.golpeInfo = null; p.grupo.rotation.set(0, 0, 0); } }
     p.anim.atualizar(dt, 9);
+    // ---------- por cima da captura: agachar, pose no ar, queda e natação ----------
+    this.kAr = (this.kAr || 0) + ((!this.noChao && !this.nadando ? 1 : 0) - (this.kAr || 0)) * Math.min(1, dt * (this.noChao ? 14 : 11));
+    if (this.suporteArma) this.suporteArma.visible = !this.nadando;
+    if (this.nadando) { poseNado(p, this.qNado || 0, this.fNado, Math.min(1, v / 2.6)); return; }
+    if (this.kAr > 0.02 && !comArma) poseAr(p, this.kAr, Math.max(-1, Math.min(1, this.vy / 5.2)), Math.min(1, Math.max(0, ((this.saiu || 0) - 1.2) / 3.2)), this.trocaPe);
+    if (this.preparo > 0 && v <= 2.5) agachar(p, 0.24 * Math.sin(Math.min(1, (0.13 - this.preparo) / 0.09) * MEIOPI), 1);
+    else if (this.pouso > 0) { const u = 1 - this.pouso / this.pousoT; agachar(p, this.pousoF * (u < 0.3 ? Math.sin(u / 0.3 * MEIOPI) : 0.5 + 0.5 * Math.cos((u - 0.3) / 0.7 * Math.PI)), v < 3 ? -0.6 * (1 - u) : 0); }
+  }
+
+  // ---------- pular com a mão, passar por cima, subir muro ----------
+  comecarManobra(P, dx, dz, jaNoAr = false) {
+    const { x, z, y } = this.pos, L = Math.hypot(P.p1[0] - x, P.p1[1] - z), v = Math.max(2.2, this.velAtual), dir = Math.atan2(dx, dz);
+    const T = P.tipo === 'mao' ? Math.max(0.52, Math.min(0.95, L / Math.max(3.4, v * 0.92))) : P.tipo === 'cima' ? Math.max(0.95, L / Math.max(4.2, v * 0.85)) : 0.62 + 0.36 * P.h;
+    this.manobra = { ...P, t: jaNoAr && P.tipo !== 'mao' ? 0.12 * T : 0, T, x0: x, z0: z, y0: y, v0: this.velAtual, dir, dx, dz, giro0: this.giro, jaNoAr }; this.vy = 0; this.noChao = false; this.preparo = 0; this.nadando = false; this.qNado = 0; this.pulAnt = true;
+  }
+  fazerManobra(dt) {
+    const M = this.manobra, p = this.boneco3d, sv = (a, b, q) => { const u = Math.max(0, Math.min(1, (q - a) / (b - a))); return u * u * (3 - 2 * u); }; M.t += dt; const k = Math.min(1, M.t / M.T); this.tempo += dt;
+    let d = M.dir - M.giro0; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; this.giro = M.giro0 + d * sv(0, 0.2, k); this.dmx = M.dx; this.dmz = M.dz;
+    const at = (q) => { this.pos.x = M.x0 + (M.p1[0] - M.x0) * q; this.pos.z = M.z0 + (M.p1[1] - M.z0) * q; };
+    const y1 = M.agua ? M.y0 : M.y1; let fim = k >= 1;
+    if (this.suporteArma) this.suporteArma.visible = false;
+    p.miraForca = 0; p.giroQuadril = 0; p.golpeInfo = null; p.guarda = false; p.porta = null; p.grupo.position.set(0, 0, 0); p.grupo.rotation.set(0, 0, 0);
+    if (M.tipo === 'mao') {
+      at(k); const pico = Math.max(M.topo - 0.42, M.y0 + 0.35); this.pos.y = k < 0.5 ? M.y0 + (pico - M.y0) * Math.sin(k * Math.PI) : Math.max(y1, pico - (pico - y1) * (1 - Math.cos((k - 0.5) * Math.PI)) - 0);
+    } else if (M.tipo === 'cima') {
+      at(k); const q = this.pos.y; void q; this.pos.y = k < 0.26 ? M.y0 + (M.topo - M.y0) * sv(0, 0.26, k) + Math.sin(k / 0.26 * Math.PI) * 0.12 : k < 0.74 ? M.topo : y1 + (M.topo - y1) * (1 - ((k - 0.74) / 0.26) ** 2);
+    } else { // pendura na beira, puxa o corpo, passa a perna e desce do outro lado
+      const enc = Math.max(0, M.d0 - 0.36), L = Math.hypot(M.p1[0] - M.x0, M.p1[1] - M.z0) || 1, a = sv(0, 0.18, k), b = sv(0.24, 0.6, k), c = sv(0.58, 0.84, k); at((enc * a + (L - enc) * c) / L);
+      const pend = Math.max(M.y0, M.topo - 1.93), alto = M.tipo === 'sobe' ? M.topo - 0.82 : M.topo - 0.72; this.pos.y = M.y0 + (pend - M.y0) * a + (alto - pend) * b;
+      if (M.tipo === 'sobe') this.pos.y += (M.topo - alto) * sv(0.62, 0.95, k); else { this.pos.y += Math.sin(Math.min(1, c * 1.1) * Math.PI) * 0.1; if (k > 0.86) fim = true; } // solta e cai: a gravidade faz o resto
+      if (M.sj !== 1 && a > 0.6) { M.sj = 1; this.agarrou = true; }
+    }
+    this.modelo.position.copy(this.pos); this.modelo.rotation.set(0, this.giro, 0);
+    locomocaoRB(p, M.tipo === 'cima' ? 5 : 0, true); p.anim.atualizar(dt, 12); this.usar3d(true); this.modelo.updateMatrixWorld(true);
+    const la = [Math.cos(this.giro), -Math.sin(this.giro)], beira = (l, f = 0.08) => _mp.set(M.borda[0] + M.dx * f + la[0] * l, M.topo + 0.05, M.borda[1] + M.dz * f + la[1] * l).clone(), w = Math.min(1, M.t / 0.1);
+    if (M.tipo === 'mao') poseMao(p, w * (1 - 0.6 * sv(0.86, 1, k)), k, beira(0.3, Math.min(0.5, (Math.hypot(M.p1[0] - M.x0, M.p1[1] - M.z0) - M.d0) * 0.35)));
+    else if (M.tipo === 'cima') { if (k < 0.26 || k > 0.74) poseAr(p, 0.9, k < 0.3 ? 0.8 : -0.8, 1, k > 0.5); }
+    else { const c = sv(0.56, 0.74, k), solta = sv(0.74, 0.84, k); poseEscala(p, w * (1 - 0.35 * sv(0.88, 1, k)), M.t, beira(0.25), beira(-0.25), sv(0.03, 0.17, k) * (1 - solta), sv(0.24, 0.6, k), c > 0 ? Math.min(1, c * 1.5) * (1 - solta * 0.6) : 0); }
+    if (fim) {
+      this.manobra = null; this.estavaNoChao = false; this.kAr = 0.8; this.descanso = 0.12; this.saiu = M.v0; this.trocaPe = !this.trocaPe; const solo = chao(this.pos.x, this.pos.z), livre = !bate(this.pos.x, this.pos.z, 0.3); if (!livre) { this.pos.x = M.p1[0]; this.pos.z = M.p1[1]; }
+      this.velAtual = M.tipo === 'mao' ? Math.max(2, M.v0 * 0.9) : M.tipo === 'cima' ? Math.max(3, M.v0 * 0.85) : 0.8;
+      if (M.tipo === 'sobe') { this.pos.y = solo.h; this.noChao = true; this.bateu = 3; this.vy = 0; } else { this.vy = M.tipo === 'mao' ? -3.4 : M.tipo === 'cima' ? -4 : -1.2; this.tAr = 0.3; if (this.pos.y - solo.h < 0.12 && !M.agua) { this.pos.y = solo.h; this.noChao = true; this.bateu = 6; } }
+      if (this.suporteArma) this.suporteArma.visible = true;
+    }
   }
 }

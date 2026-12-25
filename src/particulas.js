@@ -44,6 +44,9 @@ export function criarParticulas(cena) {
       for (let k = 0; k < 2; k++) emitir(x + (Math.random() - 0.5) * 0.6, y + 0.2, z + (Math.random() - 0.5) * 0.6,
         (Math.random() - 0.5) * 1.5, 0.6 + Math.random() * 0.8, (Math.random() - 0.5) * 1.5, '#c8a67a', 1.2 + Math.random() * 0.6, 0.9 * forca, 2.2, -0.3);
     },
+    agua(x, y, z, forca = 1) {
+      const n = Math.round(5 + forca * 16); for (let k = 0; k < n; k++) { const a = Math.random() * 6.28, v = (0.4 + Math.random()) * (0.6 + forca); emitir(x + Math.cos(a) * 0.25, y + 0.05, z + Math.sin(a) * 0.25, Math.cos(a) * v, (1 + Math.random() * 2) * (0.6 + forca * 0.8), Math.sin(a) * v, '#dcebf0', 0.45 + Math.random() * 0.35, 0.16 + 0.14 * forca, 1.2, 9); }
+    },
     fumaca(x, y, z) {
       emitir(x + (Math.random() - 0.5) * 0.3, y + 0.15, z + (Math.random() - 0.5) * 0.3,
         (Math.random() - 0.5) * 0.8, 0.8 + Math.random() * 0.6, (Math.random() - 0.5) * 0.8, '#e8e8e8', 1.4 + Math.random() * 0.5, 0.8, 3, -0.4);

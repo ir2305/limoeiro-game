@@ -32,6 +32,7 @@ export const ESTRADAS = [
   { nome: 'Rotatória do Contorno', tipo: 'avenida', w: 8, mao: true, asfalto: true, pts: novo([[-425, 2128], [-434, 2131], [-441, 2143], [-446, 2160], [-448, 2178], [-445, 2193], [-438, 2203], [-429, 2204], [-421, 2196], [-415, 2182], [-413, 2166], [-413, 2150], [-416, 2136], [-425, 2128]]) },
   { nome: 'CE-377', tipo: 'avenida', w: 11, pts: novo([[-440, 2201], [-442, 2222], [-444, 2255], [-448, 2300], [-462, 2370], [-486, 2470], [-512, 2570]]) },
   { nome: 'Alça do Contorno', tipo: 'rua', asfalto: true, w: 7, mao: true, pts: novo([[-416, 2092], [-411.5, 2112], [-406, 2136], [-397, 2150], [-383, 2160.5], [-358, 2169]]) },
+  { nome: 'Estrada da Pista', tipo: 'terra', w: 6, pts: novo([[-853, 1987], [-930, 1989], [-1010, 1991], [-1066, 1995]]) }, // da estrada de barro até a largada da pista de motocross
   { nome: 'Rua do Pinheiro', tipo: 'calcamento', w: 8, pts: novo([[-37.5, 1822], [-36, 1840], [-35, 1872], [-35, 1916], [-33, 1955], [-33, 1998]]) },
   // ---------- Av. do Contorno: contorna o Centro pelo leste e pelo norte ----------
   { nome: 'Av. do Contorno', tipo: 'avenida', w: 11, principal: true,

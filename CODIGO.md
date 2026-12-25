@@ -232,3 +232,9 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `ROTATORIA` = (-393,1926) r 13.5; segunda rotatória (oval, mão única) ≈ (-430,2165). A Av. do Contorno começa nela.
 - Em `estradas.js`, `velhas` guarda o traçado antigo de uma rua refeita, para os prédios antigos continuarem andando certo. Em `em(...)`, `meio` aceita `{ q:[dx,dz] }` (empurrão exato). Pontos com `novo: true` não passam por `N()`.
 - Rua Climério Osterine em z≈1231 (esquina da Edson Veículos) e Rua Valderez Gurgel em z≈1345 (esquina do posto). Prefeitura: `prefeitura()` em `ruasprincipais.js`.
+
+## Parte 49: pulo, obstáculo, natação e motocross
+- `src/acrobacia.js`: `planejar()` decide o que fazer com o que está na frente (mao / cima / escala / sobe; até 2,7 m); a altura vem de `topoEntre()`, que lê as fichas do `mundo`. Poses por IK (`poseAr`, `poseMao`, `poseEscala`, `poseNado`, `agachar`). `fundura(x,z)` = água em cima do chão.
+- `jogador.js`: `manobra` (estado em curso), `nadando`, `preparo` (agachadinha antes do pulo), `pouso`. Dentro de prédio (`semAgua`) não pula parede.
+- `veiculos.js`: `subirDescer()` + `voar()`: carro e moto do jogador voam em rampa e barranco; `ultimoPouso` tem a medida do salto. Cai se torto > 1 rad ou pancada > 16,5.
+- `src/pista.js`: traçado, saltos, grade de alturas de 0,5 m ligada em `RELEVO.f` (terreno.js). Corrida `racha3`. Quatro motos de trilha em `MOTOS_DA_PISTA`.

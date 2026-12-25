@@ -150,7 +150,7 @@ export class Veiculo {
   // devolve null se está livre, 'parede' se bateu em algo fixo, ou o veículo em que bateu
   colisao(x, z, ang, outros) {
     const s = Math.sin(ang), c = Math.cos(ang), L = this.spec.meioComp, W = this.spec.meioLarg;
-    const h0 = chao(this.pos.x, this.pos.z).h, s0 = Math.sin(this.ang), c0 = Math.cos(this.ang);
+    const h0 = this.noAr ? Math.max(this.yb || 0, chao(this.pos.x, this.pos.z).h) : chao(this.pos.x, this.pos.z).h, s0 = Math.sin(this.ang), c0 = Math.cos(this.ang);
     for (const [a, b] of [[W, L], [-W, L], [W, -L], [-W, -L], [0, L], [0, -L], [W, 0], [-W, 0]]) {
       const px = x + a * c + b * s, pz = z - a * s + b * c;
       const ch = chao(px, pz);
@@ -237,8 +237,9 @@ export class Veiculo {
     const rollAlvo = this.tombada ? 1.42 : montado ? -Math.max(-0.8, Math.min(0.8, Math.atan((this.w * 0.75 + this.esterco * 0.5) * this.vel / 9.8) * 0.95)) : Math.atan2(hE - hD, W * 2) * 0.8;
     this.inclina += (rollAlvo - this.inclina) * Math.min(1, dt * (montado && !this.tombada ? 8.5 : 6) || 1);
     let pitch = -Math.atan2(hF - hT, L * 2);
-    if (montado && dt > 0 && this.vel) { // amortecedor: meio-fio e pedra não dão tranco seco
-      const k = 1 - Math.exp(-dt * 16); if (this.ySua === undefined || Math.abs(this.ySua - this.pos.y) > 0.6) { this.ySua = this.pos.y; this.pSua = pitch; }
+    if (this.guiado && dt > 0 && !this.spec.caminhao && !this.spec.onibus && !this.capota) { this.subirDescer(dt, this.pos.y, pitch); this.pos.y = this.yb; this.modelo.position.y = this.yb; } else if (dt > 0 || !this.noAr) { this.yb = undefined; this.noAr = false; }
+    if (this.noAr) { pitch = this.pAr; this.ySua = undefined; } else if (montado && dt > 0 && this.vel) { // amortecedor: meio-fio e pedra não dão tranco seco
+      const k = 1 - Math.exp(-dt * (this.terra > 0.1 ? 34 : 16)); if (this.ySua === undefined || Math.abs(this.ySua - this.pos.y) > 0.6) { this.ySua = this.pos.y; this.pSua = pitch; }
       this.ySua += (this.pos.y - this.ySua) * k; this.pSua += (pitch - this.pSua) * k; this.modelo.position.y = this.ySua; pitch = this.pSua;
     } else this.ySua = undefined;
     if (this.emp > 0.001) { // empinando: gira em volta da roda de trás
@@ -249,19 +250,53 @@ export class Veiculo {
       this.tranco *= Math.exp(-dt * 5.5); this.trancoL *= Math.exp(-dt * 5.5); if (Math.abs(this.tranco) < 0.01) this.tranco = 0; if (Math.abs(this.trancoL) < 0.01) this.trancoL = 0;
       if (this.valt || this.alt > 0) { this.valt -= 13 * dt; this.alt += this.valt * dt; if (this.alt <= 0) { this.alt = 0; if (this.valt < -0.8) this.susp.vp += (Math.random() - 0.5) * 0.8; this.valt = 0; } }
     }
-    this.modelo.position.y += this.alt;
-    let rol = this.inclina; if (!this.corpo && this.spec.caminhao) { rol += this.susp.r * 0.8; pitch += this.susp.p * 0.5; }
+    this.modelo.position.y += this.alt; if (montado && this.amort) this.modelo.position.y -= Math.max(-0.03, Math.min(0.16, this.amort));
+    let rol = this.inclina + (this.whip || 0) * 0.85; if (!this.corpo && this.spec.caminhao) { rol += this.susp.r * 0.8; pitch += this.susp.p * 0.5; }
     if (this.capota) { // capotando: gira em volta do meio do carro e cai de pé
       const K = this.capota; K.t += dt; const k = Math.min(1, K.t / K.T), a = K.d * Math.PI * 2 * (k * (1.6 - 0.6 * k)), H = 0.7, hc = Math.abs(Math.sin(a)) * (this.spec.meioLarg + 0.05) + Math.abs(Math.cos(a)) * H, lado = Math.sin(a) * H;
       rol += a; this.modelo.position.x += lado * c; this.modelo.position.z -= lado * s; this.modelo.position.y += hc - Math.cos(a) * H; if (k >= 1) { this.capota = null; this.susp.vp += 1; this.susp.vr += K.d; this.capotou = true; }
     }
-    this.modelo.rotation.set(pitch, this.ang, rol, 'YXZ');
+    this.modelo.rotation.set(pitch, this.ang - (this.whip || 0) * 0.5, rol, 'YXZ');
+    if (this.noAr && montado) { const g = pitch - this.pitchAnt, hc = 0.62; this.modelo.position.y += hc * (1 - Math.cos(g)); this.modelo.position.x -= Math.sin(g) * hc * s; this.modelo.position.z -= Math.sin(g) * hc * c; } // gira em volta do meio da moto, não do pneu
   }
 
   // física de direção: o carro pode derrapar de lado (freio de mão = drift)
   // acelerar + freio de mão com o carro devagar = zerinho (a traseira gira em volta da frente)
   // moto: ent.empinar + acelerar levanta a frente aos poucos (tem ponto de equilíbrio; passou demais, cai)
+  // no ar (rampa, lombo, barranco): ninguém acelera nem faz curva. O piloto mexe o corpo:
+  // acelerar levanta a frente, frear abaixa, para o lado deita a moto (whip), empinar gira o mortal
+  voar(dt, ent, outros) {
+    const alto = this.yb - this.hSolo, nx = this.pos.x + this.vx * dt, nz = this.pos.z + this.vz * dt, vh = Math.hypot(this.vx, this.vz), bateu = this.colisao(nx, nz, this.ang, alto > 1.5 ? [] : outros); this.tAr += dt; this.corte = false; this.batida = 0; this.tBat -= dt;
+    if (!bateu) { this.pos.x = nx; this.pos.z = nz; } else { const f = vh; if (f > 4 && this.tBat <= 0) { this.batida = f * 0.8; this.pancada = this.contato; this.antes = [this.vx, this.vz]; this.tBat = 0.35; } this.vx *= -0.15; this.vz *= -0.15; }
+    if (this.spec.montado) {
+      const quer = -Math.atan2(this.vb, Math.max(4, vh)) * 0.85; let d = quer - ent.frente * 0.26 - this.pAr; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+      const gira = ent.empinar && this.tipo === 'moto' && (alto > 0.7 || this.girou); if (gira) { this.girou = true; this.wAr += (-6.6 - this.wAr) * Math.min(1, dt * 6); } else this.wAr += (d * (this.girou ? 16 : 11) - this.wAr * 5.5) * dt;
+      this.pAr += this.wAr * dt; this.giroAr += this.wAr * dt; this.whip += (-ent.lado * 0.75 - this.whip) * Math.min(1, dt * (Math.abs(ent.lado) > 0.1 ? 3.6 : 6)); this.ang += -ent.lado * 0.35 * dt;
+    } else { const quer = -Math.atan2(this.vb, Math.max(6, vh)) * 0.6; this.wAr += ((quer - this.pAr) * 3 - this.wAr * 2) * dt; this.pAr += this.wAr * dt; }
+    this.esterco *= Math.exp(-dt * 6); this.vel = this.vx * Math.sin(this.ang) + this.vz * Math.cos(this.ang); this.velAnt = this.vel; this.w *= Math.exp(-dt * 3); this.emp = 0; this.vemp = 0; this.animarRodas(dt); this.ajustarAoChao(dt);
+  }
+  // altura de verdade: o veículo segue uma trajetória livre e o chão empurra para cima. Se o chão foge, ele voa
+  subirDescer(dt, hs, pitch) {
+    this.hSolo = hs; if (this.yb === undefined || Math.abs(this.yb - hs) > 14 || Math.hypot(this.pos.x - (this.xAnt ?? 1e9), this.pos.z - (this.zAnt ?? 1e9)) > 6) { this.yb = hs; this.vb = 0; this.noAr = false; }
+    this.xAnt = this.pos.x; this.zAnt = this.pos.z; const vf = Math.hypot(this.vx, this.vz) * (this.vel < 0 ? -1 : 1), moto = this.spec.montado, sobe = -Math.sin(Math.max(-0.75, Math.min(0.75, pitch))) * vf; // quanto a ladeira empurra para cima
+    this.vSolo = (this.vSolo || 0) + (sobe - (this.vSolo || 0)) * Math.min(1, dt * 26);
+    this.vb -= (this.noAr ? 12.5 : 21) * dt; this.yb += this.vb * dt; this.amort = (this.amort || 0) + (this.vam || 0) * dt; this.vam = (this.vam || 0) + (-(this.amort || 0) * 190 - (this.vam || 0) * 17) * dt; if (this.amort < -0.05) this.amort = -0.05;
+    if (this.yb <= hs) { // encostou
+      const pancada = Math.max(0, this.vSolo - this.vb); this.yb = hs;
+      if (this.noAr) {
+        let d = moto ? this.pAr - pitch : 0; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; const L = Math.hypot(this.pos.x - this.x0Ar, this.pos.z - this.z0Ar), giros = Math.round(Math.abs(this.giroAr) / (Math.PI * 2) + 0.08), torto = Math.abs(d), w = Math.abs(this.whip || 0);
+        this.noAr = false; this.ultimoPouso = this.pouso = { L, t: this.tAr, pancada, giros: Math.abs(this.giroAr) > 4.6 ? Math.max(1, giros) : 0, torto, caiu: moto && (torto > 1 || pancada > 16.5 || (w > 0.62 && pancada > 7)), whip: w }; this.ySua = undefined;
+        this.vam += Math.min(4.2, pancada * 0.42); if (moto) this.tranco = Math.max(this.tranco, Math.min(0.8, pancada * 0.055)); else { this.susp.vp += pancada * 0.12; this.tranco += Math.min(0.6, pancada * 0.05); }
+        const perde = 1 - Math.min(0.4, Math.max(0, pancada - 5) * 0.035 + torto * 0.16 + w * 0.12); this.vx *= perde; this.vz *= perde; this.pSua = pitch; this.girou = false;
+      } else if (pancada > 2.5) this.vam += Math.min(1.6, (pancada - 2) * 0.16);
+      this.vb = Math.max(this.vb, Math.min(this.vSolo, 13)); this.terraT = 0;
+    } else if (!this.noAr && this.yb - hs > (moto ? 0.16 : 0.24) && Math.abs(vf) > 5) { this.noAr = true; this.tAr = 0; this.x0Ar = this.pos.x; this.z0Ar = this.pos.z; this.pAr = this.pitchAnt ?? pitch; this.wAr = 0; this.giroAr = 0; this.whip = 0; this.girou = false; if (this.emp > 0.05) { this.pAr -= this.emp; this.emp = 0; this.vemp = 0; } }
+    this.pitchAnt = pitch; if (!this.noAr) this.whip = (this.whip || 0) * Math.exp(-dt * 8);
+    const agito = Math.abs(this.vSolo - (this.vsAnt || 0)); this.vsAnt = this.vSolo; this.terra = Math.max(0, (this.terra || 0) - dt * 0.5) ; if (moto && agito > 0.35 && Math.abs(vf) > 6) this.terra = Math.min(1, this.terra + agito * 0.25);
+  }
+
   dirigir(dt, ent, outros) {
+    this.guiado = true; if (this.noAr && this.yb - this.hSolo > 0) { this.voar(dt, ent, outros); this.guiado = false; return; }
     const sp = this.spec;
     let s = Math.sin(this.ang), c = Math.cos(this.ang);
     let vf = this.vx * s + this.vz * c;      // velocidade para a frente
@@ -373,7 +408,7 @@ export class Veiculo {
     this.deriva = -this.vx * c + this.vz * s + (solta || this.patina > 0.02 ? 0 : this.w * B); // só o que escorrega além da curva
     this.suspensao(dt);
     this.animarRodas(dt);
-    this.ajustarAoChao(dt);
+    this.ajustarAoChao(dt); this.guiado = false;
   }
 
   // moto empinando: torque x gravidade, com amortecimento (nada de subir de uma vez)

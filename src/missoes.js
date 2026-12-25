@@ -11,6 +11,7 @@ import { criarPessoa, sentar } from './pessoas.js';
 import { criarPessoaRB, RB, maosEm } from './rocketbox.js';
 import { CASAS } from './bairros.js';
 import { LANCHONETES, ALTURA_SALA } from './pizzarias.js';
+import { CORRIDA, PONTO_CORRIDA } from './pista.js';
 import { ATACAREJO, POSTOS } from './saida.js';
 import { CONTORNO } from './estradas.js';
 import { X as PX, ZCA } from './terreno.js';
@@ -27,6 +28,7 @@ export const PONTOS = [
   { id: 'taxi2', tipo: 'corrida', x: PX(515) - 6, z: ZCA + 30, nome: 'Ponto da praça da Cidade Alta', letra: 'T', cor: '#e8b52a' },
   { id: 'racha1', tipo: 'racha', x: 60, z: 87.5, nome: 'Corrida até a Barragem', letra: 'C', cor: '#c62828' },
   { id: 'racha2', tipo: 'racha', x: -384, z: 2006, novo: true, nome: 'Volta do Contorno', letra: 'C', cor: '#c62828' },
+  { id: 'racha3', tipo: 'racha', x: PONTO_CORRIDA[0], z: PONTO_CORRIDA[1], novo: true, nome: 'Motocross: 2 voltas', letra: 'M', cor: '#e2612a' },
   { id: 'frete', tipo: 'frete', x: -394, z: 1862, novo: true, nome: 'Frete do Atacarejo', letra: 'F', cor: '#1f3f8f' },
   { id: 'resgate', tipo: 'resgate', x: 103.4, z: 306, nome: 'Moto roubada (Delegacia)', letra: 'R', cor: '#1f2f4a' },
 ];
@@ -175,9 +177,10 @@ export function criarMissoes(cena, X) {
 
   const racha = (ponto) => {
     const v0 = X.veiculo(); if (!v0) { X.mensagem('A corrida é de carro ou de moto'); return; }
-    const pl = ponto.id === 'racha1' ? [[60, 92], [440, 92], [553, 128], [596, 190], [604, 300], [566, 440], [540, 553]].map((p) => E(...p)) : CONTORNO;
-    const cp = []; for (let i = 0; i < pl.length - 1; i++) { const [ax, az] = pl[i], [bx, bz] = pl[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 85)); for (let k = 1; k <= n; k++) cp.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); }
-    const L = compr(pl); let i = 0, tempo = 0, larga = 3; const ouro = L / 19, prata = L / 14.5, bronze = L / 10;
+    const pl = ponto.id === 'racha1' ? [[60, 92], [440, 92], [553, 128], [596, 190], [604, 300], [566, 440], [540, 553]].map((p) => E(...p)) : ponto.id === 'racha3' ? CORRIDA : CONTORNO, terra = ponto.id === 'racha3';
+    if (terra && v0.tipo !== 'moto') { X.mensagem('Aqui só corre de moto: pegue uma na largada'); return; }
+    const cp = []; for (let i = 0; i < pl.length - 1; i++) { const [ax, az] = pl[i], [bx, bz] = pl[i + 1], L = Math.hypot(bx - ax, bz - az), n = terra ? 1 : Math.max(1, Math.round(L / 85)); for (let k = 1; k <= n; k++) cp.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); }
+    const L = compr(pl); let i = 0, tempo = 0, larga = 3; const [ouro, prata, bronze] = terra ? [L / 12.8, L / 10.6, L / 7.8] : [L / 19, L / 14.5, L / 10];
     const m = { tipo: 'racha', nome: ponto.nome, t: null };
     const por = () => { const c = cp[i], d = cp[Math.min(i + 1, cp.length - 1)], a = i ? cp[i - 1] : pl[0]; arco.position.set(c[0], chao(c[0], c[1]).h + 2.6, c[1]); arco.rotation.y = Math.atan2((i < cp.length - 1 ? d[0] : c[0]) - a[0], (i < cp.length - 1 ? d[1] : c[1]) - a[1]); arco.visible = true; alvoM.visible = false; X.marcar(c, true); };
     m.passo = (dt) => {

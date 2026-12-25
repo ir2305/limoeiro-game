@@ -1,7 +1,7 @@
 // Vegetação daqui (Parte 36): caatinga na beira da CE-265 e da Av. do Contorno, mata ciliar nos rios e aguapé na água.
 // Só sorteio e posição: as plantas são de plantas.js e entram na cidade por partes (mundo.js), então o que está longe não pesa.
 import { E, Ex } from './esticar.js';
-import { chao, zCE265, rioX, distRios, distJaguaribe, distVarzea, nivelAgua, BARRAGEM, MUNDO, naPonte } from './terreno.js';
+import { chao, zCE265, rioX, distRios, distJaguaribe, distVarzea, nivelAgua, BARRAGEM, MUNDO, naPonte, RELEVO } from './terreno.js';
 import { livre } from './colisao.js';
 import { distRua, CONTORNO } from './estradas.js';
 import { moita, carnauba, arvoreRedonda, juazeiro, algaroba, jurema, mandacaru, palma, coqueiro, bananeira, aguape } from './plantas.js';
@@ -9,7 +9,7 @@ import { rng } from './util.js';
 
 export function criarSertao(cons) {
   const r = rng(4045); let n = 0;
-  const cabe = (x, z, m, rua) => { const c = chao(x, z); return c.ok && c.h > -1 && distRua(x, z) > rua && !naPonte(x, z, 4) && livre(x - m, z - m, x + m, z + m, 0.3); };
+  const cabe = (x, z, m, rua) => { const c = chao(x, z); return c.ok && c.h > -1 && !RELEVO.perto(x, z) && distRua(x, z) > rua && !naPonte(x, z, 4) && livre(x - m, z - m, x + m, z + m, 0.3); };
   const seca = (x, z) => { const t = r(); n++; if (t < 0.42) jurema(cons, x, z, r); else if (t < 0.6) { moita(cons, x, z, r); moita(cons, x + 1.6, z + 1.1, r); } else if (t < 0.76) algaroba(cons, x, z, r); else if (t < 0.84) carnauba(cons, x, z, r); else if (t < 0.9) mandacaru(cons, x, z, r, 1); else if (t < 0.95) palma(cons, x, z, r); else juazeiro(cons, x, z, r); };
   // caminho da Cidade Alta: mato fechado logo depois da faixa de barro
   const PX = Ex(-905, 880), C0 = E(130, 150);

@@ -133,7 +133,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 const _u = new THREE.Vector3(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _e = new THREE.Vector3();
 
 // gira um osso no espaço do mundo (q em coordenadas do mundo)
-function girarMundo(osso, q) {
+export function girarMundo(osso, q) {
   osso.getWorldQuaternion(_q2);
   osso.parent.getWorldQuaternion(_qp);
   osso.quaternion.copy(_qp.invert().multiply(_q.copy(q).multiply(_q2)));
@@ -551,14 +551,14 @@ export function montarRB(p, tipo, fase, dt, extra = {}) {
   _mi.copy(pai.matrixWorld).invert();
   // encaixa o quadril no banco (corrige a posição do corpo inteiro)
   o.pelve.getWorldPosition(_m1).applyMatrix4(_mi);
-  const pe = C.pedal ? extra.pe || 0 : 0, bal = Math.sin(fase) * 0.05 * pe; // em pé no pedal o corpo sobe, vai para a frente e balança
-  p.grupo.position.x += C.banco[0] - _m1.x + bal; p.grupo.position.y += C.banco[1] - _m1.y + pe * 0.13 + pe * Math.abs(Math.cos(fase)) * 0.025; p.grupo.position.z += C.banco[2] - _m1.z + pe * 0.16;
+  const pe = C.pedal ? extra.pe || 0 : 0, emPe = C.pedal ? 0 : extra.emPe || 0, bal = Math.sin(fase) * 0.05 * pe; // em pé no pedal o corpo sobe, vai para a frente e balança
+  p.grupo.position.x += C.banco[0] - _m1.x + bal; p.grupo.position.y += C.banco[1] - _m1.y + pe * 0.13 + pe * Math.abs(Math.cos(fase)) * 0.025 + emPe * 0.2 - (extra.amort || 0) * 0.5; p.grupo.position.z += C.banco[2] - _m1.z + pe * 0.16 - emPe * (0.1 + (extra.atras || 0) * 0.16);
   p.grupo.updateMatrixWorld(true);
   const mundo = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(pai.matrixWorld);
   pai.getWorldQuaternion(_qq);
   const fr = new THREE.Vector3(0, 0, 1).applyQuaternion(_qq), di = new THREE.Vector3(-1, 0, 0).applyQuaternion(_qq), up = new THREE.Vector3(0, 1, 0).applyQuaternion(_qq);
   // tronco inclinado para a frente até o guidão
-  const cur = C.curva + pe * 0.12 + (extra.tranco || 0) * 0.5;
+  const cur = C.curva + pe * 0.12 + emPe * 0.42 + (extra.amort || 0) * 0.8 + (extra.tranco || 0) * 0.5;
   girarMundo(o.col1, _q.setFromAxisAngle(di, -cur * 0.5));
   girarMundo(o.col2, _q.setFromAxisAngle(di, -cur * 0.5));
   girarMundo(o.cab, _q.setFromAxisAngle(di, C.curva * 0.8)); // olha para a frente
@@ -635,7 +635,7 @@ export function criarPessoaRB(o = {}) {
 // parado / andando / correndo, misturados pela velocidade; o passo acompanha (pé não patina)
 export function locomocaoRB(p, vel, noChao = true, armadoTras = false) {
   const A = p.anim, W = p.andar || 'Walk';
-  if (!noChao) { A.alvos = { Run: 1 }; A.vels.Run = 0.35; return; }
+  if (!noChao) { A.alvos = { Idle: 1 }; return; } // no ar a pose vem de acrobacia.js
   const vc = (n) => A.clipes[n]?.userData?.vel > 0.3 ? A.clipes[n].userData.vel : VEL[n];
   const vw = vc(W) * (p.ritmo || 1);
   const corre = Math.max(0, Math.min(1, (vel - (vw + 0.6)) / 1.4));

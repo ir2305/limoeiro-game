@@ -227,3 +227,5 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 - [ ] Mesmo trabalho para o norte da Matriz (Dom Aureliano) e da Clóvis até a rotatória
 
 - Parte 48 feita (saída, duas rotatórias, Pinheiro, Prefeitura, Edson Veículos). Falta: Clóvis → rotatória casa por casa; casas em volta da saída são poucas.
+
+- Parte 49 feita (pulo novo, passar por cima, subir muro, nadar, física de salto da moto, pista de motocross). Pode vir depois: adversários na pista, mergulho, subir em telhado, polícia pulando muro.

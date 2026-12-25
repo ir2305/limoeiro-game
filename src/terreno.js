@@ -182,6 +182,7 @@ let piso = null;
 export function definirPiso(f) { piso = f; }
 export const CANTEIROS = []; // canteiro do meio das avenidas: o pé e o pneu sobem nele (antes ficavam enterrados)
 
+export const RELEVO = { f: null, perto: () => false }; // relevo feito à mão por cima do terreno (pista de motocross)
 export function chao(x, z) {
   if (F.on) return fora(chao, x, z);
   for (const p of PLATAFORMAS) {
@@ -199,7 +200,8 @@ export function chao(x, z) {
   const h = alturaTerreno(x, z);
   if (foraDoMundo(x, z) > LIMITE_DURO) return { h, ok: false };
   if (h < nivelAgua(x, z) + 0.35) return { h, ok: false };
-  return { h: piso ? h + piso(x, z) : h, ok: true };
+  const m = RELEVO.f ? RELEVO.f(x, z) : 0;
+  return { h: (piso ? h + piso(x, z) : h) + m, ok: true };
 }
 
 const CORES = {

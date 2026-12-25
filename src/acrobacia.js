@@ -1,0 +1,108 @@
+// Pulo, pular obstáculo com a mão, subir muro e nadar (Parte 49).
+// 1) o que tem na frente e que altura tem (a altura sai das próprias peças do mundo, então vale para qualquer muro, cerca ou grade)
+// 2) as poses, montadas por cima da pessoa realista com IK (mão na beira de verdade, pé onde tem que ficar)
+import * as THREE from 'three';
+import { bate } from './colisao.js';
+import { alturaTerreno, chao, foraDoMundo, nivelAgua } from './terreno.js';
+import { girarMundo, ik2 } from './rocketbox.js';
+
+// ---------- água ----------
+// quanto de água tem em cima do chão neste ponto (negativo = seco); null = fora do mapa ou lugar sem rio
+export function fundura(x, z) { if (foraDoMundo(x, z) > 100) return null; const n = nivelAgua(x, z); return n < -90 ? null : n - alturaTerreno(x, z); }
+
+// ---------- altura do obstáculo ----------
+const N = 13; let mundo = null; export const usarMundo = (m) => { mundo = m; };
+const caixaDe = (F) => { if (F.cx) return F.cx; const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9], p = F.p; for (let i = 0; i < p.length; i += 3) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p[i + k]); b[k] = Math.max(b[k], p[i + k]); } return (F.cx = [a, b]); };
+function pecasPerto(x, z, R) {
+  const o = []; if (!mundo) return o;
+  for (const mp of [mundo.perto, mundo.miudo]) for (const q of mp.values()) {
+    if (x < q.x0 - 30 || x > q.x0 + q.T + 30 || z < q.z0 - 30 || z > q.z0 + q.T + 30) continue;
+    for (const f of Object.values(q.l)) for (let i = 0; i < f.n; i++) {
+      const j = i * N, m = f.m, F = mundo.formas[m[j + 12]], id = Number.isNaN(m[j]);
+      if (id) { const [a, b] = caixaDe(F); if (b[0] < x - R || a[0] > x + R || b[2] < z - R || a[2] > z + R || b[0] - a[0] > 4 || b[2] - a[2] > 4) continue; o.push({ a, b }); continue; }
+      const [a, b] = caixaDe(F), px = Math.max(Math.abs(a[0]), Math.abs(b[0])), py = Math.max(Math.abs(a[1]), Math.abs(b[1])), pz = Math.max(Math.abs(a[2]), Math.abs(b[2]));
+      if (Math.abs(m[j + 9] - x) > R + Math.abs(m[j]) * px + Math.abs(m[j + 3]) * py + Math.abs(m[j + 6]) * pz || Math.abs(m[j + 11] - z) > R + Math.abs(m[j + 2]) * px + Math.abs(m[j + 5]) * py + Math.abs(m[j + 8]) * pz) continue;
+      const M = new THREE.Matrix4().set(m[j], m[j + 3], m[j + 6], m[j + 9], m[j + 1], m[j + 4], m[j + 7], m[j + 10], m[j + 2], m[j + 5], m[j + 8], m[j + 11], 0, 0, 0, 1); if (Math.abs(M.determinant()) < 1e-9) continue;
+      o.push({ a, b, I: M.invert().elements });
+    }
+  }
+  return o;
+}
+// uma linha de pé em (x, z): entre que alturas ela passa por dentro da peça
+function corta(p, x, z) {
+  const { a, b, I } = p; if (!I) return x < a[0] - 0.05 || x > b[0] + 0.05 || z < a[2] - 0.05 || z > b[2] + 0.05 ? null : [a[1], b[1]];
+  let t0 = -1e9, t1 = 1e9; for (let k = 0; k < 3; k++) { const o = I[k] * x + I[8 + k] * z + I[12 + k], d = I[4 + k]; if (Math.abs(d) < 1e-7) { if (o < a[k] || o > b[k]) return null; continue; } let u = (a[k] - o) / d, v = (b[k] - o) / d; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return null; } return [t0, t1];
+}
+// topo do que está entre os dois pontos, contando a partir do chão (vão maior que 95 cm = dá para passar por baixo, acabou o obstáculo)
+export function topoEntre(x0, z0, x1, z1, y) {
+  const L = Math.hypot(x1 - x0, z1 - z0) || 0.01, ux = (x1 - x0) / L, uz = (z1 - z0) / L, P = pecasPerto((x0 + x1) / 2, (z0 + z1) / 2, L / 2 + 0.6); let topo = null;
+  for (let d = 0; d <= L; d += 0.04) for (const l of [-0.28, 0, 0.28]) { const x = x0 + ux * d - uz * l, z = z0 + uz * d + ux * l, S = []; for (const p of P) { const c = corta(p, x, z); if (c && c[1] > y + 0.12) S.push(c); } if (!S.length) continue; S.sort((a, b) => a[0] - b[0]); let h = y; for (const [a, b] of S) { if (a > h + 0.95) break; if (b > h) h = b; } if (h > y + 0.2 && (topo === null || h > topo)) topo = h; }
+  return topo;
+}
+
+// ---------- o que fazer com o que está na frente ----------
+// devolve null (pulo normal) ou { tipo: 'mao' | 'cima' | 'escala' | 'sobe', topo, p0, p1, borda }
+export function planejar(j, dx, dz, vel, veiculos, noAr) {
+  const { x, z } = j.pos, yChao = noAr ? j.pos.y - 0.9 : j.pos.y, alcance = 1.15 + Math.min(1.5, vel * 0.2), extra = (a, b) => !!j.extraBate?.(a, b);
+  const tampa = (a, b) => { const c = chao(a, b), f = c.ok ? null : fundura(a, b); if (bate(a, b, 0.05)) return 1; if (extra(a, b)) return 2; if (!c.ok && !(f > -0.36)) return 3; return c.h - yChao > 0.95 && c.ok ? 4 : 0; };
+  let d0 = -1, que = 0; for (let d = 0.2; d <= alcance; d += 0.05) if ((que = tampa(x + dx * d, z + dz * d))) { d0 = d; break; } if (d0 < 0 || que === 3) return null;
+  const B = [x + dx * d0, z + dz * d0];
+  if (que === 4) { const c = chao(x + dx * (d0 + 0.4), z + dz * (d0 + 0.4)); const h = c.h - yChao; if (!c.ok || h > 2.7 || bate(x + dx * (d0 + 0.55), z + dz * (d0 + 0.55), 0.35)) return null; return { tipo: 'sobe', topo: c.h, h, borda: B, d0, p1: [x + dx * (d0 + 0.55), z + dz * (d0 + 0.55)], y1: c.h }; }
+  let topo = null, max = 1.75, carro = null;
+  if (que === 2) { carro = veiculos.find((v) => Math.abs(v.pos.x - B[0]) < 8 && Math.abs(v.pos.z - B[1]) < 8 && v.circulos().some(([a, b, r]) => Math.hypot(a - B[0], b - B[1]) < r + 0.32)); if (!carro || carro.spec.caminhao || carro.spec.onibus || carro.spec.meioComp > 2.75 || Math.hypot(carro.vx, carro.vz) > 5) return null; max = 5.6; }
+  let d1 = -1; const passa = (d) => { const a = x + dx * d, b = z + dz * d, c = chao(a, b); if (carro) { const s = Math.sin(carro.ang), q = Math.cos(carro.ang), rx = a - carro.pos.x, rz = b - carro.pos.z; if (Math.abs(rx * q - rz * s) < carro.spec.meioLarg + 0.4 && Math.abs(rx * s + rz * q) < carro.spec.meioComp + 0.4) return false; } return !bate(a, b, 0.4) && !extra(a, b) && (c.ok ? Math.abs(c.h - yChao) < 2.9 : fundura(a, b) > -0.36); };
+  for (let d = d0 + 0.3; d <= d0 + max + 0.9; d += 0.08) if (passa(d)) { d1 = d + 0.08; break; } if (d1 < 0) return null;
+  if (carro) { const m = (d0 + d1) / 2, s = Math.sin(carro.ang), c = Math.cos(carro.ang), rx = x + dx * m - carro.pos.x, rz = z + dz * m - carro.pos.z, lz = rx * s + rz * c; topo = carro.pos.y + (carro.spec.montado ? 0.95 : d1 - d0 > 3.4 ? 1.42 : Math.abs(lz) > carro.spec.meioComp * 0.42 ? 0.98 : 1.4); }
+  else { topo = topoEntre(x + dx * (d0 - 0.1), z + dz * (d0 - 0.1), x + dx * (d1 - 0.35), z + dz * (d1 - 0.35), yChao); if (topo === null) return null; }
+  const h = topo - yChao, p1 = [x + dx * d1, z + dz * d1], c1 = chao(...p1), y1 = c1.h, base = { topo, h, borda: B, d0, p1, y1, carro, agua: !c1.ok }; if (h < 0.2 || h > 2.7) return null;
+  if (d1 - d0 > 3.4) return { ...base, tipo: 'cima' };
+  return { ...base, tipo: h <= 1.5 ? 'mao' : 'escala' };
+}
+
+// ---------- poses ----------
+const _q = new THREE.Quaternion(), _w = new THREE.Quaternion(), F = new THREE.Vector3(), U = new THREE.Vector3(), E = new THREE.Vector3(), O = new THREE.Vector3();
+const eixos = (p) => { p.grupo.updateMatrixWorld(true); p.grupo.getWorldQuaternion(_w); F.set(0, 0, 1).applyQuaternion(_w); U.set(0, 1, 0).applyQuaternion(_w); E.set(1, 0, 0).applyQuaternion(_w); };
+const gira = (b, e, a) => { if (b && Math.abs(a) > 1e-3) girarMundo(b, _q.setFromAxisAngle(e, a)); };
+const em = (b, f, u, e) => { b.getWorldPosition(O); return O.clone().addScaledVector(F, f).addScaledVector(U, u).addScaledVector(E, e); };
+const LADOS = (o) => [[o.omE, o.cotE, o.maoE, o.coxaE, o.canE, o.peE, 1], [o.omD, o.cotD, o.maoD, o.coxaD, o.canD, o.peD, -1]]; // E = +x do corpo
+const braco = (l, f, u, e, k, pf = -0.4, pu = -0.5) => ik2(l[0], l[1], l[2], em(l[0], f, u, e * l[6]), em(l[0], pf, pu, 0.5 * l[6]), k);
+const perna = (l, f, u, e, k) => ik2(l[3], l[4], l[5], em(l[3], f, u, e * l[6]), em(l[3], 1.2, 0.25, 0.12 * l[6]), k);
+
+// agachar (antes do pulo e na queda): o quadril desce e os pés ficam onde estavam
+export function agachar(p, c, bracos = 0) {
+  if (c < 0.005) return; eixos(p); const L = LADOS(p.ossos), pes = L.map((l) => l[5].getWorldPosition(new THREE.Vector3())); p.grupo.position.y -= c; eixos(p);
+  gira(p.ossos.col0, E, Math.min(0.75, c * 1.9)); L.forEach((l, i) => ik2(l[3], l[4], l[5], pes[i], em(l[3], 1.2, 0.1, 0.25 * l[6]), 1));
+  if (bracos) for (const l of L) braco(l, bracos > 0 ? -0.32 : 0.28, -0.42, 0.16, Math.min(1, Math.abs(bracos)));
+}
+// no ar: corre = 0 (parado) a 1 (na carreira), s = 1 subindo ... -1 caindo, k = quanto da pose
+export function poseAr(p, k, s, corre, pe) {
+  eixos(p); const o = p.ossos, L = LADOS(o), cai = Math.max(0, -s), so = Math.max(0, s), meio = 1 - Math.abs(s); if (pe) L.reverse();
+  gira(o.col0, E, (0.1 + 0.16 * corre * so + 0.24 * meio + 0.1 * cai) * k); gira(o.cab, E, -0.12 * k);
+  const ab = (a, b) => a * corre + b * (1 - corre);
+  // perna da frente puxa o joelho; a de trás fica esticada do impulso; caindo as duas procuram o chão
+  perna(L[0], ab(0.42 - 0.24 * cai, 0.16), ab(-0.42 - 0.2 * so * 0 - 0.32 * cai, -0.7 + 0.2 * meio - 0.08 * cai), 0.04, k); perna(L[1], ab(-0.46 + 0.42 * cai, 0.02), ab(-0.62 - 0.14 * so - 0.12 * cai, -0.74 + 0.16 * meio - 0.05 * cai), 0.04, k);
+  braco(L[0], ab(-0.34 + 0.3 * cai, 0.22 * so), ab(-0.3 + 0.14 * cai, 0.3 * so - 0.2 * cai), ab(0.16 + 0.26 * cai, 0.2 + 0.24 * cai), k); braco(L[1], ab(0.4 - 0.14 * cai, 0.24 * so), ab(-0.06 + 0.1 * meio - 0.05 * cai, 0.34 * so - 0.2 * cai), ab(0.12 + 0.3 * cai, 0.2 + 0.24 * cai), k);
+}
+// passando com a mão apoiada: mão na beira (ponto do mundo), pernas dobradas passando para o lado
+export function poseMao(p, k, t, mao) {
+  eixos(p); const o = p.ossos, L = LADOS(o), w = Math.sin(Math.min(1, t * 1.05) * Math.PI); // pernas passam para o lado direito, a mão esquerda apoia
+  gira(o.pelve, F, 0.55 * w * k); gira(o.col0, E, 0.42 * w * k); gira(o.col1, F, -0.3 * w * k); gira(o.cab, E, -0.2 * k); eixos(p);
+  for (const [l, a] of [[L[0], 0.0], [L[1], 0.1]]) { const vai = (t - 0.5) * 0.9; perna(l, 0.36 + vai * 0.5 + a, -0.46 - 0.2 * (1 - w), l[6] > 0 ? -0.34 * w : 0.42 * w, k); }
+  const m = Math.min(1, Math.max(0, (t - 0.1) / 0.14)) * Math.min(1, Math.max(0, (0.74 - t) / 0.12)); braco(L[1], 0.12, 0.05, 0.5, k * 0.9); braco(L[0], 0.2, -0.3, 0.3, k * (1 - m)); if (m > 0) ik2(L[0][0], L[0][1], L[0][2], mao, em(L[0][0], -0.6, 0.1, 0.6), m * k);
+}
+// pendurado e subindo no braço: as duas mãos na beira
+export function poseEscala(p, k, t, m1, m2, maos, puxa, perna1) {
+  eixos(p); const o = p.ossos, L = LADOS(o); gira(o.col0, E, (0.06 + 0.5 * puxa) * k); gira(o.cab, E, -0.35 * (1 - puxa) * k); eixos(p);
+  const pisa = Math.sin(t * 15) * 0.16 * (1 - puxa); // os pés empurram a parede
+  perna(L[0], 0.26 + 0.1 * puxa, -0.6 + pisa + 0.16 * puxa, 0.06, k); if (perna1 > 0) perna(L[1], 0.3, -0.06 - 0.4 * (1 - perna1), 0.38, k); else perna(L[1], 0.24, -0.58 - pisa, 0.06, k);
+  for (const [l, m] of [[L[0], m1], [L[1], m2]]) { if (maos < 1) braco(l, puxa > 0.5 ? 0.24 : 0.22, puxa > 0.5 ? -0.32 : 0.52, puxa > 0.5 ? 0.3 : 0.1, k * (1 - maos)); ik2(l[0], l[1], l[2], m, em(l[0], -0.35, puxa > 0.5 ? 0.35 : -0.5, 0.45 * l[6]), maos * k); }
+}
+// nadando: q = 1 deitado no crawl, 0 = de pé boiando; f = fase da braçada
+export function poseNado(p, q, f, forca) {
+  p.grupo.rotation.set(q * 1.43 + 0.1, 0, Math.sin(f) * 0.2 * q); p.grupo.position.set(0, q * 1.24, -0.85 * q); eixos(p); const o = p.ossos, L = LADOS(o);
+  gira(o.cab, E, -0.75 * q); gira(o.col1, U, Math.sin(f) * 0.22 * q);
+  for (const l of L) { const a = f + (l[6] > 0 ? 0 : Math.PI), c = Math.cos(a), s = Math.sin(a); // crawl: estica na frente, puxa por baixo, volta por cima com o cotovelo alto
+    const cf = s > 0 ? 0.46 * s : 0.2 * s, cu = 0.52 * c + (s < 0 ? 0.06 : 0), ce = 0.1 + (s < 0 ? -0.2 * s : 0), b = f * 0.55; // de pé: as mãos fazem oito na água
+    const mf = cf * q + (0.3 + 0.12 * Math.cos(b * 2)) * (1 - q), mu = cu * q + (-0.2 + 0.05 * Math.sin(b * 2)) * (1 - q), me = ce * q + (0.3 + 0.16 * Math.sin(b)) * (1 - q); ik2(l[0], l[1], l[2], em(l[0], mf, mu, me * l[6]), em(l[0], s < 0 ? -0.7 * q - 0.2 : -0.1, -0.2 * (1 - q), 0.7 * l[6]), 1);
+    const ch = Math.sin(f * 2.6 * (0.6 + 0.4 * forca) + (l[6] > 0 ? 0 : Math.PI)), pd = f * 0.8 + (l[6] > 0 ? 0 : Math.PI); perna(l, ch * 0.17 * q + (0.24 + 0.16 * Math.sin(pd)) * (1 - q), -0.8 * q + (-0.6 + 0.13 * Math.cos(pd)) * (1 - q), 0.02 * q + 0.12 * (1 - q), 1); }
+}

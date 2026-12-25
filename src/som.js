@@ -186,6 +186,12 @@ export class Som {
     src.connect(f); f.connect(g); g.connect(this.saida); src.start(t);
   }
 
+  // água: mergulho (forte) ou braçada (fraco)
+  agua(forca = 1) {
+    if (!this.ctx || this.mudo) return; const c = this.ctx, t = c.currentTime, dur = 0.28 + forca * 0.45, b = c.createBuffer(1, Math.floor(c.sampleRate * dur), c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) { const u = i / d.length; d[i] = (Math.random() * 2 - 1) * Math.min(1, u * 14) * Math.pow(1 - u, 2.2); } const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; f.type = 'bandpass'; f.Q.value = 0.7; f.frequency.setValueAtTime(500 + 900 * forca, t); f.frequency.exponentialRampToValueAtTime(380, t + dur); g.gain.value = 0.06 + 0.3 * forca; s.connect(f); f.connect(g); g.connect(this.saida); s.start(t);
+  }
+
   // golpe no ar (soco, taco, facão): chiado curto que sobe e desce
   vento() {
     if (!this.ctx || this.mudo) return;

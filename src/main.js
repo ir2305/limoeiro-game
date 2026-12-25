@@ -14,6 +14,8 @@ import { montarLetreiros } from './placas.js';
 import { criarLugares } from './lugares.js';
 import { criarSaida } from './saida.js';
 import { criarSaidaNova } from './saidanova.js';
+import { criarPista, prepararPista, MOTOS_DA_PISTA } from './pista.js';
+import { usarMundo } from './acrobacia.js';
 import { criarLugares2 } from './lugares2.js';
 import { criarLugares3 } from './lugares3.js';
 import { criarLugares4, enfeitarCidadeAlta } from './lugares4.js';
@@ -185,7 +187,7 @@ async function iniciar(salvo) {
   criarMarcos(cena, cons);
   criarLugares2(cena, cons); criarLugares3(cena, cons); criarLugares4(cena, cons); criarLugares5(cena, cons); criarEvaristo(cena, cons);
   criarLugares(cena, cons);
-  criarSaida(cena, cons); criarSaidaNova(cena, cons);
+  prepararPista(); criarSaida(cena, cons); criarSaidaNova(cena, cons); criarPista(cena, cons);
   criarPizzarias(cena, cons);
   criarRuasReais(cena, cons);
   criarCidadeAlta(cena, cons);
@@ -206,7 +208,7 @@ async function iniciar(salvo) {
   const semaforos = criarRuasDoCentro(cena, cons);
   montarLetreiros(cena);
   const mundo = cons.montar(cena, materiais); // a cidade abre por partes em volta da câmera (mundo.js)
-  definirPiso(alturaPiso); // daqui em diante, pé e pneu encostam no asfalto
+  usarMundo(mundo); definirPiso(alturaPiso); // daqui em diante, pé e pneu encostam no asfalto
   criarSombras(cena);
   status('Plantando o mato e levantando a Chapada do Apodi...'); await pausa();
   const celLeve = gfx.celular && gfx.qualidade === 'leve'; // celular no leve: corta o que mais pesa
@@ -231,13 +233,15 @@ async function iniciar(salvo) {
   const particulas = criarParticulas(cena);
   // bicicletas e motos encostadas nas casas e lojas (de verdade: dá para pegar)
   vaga('bicicleta', '#d62828', -79.6, 1.5, Math.PI / 2); vaga('bicicleta', '#2a9d8f', -80, -1.2, Math.PI / 2 + 0.1); vaga('bicicleta', '#f4a261', ...N(-76, -91), Math.PI / 2);
+  for (const q of MOTOS_DA_PISTA) vaga('moto', q.cor, q.x, q.z, q.ang, 'trilha');
   vaga('ambulancia', '#f4f4f2', ...N(-66, -350.5), Math.PI / 2); // a do hospital
-  const cuidarVagas = criarVagas(veiculos, (t, c, x, z, a) => { const v = new Veiculo(t, c, x, z, a); if (t === 'ambulancia') vestirAmbulancia(v); return v; }, cena), marcas = criarMarcasDePneu(cena);
+  const cuidarVagas = criarVagas(veiculos, (t, c, x, z, a, e) => { const v = new Veiculo(t, c, x, z, a, e); if (t === 'ambulancia') vestirAmbulancia(v); return v; }, cena), marcas = criarMarcasDePneu(cena);
 
   let emVeiculo = null;
   const jogador = new Jogador(cena);
   jogador.extraBate = (x, z) => veiculos.some((v) => v !== emVeiculo && Math.abs(v.pos.x - x) < 4 && Math.abs(v.pos.z - z) < 4 &&
     v.circulos().some(([cx, cz, r]) => Math.hypot(cx - x, cz - z) < r + 0.3));
+  jogador.veiculos = veiculos;
   const ctl = new Controles(tela);
   const arma = criarArma(cena, jogador);
   const som = new Som();
@@ -1126,7 +1130,7 @@ async function iniciar(salvo) {
     if (entrada && entrada.fase === 'anda' && entrada.total > 0.25 && ctl.acao('KeyE')) cancelarEntrada();
     { const c = ctl.acao('KeyC'); if (c && !entrada && !saindo && !fim && emVeiculo) levantar(); }
     if (noBus && ctl.acao('KeyE')) { const o = lugarNoBus(noBus); if (o) sairDoCorredor(o); else mensagem('Vá até a frente do ônibus'); }
-    if (ctl.acao('KeyE') && !roubo && !entrada && !voadora && !saindo && !missoes.dentro) {
+    if (ctl.acao('KeyE') && !jogador.manobra && !jogador.nadando && !roubo && !entrada && !voadora && !saindo && !missoes.dentro) {
       if (emVeiculo) sair();
       else if (jogador.velAtual > 4.2 && !fim && alvoVoadora()) voadora = { t: 0, alvo: alvoVoadora(), acertou: false };
       else {
@@ -1220,7 +1224,13 @@ async function iniciar(salvo) {
     } else {
       jogador.armado = arma.estado.armado && arma.arma.tipo !== 'corpo';
       jogador.pitchMira = ctl.pitch * 0.9 - 0.08;
-      jogador.atualizar(dt, ent, ctl.yaw);
+      jogador.semAgua = !!missoes.dentro; jogador.atualizar(dt, ent, ctl.yaw);
+      if (jogador.nadando && arma.estado.armado) arma.alternar(false);
+      if (jogador.entrouAgua) { const f = jogador.entrouAgua, y = jogador.tona ?? jogador.pos.y + 1.3; jogador.entrouAgua = 0; som.agua(f); particulas.agua(jogador.pos.x, y, jogador.pos.z, f * 1.6); }
+      if (jogador.bracada) { jogador.bracada = false; som.agua(0.12); const s = jogador.giro; particulas.agua(jogador.pos.x + Math.sin(s) * 0.9, jogador.tona, jogador.pos.z + Math.cos(s) * 0.9, 0.12); }
+      if (!jogador.nadando && jogador.fundo > 0.1 && jogador.velAtual > 1 && Math.random() < dt * jogador.velAtual * 1.6) { particulas.agua(jogador.pos.x, jogador.pos.y + jogador.fundo, jogador.pos.z, 0.15); if (Math.random() < 0.5) som.agua(0.08); }
+      if (jogador.agarrou) { jogador.agarrou = false; som.batida(1.6); }
+      if (jogador.caiuDe) { const f = jogador.caiuDe; jogador.caiuDe = 0; som.batida(6); particulas.poeira(jogador.pos.x, jogador.pos.y, jogador.pos.z, 1); ferir(Math.min(100, (f - 12) * 7)); }
       if (jogador.trombou) { som.batida(jogador.trombou); tremor = Math.min(1, tremor + 0.12); jogador.trombou = 0; } // deu de cara na parede
       // esbarrão: andando a pessoa dá licença, correndo ela cai
       if (jogador.velAtual > 1.5) for (const q of pedestres.lista) {
@@ -1264,6 +1274,12 @@ async function iniciar(salvo) {
     }
     // ---------- batidas ----------
     // cada pancada conta uma vez: faísca e caco no ponto certo, lata amassada, dano, câmera e gente jogada
+    if (emVeiculo?.pouso) { // caiu do salto: poeira, pancada na mola e a medida do pulo
+      const v = emVeiculo, q = v.pouso; v.pouso = null; if (q.pancada > 2) { som.batida(Math.min(7, q.pancada * 0.5)); for (const l of [-0.6, 0.6]) { const [x, z] = v.ponto(0, l); particulas.poeira(x, v.hSolo, z, Math.min(1.8, 0.5 + q.pancada * 0.1)); } tremor = Math.min(1, tremor + Math.max(0, q.pancada - 5) * 0.03); }
+      if (q.caiu) { const f = Math.hypot(v.vx, v.vz); jogarDaMoto(v, v.vx * 0.8, v.vz * 0.8, 5 + q.pancada * 0.4, q.torto > 1 ? 5 : 3); ferir(Math.min(30, 4 + q.pancada * 0.9 + f * 0.3)); mensagem('Caiu torto!'); }
+      else if (q.L > 9 || q.giros) mensagem((q.giros ? (q.giros > 1 ? q.giros + ' mortais! ' : 'Mortal! ') : q.whip > 0.35 ? 'Whip! ' : '') + 'Salto de ' + q.L.toFixed(0) + ' m');
+      if (!v.spec.montado && q.pancada > 11) danificar(v, (q.pancada - 10) * 2, null);
+    }
     for (const v of veiculos) {
       const b = v.batida; v.batida = 0; const meu = v === emVeiculo; if (meu && b > 5) missoes.bateu(b);
       if (v.capotou) { v.capotou = false; danificar(v, 38, null); som.batida(14); particulas.cacos(v.pos.x, v.pos.y + 0.8, v.pos.z, 26); if (meu) { ferir(16); tremor = 1; } }
@@ -1310,7 +1326,7 @@ async function iniciar(salvo) {
       const mt = v.tipo === 'moto'; if (ent.frente < -0.1 && v.vel > (mt ? 11 : 6)) f = (mt ? 0.22 : 0.32) + (v.vel - 6) / 26; if (ent.pular && a > 3.5 && !mt) f = Math.max(f, 0.45 + a / 40);
       f = Math.max(f, (Math.abs(v.deriva) - 1.6) / 5, v.patina > 0.2 ? v.patina : 0); if (!v.spec.caminhao && !mt && ent.frente > 0.7 && v.vel > 0.6 && v.vel < 7 && v.arr < 0.75) f = Math.max(f, 0.34 * (1 - v.arr / 0.75));
       if (a > 9 && !v.spec.montado) f = Math.max(f, (v.lateral - 0.8) * 1.9); // curva no limite do pneu
-      if (v.alt > 0.3) f = 0; som.pneu(f, v.spec.caminhao ? 0.68 : v.tipo === 'moto' ? 1.16 : 1, rua ? 1 : 0.18);
+      if (v.alt > 0.3 || v.noAr) f = 0; som.pneu(f, v.spec.caminhao ? 0.68 : v.tipo === 'moto' ? 1.16 : 1, rua ? 1 : 0.18);
       if (v.spec.caminhao && (v.velFr || 0) > 1.2 && a <= 1.2 && ent.frente <= 0) som.arFreio(); v.velFr = a;
       if (f > 0.4 && rua) { marcas(v, f); if (ent.frente < -0.1 && f > 0.6 && !v.spec.montado && Math.random() < 0.3) { const [x, z] = v.ponto(Math.random() < 0.5 ? -0.8 : 0.8, -v.spec.meioComp * 0.6); particulas.fumaca(x, v.pos.y, z); } } else marcas(null);
     } else { som.pneu(0); marcas(null); } }
@@ -1319,7 +1335,7 @@ async function iniciar(salvo) {
     if (emVeiculo && !emVeiculo.spec.montado && ((Math.abs(emVeiculo.deriva) > 2.5 && Math.abs(emVeiculo.vel) > 3) || (emVeiculo.patina > 0.25 && Math.random() < 0.25 + emVeiculo.patina * 0.6))) {
       for (const lx of [-0.8, 0.8]) { const [x, z] = emVeiculo.ponto(lx, -emVeiculo.spec.meioComp * 0.6); particulas.fumaca(x, emVeiculo.pos.y, z); }
     }
-    if (emVeiculo && Math.abs(emVeiculo.vel) > 5 && distRua(emVeiculo.pos.x, emVeiculo.pos.z) > 0.5 && Math.random() < 0.7) {
+    if (emVeiculo && !emVeiculo.noAr && Math.abs(emVeiculo.vel) > 5 && distRua(emVeiculo.pos.x, emVeiculo.pos.z) > 0.5 && Math.random() < 0.7) {
       const [x, z] = emVeiculo.ponto(0, -emVeiculo.spec.meioComp);
       particulas.poeira(x, emVeiculo.pos.y, z, emVeiculo.spec.montado ? 0.7 : 1.2);
     }
@@ -1397,7 +1413,7 @@ async function iniciar(salvo) {
     ajudaMira(dt);
     // tiro (depois da câmera estar no lugar)
     posicionarCamera(dt);
-    const querAtirar = !fim && !noBus && !roda.aberta && !emVeiculo && !roubo && !entrada && !voadora && !saindo && !missoes.dentro && !missoes.painelAberto && (ctl.mouseTiro || ctl.teclas.has('KeyF') || ctl.botoes?.tiro);
+    const querAtirar = !fim && !jogador.manobra && !jogador.nadando && !noBus && !roda.aberta && !emVeiculo && !roubo && !entrada && !voadora && !saindo && !missoes.dentro && !missoes.painelAberto && (ctl.mouseTiro || ctl.teclas.has('KeyF') || ctl.botoes?.tiro);
     if (querAtirar && arma.estado.armado && arma.arma.tipo !== 'corpo') tiroT = 1.6; // atirou: levanta a arma e fica mirando um pouco
     arma.atualizar(dt, querAtirar, {
       camera, pedestres, ciclistas, veiculos, objetos, particulas, sangue, som, distJogador: distCam, danificar,
