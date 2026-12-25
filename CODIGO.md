@@ -244,3 +244,8 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - Conversão do satélite: metro = (longitude + 38,14321) × 110870. A CE-265 passa em lat -5,14911 na praça.
 - Ruas novas em `estradas.js`: px 794, 1005, 1033 (sul) e 164 (norte); a Adolfo Casimiro (443) sobe até a avenida.
 - Praça com 40 m de frente; posto de saúde e galpão amarelo mais para o lado do começo do bairro.
+
+## Parte 51: subir muro por etapas e entrada da pista
+- `acrobacia.js`: `roteiro()` monta a lista de momentos (agacha, salta, agarra, firma o pé, puxa, estica o braço, sobe a perna, pula); `momento()` passa por ela com curva sem parar; `poseMuro()` põe mãos e pés no muro por IK. `alta` (> 2,02 m, pendura), `media`, `baixa` (parado, duas mãos). Limite 2,95 m; alcance 1,5 m. Folha de árvore não conta como muro.
+- Pista: a estrada de barro agora encosta na CE-265 (`Entrada da Pista`), placas, pórtico, bandeirolas e marcador MOTOCROSS no mapa grande (`noMarco`: tocar nele leva o GPS à largada).
+- `placas.js`: placas com brilho próprio (leem na sombra); `umLado` = só a frente tem texto.

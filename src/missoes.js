@@ -28,7 +28,7 @@ export const PONTOS = [
   { id: 'taxi2', tipo: 'corrida', x: PX(515) - 6, z: ZCA + 30, nome: 'Ponto da praça da Cidade Alta', letra: 'T', cor: '#e8b52a' },
   { id: 'racha1', tipo: 'racha', x: 60, z: 87.5, nome: 'Corrida até a Barragem', letra: 'C', cor: '#c62828' },
   { id: 'racha2', tipo: 'racha', x: -384, z: 2006, novo: true, nome: 'Volta do Contorno', letra: 'C', cor: '#c62828' },
-  { id: 'racha3', tipo: 'racha', x: PONTO_CORRIDA[0], z: PONTO_CORRIDA[1], novo: true, nome: 'Motocross: 2 voltas', letra: 'M', cor: '#e2612a' },
+  { id: 'racha3', tipo: 'racha', x: PONTO_CORRIDA[0], z: PONTO_CORRIDA[1], novo: true, nome: 'Motocross: 2 voltas', letra: '🏁', cor: '#e2612a' },
   { id: 'frete', tipo: 'frete', x: -394, z: 1862, novo: true, nome: 'Frete do Atacarejo', letra: 'F', cor: '#1f3f8f' },
   { id: 'resgate', tipo: 'resgate', x: 103.4, z: 306, nome: 'Moto roubada (Delegacia)', letra: 'R', cor: '#1f2f4a' },
 ];

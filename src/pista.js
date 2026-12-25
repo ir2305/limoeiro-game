@@ -3,9 +3,9 @@
 // que o chão do jogo soma ao terreno: pé, moto e carro sentem o mesmo relevo que se vê.
 import * as THREE from 'three';
 import { PECA } from './construtor.js';
-import { alturaTerreno, chao, RELEVO } from './terreno.js';
+import { alturaTerreno, chao, RELEVO, zCE265 } from './terreno.js';
 import { addCaixa, reservar } from './colisao.js';
-import { letreiro } from './placas.js';
+import { letreiro, placa } from './placas.js';
 import { registrarLampada } from './luzes.js';
 import { luzDoCeu } from './ambiente.js';
 import { rng } from './util.js';
@@ -88,4 +88,11 @@ export function criarPista(cena, cons) {
   for (const x0 of [OX + 100, OX + 122]) { const z0 = OZ + 1.5; for (let k = 0; k < 4; k++) { const h = hc(x0, z0); cons.add(C, '#8a5f3c', x0, h + 0.4 + k * 0.42, z0 + 5 - k * 0.95 - 3.4, { sx: 18, sy: 0.1, sz: 0.5 }); cons.add(C, '#6f7478', x0, h, z0 + 5 - k * 0.95 - 3.4, { sx: 17.6, sy: 0.4 + k * 0.42, sz: 0.08, mat: 'metal' }); } addCaixa(x0 - 9, z0 - 1.6, x0 + 9, z0 + 2); }
   { const x = OX + 14, z = OZ + 8, h = hc(x, z); for (const [a, b] of [[-3, -2.2], [3, -2.2], [-3, 2.2], [3, 2.2]]) cons.add(PECA.cilindroFino, '#d9dcdd', x + a, h, z + b, { sx: 0.05, sy: 2.5, sz: 0.05, mat: 'metal' }); cons.add(PECA.quatro, '#2f6fb3', x, h + 2.45, z, { sx: 6.6, sy: 1.3, sz: 5 }); cons.add(C, '#efeee8', x, h, z + 1.4, { sx: 5, sy: 0.95, sz: 0.7 }); addCaixa(x - 2.5, z + 1, x + 2.5, z + 1.8); letreiro(cena, ['OFICINA'], x, h + 0.55, z + 1.78, 0, 2.6, 0.5, { fundo: '#2f6fb3', cor: '#ffffff' }); }
   for (const [a, b] of [[70, 40], [180, 42], [128, 78], [60, 104], [180, 112], [246, 80], [30, 62]]) { const x = OX + a, z = OZ + b, h = hc(x, z); cons.add(PECA.cilindroFino, '#9aa0a5', x, h, z, { sx: 0.14, sy: 10, sz: 0.14, mat: 'metal' }); for (const s of [-1, 1]) cons.add(C, '#fff3c4', x + s * 0.9, h + 9.8, z, { sx: 1, sy: 0.5, sz: 0.3, mat: 'lampada' }); registrarLampada(x, h + 9.4, z); addCaixa(x - 0.2, z - 0.2, x + 0.2, z + 0.2); }
+  // ---------- como achar: placas grandes na CE-265, pórtico na entrada de barro e bandeirolas até a largada ----------
+  const P1 = (l, x, s, ry, o = {}) => placa(cena, l, x, zCE265(x) + s, ry, { w: 7.5, h: 2.6, alt: 3, umLado: true, fundo: '#d8352a', cor: '#ffffff', ...o });
+  P1(['MOTOCROSS', 'PISTA A 150 m  →'], -1010, 12.5, -Math.PI / 2); P1(['MOTOCROSS', '←  PISTA A 150 m'], -700, 12.5, Math.PI / 2);
+  P1(['MOTOCROSS', 'ENTRE AQUI  →'], -868, 12.5, -Math.PI / 2, { fundo: '#e8b52a', cor: '#1c1d20' }); P1(['MOTOCROSS', '←  ENTRE AQUI'], -838, 12.5, Math.PI / 2, { fundo: '#e8b52a', cor: '#1c1d20' });
+  { const x = -853, z = 1966, h = hc(x, z), W = 6.8; for (const s of [-1, 1]) { cons.add(C, '#23272b', x + s * W, h - 1, z, { sx: 0.45, sy: 7.6, sz: 0.45, mat: 'metal' }); addCaixa(x + s * W - 0.3, z - 0.3, x + s * W + 0.3, z + 0.3); } cons.add(C, '#d8352a', x, h + 5.2, z, { sx: W * 2 + 0.5, sy: 1.5, sz: 0.35 }); for (const g of [0, Math.PI]) letreiro(cena, ['PISTA DE MOTOCROSS'], x, h + 5.95, z + Math.cos(g) * 0.2, g, 10.4, 1.2, { fundo: '#d8352a', cor: '#ffffff' }); }
+  const band = ['#d8352a', '#e8b52a', '#2f6fb3', '#3a9a4a', '#ffffff']; for (let i = 0; i < 24; i++) { const [x, z] = i < 4 ? [-847.5 + (i % 2) * -11, 1974 + (i >> 1) * 9] : [-866 - (i - 4) * 9.6, 1994.6 + (i - 4) * 0.28]; if (i > 3 && x < OX + 30) break; const h = hc(x, z); cons.add(PECA.cilindroFino, '#e9e7e0', x, h, z, { sx: 0.05, sy: 4.2, sz: 0.05, mat: 'metal' }); cons.add(C, band[i % 5], x + 0.36, h + 2.1, z, { sx: 0.7, sy: 2, sz: 0.03 }); }
+  placa(cena, ['LARGADA  ←'], OX + 38, OZ - 1.5, 0, { w: 4.4, h: 1.2, fundo: '#1c1d20', cor: '#ffd166' });
 }

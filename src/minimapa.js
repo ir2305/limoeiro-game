@@ -14,6 +14,7 @@ import { LUGARES3 } from './lugares3.js';
 import { CATEDRAL, MERCADO, COLUNA, PRACA_FORMA, PRACA_COLUNA } from './centro.js';
 import { PREDIOS } from './ruascentro.js';
 import { PONTOS } from './missoes.js';
+import { LINHA, PONTO_CORRIDA } from './pista.js';
 import { LANCHONETES } from './pizzarias.js';
 import { ATACAREJO, PINHEIRO, POSTOS } from './saida.js';
 
@@ -73,6 +74,8 @@ export function criarMinimapa(canvas) {
     g.lineWidth = Math.max(3, e.w * ESC * (e.tipo === 'avenida' || e.principal ? 1.2 : 1));
     linha(e);
   }
+  // pista de motocross: o traçado inteiro em laranja
+  g.beginPath(); LINHA.forEach(([x, z], i) => { if (i % 6 === 0) (i ? g.lineTo(m2p(x), m2q(z)) : g.moveTo(m2p(x), m2q(z))); }); g.closePath(); g.strokeStyle = '#ffffff'; g.lineWidth = 9 * ESC + 4; g.stroke(); g.strokeStyle = '#e2612a'; g.lineWidth = 9 * ESC; g.stroke();
   // pontes e barragem
   for (const p of PONTES) {
     g.save(); g.translate(m2p(p.x), m2q(p.z)); g.rotate(Math.atan2(p.dir[1], p.dir[0]));
@@ -134,6 +137,7 @@ export function criarMinimapa(canvas) {
     g.save(); g.translate(m2p(x), m2q(z)); g.rotate(ang);
     g.font = 'italic bold 18px sans-serif'; g.fillStyle = '#1d4e7a'; g.textAlign = 'center'; g.fillText(txt, 0, 0); g.restore();
   };
+  { const x = m2p(-980), y = m2q(2182); g.font = 'bold 22px sans-serif'; g.lineWidth = 6; g.strokeStyle = '#ffffff'; g.fillStyle = '#c2461a'; g.strokeText('PISTA DE MOTOCROSS', x, y); g.fillText('PISTA DE MOTOCROSS', x, y); }
   rotulo('Rio Jaguaribe', rioX(-250) + 40, -250, Math.atan2(1, -0.3));
   rotulo('Rio Banabuiú', ...N(-1500, 645), 0.03);
   rotulo('Rio Jaguaribe', ...N(-240, -420), Math.PI / 2 + 0.05); // depois do encontro dos rios
@@ -227,6 +231,7 @@ export function criarMinimapa(canvas) {
     const meia = TAM / 2 * (1 - 1 / zm.zoom);
     zm.cx = Math.max(CX - meia, Math.min(CX + meia, zm.cx)); zm.cz = Math.max(CZ - meia, Math.min(CZ + meia, zm.cz));
   };
+  let marco = null; const noMarco = (x, y) => (marco && x > marco[0] && x < marco[2] && y > marco[1] && y < marco[3] ? [...PONTO_CORRIDA] : null);
   function desenharGrande(cv, px, pz, giro, rotaPts, destino) {
     const dpr = Math.min(devicePixelRatio, 2);
     const w = cv.clientWidth, h = cv.clientHeight;
@@ -252,6 +257,10 @@ export function criarMinimapa(canvas) {
     g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 3;
     g.beginPath(); g.moveTo(0, -20); g.lineTo(14, 14); g.lineTo(0, 7); g.lineTo(-14, 14); g.closePath(); g.fill(); g.stroke();
     g.restore();
+    { // a pista de motocross aparece em qualquer zoom; tocando nela o GPS leva até a largada
+      const x = vista.x + m2p(PONTO_CORRIDA[0]) / RES * lado, y = vista.y + m2q(PONTO_CORRIDA[1]) / RES * lado, t = '🏁 MOTOCROSS'; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const L = g.measureText(t).width + 16;
+      g.fillStyle = '#e2612a'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 7, y + 12); g.lineTo(x + 7, y + 12); g.closePath(); g.fill(); g.beginPath(); g.rect(x - L / 2, y + 11, L, 22); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.fillText(t, x, y + 22.5); marco = [x - L / 2, y - 4, x + L / 2, y + 36];
+    }
   }
   // posição tocada na tela -> lugar no mundo
   function telaParaMundo(cx, cy) {
@@ -274,5 +283,5 @@ export function criarMinimapa(canvas) {
   }
   function centrar(x, z, zoom) { zm.cx = x; zm.cz = z; if (zoom) zm.zoom = zoom; limitar(); }
 
-  return { definirZonas(z) { zonas = z; }, desenhar, desenharGrande, telaParaMundo, zoomEm, arrastar, centrar, zm };
+  return { definirZonas(z) { zonas = z; }, desenhar, desenharGrande, noMarco, telaParaMundo, zoomEm, arrastar, centrar, zm };
 }

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { chao } from './terreno.js';
 import { bate } from './colisao.js';
-import { agachar, fundura, planejar, poseAr, poseEscala, poseMao, poseNado } from './acrobacia.js';
+import { agachar, fundura, planejar, poseAr, momento, poseMao, poseMuro, poseNado, roteiro } from './acrobacia.js';
 import { criarPessoa, animarPessoa, suavizar, zerarSuave, USAR3D } from './pessoas.js';
 import { M3D, criarPessoa3D, locomocao3D, locomocaoArmada3D } from './pessoas3d.js';
 import { RB, JOGADOR_RB, criarPessoaRB, locomocaoRB, montarRB, sentarCarroRB, fotoPose, misturarPose, passarPerna, maosEm, corpoMole } from './rocketbox.js';
@@ -202,7 +202,7 @@ export class Jogador {
     if (this.preparo > 0) { this.preparo -= dt; if (this.preparo <= 0) { this.preparo = 0; if (this.noChao) { this.vy = 5.7 + Math.min(0.75, this.velAtual * 0.1); this.noChao = false; this.saiu = this.velAtual; this.tAr = 0; this.trocaPe = !this.trocaPe; } } }
     if (!this.nadando) {
       // segurando o pulo no ar, de frente para um muro: agarra na beira
-      if (!this.noChao && ent.pular && rb && len > 0.01 && this.vy < 3.5 && this.vy > -7 && this.tAr > 0.12 && !this.semAgua && (this.tAg = (this.tAg || 0) - dt) <= 0) { this.tAg = 0.12; const P = planejar(this, dirX, dirZ, 0, this.veiculos || [], true); if (P && P.topo > this.pos.y + 0.5) { this.comecarManobra(P, dirX, dirZ, true); this.fazerManobra(dt); return; } }
+      if (!this.noChao && ent.pular && rb && this.vy < 3.5 && this.vy > -7 && this.tAr > 0.12 && !this.semAgua && (this.tAg = (this.tAg || 0) - dt) <= 0) { this.tAg = 0.12; const P = planejar(this, dirX, dirZ, 0, this.veiculos || [], true); if (P && P.topo > this.pos.y + 0.5) { this.comecarManobra(P, dirX, dirZ, true); this.fazerManobra(dt); return; } }
       this.vy -= 17 * dt; this.pos.y += this.vy * dt; if (!this.noChao) this.tAr = (this.tAr || 0) + dt;
       if (this.pos.y <= solo) { if (!this.noChao) { this.bateu = -this.vy; this.descanso = 0.16; if (this.vy < -13.5) this.caiuDe = -this.vy; } this.pos.y = solo; this.vy = 0; this.noChao = true; }
       else if (this.noChao && this.pos.y - solo < 0.6) { this.pos.y = solo; this.vy = 0; } // desce ladeira grudado no chão
@@ -398,7 +398,8 @@ export class Jogador {
   comecarManobra(P, dx, dz, jaNoAr = false) {
     const { x, z, y } = this.pos, L = Math.hypot(P.p1[0] - x, P.p1[1] - z), v = Math.max(2.2, this.velAtual), dir = Math.atan2(dx, dz);
     const T = P.tipo === 'mao' ? Math.max(0.52, Math.min(0.95, L / Math.max(3.4, v * 0.92))) : P.tipo === 'cima' ? Math.max(0.95, L / Math.max(4.2, v * 0.85)) : 0.62 + 0.36 * P.h;
-    this.manobra = { ...P, t: jaNoAr && P.tipo !== 'mao' ? 0.12 * T : 0, T, x0: x, z0: z, y0: y, v0: this.velAtual, dir, dx, dz, giro0: this.giro, jaNoAr }; this.vy = 0; this.noChao = false; this.preparo = 0; this.nadando = false; this.qNado = 0; this.pulAnt = true;
+    const lento = P.tipo === 'mao' && !jaNoAr && (this.velAtual < 3.2 || P.h > 1.2), passo = P.tipo === 'escala' || P.tipo === 'sobe' || lento, R = passo ? roteiro(P.tipo, P.h, P.d0, L - P.d0, jaNoAr, y - P.topo, this.velAtual > 3) : null;
+    this.manobra = { ...P, R, t: 0, T: R ? R[R.length - 1][0] : T, x0: x, z0: z, y0: y, v0: this.velAtual, dir, dx, dz, giro0: this.giro, jaNoAr }; this.vy = 0; this.noChao = false; this.preparo = 0; this.nadando = false; this.qNado = 0; this.pulAnt = true;
   }
   fazerManobra(dt) {
     const M = this.manobra, p = this.boneco3d, sv = (a, b, q) => { const u = Math.max(0, Math.min(1, (q - a) / (b - a))); return u * u * (3 - 2 * u); }; M.t += dt; const k = Math.min(1, M.t / M.T); this.tempo += dt;
@@ -407,26 +408,24 @@ export class Jogador {
     const y1 = M.agua ? M.y0 : M.y1; let fim = k >= 1;
     if (this.suporteArma) this.suporteArma.visible = false;
     p.miraForca = 0; p.giroQuadril = 0; p.golpeInfo = null; p.guarda = false; p.porta = null; p.grupo.position.set(0, 0, 0); p.grupo.rotation.set(0, 0, 0);
-    if (M.tipo === 'mao') {
+    let q = null; const base = p.grupo.position;
+    if (M.R) { // roteiro do muro: agacha, salta, segura, firma o pé, puxa, estica o braço, sobe a perna e pula
+      q = momento(M.R, M.t); this.pos.x = M.borda[0] + M.dx * q[0]; this.pos.z = M.borda[1] + M.dz * q[0]; const y = M.topo + q[1], piso = q[0] < 0 && !M.jaNoAr ? M.y0 : -1e9; this.pos.y = Math.max(y, piso); base.y = y - this.pos.y;
+      const n = (i, j) => M.R.findIndex((r) => r[i] >= j), tm = M.R[Math.max(0, n(4, 0.9))][0]; if (!M.sj && M.t >= tm) { M.sj = 1; this.agarrou = true; } if (M.tipo !== 'mao' && M.t > tm + 0.12) { const pas = Math.floor((M.t - tm) / 0.3); if (pas !== M.pas && pas <= 3) { M.pas = pas; this.raspou = [M.borda[0] - M.dx * 0.1, M.topo + q[7], M.borda[1] - M.dz * 0.1]; } }
+    } else if (M.tipo === 'mao') {
       at(k); const pico = Math.max(M.topo - 0.42, M.y0 + 0.35); this.pos.y = k < 0.5 ? M.y0 + (pico - M.y0) * Math.sin(k * Math.PI) : Math.max(y1, pico - (pico - y1) * (1 - Math.cos((k - 0.5) * Math.PI)) - 0);
     } else if (M.tipo === 'cima') {
       at(k); const q = this.pos.y; void q; this.pos.y = k < 0.26 ? M.y0 + (M.topo - M.y0) * sv(0, 0.26, k) + Math.sin(k / 0.26 * Math.PI) * 0.12 : k < 0.74 ? M.topo : y1 + (M.topo - y1) * (1 - ((k - 0.74) / 0.26) ** 2);
-    } else { // pendura na beira, puxa o corpo, passa a perna e desce do outro lado
-      const enc = Math.max(0, M.d0 - 0.36), L = Math.hypot(M.p1[0] - M.x0, M.p1[1] - M.z0) || 1, a = sv(0, 0.18, k), b = sv(0.24, 0.6, k), c = sv(0.58, 0.84, k); at((enc * a + (L - enc) * c) / L);
-      const pend = Math.max(M.y0, M.topo - 1.93), alto = M.tipo === 'sobe' ? M.topo - 0.82 : M.topo - 0.72; this.pos.y = M.y0 + (pend - M.y0) * a + (alto - pend) * b;
-      if (M.tipo === 'sobe') this.pos.y += (M.topo - alto) * sv(0.62, 0.95, k); else { this.pos.y += Math.sin(Math.min(1, c * 1.1) * Math.PI) * 0.1; if (k > 0.86) fim = true; } // solta e cai: a gravidade faz o resto
-      if (M.sj !== 1 && a > 0.6) { M.sj = 1; this.agarrou = true; }
     }
     this.modelo.position.copy(this.pos); this.modelo.rotation.set(0, this.giro, 0);
     locomocaoRB(p, M.tipo === 'cima' ? 5 : 0, true); p.anim.atualizar(dt, 12); this.usar3d(true); this.modelo.updateMatrixWorld(true);
     const la = [Math.cos(this.giro), -Math.sin(this.giro)], beira = (l, f = 0.08) => _mp.set(M.borda[0] + M.dx * f + la[0] * l, M.topo + 0.05, M.borda[1] + M.dz * f + la[1] * l).clone(), w = Math.min(1, M.t / 0.1);
-    if (M.tipo === 'mao') poseMao(p, w * (1 - 0.6 * sv(0.86, 1, k)), k, beira(0.3, Math.min(0.5, (Math.hypot(M.p1[0] - M.x0, M.p1[1] - M.z0) - M.d0) * 0.35)));
+    if (q) poseMuro(p, q, M.borda, [M.dx, M.dz], M.topo, w); else if (M.tipo === 'mao') poseMao(p, w * (1 - 0.6 * sv(0.86, 1, k)), k, beira(0.3, Math.min(0.5, (Math.hypot(M.p1[0] - M.x0, M.p1[1] - M.z0) - M.d0) * 0.35)));
     else if (M.tipo === 'cima') { if (k < 0.26 || k > 0.74) poseAr(p, 0.9, k < 0.3 ? 0.8 : -0.8, 1, k > 0.5); }
-    else { const c = sv(0.56, 0.74, k), solta = sv(0.74, 0.84, k); poseEscala(p, w * (1 - 0.35 * sv(0.88, 1, k)), M.t, beira(0.25), beira(-0.25), sv(0.03, 0.17, k) * (1 - solta), sv(0.24, 0.6, k), c > 0 ? Math.min(1, c * 1.5) * (1 - solta * 0.6) : 0); }
     if (fim) {
       this.manobra = null; this.estavaNoChao = false; this.kAr = 0.8; this.descanso = 0.12; this.saiu = M.v0; this.trocaPe = !this.trocaPe; const solo = chao(this.pos.x, this.pos.z), livre = !bate(this.pos.x, this.pos.z, 0.3); if (!livre) { this.pos.x = M.p1[0]; this.pos.z = M.p1[1]; }
-      this.velAtual = M.tipo === 'mao' ? Math.max(2, M.v0 * 0.9) : M.tipo === 'cima' ? Math.max(3, M.v0 * 0.85) : 0.8;
-      if (M.tipo === 'sobe') { this.pos.y = solo.h; this.noChao = true; this.bateu = 3; this.vy = 0; } else { this.vy = M.tipo === 'mao' ? -3.4 : M.tipo === 'cima' ? -4 : -1.2; this.tAr = 0.3; if (this.pos.y - solo.h < 0.12 && !M.agua) { this.pos.y = solo.h; this.noChao = true; this.bateu = 6; } }
+      this.velAtual = M.tipo === 'mao' ? (M.R ? 1.6 : Math.max(2, M.v0 * 0.9)) : M.tipo === 'cima' ? Math.max(3, M.v0 * 0.85) : 0.8;
+      if (M.tipo === 'sobe') { this.pos.y = solo.h; this.noChao = true; this.bateu = 3; this.vy = 0; } else { this.vy = M.tipo === 'mao' ? (M.R ? -2 : -3.4) : M.tipo === 'cima' ? -4 : -1.2; this.tAr = 0.3; if (this.pos.y - solo.h < 0.12 && !M.agua) { this.pos.y = solo.h; this.noChao = true; this.bateu = 6; } }
       if (this.suporteArma) this.suporteArma.visible = true;
     }
   }

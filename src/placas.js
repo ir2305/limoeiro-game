@@ -14,9 +14,9 @@ export function placa(cena, linhas, x, z, ry, o = {}) {
   const w = o.w || 6, h = o.h || 1.6, alt = o.alt || 2.6;
   const g = new THREE.Group();
   const tex = texturaTexto(linhas, { w: 512, h: Math.round(512 * h / w), fundo: o.fundo, cor: o.cor, corBorda: o.corBorda });
-  const mat = new THREE.MeshLambertMaterial({ map: tex });
+  const mat = new THREE.MeshLambertMaterial({ map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.32 }); // chapa refletiva: dá para ler na sombra e de noite
   const verso = new THREE.MeshLambertMaterial({ color: '#6d7277' });
-  const quadro = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12), [verso, verso, verso, verso, mat, mat]);
+  const quadro = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12), [verso, verso, verso, verso, mat, o.umLado ? verso : mat]);
   quadro.position.y = alt + h / 2;
   quadro.castShadow = true;
   g.add(quadro);

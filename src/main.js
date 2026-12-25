@@ -329,7 +329,7 @@ async function iniciar(salvo) {
     dedos.delete(e.pointerId);
     if (unico && arrastou <= 6 && performance.now() - pinca > 300) {
       const [x, y] = rel(e);
-      const p = minimapa.telaParaMundo(x, y);
+      const p = minimapa.noMarco(x, y) || minimapa.telaParaMundo(x, y);
       if (!p) return;
       if (destinoMissao) { mensagem('Termine a missão para marcar outro destino'); return; }
       marcarDestino(p);
@@ -1229,7 +1229,8 @@ async function iniciar(salvo) {
       if (jogador.entrouAgua) { const f = jogador.entrouAgua, y = jogador.tona ?? jogador.pos.y + 1.3; jogador.entrouAgua = 0; som.agua(f); particulas.agua(jogador.pos.x, y, jogador.pos.z, f * 1.6); }
       if (jogador.bracada) { jogador.bracada = false; som.agua(0.12); const s = jogador.giro; particulas.agua(jogador.pos.x + Math.sin(s) * 0.9, jogador.tona, jogador.pos.z + Math.cos(s) * 0.9, 0.12); }
       if (!jogador.nadando && jogador.fundo > 0.1 && jogador.velAtual > 1 && Math.random() < dt * jogador.velAtual * 1.6) { particulas.agua(jogador.pos.x, jogador.pos.y + jogador.fundo, jogador.pos.z, 0.15); if (Math.random() < 0.5) som.agua(0.08); }
-      if (jogador.agarrou) { jogador.agarrou = false; som.batida(1.6); }
+      if (jogador.agarrou) { jogador.agarrou = false; som.batida(1.4); }
+      if (jogador.raspou) { jogador.raspou = null; som.batida(0.6); } // o pé raspando na parede
       if (jogador.caiuDe) { const f = jogador.caiuDe; jogador.caiuDe = 0; som.batida(6); particulas.poeira(jogador.pos.x, jogador.pos.y, jogador.pos.z, 1); ferir(Math.min(100, (f - 12) * 7)); }
       if (jogador.trombou) { som.batida(jogador.trombou); tremor = Math.min(1, tremor + 0.12); jogador.trombou = 0; } // deu de cara na parede
       // esbarrão: andando a pessoa dá licença, correndo ela cai
