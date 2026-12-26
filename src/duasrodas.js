@@ -64,7 +64,7 @@ export function modeloMoto(tinta, tipo = 'rua') {
   else { p(tubo([[0, mot ? 0.36 : 0.62, mot ? 0.3 : 0.24], [-0.07, mot ? 0.24 : 0.48, mot ? 0.32 : 0.34], [-0.12, 0.24, 0.2], [-0.14, 0.25, -0.12], [-0.15, 0.3, -0.36]], 0.019, 18), M.aco); p(reto([-0.15, 0.3, -0.34], [-0.165, 0.42, -0.98], 0.036, 0.05, 14), mot ? M.preto : M.aco); p(rc(0.02, 0.06, 0.3, -0.205, 0.365, -0.6, 0.01, 0.18), mot ? M.aco : M.preto); p(reto([-0.165, 0.42, -0.98], [-0.166, 0.425, -1.0], 0.034, 0.034, 12), M.preto); }
   // ---------- pedaleiras, pedal de partida, descanso ----------
   for (const s of [-1, 1]) { p(reto([s * 0.1, 0.4, 0.02], [s * 0.26, 0.4, 0.02], 0.014), M.preto); p(rc(0.1, 0.022, 0.035, s * 0.22, 0.405, 0.02, 0.01), M.pneu); p(reto([s * 0.1, 0.42, -0.42], [s * 0.22, 0.42, -0.42], 0.012), M.preto); }
-  p(reto([0.12, 0.36, -0.02], [0.17, 0.06, 0.12], 0.011), M.preto);
+  const K = new THREE.Group(); K.position.set(0.12, 0.36, -0.02); { const m = new THREE.Mesh(reto([0, 0, 0], [0.06, -0.33, 0.12], 0.012), M.preto), q = new THREE.Mesh(rc(0.05, 0.012, 0.06, 0.066, -0.335, 0.125, 0.005), M.preto); K.add(m, q); } g.add(K); // descanso (macaco): desce estacionada e recolhe quando alguém senta
   // ---------- carenagem ----------
   if (mot) {
     // motoneta: escudo de perna, túnel baixo e rabeta larga
@@ -118,7 +118,7 @@ export function modeloMoto(tinta, tipo = 'rua') {
   // ---------- rodas ----------
   const rodas = [], frente = [];
   for (const z of [zF, zT]) { const piv = new THREE.Group(), r = z > 0 ? rF : rR; piv.position.set(0, r, z); const k = rodaMoto(r, z > 0 ? 0.09 : 0.115, { raios: tri || mot ? 28 : 0, cravo: tri, disco: z > 0 }); piv.add(k); g.add(piv); rodas.push(k); if (z > 0) frente.push(piv); }
-  return { grupo: g, rodas, frente, partes: { direcao: D } };
+  return { grupo: g, rodas, frente, partes: { direcao: D, descanso: K } };
 }
 
 // bicicleta barra forte: quadro de tubo, para-lamas, garupeira, corrente, campainha e pedal que gira

@@ -106,7 +106,7 @@ export function roda(r = 1, larg = 1) {
 const pintura = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.4, metalness: 0.15 });
 // peso (carro = 1): decide quem é jogado longe na batida
 // quanto a roda vira (rad) e quanto o pneu segura de lado (m/s²): carro curto vira muito, ônibus abre a curva
-const DIRECAO = (sp, tipo) => (sp.onibus ? [0.85, 7] : sp.caminhao ? [0.78, 8] : tipo === 'bicicleta' ? [0.75, 9] : sp.montado ? [0.66, 17.5] : [0.72, 15]);
+const DIRECAO = (sp, tipo) => (sp.onibus ? [0.85, 7] : sp.caminhao ? [0.78, 8] : tipo === 'bicicleta' ? [0.75, 9] : sp.montado ? [0.68, 20.5] : [0.72, 15]);
 // cada moto anda do seu jeito: arrancada (acel), força do motor em alta (pot = acel × metros por segundo) e final
 const ESTILOS = { rua: { max: 34, acel: 7.6, pot: 76, freio: 13.5 }, motoneta: { max: 29, acel: 6.6, pot: 54, freio: 12.5 }, trilha: { max: 33, acel: 8.8, pot: 80, freio: 13.5 }, esportiva: { max: 44, acel: 10.5, pot: 160, freio: 15.5, nome: 'Moto esportiva' } };
 export const massa = (v) => (v.tipo === 'bicicleta' ? 0.09 : v.tipo === 'moto' ? 0.16 : v.spec.caminhao ? 6 : v.tipo === 'picape' ? 1.35 : 1);
@@ -147,6 +147,12 @@ export class Veiculo {
     const r = Math.max(this.spec.meioLarg, 0.45) + 0.05;
     if (this.spec.onibus) return [4.7, 1.6, -1.6, -4.7].map((q) => [this.pos.x + s * q, this.pos.z + c * q, r]); // comprido: quatro círculos
     return [[this.pos.x + s * d, this.pos.z + c * d, r], [this.pos.x - s * d, this.pos.z - c * d, r]];
+  }
+
+  // uma pessoa (raio r) encosta neste veículo? Usa a forma do carro, não os círculos: no meio da ambulância sobrava um buraco entre eles
+  encostaEm(x, z, r) {
+    if (this.spec.montado) { for (const [a, b, q] of this.circulos()) if (Math.hypot(a - x, b - z) < q + r) return true; return false; }
+    const s = Math.sin(this.ang), c = Math.cos(this.ang), rx = x - this.pos.x, rz = z - this.pos.z, dx = Math.max(0, Math.abs(rx * c - rz * s) - this.spec.meioLarg), dz = Math.max(0, Math.abs(rx * s + rz * c) - this.spec.meioComp); return dx * dx + dz * dz < r * r;
   }
 
   // devolve null se está livre, 'parede' se bateu em algo fixo, ou o veículo em que bateu
@@ -236,7 +242,7 @@ export class Veiculo {
     this.pos.y = Math.max((hF + hT) / 2, chao(this.pos.x, this.pos.z).h);
     this.modelo.position.copy(this.pos);
     const montado = this.spec.montado;
-    const rollAlvo = this.tombada ? 1.42 : this.guiado && this.tipo === 'moto' && !this.noAr ? -Math.max(-0.96, Math.min(0.96, Math.atan(((this.wQuer || 0) * 0.6 + this.w * 0.4) * this.vel / 9.8 * 0.82))) : montado ? -Math.max(-0.8, Math.min(0.8, Math.atan((this.w * 0.75 + this.esterco * 0.5) * this.vel / 9.8) * 0.95)) : Math.atan2(hE - hD, W * 2) * 0.8;
+    const rollAlvo = this.tombada ? 1.42 : this.guiado && this.tipo === 'moto' && !this.noAr ? -Math.max(-0.96, Math.min(0.96, Math.atan(((this.wQuer || 0) * 0.6 + this.w * 0.4) * this.vel / 9.8 * 0.72))) : montado ? -Math.max(-0.8, Math.min(0.8, Math.atan((this.w * 0.75 + this.esterco * 0.5) * this.vel / 9.8) * 0.95)) : Math.atan2(hE - hD, W * 2) * 0.8;
     this.inclina += (rollAlvo - this.inclina) * Math.min(1, dt * (this.guiado && this.tipo === 'moto' ? 13 : montado && !this.tombada ? 8.5 : 6) || 1);
     let pitch = -Math.atan2(hF - hT, L * 2);
     if (this.guiado && dt > 0 && !this.spec.caminhao && !this.spec.onibus && !this.capota) { this.subirDescer(dt, this.pos.y, pitch); this.pos.y = this.yb; this.modelo.position.y = this.yb; } else if (dt > 0 || !this.noAr) { this.yb = undefined; this.noAr = false; }
@@ -330,7 +336,7 @@ export class Veiculo {
       if (ent.pular) vf -= Math.sign(vf) * Math.min(Math.abs(vf), sp.freio * 0.5 * dt); // freio de mão
     }
     // curva fechada de moto: o motor alivia e o pneu segura a velocidade, para caber nas esquinas (como no San Andreas)
-    if (moto && !queimando && vf > 8.5 && this.emp < 0.2) { const g = Math.max(0, Math.abs(this.esterco * 2) - 0.5) / 0.5; if (a > 0) vf -= a * dt * 0.9 * g; vf -= g * Math.min(5, (vf - 8.5) * 0.6) * dt; }
+    if (moto && !queimando && vf > 8 && this.emp < 0.2) { const g = Math.max(0, Math.abs(this.esterco * 2) - 0.5) / 0.5; if (a > 0) vf -= a * dt * 0.9 * g; vf -= g * Math.min(5, (vf - 8) * 0.62) * dt; }
     if (!moto && Math.abs(ent.frente) < 0.1) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 1.6 * dt);
     vf -= vf * Math.abs(vf) * (moto ? 0.17 : sp.atrito) * 0.01 * dt;
     const vmax = sp.max * (this.vida !== undefined && this.vida < 25 ? 0.62 : 1); // motor ruim depois de muita batida
@@ -343,7 +349,7 @@ export class Veiculo {
     const [dMax, aMax] = DIRECAO(sp, this.tipo), B = sp.meioComp * 0.62, solta = ent.pular && !sp.montado, pesado = sp.caminhao;
     const abre = Math.min(dMax, Math.atan(aMax * 2 * B / (vf * vf + 1)));
     if (moto) { // a moto deita e levanta com peso: rápida devagarinho, mais firme em alta
-      const o = 17 - 7 * Math.min(1, Math.abs(vf) / 28); this.vEst = ((this.vEst || 0) + o * o * (-ent.lado * 0.5 - this.esterco) * dt) / (1 + 2 * o * dt); this.esterco = Math.max(-0.5, Math.min(0.5, this.esterco + this.vEst * dt));
+      const o = 19 - 7 * Math.min(1, Math.abs(vf) / 28); this.vEst = ((this.vEst || 0) + o * o * (-ent.lado * 0.5 - this.esterco) * dt) / (1 + 2 * o * dt); this.esterco = Math.max(-0.5, Math.min(0.5, this.esterco + this.vEst * dt));
     } else this.esterco += (-ent.lado * 0.5 - this.esterco) * Math.min(1, dt * (pesado ? 3.6 : Math.abs(ent.lado) > 0.1 ? (sp.montado ? 13 : 6.5) : sp.montado ? 14 : 9));
     let wAlvo = vf * Math.tan(this.esterco * 2 * abre) / (2 * B) * (this.emp > 0.2 ? 0.55 : 1) * (solta ? 1.6 : varre ? 1.45 : 1); const wMax = this.tipo === 'moto' ? 3 : 3.2; wAlvo = Math.max(-wMax, Math.min(wMax, wAlvo)); this.wQuer = wAlvo;
     // soltou a direção em cima da rua: a moto endireita sozinha no rumo da rua (o carro só um pouquinho)
@@ -504,6 +510,12 @@ export class Veiculo {
     for (const r of this.rodas) r.rotation.x += this.vel * dt / (this.spec.caminhao ? 0.5 : 0.31) + (this.patina > 0.05 && !this.frente.includes(r.parent) ? this.patina * 38 * dt : 0);
     this.giroGuidao = this.esterco * 0.9 * (this.spec.montado ? 1 - 0.8 * Math.min(1, Math.abs(this.vel) / 9) : 1) - (this.tipo === 'moto' && this.guiado ? (this.vEst || 0) * 0.04 * Math.min(1, Math.abs(this.vel) / 9) : 0); // contraesterço: o guidão vai um tiquinho para o lado contrário antes de deitar
     for (const f of this.frente) f.rotation.y = this.giroGuidao; if (this.partes?.direcao) this.partes.direcao.rotation.y = this.giroGuidao;
+  }
+
+  // descanso da moto: desce quando ela fica parada sem ninguém (e ela encosta nele), sobe quando alguém senta
+  cuidarDescanso(dt, sentado) {
+    const D = this.partes?.descanso; if (!D) return; const q = sentado || this.tombada || Math.abs(this.vel) > 0.4 ? 1 : 0; if (this.kDesc === undefined) this.kDesc = q; else if (Math.abs(q - this.kDesc) > 0.001) this.kDesc += Math.max(-dt * 3.2, Math.min(dt * 3.2, q - this.kDesc)); D.rotation.x = this.kDesc * 2;
+    if (!sentado && !this.tombada && q === 0 && !this.noAr) { const a = -0.13 * (1 - this.kDesc); if (Math.abs(this.inclina - a) > 0.002) { this.inclina += (a - this.inclina) * Math.min(1, dt * 7); this.modelo.rotation.z = this.inclina; } }
   }
 
   // posição do banco / porta, em coordenadas do mundo

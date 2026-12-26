@@ -255,3 +255,11 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - Muro (`acrobacia.js`): o pé sobe por trás da beira e passa no meio das mãos, joelho no peito; correndo, uma perna depois da outra, para a frente.
 - Bicicletas: o trânsito calmo não derruba mais ciclista; eles andam na beira, desviam de carro parado e são no máximo 3 por rua perto de você; bicicleta caída some (`faxinaBikes`).
 - Táxi (`taxi.js`): 3 carros brancos com letreiro (2 no celular). `trazerTaxi` manda um passar perto de vez em quando. H / botão ASSOBIAR chama, `ia.chamada` faz encostar, △/E abre os destinos, a corrida paga e leva com a tela escurecendo.
+
+## Parte 53: destravar, sirene, tiro no veículo, mira, luta e voadora na moto
+- `Veiculo.encostaEm()`: pessoa contra carro usa a forma do carro (os dois círculos deixavam um buraco no meio da ambulância). Se o jogador ficar dentro de algo, `jogador.js` leva para o lugar livre mais perto (`tPreso`, `saidaLivre`). Ambulância: escala e atravessa o teto (`roteiro`, fim > 1,5).
+- Sirene: `v.sirene`; toque rápido em H/BI-BI liga e desliga, segurar é buzina. `atualizarTransito.sirene` faz o trânsito encostar.
+- Tiro no veículo: `mirarNoVeiculo()` (main) acha a direção, `atirarMontado()` (rocketbox) põe o braço; Q/ARMA troca pistola, submetralhadora, revólver, nada.
+- Mira a pé: câmera no ombro direito, `basePes()` planta os pés; cruz abre e fecha (`--g`). Luta: ginga em `posLuta`, combo de soco com 4 golpes (o 4º é chute e derruba).
+- Voadora em moto de frente: `vo.monta` → `entrada` com `voo`. Descanso: `partes.descanso`, `cuidarDescanso()`.
+- Táxi: `Marcar no mapa` (`noMapa`, `escolheu`). Celular: câmera a 2,75.

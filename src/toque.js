@@ -83,7 +83,7 @@ export function criarControleToque(ctl, som) {
   botao('bt-arma', 'arma', () => ctl.acoes.add('RodaToque'));
   botao('bt-tiro', 'tiro');
   botao('bt-mira', 'mira', () => ctl.acoes.add('Trava')); // toque: trava no alvo (sem ninguém perto, mira de perto)
-  $('bt-buzina').addEventListener('pointerdown', (e) => { e.preventDefault(); som.iniciar(); ctl.acoes.add('KeyH'); });
+  $('bt-buzina').addEventListener('pointerdown', (e) => { e.preventDefault(); som.iniciar(); ctl.botoes.h = true; ctl.acoes.add('KeyH'); }); for (const q of ['pointerup', 'pointercancel', 'pointerleave']) $('bt-buzina').addEventListener(q, () => { ctl.botoes.h = false; });
   $('bt-assobio').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); som.iniciar(); ctl.acoes.add('KeyH'); });
   $('bt-corredor').addEventListener('pointerdown', (e) => { e.preventDefault(); ctl.acoes.add('KeyC'); });
 

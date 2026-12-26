@@ -47,10 +47,10 @@ export function criarSamu(cena, X) {
 
   const atualizar = (dt) => {
     pisca += dt; const j = X.jogador.pos, meu = X.emVeiculo(), f = Math.floor(pisca * 5) % 2;
-    for (let i = todas.length - 1; i >= 0; i--) { const v = todas[i], liga = !v.explodiu && ((A && A.v === v) || meu === v); v.giroflex.forEach((l, k) => { l.material = liga && k === f ? aceso[k] : apagado; }); if (!(A && A.v === v) && v !== meu && Math.hypot(v.pos.x - j.x, v.pos.z - j.z) > 230) tirarCarro(v); }
+    for (let i = todas.length - 1; i >= 0; i--) { const v = todas[i], liga = !v.explodiu && ((A && A.v === v) || (meu === v && v.sirene)); v.giroflex.forEach((l, k) => { l.material = liga && k === f ? aceso[k] : apagado; }); if (!(A && A.v === v) && v !== meu && Math.hypot(v.pos.x - j.x, v.pos.z - j.z) > 230) tirarCarro(v); }
     if (meu?.tipo === 'ambulancia' && !todas.includes(meu)) todas.push(meu); // a do hospital, se você pegou
     if (!A) {
-      som.sireneSamu(meu?.tipo === 'ambulancia' ? 0.7 : 0); if ((espera -= dt) > 0) return; espera = 0.5;
+      som.sireneSamu(meu?.tipo === 'ambulancia' && meu.sirene ? 0.7 : 0); if ((espera -= dt) > 0) return; espera = 0.5;
       let alvo = null; for (const q of pedestres.lista) if (q.morto && !q.removido && !q.semSocorro && q.estado === 'caido' && q.t <= 0 && Math.hypot(q.pos.x - j.x, q.pos.z - j.z) < 120 && distRua(q.pos.x, q.pos.z) < 26) { alvo = q; break; }
       if (!alvo) return;
       alvo.tSoc = (alvo.tSoc || 0) + 0.5; alvo.sumir = Math.max(alvo.sumir ?? 25, 20); if (alvo.tSoc < 7) return; // alguém ligou: demora um pouquinho

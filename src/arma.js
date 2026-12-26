@@ -230,7 +230,7 @@ export function criarArma(cena, jogador) {
   const golpe = (ctx, a, n) => {
     const fx = Math.sin(jogador.giro), fz = Math.cos(jogador.giro);
     const cx = jogador.pos.x + fx * a.alcance * 0.6, cz = jogador.pos.z + fz * a.alcance * 0.6;
-    const forte = n === 2, dano = forte ? a.forte : a.dano;
+    const forte = n === (a.id === 'soco' ? 3 : 2), dano = forte ? a.forte : a.dano;
     const emp = (a.id === 'taco' ? 1.6 : a.id === 'facao' ? 1.2 : 0.8) * (forte ? 1.4 : 1);
     let acertou = false;
     const trava = ctx.alvoTrava;
@@ -337,9 +337,9 @@ export function criarArma(cena, jogador) {
       estado.espera = a.cad;
       if (a.tipo === 'corpo') {
         // combo de 3: apertando de novo logo depois, emenda o próximo golpe; o 3º é mais forte e demorado
-        estado.combo = estado.desdeGolpe < (estado.golpeDur || 0.4) + 0.55 ? ((estado.combo ?? -1) + 1) % 3 : 0;
+        estado.combo = estado.desdeGolpe < (estado.golpeDur || 0.4) + 0.55 ? ((estado.combo ?? -1) + 1) % (a.id === 'soco' ? 4 : 3) : 0; const ult = a.id === 'soco' ? 3 : 2;
         const base = a.id === 'soco' ? 0.36 : a.id === 'facao' ? 0.44 : 0.56;
-        estado.golpeDur = base * (estado.combo === 2 ? 1.3 : 1);
+        estado.golpeDur = base * (estado.combo === ult ? 1.45 : 1);
         estado.golpe = estado.golpeDur; estado.impacto = estado.golpeDur * 0.42; estado.desdeGolpe = 0;
         estado.espera = estado.golpeDur * 0.72;
         jogador.guarda = 3.5; // depois de bater, fica em guarda uns segundos
@@ -352,6 +352,7 @@ export function criarArma(cena, jogador) {
 
       ctx.camera.getWorldPosition(O);
       ctx.camera.getWorldDirection(D);
+      if (ctx.mira) D.copy(ctx.mira);
       modelos[a.id].userData.ponta.getWorldPosition(boca);
       const inicio = ctx.distJogador + 0.5;
       estado.calor = Math.min(1.4, (estado.calor || 0) + (a.cad < 0.15 ? 0.17 : 0.3));

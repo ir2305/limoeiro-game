@@ -168,6 +168,7 @@ export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3, semafor
         else if (!q && ia.contorna > 0) { ia.contorna -= dt; k = Math.max(k, 0.16); }
         if (k < livre) { livre = k; ia.bloq = o; }
       }
+      { const S = atualizar.sirene; if (S && S !== v) { const s2 = Math.sin(S.ang), c2 = Math.cos(S.ang), dx = v.pos.x - S.pos.x, dz = v.pos.z - S.pos.z, f = dx * s2 + dz * c2; if (f > 1 && f < 45 && Math.abs(dx * c2 - dz * s2) < 7 && Math.cos(v.ang - S.ang) > -2) { livre = Math.min(livre, 0.45); if (!desv) desv = -1.3; } } } // sirene chegando: encosta e deixa passar
       if (ia.chamada) { // táxi chamado: vem vindo, encosta na beira e para do seu lado (se já passou, para logo ali)
         const C = ia.chamada, dx = C.x - v.pos.x, dz = C.z - v.pos.z, f = dx * s + dz * c; if (f < 1.5 || C.parou) { livre = 0; C.parou = true; } else livre = Math.min(livre, Math.max(0.12, Math.min(1, (f - 1) / 15)));
         if (f < 22 && !desv) { const meia = ia.e.canteiro || ia.e.mao ? 0 : Math.max(0, ia.e.w / 4 - 0.95), px = v.pos.x - c * 1.6 + s * 4, pz = v.pos.z + s * 1.6 + c * 4; if (meia && !obstaculos.some((o) => o.dono && o !== v.pos && Math.hypot(o.x - px, o.z - pz) < 4.2)) desv = -Math.min(1.5, meia); }

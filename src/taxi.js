@@ -33,14 +33,21 @@ export function criarTaxi(X) {
     const v = ch?.v; if (!v || !livre(v)) return; const val = preco(p); if (!X.pagar(val)) { ch.t = 14; return; }
     v.ia.chamada = null; ch = null; viagem = { v, t: 0, nome, p }; X.embarcar(v); X.mensagem(`"Bora para ${nome}!" · corrida R$ ${val}`);
   };
-  // escolhe o destino: o que você marcou no mapa e os lugares da cidade, três de cada vez
-  const escolher = (i = 0) => {
-    const L = X.lugares().filter((l) => Math.hypot(l[1] - X.jogador.pos.x, l[2] - X.jogador.pos.z) > 250), d = X.destino(), T = [...(d ? [['o lugar que marquei', d[0], d[1]]] : []), ...L], n = T.length, tres = [0, 1, 2].map((k) => T[(i + k) % n]);
-    if (ch) ch.t = 60; X.painel('Táxi', 'Para onde, chefe?', [...tres.map(([nome, x, z]) => [`${nome[0].toUpperCase() + nome.slice(1)} (R$ ${preco([x, z])})`, () => partir(nome, [x, z])]), ['Outros lugares', () => escolher((i + 3) % n)]]);
+  let noMapa = false;
+  const abrirNoMapa = () => { noMapa = true; if (ch) ch.t = 60; X.mapa(true); X.mensagem('Toque no mapa onde você quer descer'); };
+  // destino: o que você já marcou, três lugares da cidade ou qualquer ponto do mapa
+  const escolher = () => {
+    noMapa = false; const L = X.lugares().filter((l) => Math.hypot(l[1] - X.jogador.pos.x, l[2] - X.jogador.pos.z) > 250), d = X.destino(), T = [...(d ? [['o lugar que marquei', d[0], d[1]]] : []), ...L].slice(0, 3);
+    if (ch) ch.t = 60; X.painel('Táxi', 'Para onde, chefe?', [...T.map(([nome, x, z]) => [`${nome[0].toUpperCase() + nome.slice(1)} (R$ ${preco([x, z])})`, () => partir(nome, [x, z])]), ['Marcar no mapa', abrirNoMapa]]);
+  };
+  const escolheu = (p0) => {
+    noMapa = false; X.mapa(false); let p = p0; for (const R of [12, 25, 50, 100, 200, 400, 900]) { const q = sortearPontoDeRua(p0[0], p0[1], 0, R); if (q) { p = [q.x, q.z]; break; } } // desce na rua mais perto do ponto
+    X.painel('Táxi', `Até o lugar que você marcou: R$ ${preco(p)}`, [['Bora!', () => partir('o lugar marcado', p)], ['Marcar outro', abrirNoMapa], ['Voltar', escolher]]);
   };
   // lugar seguro para descer perto do destino: beira de rua, sem parede
   const descida = (p) => { for (let k = 0; k < 60; k++) { const a = k * 2.4, r = 0.9 * Math.sqrt(k), x = p[0] + Math.sin(a) * r, z = p[1] + Math.cos(a) * r; if (chao(x, z).ok && !bate(x, z, 0.5)) return [x, z]; } return p; };
   return {
+    get noMapa() { return noMapa; }, escolheu, fechouMapa() { if (noMapa) escolher(); },
     get viagem() { return viagem; }, get chamado() { return ch?.v || null; }, get gesto() { return gesto; }, escolher,
     // tem táxi à vista? (o botão de assobiar aparece)
     get aVista() { return visto && !ch && !viagem ? visto : null; },

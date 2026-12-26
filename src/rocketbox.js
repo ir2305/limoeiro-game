@@ -288,7 +288,7 @@ function posCamadas(p, A, dt) {
   } else A.olhar *= 1 - Math.min(1, dt * 3);
   // arma de fogo: baixa (andando) ou na mira, com troca suave entre as duas; a pegada das mãos fica em pegada.js
   posFogo(p, A, dt);
-  posLuta(p, A, dt);
+  posLuta(p, A, dt); p.base = false; // (só vale no quadro em que o jogador anda a pé)
   // soco antigo (NPC): braço vai à frente por IK e o tronco gira junto
   if (!p.golpeInfo && A.golpeT > 0 && A.queda < 0.1) {
     const t = 1 - A.golpeT / 0.42; // 0 → 1
@@ -356,13 +356,37 @@ function posCamadas(p, A, dt) {
 }
 
 const _D0 = new THREE.Vector3(), _G0 = new THREE.Vector3(), _U0 = new THREE.Vector3(), _D1 = new THREE.Vector3(), _G1 = new THREE.Vector3(), _U1 = new THREE.Vector3(), _pD = new THREE.Vector3(), _pE = new THREE.Vector3(), _oD = new THREE.Vector3(), _oE = new THREE.Vector3(), _cen = new THREE.Vector3(), _mv = new THREE.Vector3(), _ext = { alvo: new THREE.Vector3(), k: 0 };
+// pés plantados na base (frente e trás), joelho dobrado e quadril baixo. pes: [frente, lado para fora, levanta] de cada um (E, D); meio = para onde o corpo pende
+const _qe = new THREE.Quaternion(), _qd = new THREE.Quaternion(), _qpi = new THREE.Quaternion(), _rz = new THREE.Vector3(), _pp = new THREE.Vector3(), _pj = new THREE.Vector3();
+function basePes(p, w, E, D, baixo, frente = 0, lado = 0, giro = 0) {
+  if (!p.base || w < 0.02) return; const o = p.ossos; o.peE.getWorldQuaternion(_qe); o.peD.getWorldQuaternion(_qd); p.grupo.position.y -= baixo * w; p.grupo.position.z += frente * w; p.grupo.position.x += lado * w; p.grupo.updateMatrixWorld(true);
+  if (giro) { girarMundo(o.pelve, _q.setFromAxisAngle(_up, giro * w)); girarMundo(o.col1, _q.setFromAxisAngle(_up, -giro * 0.55 * w)); }
+  p.grupo.parent.getWorldPosition(_rz);
+  for (const [coxa, can, pe, s, q] of [[o.coxaE, o.canE, o.peE, -1, E], [o.coxaD, o.canD, o.peD, 1, D]]) {
+    _pp.copy(_rz).addScaledVector(_fr, q[0]).addScaledVector(_di, q[1] * s).addScaledVector(_up, (q[0] < -0.05 ? 0.075 : 0.1) + (q[2] || 0)); coxa.getWorldPosition(_pj); _pj.addScaledVector(_fr, 1).addScaledVector(_di, s * (0.25 + (q[0] < 0 ? 0.25 : 0))).addScaledVector(_up, 0.1); ik2(coxa, can, pe, _pp, _pj, w);
+    can.getWorldQuaternion(_qpi).invert(); pe.quaternion.copy(_qpi.multiply(s < 0 ? _qe : _qd)); if (q[0] < -0.05) girarMundo(pe, _q.setFromAxisAngle(_di, -0.35 * w)); // sola no chão; o de trás fica na ponta do pé
+  }
+}
+// atirando em cima da moto (braço direito esticado, a esquerda fica no guidão) ou pela janela do carro
+export function atirarMontado(p, id, dir, meiaLarg) {
+  const o = p.ossos, pai = p.grupo.parent; if (!CABO[id]) return; pai.getWorldQuaternion(_qq); const fr = new THREE.Vector3(0, 0, 1).applyQuaternion(_qq), up = new THREE.Vector3(0, 1, 0).applyQuaternion(_qq), di = new THREE.Vector3(-1, 0, 0).applyQuaternion(_qq);
+  const D = dir.clone().normalize(), ang = Math.atan2(-D.dot(di), D.dot(fr)), g = Math.max(-1, Math.min(1, ang)); // + = para a esquerda
+  girarMundo(o.col1, _q.setFromAxisAngle(up, g * (meiaLarg ? 0.5 : 0.4))); girarMundo(o.col2, _q.setFromAxisAngle(up, g * 0.25)); girarMundo(o.pesc, _q.setFromAxisAngle(up, g * 0.2)); girarMundo(o.cab, _q.setFromAxisAngle(up, g * 0.3));
+  const G = new THREE.Vector3(); o.omD.getWorldPosition(G); const om = G.clone();
+  if (meiaLarg) { const C = pai.localToWorld(new THREE.Vector3(meiaLarg + 0.1, 0, 0)), q = pai.worldToLocal(om.clone()); G.set(meiaLarg + 0.1, q.y + 0.03, q.z + 0.24); pai.localToWorld(G); void C; } else G.addScaledVector(D, 0.56).addScaledVector(up, -0.02);
+  const U = up.clone(), R = new THREE.Vector3().crossVectors(D, U).normalize(); U.crossVectors(R, D);
+  segurarFogo(p, id, ik2, G, D, U, 1, 0, om.clone().addScaledVector(up, -0.6).addScaledVector(di, 0.35), om, null);
+}
 function posFogo(p, A, dt) {
   const o = p.ossos, id = p.armaId, fogo = p.suporte && p.tipoArma && p.tipoArma !== 'corpo' && CABO[id];
   const m = fogo && A.queda < 0.1 ? ease(Math.max(0, Math.min(1, A.mira))) : 0, longa = p.tipoArma === 'longa';
   // saque: 0 → 0,5 a mão vai buscar (na cintura ou nas costas), 0,5 → 1 traz a arma
   const sk = p.saqueK != null && A.queda < 0.1 ? Math.sin(Math.min(1, p.saqueK) * Math.PI) : 0;
   if (m > 0.01) {
-    const pit = (p.pitch || 0) * m;
+    const pit = (p.pitch || 0) * m, wp = m * (p.parado || 0), T = performance.now() / 1000, resp = Math.sin(T * 1.7) * 0.006;
+    // base de tiro: pé esquerdo na frente, direito atrás, joelho solto e peso um pouco à frente; andando, só abaixa e avança o tronco
+    basePes(p, wp, longa ? [0.24, 0.13] : [0.17, 0.17], longa ? [-0.22, 0.17] : [-0.13, 0.17], (longa ? 0.085 : 0.065) + resp, 0.02, 0, longa ? -0.35 : -0.12);
+    girarMundo(o.col0, _q.setFromAxisAngle(_di, -(longa ? 0.1 : 0.075) * m)); girarMundo(o.claD, _q.setFromAxisAngle(_fr, 0.1 * m)); girarMundo(o.claE, _q.setFromAxisAngle(_fr, -0.1 * m)); girarMundo(o.cab, _q.setFromAxisAngle(_di, 0.05 * m));
     for (const s of [o.col1, o.col2]) girarMundo(s, _q.setFromAxisAngle(_di, -pit * 0.4));
     // arma longa: o corpo fica meio de lado, ombro direito atrás, e a cabeça volta para a mira encostando o rosto na coronha
     if (longa) { girarMundo(o.col0, _q.setFromAxisAngle(_up, -0.3 * m)); girarMundo(o.col1, _q.setFromAxisAngle(_up, -0.5 * m)); girarMundo(o.col2, _q.setFromAxisAngle(_up, -0.28 * m)); girarMundo(o.claE, _q.setFromAxisAngle(_up, -0.5 * m)); girarMundo(o.pesc, _q.setFromAxisAngle(_up, 0.95 * m)); girarMundo(o.cab, _q.setFromAxisAngle(_fr, 0.16 * m)); girarMundo(o.cab, _q.setFromAxisAngle(_di, -0.14 * m)); }
@@ -376,7 +400,7 @@ function posFogo(p, A, dt) {
       // na mira
       _D1.copy(_fr).applyAxisAngle(_di, -(p.pitch || 0)); _U1.crossVectors(_di, _D1);
       if (longa) { const [cf, cu] = CORONHA[id]; _G1.copy(_oD).addScaledVector(_D1, -0.005 + hf - cf - rec * 0.05).addScaledVector(_U1, hu - cu + 0.045).addScaledVector(_di, -0.045); }
-      else _G1.copy(_cen).addScaledVector(_D1, 0.5 - rec * 0.1 - inc * 0.17).addScaledVector(_up, 0.09 + rec * 0.06 - inc * 0.14).addScaledVector(_di, 0.02 + inc * 0.05);
+      else _G1.copy(_cen).addScaledVector(_D1, 0.46 - rec * 0.1 - inc * 0.17).addScaledVector(_up, 0.09 + rec * 0.06 - inc * 0.14).addScaledVector(_di, 0.02 + inc * 0.05);
       if (p.bombaK != null && id === 'sniper') _G1.addScaledVector(_D1, -0.05 * Math.sin(p.bombaK * Math.PI)).addScaledVector(_di, 0.02 * Math.sin(p.bombaK * Math.PI));
       _D1.applyAxisAngle(_di, rec * (longa ? 0.28 : 0.75) + inc * 0.4).applyAxisAngle(_up, inc * 0.3); _U1.crossVectors(_di, _D1).normalize(); // o cano sobe no coice e na recarga
       // baixa: atravessada na frente do corpo
@@ -409,16 +433,17 @@ function posFogo(p, A, dt) {
 const _g1 = new THREE.Vector3(), _g2 = new THREE.Vector3(), _g3 = new THREE.Vector3();
 const relOmbro = (out, om, f, u, d, s) => { om.getWorldPosition(out); return out.addScaledVector(_fr, f).addScaledVector(_up, u).addScaledVector(_di, d * s); };
 const GUARDA = {
-  soco: { D: [0.26, 0.2, -0.12], E: [0.32, 0.22, -0.1] },
+  soco: { D: [0.27, 0.07, -0.09], E: [0.36, 0.09, -0.08] },
   facao: { D: [0.33, 0.02, -0.02], E: [0.3, 0.2, -0.1] },
   taco: { D: [0.12, 0.12, 0.02], E: [0.22, 0.05, -0.3] },
 };
 // [lado (1 = direito), começo, fim, giro do tronco no começo, giro no fim, polo do cotovelo]
 const GOLPES = {
   soco: [
-    [1, [0.18, 0.18, -0.08], [0.58, 0.17, -0.2], -0.2, 0.45, [-0.1, -0.55, 0.4]], // direita reta
-    [-1, [0.2, 0.12, 0.18], [0.42, 0.2, -0.32], -0.3, 0.55, [0, -0.1, 0.6]], // gancho de esquerda
-    [1, [0.0, 0.3, 0.15], [0.6, 0.08, -0.18], -0.45, 0.7, [-0.1, -0.5, 0.45]], // direita forte, por cima
+    [-1, [0.24, 0.2, -0.08], [0.62, 0.2, -0.2], -0.12, 0.4, [-0.1, -0.55, 0.35]], // jab de esquerda
+    [1, [0.14, 0.17, -0.05], [0.62, 0.18, -0.24], -0.25, 0.62, [-0.1, -0.55, 0.4]], // direto de direita
+    [-1, [0.16, 0.1, 0.22], [0.42, 0.2, -0.34], -0.4, 0.7, [0, -0.05, 0.6]], // gancho de esquerda
+    [1, [0.1, 0.05, 0.1], [0.05, -0.2, 0.2], 0, -0.2, [-0.3, -0.5, 0.4], 'chute'], // chute de frente, empurrando com a sola
   ],
   facao: [
     [1, [0.0, 0.42, 0.15], [0.48, -0.35, -0.22], -0.3, 0.45, [-0.1, -0.4, 0.5]], // de cima para baixo
@@ -462,28 +487,36 @@ function posLuta(p, A, dt) {
   const quer = p.guarda ? 1 : 0;
   A.guardaW = (A.guardaW || 0) + (quer - (A.guardaW || 0)) * Math.min(1, dt * (quer ? 9 : 2.2)); // baixa a guarda devagar
   const G = GUARDA[tipo];
+  const gi = p.golpeInfo, lista = GOLPES[gi?.tipo] || GOLPES.soco, gol = gi ? lista[gi.n] || lista[0] : null, tg = gi ? Math.max(0, Math.min(1, gi.t)) : 0, chute = gol?.[6] === 'chute', bate = gi ? Math.sin(Math.min(1, tg / 0.75) * Math.PI) : 0;
   if (A.guardaW > 0.01) {
-    const w = A.guardaW, T = performance.now() / 1000, bob = Math.sin(T * 5.5) * 0.014;
-    girarMundo(o.col1, _q.setFromAxisAngle(_up, -0.25 * w + Math.sin(T * 2.7) * 0.03 * w));
-    girarMundo(o.col0, _q.setFromAxisAngle(_di, 0.1 * w));
-    ik2(o.omD, o.cotD, o.maoD, relOmbro(_g1, o.omD, G.D[0], G.D[1] + bob, G.D[2], 1), relOmbro(_g2, o.omD, 0.05, -0.55, 0.35, 1), w);
-    ik2(o.omE, o.cotE, o.maoE, relOmbro(_g1, o.omE, G.E[0], G.E[1] + bob, G.E[2], -1), relOmbro(_g2, o.omE, 0.05, -0.55, 0.35, -1), w);
+    // ginga: pula de leve na ponta dos pés, troca o peso de um lado para o outro, tronco e punhos nunca param
+    A.fg = (A.fg || 0) + dt * (gi ? 5 : 8.2); const w = A.guardaW, F1 = A.fg, F2 = F1 * 0.5, pulo = Math.max(0, Math.sin(F1)) ** 1.3 * (gi ? 0.3 : 1), lado = Math.sin(F2), par = p.parado || 0, wb = w * par, bob = Math.sin(F1) * 0.022;
+    const vai = Math.sin(F2 * 0.63) * 0.035; // entra e sai do alcance
+    const pE = [0.27 + vai * 0.5 + (gi && !chute && gol[0] < 0 ? 0.1 * bate : 0), 0.14, pulo * 0.035 * (lado > 0 ? 1.3 : 0.4)], pD = [-0.25 + vai * 0.5, 0.2, pulo * 0.035 * (lado > 0 ? 0.4 : 1.3) + (gi && !chute && gol[0] > 0 ? 0.03 * bate : 0)];
+    basePes(p, wb, pE, pD, 0.135 - pulo * 0.06 + (gi ? 0.03 * bate : 0), vai + (gi ? (chute ? -0.03 : 0.12) * bate : 0), lado * 0.035, -0.32 + (gi && !chute ? 0.5 * bate * gol[0] : 0));
+    girarMundo(o.col1, _q.setFromAxisAngle(_up, (-0.22 + Math.sin(F2) * 0.09) * w)); girarMundo(o.col0, _q.setFromAxisAngle(_fr, lado * 0.07 * w)); girarMundo(o.col0, _q.setFromAxisAngle(_di, -(0.15 + Math.sin(F1 + 0.6) * 0.035) * w)); // tronco à frente e pêndulo
+    girarMundo(o.cab, _q.setFromAxisAngle(_fr, -lado * 0.06 * w)); girarMundo(o.cab, _q.setFromAxisAngle(_up, 0.24 * w));
+    const mx = Math.sin(F2 + 0.9) * 0.025, mz = Math.cos(F1 * 0.5) * 0.03;
+    ik2(o.omD, o.cotD, o.maoD, relOmbro(_g1, o.omD, G.D[0] + mz * 0.6, G.D[1] + bob, G.D[2] + mx, 1), relOmbro(_g2, o.omD, 0.05, -0.55, 0.32, 1), w);
+    ik2(o.omE, o.cotE, o.maoE, relOmbro(_g1, o.omE, G.E[0] - mz, G.E[1] + bob * 1.3, G.E[2] - mx, -1), relOmbro(_g2, o.omE, 0.05, -0.55, 0.32, -1), w);
   }
   // 3) golpe do combo: arma o braço (antecipa), bate rápido, segura um instante e volta para a guarda
-  const gi = p.golpeInfo;
   pegaCorpo(p, A, gi);
   if (!gi) return;
-  const L = (GOLPES[gi.tipo] || GOLPES.soco)[gi.n] || GOLPES.soco[0];
-  const [lado, S, E, tw0, tw1, pl] = L, t = Math.max(0, Math.min(1, gi.t));
+  if (chute) { // joelho sobe, estica a perna na altura da barriga e recolhe; o corpo vai um pouco para trás
+    const s = (a, b) => { const u = Math.max(0, Math.min(1, (tg - a) / (b - a))); return u * u * (3 - 2 * u); }, k = s(0, 0.12) * (1 - s(0.84, 1)), e = s(0.28, 0.46) * (1 - s(0.58, 0.78)), sobe = s(0.02, 0.3) * (1 - s(0.72, 0.98));
+    girarMundo(o.col0, _q.setFromAxisAngle(_di, 0.34 * e + 0.08 * sobe)); o.coxaD.getWorldPosition(_g3); _g1.copy(_g3).addScaledVector(_fr, 0.02 + 0.3 * sobe + 0.52 * e).addScaledVector(_up, -0.8 + 0.42 * sobe + 0.42 * e).addScaledVector(_di, 0.05 - 0.06 * e); _g2.copy(_g3).addScaledVector(_fr, 1).addScaledVector(_up, 0.7); ik2(o.coxaD, o.canD, o.peD, _g1, _g2, k); return;
+  }
+  const [lado, S, E, tw0, tw1, pl] = gol, t = tg;
   const g = lado > 0 ? G.D : G.E;
   let pos, tw, k = 1;
   if (t < 0.3) { const x = ease(t / 0.3); pos = mistura(g, S, x); tw = tw0 * x; }
   else if (t < 0.55) { const x = saida((t - 0.3) / 0.25); pos = mistura(S, E, x); tw = tw0 + (tw1 - tw0) * x; }
   else if (t < 0.65) { pos = E; tw = tw1; }
   else { const x = ease((t - 0.65) / 0.35); pos = mistura(E, g, x); tw = tw1 * (1 - x); k = 1 - x * (1 - (A.guardaW || 0)); }
-  const forte = gi.n === 2 ? 1.3 : 1;
+  const forte = gi.n === 2 ? 1.25 : 1;
   girarMundo(o.col1, _q.setFromAxisAngle(_up, tw * lado * forte * k));
-  if (gi.n === 2) girarMundo(o.col0, _q.setFromAxisAngle(_di, 0.14 * Math.sin(Math.min(1, t / 0.6) * Math.PI)));
+  if (gi.n === 2) girarMundo(o.col0, _q.setFromAxisAngle(_di, -0.14 * Math.sin(Math.min(1, t / 0.6) * Math.PI)));
   const [om, cot, mao] = lado > 0 ? [o.omD, o.cotD, o.maoD] : [o.omE, o.cotE, o.maoE];
   relOmbro(_g1, om, pos[0], pos[1], pos[2], lado);
   ik2(om, cot, mao, _g1, relOmbro(_g2, om, pl[0], pl[1], pl[2], lado), k);

@@ -49,12 +49,13 @@ export function planejar(j, dx, dz, vel, veiculos, noAr) {
   const B = [x + dx * d0, z + dz * d0];
   if (que === 4) { const c = chao(x + dx * (d0 + 0.4), z + dz * (d0 + 0.4)); const h = c.h - yChao; if (!c.ok || h > 2.95 || bate(x + dx * (d0 + 0.55), z + dz * (d0 + 0.55), 0.35)) return null; return { tipo: 'sobe', topo: c.h, h, borda: B, d0, p1: [x + dx * (d0 + 0.55), z + dz * (d0 + 0.55)], y1: c.h }; }
   let topo = null, max = 1.75, carro = null;
-  if (que === 2) { carro = veiculos.find((v) => Math.abs(v.pos.x - B[0]) < 8 && Math.abs(v.pos.z - B[1]) < 8 && v.circulos().some(([a, b, r]) => Math.hypot(a - B[0], b - B[1]) < r + 0.32)); if (!carro || carro.spec.caminhao || carro.spec.onibus || carro.spec.meioComp > 2.75 || Math.hypot(carro.vx, carro.vz) > 5) return null; max = 5.6; }
+  if (que === 2) { carro = veiculos.find((v) => Math.abs(v.pos.x - B[0]) < 8 && Math.abs(v.pos.z - B[1]) < 8 && v.encostaEm(B[0], B[1], 0.34)); if (!carro || carro.spec.caminhao || carro.spec.onibus || carro.spec.meioComp > 2.75 || Math.hypot(carro.vx, carro.vz) > 5) return null; max = 5.6; }
   let d1 = -1; const passa = (d) => { const a = x + dx * d, b = z + dz * d, c = chao(a, b); if (carro) { const s = Math.sin(carro.ang), q = Math.cos(carro.ang), rx = a - carro.pos.x, rz = b - carro.pos.z; if (Math.abs(rx * q - rz * s) < carro.spec.meioLarg + 0.4 && Math.abs(rx * s + rz * q) < carro.spec.meioComp + 0.4) return false; } return !bate(a, b, 0.4) && !extra(a, b) && (c.ok ? Math.abs(c.h - yChao) < 2.9 : fundura(a, b) > -0.36); };
   for (let d = d0 + 0.3; d <= d0 + max + 0.9; d += 0.08) if (passa(d)) { d1 = d + 0.08; break; } if (d1 < 0) return null;
-  if (carro) { const m = (d0 + d1) / 2, s = Math.sin(carro.ang), c = Math.cos(carro.ang), rx = x + dx * m - carro.pos.x, rz = z + dz * m - carro.pos.z, lz = rx * s + rz * c; topo = carro.pos.y + (carro.spec.montado ? 0.95 : d1 - d0 > 3.4 ? 1.42 : Math.abs(lz) > carro.spec.meioComp * 0.42 ? 0.98 : 1.4); }
+  if (carro) { const m = (d0 + d1) / 2, s = Math.sin(carro.ang), c = Math.cos(carro.ang), rx = x + dx * m - carro.pos.x, rz = z + dz * m - carro.pos.z, lz = rx * s + rz * c; topo = carro.pos.y + (carro.tipo === 'ambulancia' ? 2.55 : carro.spec.montado ? 0.95 : d1 - d0 > 3.4 ? 1.42 : Math.abs(lz) > carro.spec.meioComp * 0.42 ? 0.98 : 1.4); }
   else { topo = topoEntre(x + dx * (d0 - 0.1), z + dz * (d0 - 0.1), x + dx * (d1 - 0.35), z + dz * (d1 - 0.35), yChao); if (topo === null) return null; }
   const h = topo - yChao, p1 = [x + dx * d1, z + dz * d1], c1 = chao(...p1), y1 = c1.h, base = { topo, h, borda: B, d0, p1, y1, carro, agua: !c1.ok }; if (h < 0.2 || h > 2.95) return null;
+  if (carro && h > 1.6) return { ...base, tipo: 'escala' };
   if (d1 - d0 > 3.4) return { ...base, tipo: 'cima' };
   return { ...base, tipo: h <= 1.5 ? 'mao' : 'escala' };
 }
@@ -144,7 +145,11 @@ export function roteiro(tipo, h, d0, fim, noAr, alt0, corre) {
   else if (corre && tipo !== 'mao') { const c = 0.07; L = L.map((q, i) => (i ? [q[0] - c, ...q.slice(1)] : q)); } // vindo na carreira agacha menos
   const z = L[L.length - 1];
   if (tipo === 'sobe') { L.push([z[0] + 0.2, 0.4, -0.12, 0.35, 0, 0, 0.6, 0.42, 0.1, 0.12, 0.5, 0.1, 0.14, -0.15, 0], [z[0] + 0.38, 0.5, 0, 0.05, 0, 0, 0, 0.5, 0.09, 0.12, 0.56, 0.09, 0.12, 0, 0]); }
-  else if (tipo === 'escala') { const m = Math.max(0.5, fim); L.push([z[0] + 0.15, m * 0.62, -0.4, 0.4, 0.8, 0, 0.8, m * 0.62 + 0.16, -0.05, 0.1, m * 0.62 + 0.36, -0.28, 0.16, -0.1, 0.1], [z[0] + 0.28, m, -0.72, 0.22, 0.1, 0, 0.8, m + 0.06, -0.72, 0.1, m + 0.24, -0.86, 0.14, 0, 0]); } // empurra e pula para o outro lado
+  else if (tipo === 'escala' && fim > 1.5) { // teto comprido (ambulância): atravessa agachado, um pé depois do outro, e pula do outro lado
+    let t = z[0], f = z[1], pe = [z[7], z[10]], i = 0; const ate = fim - 0.75;
+    while (f < ate) { const nf = Math.min(ate, f + 0.5), k = i++ % 2, de = pe[k], vai = nf + 0.26; const kk = (tt, ff, a, h) => { const q = [...pe]; q[k] = a; L.push([tt, ff, -0.15, 0.42, 0, 0, 0.6, q[0], k ? 0.09 : h, 0.12, q[1], k ? h : 0.09, 0.12, -0.25, k ? 0.08 : -0.08]); }; kk(t + 0.1, (f + nf) / 2, (de + vai) / 2, 0.24); kk(t + 0.2, nf, vai, 0.09); pe[k] = vai; t += 0.2; f = nf; }
+    L.push([t + 0.2, fim - 0.3, -0.35, 0.5, 0, 0, 0.8, fim - 0.18, 0.02, 0.12, fim - 0.05, -0.25, 0.14, -0.1, 0], [t + 0.36, fim, -0.8, 0.25, 0, 0, 0.8, fim + 0.05, -0.8, 0.1, fim + 0.2, -0.95, 0.14, 0, 0]);
+  } else if (tipo === 'escala') { const m = Math.max(0.5, fim); L.push([z[0] + 0.15, m * 0.62, -0.4, 0.4, 0.8, 0, 0.8, m * 0.62 + 0.16, -0.05, 0.1, m * 0.62 + 0.36, -0.28, 0.16, -0.1, 0.1], [z[0] + 0.28, m, -0.72, 0.22, 0.1, 0, 0.8, m + 0.06, -0.72, 0.1, m + 0.24, -0.86, 0.14, 0, 0]); } // empurra e pula para o outro lado
   return L;
 }
 const PQ = new THREE.Vector3();

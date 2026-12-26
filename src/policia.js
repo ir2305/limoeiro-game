@@ -381,7 +381,7 @@ export function criarPolicia(cena, ctx) {
       // giroflex
       const ligado = P.ativo && (nivel > 0 || P.fora.length > 0);
       const f = Math.floor(piscar * 6) % 2;
-      v.giroflex.forEach((l, k) => { l.material = ligado ? (k === f ? matSirene[k] : matSireneApagada) : (v.motorista === ctx.jogador && f === k ? matSirene[k] : matSireneApagada); });
+      v.giroflex.forEach((l, k) => { l.material = ligado ? (k === f ? matSirene[k] : matSireneApagada) : (v.motorista === ctx.jogador && v.sirene && f === k ? matSirene[k] : matSireneApagada); });
       if (!P.ativo) {
         P.fora.forEach((q) => { if (q.modo === 'carro') q.modo = 'jogador'; });
         if (d > 200) removerViatura(v);
@@ -419,7 +419,7 @@ export function criarPolicia(cena, ctx) {
       luzGiro.color.set(Math.floor(piscar * 6) % 2 ? '#2a5bff' : '#ff2a2a');
       luzGiro.intensity = 60 * (1 - ctx.dia() * 0.7);
     } else luzGiro.intensity = 0;
-    som.sirene(nivel > 0 && viatPerto ? Math.max(0, 1 - dMin / 120) : 0);
+    const mv = ctx.emVeiculo?.(), minha = mv?.sirene ? mv.tipo : null; som.sirene(Math.max(minha === 'viatura' ? 0.7 : 0, nivel > 0 && viatPerto ? Math.max(0, 1 - dMin / 120) : 0));
   };
 
   // tudo zera (preso ou morreu)

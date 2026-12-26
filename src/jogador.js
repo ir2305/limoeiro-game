@@ -5,7 +5,7 @@ import { bate } from './colisao.js';
 import { agachar, fundura, planejar, poseAr, momento, poseMao, poseMuro, poseNado, roteiro } from './acrobacia.js';
 import { criarPessoa, animarPessoa, suavizar, zerarSuave, USAR3D } from './pessoas.js';
 import { M3D, criarPessoa3D, locomocao3D, locomocaoArmada3D } from './pessoas3d.js';
-import { RB, JOGADOR_RB, criarPessoaRB, locomocaoRB, montarRB, sentarCarroRB, fotoPose, misturarPose, passarPerna, maosEm, corpoMole } from './rocketbox.js';
+import { RB, JOGADOR_RB, criarPessoaRB, locomocaoRB, montarRB, sentarCarroRB, fotoPose, misturarPose, passarPerna, maosEm, corpoMole, atirarMontado } from './rocketbox.js';
 
 const _qW = new THREE.Quaternion(), _qD = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _s = new THREE.Vector3();
 const _da = new THREE.Vector3(), _bx = new THREE.Vector3(), _by = new THREE.Vector3(), _bz = new THREE.Vector3(), _mb = new THREE.Matrix4();
@@ -95,9 +95,10 @@ export class Jogador {
     this.modelo.visible = true;
     this.usar3d(true);
     this.modelo.position.copy(v.modelo.position); this.modelo.quaternion.copy(v.modelo.quaternion);
-    if (this.suporteArma) this.suporteArma.visible = false;
+    if (this.suporteArma) this.suporteArma.visible = !!this.miraV;
     this.volante = (this.volante || 0) + ((v.esterco ?? v.direcao ?? 0) - (this.volante || 0)) * Math.min(1, dt * 8);
     sentarCarroRB(this.boneco3d, v.tipo, this.volante, dt, v.tranco || 0, v.trancoL || 0);
+    if (this.miraV) atirarMontado(this.boneco3d, this.armaId, this.miraV, v.spec.meioLarg);
     this.boneco3d.grupo.rotation.set(0, 0, 0);
     this.pos.set(v.pos.x, v.pos.y, v.pos.z);
     this.montado = true;
@@ -105,6 +106,7 @@ export class Jogador {
 
   // pose em pé guardada, para misturar com a sentada na hora de entrar e de sair
   fotoEmPe() { if (!this.boneco3d?.rb) return null; this.modelo.updateMatrixWorld(true); this.boneco3d.grupo.position.set(0, 0, 0); this.pose3d('Idle', 1); return fotoPose(this.boneco3d); }
+  fotoJa() { return this.boneco3d?.rb ? fotoPose(this.boneco3d) : null; }
   misturar(foto, k) { if (foto) misturarPose(this.boneco3d, foto, k); }
   perna(lado, k) { passarPerna(this.boneco3d, lado, k); }
   mole(t, k) { if (this.boneco3d?.rb) corpoMole(this.boneco3d, t, k); }
@@ -122,9 +124,10 @@ export class Jogador {
       this.usar3d(true);
       this.modelo.position.copy(v.modelo.position); this.modelo.quaternion.copy(v.modelo.quaternion);
       if (v.tipo === 'bicicleta') { const pd = v.pedalando ?? 1; this.fase += (v.vel < -0.2 ? v.vel * 1.2 : v.vel > 0.3 ? (1.5 + v.vel * 0.95) * pd : 0) * dt; this.pedalPe = (this.pedalPe || 0) + ((v.pressa && pd > 0.5 ? 1 : 0) - (this.pedalPe || 0)) * Math.min(1, dt * 5); if (v.partes?.coroa) v.partes.coroa.rotation.x = this.fase; }
-      if (this.suporteArma) this.suporteArma.visible = false;
+      if (this.suporteArma) this.suporteArma.visible = !!this.miraV;
       this.emPe = (this.emPe || 0) + ((v.tipo === 'moto' ? Math.max(v.noAr ? 1 : 0, v.terra || 0) : 0) - (this.emPe || 0)) * Math.min(1, dt * 7); // no ar e na buraqueira o piloto fica em pé na pedaleira
       montarRB(this.boneco3d, v.tipo, this.fase, dt, { giro: v.giroGuidao || 0, pe: this.pedalPe || 0, tranco: v.tranco || 0, emPe: this.emPe, atras: v.noAr ? Math.max(-1, Math.min(1, -(v.pAr || 0) * 1.6)) : 0, amort: v.amort || 0, deita: v.tipo === 'moto' && !v.noAr ? v.inclina : 0, freia: v.kFreia || 0, corre: v.tipo === 'moto' ? Math.min(1, Math.max(0, v.vel - 14) / 16) : 0 });
+      if (this.miraV) atirarMontado(this.boneco3d, this.armaId, this.miraV, null);
       this.boneco3d.grupo.rotation.set(0, 0, 0);
       this.pos.set(v.pos.x, v.pos.y, v.pos.z);
       this.montado = true;
@@ -191,6 +194,11 @@ export class Jogador {
         else this.velAtual *= 0.5;
       } else if (this.velAtual > 4 && Math.hypot(this.pos.x - antX, this.pos.z - antZ) < passo * 0.75) this.velAtual *= Math.exp(-dt * 2.5); // raspando na parede
     }
+    // ficou dentro de um carro ou de uma parede (o carro andou por cima, caiu em lugar apertado): escorrega para o lugar livre mais perto
+    if (this.noChao && !this.nadando && !this.podeIr(this.pos.x, this.pos.z, this.pos.y)) {
+      this.tPreso = (this.tPreso || 0) + dt; if (this.tPreso > 0.1) { let q = this.saidaLivre; if (!q || !this.podeIr(q[0], q[1], this.pos.y) || Math.hypot(q[0] - this.pos.x, q[1] - this.pos.z) > 6) { q = null; fora: for (let r = 0.15; r < 6; r += 0.15) for (let k = 0; k < 20; k++) { const a = this.giro + k * Math.PI / 10, x = this.pos.x + Math.sin(a) * r, z = this.pos.z + Math.cos(a) * r; if (this.podeIr(x, z, this.pos.y)) { q = [x, z]; break fora; } } this.saidaLivre = q; }
+        if (q) { const dx = q[0] - this.pos.x, dz = q[1] - this.pos.z, L = Math.hypot(dx, dz), a = Math.min(L, (3 + this.tPreso * 6) * dt); if (L > 0.001) { this.pos.x += dx / L * a; this.pos.z += dz / L * a; } } }
+    } else { this.tPreso = 0; this.saidaLivre = null; }
     // ---------- água, pulo e gravidade ----------
     const cs = chao(this.pos.x, this.pos.z), solo = cs.h, fu = cs.ok ? null : fundura(this.pos.x, this.pos.z), tona = solo + (fu ?? -9), nada = tona - 1.3; this.fundo = fu > 0 ? fu : 0;
     if (!this.nadando && fu > 1.32 && this.pos.y <= nada + 0.05) { this.nadando = true; this.entrouAgua = Math.min(1, 0.25 + Math.max(0, -this.vy) / 11); this.vy *= 0.35; this.noChao = false; this.fNado = 0; this.caiuDe = 0; }
@@ -359,7 +367,7 @@ export class Jogador {
     }
     this.quad = (this.quad || 0) + (tw - (this.quad || 0)) * Math.min(1, dt * 7);
     p.giroQuadril = this.quad;
-    locomocaoRB(p, v, this.noChao, tras);
+    locomocaoRB(p, v, this.noChao, tras); p.base = true; p.parado = (p.parado || 0) + ((v < 0.35 && this.noChao ? 1 : 0) - (p.parado || 0)) * Math.min(1, dt * (v < 0.35 ? 6 : 12)); p.anda = v;
     p.miraForca = comArma ? 1 : 0;
     p.pitch = this.pitchMira || 0; p.tipoArma = this.tipoArma; p.recuo = this.recuo || 0;
     // arma baixa (sem mirar), guarda de briga e golpe do combo (camadas em rocketbox.js)
