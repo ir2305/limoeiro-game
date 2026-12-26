@@ -52,7 +52,7 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 #ajuda{left:16px;bottom:56px;background:rgba(16,20,15,.72);border-radius:8px;padding:10px 13px;font-size:13px;font-weight:600;line-height:1.7;max-width:300px}
 @media (max-width:700px){#minimapa{width:130px;height:130px}#topo b{font-size:17px}#ajuda{display:none}#bairro{font-size:12px}}
 </style>
-<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 51 · Subir muro no braço e entrada da pista</small><div id="hora">16:30</div></div>
+<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 52 · Moto nova na curva e táxi no assobio</small><div id="hora">16:30</div></div>
 <div id="armas" class="hud"></div>
 <button id="bt-hora">HORA +1</button>
 <style>
@@ -159,7 +159,7 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 <button id="bt-grafico">GRÁFICO</button>
 <button id="bt-visao">1ª PESSOA</button>
 <div id="ajuda" class="hud">
-  <span class="a-pe"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> andar · <kbd>Shift</kbd> correr · <kbd>Espaço</kbd> pular, passar por cima e subir muro</span>
+  <span class="a-pe"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> andar · <kbd>Shift</kbd> correr · <kbd>Espaço</kbd> pular, passar por cima e subir muro · <kbd>H</kbd> assobiar para o táxi</span>
   <span class="a-dir"><kbd>W</kbd> acelerar · <kbd>S</kbd> frear/ré · <kbd>A</kbd><kbd>D</kbd> virar · <kbd>Espaço</kbd> freio de mão (na moto, com <kbd>W</kbd>: cortar giro; virando: fecha a curva) · <kbd>F</kbd> na moto: tiro no escape · no ar: <kbd>W</kbd>/<kbd>S</kbd> levanta ou abaixa a frente, <kbd>Shift</kbd> mortal · <kbd>W</kbd>+<kbd>S</kbd> canta pneu parado, virando dá zerinho · <kbd>Shift</kbd>+<kbd>W</kbd> empinar a moto (na bicicleta: pedalar rápido) · <kbd>H</kbd> buzina</span><br>
   <kbd>E</kbd> entrar/roubar veículo ou bicicleta (com <kbd>Shift</kbd>, na pressa) · <kbd>Q</kbd> segure: roda de armas · <kbd>1</kbd>–<kbd>9</kbd> escolher · <kbd>0</kbd> guardar · <kbd>clique</kbd>/<kbd>F</kbd> atirar · <kbd>botão direito</kbd> mirar (com soco/facão: travar no alvo)<br>
   <kbd>M</kbd> mapa · <kbd>N</kbd> som · <kbd>G</kbd> gráfico · <kbd>T</kbd> +1 hora · <kbd>B</kbd> ver colisões · <kbd>P</kbd> modo foto · <kbd>V</kbd> primeira pessoa<br>
@@ -226,6 +226,7 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 </div>
 <button id="bt-buzina">BI-BI</button>
 <button id="bt-corredor">CORREDOR</button>
+<button id="bt-assobio">🚕 ASSOBIAR</button>
 <button id="bt-arma">ARMA</button>
 <button id="bt-mira">MIRA</button>
 <div id="luneta" class="hud"><div class="ponto"></div></div>
@@ -270,6 +271,7 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 .toque.com-arma #bt-arma{border-color:#ff6b6b;background:rgba(120,20,20,.55)}
 .toque.com-arma:not(.dirigindo) #bt-tiro,.toque.dirigindo.de-moto #bt-tiro{display:grid;place-items:center;position:fixed;right:max(236px,calc(env(safe-area-inset-right) + 218px));bottom:30px;z-index:6;width:86px;height:86px;border-radius:50%;border:3px solid #ff6b6b;background:rgba(120,20,20,.6);color:#fff;font:400 11px/1 Bungee,Impact,sans-serif;touch-action:none;padding:8px 0}
 #bt-tiro svg{width:34px;height:34px;fill:none;stroke:#fff;stroke-width:3}
+#bt-assobio{display:none}.toque.taxi-perto:not(.dirigindo) #bt-assobio{display:block;position:fixed;right:max(232px,calc(env(safe-area-inset-right) + 214px));bottom:218px;z-index:6;border:0;border-radius:22px;padding:13px 16px;background:rgba(255,210,31,.94);color:#1a1a1a;font:800 13px/1 Nunito,sans-serif}.de-carona #pad,.de-carona #bt-buzina,.de-carona #joy-zona,.de-carona #bt-tiro{display:none!important}
 #bt-corredor{display:none}.toque.bus-parado #bt-corredor{display:block;position:fixed;left:14px;top:160px;z-index:6;border:0;border-radius:16px;padding:9px 13px;background:rgba(224,180,58,.9);color:#1a1a1a;font:800 11px/1 Nunito,sans-serif}
 #bt-tiro.apertado{transform:scale(.9);background:rgba(200,40,40,.8)}
 </style>

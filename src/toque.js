@@ -84,6 +84,7 @@ export function criarControleToque(ctl, som) {
   botao('bt-tiro', 'tiro');
   botao('bt-mira', 'mira', () => ctl.acoes.add('Trava')); // toque: trava no alvo (sem ninguém perto, mira de perto)
   $('bt-buzina').addEventListener('pointerdown', (e) => { e.preventDefault(); som.iniciar(); ctl.acoes.add('KeyH'); });
+  $('bt-assobio').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); som.iniciar(); ctl.acoes.add('KeyH'); });
   $('bt-corredor').addEventListener('pointerdown', (e) => { e.preventDefault(); ctl.acoes.add('KeyC'); });
 
   // ---------- Tela cheia + celular deitado ----------

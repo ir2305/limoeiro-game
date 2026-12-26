@@ -552,16 +552,18 @@ export function montarRB(p, tipo, fase, dt, extra = {}) {
   // encaixa o quadril no banco (corrige a posição do corpo inteiro)
   o.pelve.getWorldPosition(_m1).applyMatrix4(_mi);
   const pe = C.pedal ? extra.pe || 0 : 0, emPe = C.pedal ? 0 : extra.emPe || 0, bal = Math.sin(fase) * 0.05 * pe; // em pé no pedal o corpo sobe, vai para a frente e balança
-  p.grupo.position.x += C.banco[0] - _m1.x + bal; p.grupo.position.y += C.banco[1] - _m1.y + pe * 0.13 + pe * Math.abs(Math.cos(fase)) * 0.025 + emPe * 0.2 - (extra.amort || 0) * 0.5; p.grupo.position.z += C.banco[2] - _m1.z + pe * 0.16 - emPe * (0.1 + (extra.atras || 0) * 0.16);
+  const de = Math.max(-1, Math.min(1, (extra.deita || 0) / 0.95)), fre = extra.freia || 0, cor = extra.corre || 0; // na curva o piloto escorrega para dentro, abre o joelho e mantém a cabeça em pé
+  p.grupo.position.x += C.banco[0] - _m1.x + bal - de * 0.07; p.grupo.position.y += C.banco[1] - _m1.y + pe * 0.13 + pe * Math.abs(Math.cos(fase)) * 0.025 + emPe * 0.2 - (extra.amort || 0) * 0.5; p.grupo.position.z += C.banco[2] - _m1.z + pe * 0.16 - emPe * (0.1 + (extra.atras || 0) * 0.16);
   p.grupo.updateMatrixWorld(true);
   const mundo = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(pai.matrixWorld);
   pai.getWorldQuaternion(_qq);
   const fr = new THREE.Vector3(0, 0, 1).applyQuaternion(_qq), di = new THREE.Vector3(-1, 0, 0).applyQuaternion(_qq), up = new THREE.Vector3(0, 1, 0).applyQuaternion(_qq);
   // tronco inclinado para a frente até o guidão
-  const cur = C.curva + pe * 0.12 + emPe * 0.42 + (extra.amort || 0) * 0.8 + (extra.tranco || 0) * 0.5;
+  const cur = C.curva + pe * 0.12 + emPe * 0.42 + (extra.amort || 0) * 0.8 + (extra.tranco || 0) * 0.5 + cor * 0.22 - fre * 0.16;
   girarMundo(o.col1, _q.setFromAxisAngle(di, -cur * 0.5));
   girarMundo(o.col2, _q.setFromAxisAngle(di, -cur * 0.5));
-  girarMundo(o.cab, _q.setFromAxisAngle(di, C.curva * 0.8)); // olha para a frente
+  if (de) { girarMundo(o.col1, _q.setFromAxisAngle(fr, de * 0.16)); girarMundo(o.cab, _q.setFromAxisAngle(fr, -de * 0.5)); girarMundo(o.cab, _q.setFromAxisAngle(up, de * 0.3)); }
+  girarMundo(o.cab, _q.setFromAxisAngle(di, C.curva * 0.8 + cor * 0.2)); // olha para a frente
   const g = C.guidao, gc = Math.cos(extra.giro || 0), gs = Math.sin(extra.giro || 0); // as mãos acompanham o guidão
   for (const [om, cot, mao, sd] of [[o.omD, o.cotD, o.maoD, -1], [o.omE, o.cotE, o.maoE, 1]]) {
     const a = new THREE.Vector3(); om.getWorldPosition(a);
@@ -573,7 +575,7 @@ export function montarRB(p, tipo, fase, dt, extra = {}) {
     if (C.pedal) { const [cy, cz, , r, x] = [C.pedal[1], C.pedal[2], 0, C.pedal[3], C.pedal[4]]; alvo = mundo(x * sd, cy + Math.cos(fase + ph) * r + 0.06, cz + Math.sin(fase + ph) * r); }
     else alvo = mundo(C.pe[0] * sd, C.pe[1] + 0.05, C.pe[2]);
     const a = new THREE.Vector3(); coxa.getWorldPosition(a);
-    ik2(coxa, can, pe, alvo, a.clone().addScaledVector(fr, 1).addScaledVector(up, 0.4).addScaledVector(di, -sd * 0.15), 1);
+    ik2(coxa, can, pe, alvo, a.clone().addScaledVector(fr, 1).addScaledVector(up, 0.4).addScaledVector(di, -sd * (0.15 + 0.85 * Math.max(0, -sd * de))), 1);
   }
 }
 

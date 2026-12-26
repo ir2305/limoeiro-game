@@ -85,9 +85,10 @@ export function poseAr(p, k, s, corre, pe) {
 }
 // passando com a mão apoiada: mão na beira (ponto do mundo), pernas dobradas passando para o lado
 export function poseMao(p, k, t, mao) {
-  eixos(p); const o = p.ossos, L = LADOS(o), w = Math.sin(Math.min(1, t * 1.05) * Math.PI); // pernas passam para o lado direito, a mão esquerda apoia
-  gira(o.pelve, F, 0.55 * w * k); gira(o.col0, E, 0.42 * w * k); gira(o.col1, F, -0.3 * w * k); gira(o.cab, E, -0.2 * k); eixos(p);
-  for (const [l, a] of [[L[0], 0.0], [L[1], 0.1]]) { const vai = (t - 0.5) * 0.9; perna(l, 0.36 + vai * 0.5 + a, -0.46 - 0.2 * (1 - w), l[6] > 0 ? -0.34 * w : 0.42 * w, k); }
+  // correndo: apoia a mão esquerda, a perna da frente passa primeiro com o joelho alto e a de trás vem logo depois, as duas para a frente
+  eixos(p); const o = p.ossos, L = LADOS(o), w = Math.sin(Math.min(1, t * 1.05) * Math.PI), sv = (a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+  gira(o.pelve, F, 0.16 * w * k); gira(o.col0, E, 0.46 * w * k); gira(o.col1, F, -0.1 * w * k); gira(o.cab, E, -0.24 * k); eixos(p);
+  const passo = (l, a, lado) => { const so = sv(a, a + 0.28), de = sv(a + 0.36, a + 0.66); perna(l, -0.4 + 0.86 * so - 0.26 * de, -0.62 + 0.36 * so - 0.46 * de, lado, k); }; passo(L[1], -0.06, 0.05); passo(L[0], 0.16, 0.03);
   const m = Math.min(1, Math.max(0, (t - 0.1) / 0.14)) * Math.min(1, Math.max(0, (0.74 - t) / 0.12)); braco(L[1], 0.12, 0.05, 0.5, k * 0.9); braco(L[0], 0.2, -0.3, 0.3, k * (1 - m)); if (m > 0) ik2(L[0][0], L[0][1], L[0][2], mao, em(L[0][0], -0.6, 0.1, 0.6), m * k);
 }
 // ---------- subir muro (Parte 51) ----------
@@ -106,26 +107,29 @@ const alta = (h, d0) => { const e = Math.max(0, h - 2.05) * 0.1; return [...CEDO
   [0.8 + e, -0.36, -1.58, 0.16, 1, 1, 0.05, -0.17, -1.45, 0.14, -0.2, -1.2, 0.14, -0.45, 0.14], // primeiro arranco
   [0.9 + e, -0.35, -1.5, 0.22, 1, 1, 0.12, -0.18, -1.42, 0.13, -0.17, -1.0, 0.15, -0.4, 0.1], // quase para, troca de pé
   [1.08 + e, -0.27, -1.08, 0.5, 1, 1, 0.5, -0.3, -1.35, 0.1, -0.17, -0.98, 0.15, -0.35, -0.08], // segundo arranco: peito na beira
-  [1.28 + e, -0.12, -0.8, 0.92, 1, 1, 1, -0.42, -1.42, 0.1, -0.36, -1.3, 0.12, -0.5, 0], // braço estica para baixo, barriga na beira
-  [1.5 + e, 0.0, -0.66, 1.02, 1, 1, 1, -0.4, -1.2, 0.1, 0.02, 0.1, 0.34, -0.55, -0.2], // joelho e pé direito em cima
-  [1.72 + e, 0.12, -0.42, 0.86, 1, 0.35, 0.9, -0.12, -0.2, 0.12, 0.12, 0.1, 0.22, -0.5, -0.14], // sobe o quadril em cima da perna
-  [1.88 + e, 0.24, -0.33, 0.7, 0.9, 0, 0.8, 0.14, 0.1, 0.12, 0.14, 0.1, 0.16, -0.35, 0]]; }; // agachado em cima do muro
+  [1.28 + e, -0.12, -0.78, 0.86, 1, 1, 1, -0.36, -1.48, 0.1, -0.3, -1.2, 0.11, -0.5, 0], // braço estica para baixo, barriga na beira
+  [1.42 + e, -0.09, -0.56, 0.92, 1, 1, 1, -0.34, -1.3, 0.1, -0.24, -0.3, 0.13, -0.5, -0.04], // o joelho direito sobe no peito
+  [1.58 + e, -0.02, -0.46, 0.98, 1, 1, 1, -0.32, -1.1, 0.1, 0.05, 0.11, 0.15, -0.5, -0.06], // pé direito em cima, no meio das mãos
+  [1.76 + e, 0.08, -0.36, 0.84, 1, 0.5, 0.9, -0.2, -0.24, 0.12, 0.08, 0.1, 0.15, -0.45, -0.04], // sobe o quadril em cima da perna
+  [1.92 + e, 0.2, -0.3, 0.68, 0.9, 0.1, 0.8, 0.16, 0.1, 0.12, 0.1, 0.1, 0.14, -0.35, 0]]; }; // agachado em cima do muro
 // muro na altura do peito até a cabeça: não pendura, já sai do chão empurrando
 const media = (h, d0) => [...CEDO(h, d0),
   [0.27, -0.42, Math.max(-h + 0.1, -1.5), 0.3, 1, 0.9, 0.1, -0.5, Math.max(-h, -1.6) + 0.16, 0.12, -0.62, Math.max(-h, -1.6) + 0.22, 0.12, -0.3, 0.1],
   [0.42, -0.26, -1.06, 0.52, 1, 1, 0.55, -0.4, -1.3, 0.1, -0.17, -0.94, 0.15, -0.35, -0.08],
-  [0.58, -0.12, -0.8, 0.9, 1, 1, 1, -0.42, -1.4, 0.1, -0.3, -1.05, 0.16, -0.5, 0],
-  [0.76, 0.0, -0.64, 1.0, 1, 1, 1, -0.38, -1.12, 0.1, 0.02, 0.1, 0.34, -0.55, -0.2],
-  [0.95, 0.12, -0.42, 0.84, 1, 0.35, 0.9, -0.12, -0.2, 0.12, 0.12, 0.1, 0.22, -0.5, -0.14],
-  [1.1, 0.24, -0.33, 0.68, 0.9, 0, 0.8, 0.14, 0.1, 0.12, 0.14, 0.1, 0.16, -0.35, 0]];
+  [0.58, -0.12, -0.76, 0.86, 1, 1, 1, -0.36, -1.4, 0.1, -0.3, -1.05, 0.12, -0.5, 0],
+  [0.7, -0.09, -0.56, 0.92, 1, 1, 1, -0.34, -1.25, 0.1, -0.24, -0.3, 0.13, -0.5, -0.04],
+  [0.84, -0.02, -0.46, 0.96, 1, 1, 1, -0.32, -1.05, 0.1, 0.05, 0.11, 0.15, -0.5, -0.06],
+  [1.0, 0.08, -0.36, 0.82, 1, 0.5, 0.9, -0.2, -0.24, 0.12, 0.08, 0.1, 0.15, -0.45, -0.04],
+  [1.15, 0.2, -0.3, 0.66, 0.9, 0.1, 0.8, 0.16, 0.1, 0.12, 0.1, 0.1, 0.14, -0.35, 0]];
 // muro baixo sem correr: as duas mãos em cima, empurra e joga as pernas de lado
 const baixa = (h, d0, fim) => [
   [0, -d0, -h, 0.05, 0, 0, 0.6, -d0 + 0.05, -h + 0.09, 0.12, -d0 - 0.08, -h + 0.09, 0.12, 0, 0],
   [0.13, -Math.min(d0, 0.5), -h - 0.2, 0.62, 0.8, 0.8, 0.7, -Math.min(d0, 0.5) - 0.02, -h + 0.09, 0.13, -Math.min(d0, 0.5) - 0.14, -h + 0.09, 0.13, -0.3, 0],
   [0.27, -0.26, -0.98, 0.74, 1, 1, 1, -0.5, Math.max(-h + 0.1, -1.5), 0.1, -0.4, Math.max(-h + 0.2, -1.3), 0.16, -0.4, -0.06],
-  [0.42, -0.06, -0.66, 0.78, 1, 1, 1, -0.3, -0.42, -0.3, -0.05, 0.1, 0.62, -0.4, -0.3],
-  [0.56, fim * 0.4, -0.6, 0.6, 1, 0.1, 1, fim * 0.4 + 0.06, 0.12, -0.34, fim * 0.4 + 0.3, 0.06, 0.5, -0.3, -0.34],
-  [0.72, fim * 0.85, -0.85, 0.3, 0.3, 0, 0.8, fim * 0.85 + 0.24, -0.8, 0.0, fim * 0.85 + 0.34, -0.9, 0.2, -0.15, -0.1]];
+  [0.38, -0.14, -0.66, 0.84, 1, 1, 1, -0.42, -1.0, 0.1, -0.24, -0.3, 0.13, -0.45, -0.03], // joelho direito no peito
+  [0.5, -0.02, -0.46, 0.86, 1, 1, 1, -0.28, -0.5, 0.11, 0.06, 0.11, 0.14, -0.4, -0.05], // pé direito em cima, no meio das mãos
+  [0.64, fim * 0.4, -0.4, 0.66, 0.9, 0.5, 1, fim * 0.4 - 0.02, 0.13, 0.12, 0.12, 0.1, 0.13, -0.3, 0], // o esquerdo passa por cima
+  [0.8, fim * 0.85, -0.78, 0.3, 0.2, 0.1, 0.7, fim * 0.85 + 0.2, -0.72, 0.1, fim * 0.85 - 0.02, -0.42, 0.12, -0.15, 0]];
 
 // curva que passa por todos os momentos sem parar e sem passar do ponto (hermite monótona)
 function noTempo(L, t) {
@@ -151,7 +155,7 @@ export function poseMuro(p, q, B, D, topo, k) {
   eixos(p); gira(o.pelve, E, inc * 0.42 * k); gira(o.col0, E, inc * 0.33 * k); gira(o.col1, E, inc * 0.25 * k); gira(o.col1, U, tor * k); gira(o.pelve, F, tor * 0.35 * k); gira(o.cab, E, (cab - inc * 0.15) * k); eixos(p);
   const pe = [[ef, eh, el], [df, dh, dl]], mao = [mE, mD];
   L.forEach((l, i) => {
-    const [f, h, s] = pe[i], e = s * l[6]; PQ.set(B[0] + D[0] * f + S[0] * e, topo + h, B[1] + D[1] * f + S[1] * e); ik2(l[3], l[4], l[5], PQ.clone(), em(l[3], 1.1, 0.5, (0.18 + Math.max(0, s - 0.2)) * l[6]), k);
+    const [f, h, s] = pe[i], e = s * l[6]; PQ.set(B[0] + D[0] * f + S[0] * e, topo + h, B[1] + D[1] * f + S[1] * e); ik2(l[3], l[4], l[5], PQ.clone(), em(l[3], 1.2, 0.35 + 0.5 * Math.max(0, Math.min(1, h + 0.6)), 0.12 * l[6]), k);
     const m = Math.max(0, Math.min(1, mao[i])), ab = 0.27 * l[6]; if (m < 0.98) { const sobe = Math.max(0, Math.min(1, (q[1] + 2.6) * 1.2)), baixo = emp > 0.5; braco(l, baixo ? 0.22 : -0.34 + 0.6 * m, baixo ? -0.34 : -0.4 + 0.95 * m * sobe, 0.18, k * (1 - m)); }
     if (m > 0.02) { PQ.set(B[0] + D[0] * 0.07 + S[0] * ab, topo + 0.05, B[1] + D[1] * 0.07 + S[1] * ab); ik2(l[0], l[1], l[2], PQ.clone(), em(l[0], -0.25 - 0.35 * emp, -0.9 + 1.15 * emp, (0.42 + 0.35 * emp) * l[6]), m * k); }
   });

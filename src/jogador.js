@@ -110,6 +110,13 @@ export class Jogador {
   mole(t, k) { if (this.boneco3d?.rb) corpoMole(this.boneco3d, t, k); }
   maos(x, y, z, k, so = 0) { if (this.boneco3d?.rb) maosEm(this.boneco3d, x, y, z, k, so); }
 
+  // dois dedos na boca, assobia e depois levanta o braço para o motorista ver
+  assobiar(t) {
+    const p = this.boneco3d; if (!p?.rb) return; const s = (a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); }, boca = s(0, 0.16) * (1 - s(0.66, 0.8)), alto = s(0.7, 0.88) * (1 - s(1.08, 1.25)), c = p.ossos.cab.getWorldPosition(new THREE.Vector3()), sg = Math.sin(this.giro), cg = Math.cos(this.giro);
+    if (boca > 0.01) maosEm(p, c.x + sg * 0.17 - cg * 0.02, c.y - 0.01, c.z + cg * 0.17 + sg * 0.02, boca, 1);
+    if (alto > 0.01) { const a = 0.34 + Math.sin(t * 22) * 0.07; maosEm(p, c.x + sg * 0.16 - cg * a, c.y + 0.36, c.z + cg * 0.16 + sg * a, alto, 1); }
+  }
+
   montar(v, dt = 1 / 60) {
     if (this.boneco3d?.rb) { // pessoa realista: sentada, mãos no guidão e pés nos pedais
       this.usar3d(true);
@@ -117,7 +124,7 @@ export class Jogador {
       if (v.tipo === 'bicicleta') { const pd = v.pedalando ?? 1; this.fase += (v.vel < -0.2 ? v.vel * 1.2 : v.vel > 0.3 ? (1.5 + v.vel * 0.95) * pd : 0) * dt; this.pedalPe = (this.pedalPe || 0) + ((v.pressa && pd > 0.5 ? 1 : 0) - (this.pedalPe || 0)) * Math.min(1, dt * 5); if (v.partes?.coroa) v.partes.coroa.rotation.x = this.fase; }
       if (this.suporteArma) this.suporteArma.visible = false;
       this.emPe = (this.emPe || 0) + ((v.tipo === 'moto' ? Math.max(v.noAr ? 1 : 0, v.terra || 0) : 0) - (this.emPe || 0)) * Math.min(1, dt * 7); // no ar e na buraqueira o piloto fica em pé na pedaleira
-      montarRB(this.boneco3d, v.tipo, this.fase, dt, { giro: v.giroGuidao || 0, pe: this.pedalPe || 0, tranco: v.tranco || 0, emPe: this.emPe, atras: v.noAr ? Math.max(-1, Math.min(1, -(v.pAr || 0) * 1.6)) : 0, amort: v.amort || 0 });
+      montarRB(this.boneco3d, v.tipo, this.fase, dt, { giro: v.giroGuidao || 0, pe: this.pedalPe || 0, tranco: v.tranco || 0, emPe: this.emPe, atras: v.noAr ? Math.max(-1, Math.min(1, -(v.pAr || 0) * 1.6)) : 0, amort: v.amort || 0, deita: v.tipo === 'moto' && !v.noAr ? v.inclina : 0, freia: v.kFreia || 0, corre: v.tipo === 'moto' ? Math.min(1, Math.max(0, v.vel - 14) / 16) : 0 });
       this.boneco3d.grupo.rotation.set(0, 0, 0);
       this.pos.set(v.pos.x, v.pos.y, v.pos.z);
       this.montado = true;

@@ -12,6 +12,7 @@ const MOTOR = {
 const LACO = { pneu: 1.35, sirene: 1.5, buzina: 1.4, buzinao: 1.3 };
 const ESTILO = { motoneta: 'biz', trilha: 'trilha', esportiva: 'esporte' }; // tipo de moto -> som
 const classe = (t, estilo) => (t === 'moto' ? ESTILO[estilo] || 'moto' : /onibus|vintao|bobEsponja|cacambao/.test(t) ? 'truck' : 'carro');
+export const marchasDaMoto = (estilo) => MOTOR[ESTILO[estilo] || 'moto'].marchas; // a física troca de marcha junto com o som
 export class Som {
   constructor() { this.ctx = null; this.mudo = false; this.buf = {}; }
 
@@ -164,6 +165,15 @@ export class Som {
     const dur = tipo === 'bicicleta' ? 0.25 : 0.45;
     for (const fr of freqs) { const o = ctx.createOscillator(); o.type = tipo === 'bicicleta' ? 'sine' : 'square'; o.frequency.value = fr; o.connect(g); o.start(t); o.stop(t + dur); }
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.18, t + 0.02); g.gain.setValueAtTime(0.18, t + dur - 0.05); g.gain.linearRampToValueAtTime(0, t + dur);
+  }
+
+  // assobio de chamar táxi: "fiu-fiiiu", com um sopro de ar junto
+  assobio() {
+    const c = this.ctx; if (!c || this.mudo) return; const t = c.currentTime + 0.18, o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), g2 = c.createGain(); o.type = 'sine'; o2.type = 'sine'; g2.gain.value = 0.12;
+    const F = [[0, 1500], [0.1, 2500], [0.2, 2650], [0.27, 2300], [0.34, 1750], [0.42, 2300], [0.55, 2900], [0.72, 2750], [0.95, 1650]], V = [[0, 0], [0.03, 0.2], [0.2, 0.22], [0.27, 0], [0.33, 0], [0.38, 0.2], [0.72, 0.24], [0.96, 0]];
+    for (const [d, h] of F) for (const [q, m] of [[o, 1], [o2, 2.01]]) d ? q.frequency.linearRampToValueAtTime(h * m, t + d) : q.frequency.setValueAtTime(h * m, t); g.gain.setValueAtTime(0, t); for (const [d, v] of V) if (d) g.gain.linearRampToValueAtTime(v, t + d);
+    const n = Math.floor(c.sampleRate), b = c.createBuffer(1, n, n), D = b.getChannelData(0); for (let i = 0; i < n; i++) D[i] = Math.random() * 2 - 1; const s = c.createBufferSource(), f = c.createBiquadFilter(), gs = c.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 3; gs.gain.value = 0.16;
+    o.connect(g); o2.connect(g2).connect(g); s.connect(f).connect(gs).connect(g); g.connect(this.saida || c.destination); for (const q of [o, o2, s]) { q.start(t); q.stop(t + 1); }
   }
 
   // barulhinhos de missão: moeda, contagem e porta

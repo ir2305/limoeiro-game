@@ -35,6 +35,7 @@ import { criarQuadras, NAO_COUBE_Q } from './quadras.js';
 import { criarRuasPrincipais, NAO_COUBE_P } from './ruasprincipais.js';
 import { criarPizzarias } from './pizzarias.js';
 import { criarMissoes } from './missoes.js';
+import { criarTaxi } from './taxi.js';
 import { criarGangues } from './gangues.js';
 import { criarRuasDoCentro, criarPrediosDoCentro } from './ruascentro.js';
 import { criarCiclistas } from './npc.js';
@@ -218,7 +219,7 @@ async function iniciar(salvo) {
   status('Estacionando carros, motos e bicicletas...'); await pausa();
   DETALHE.ligado = gfx.qualidade !== 'leve';
   const veiculos = criarVeiculos(cena);
-  const atualizarTransito = criarTransito(cena, veiculos, celLeve ? 20 : gfx.qualidade === 'leve' ? 28 : 36, celLeve ? 0.15 : 0.3, semaforos);
+  const atualizarTransito = criarTransito(cena, veiculos, celLeve ? 20 : gfx.qualidade === 'leve' ? 28 : 36, celLeve ? 0.15 : 0.3, semaforos, celLeve ? 2 : 3);
   const ciclistas = criarCiclistas(cena, 24);
   status('Chamando o povo para a rua (bonecos 3D)...'); await pausa();
   let erro3d = null;
@@ -366,8 +367,19 @@ async function iniciar(salvo) {
     const p = criarPessoa();
     const qc = pedestres.adicionarSolto(p, x, y + 0.9, z, vx * 0.8 + (Math.random() - 0.5) * 2, vz * 0.8 + (Math.random() - 0.5) * 2, 3 + Math.min(3, vel * 0.12));
     if (vel > 7) { qc.vida -= (vel - 5) * 7; if (qc.vida <= 0) qc.morto = true; qc.arrasta = 0.5; pedestres.ganchos.aoFerir?.(qc, vx, vz, Math.min(1.7, vel / 12)); if (emVeiculo && Math.hypot(emVeiculo.pos.x - x, emVeiculo.pos.z - z) < 6) policia.crime(qc.morto ? 1.5 : vel > 11 ? 0.5 : 0.2, qc.morto ? 'morte' : 'agressao', qc); }
-    c.bike = bike;
+    c.bike = bike; caidas.push({ v: bike, t: 0 });
   });
+  // bicicleta caída não fica para sempre na pista: some depois de um tempo, quando você não está perto
+  const caidas = []; let tCaidas = 0;
+  const faxinaBikes = (dt) => {
+    if ((tCaidas += dt) < 1) return; const px = jogador.pos.x, pz = jogador.pos.z;
+    for (let i = caidas.length - 1; i >= 0; i--) {
+      const q = caidas[i], v = q.v; if (v === emVeiculo || entrada?.v === v || v.motorista) { q.t = 0; continue; } q.t += tCaidas;
+      const d = Math.hypot(v.pos.x - px, v.pos.z - pz); if (!(d > 140 || (q.t > 25 && d > 30) || (caidas.length > 5 && d > 22) || (q.t > 80 && d > 9))) continue;
+      const k = veiculos.indexOf(v); if (k >= 0) veiculos.splice(k, 1); cena.remove(v.modelo); caidas.splice(i, 1);
+    }
+    tCaidas = 0;
+  };
 
   // ---------- carros: dano, fumaça e explosão ----------
   const matQueimado = new THREE.MeshStandardMaterial({ color: '#1c1a18', roughness: 0.95 });
@@ -867,6 +879,13 @@ async function iniciar(salvo) {
     armado: () => arma.estado.armado && arma.arma.id !== 'soco', ferir, danificar: (v, d) => danificar(v, d, null), tremer: (k) => { tremor = Math.min(1, tremor + k); }, enxerga: policia.enxerga,
     mensagem: (t) => mensagem(t), marcar: marcarDestino, ganhar: (v) => missoes.ganhar(v), festa: (...a) => missoes.festa(...a), painel: (...a) => missoes.painel(...a), fecharPainel: () => missoes.fecharPainel(),
   });
+  const taxi = criarTaxi({
+    jogador, veiculos, som, toque: ehCelular(), mensagem: (t) => mensagem(t), missao: () => missoes.ativa, procurado: () => policia.nivel > 0, destino: () => (destinoMissao ? null : destino), lugares: () => missoes.lugares(), pagar: (v) => missoes.pagar(v),
+    painel: (...a) => missoes.painel(...a), fecharPainel: () => missoes.fecharPainel(), passar: (f) => missoes.passar(f), colocar: (v, p) => atualizarTransito.colocar(v, p),
+    aPe: () => !emVeiculo && !noBus && !roubo && !entrada && !saindo && !voadora && !fim && !missoes.dentro && !jogador.nadando,
+    embarcar: (v) => { arma.alternar(false); emVeiculo = v; jogador.modelo.visible = false; som.porta?.(); v.susp.vr -= 1.1; ctl.yaw = v.ang + Math.PI; ctl.pitch = 0.2; document.body.classList.add('de-carona'); },
+    desembarcar: (v, [x, z], alvo) => { emVeiculo = null; document.body.classList.remove('de-carona'); jogador.modelo.visible = true; jogador.pos.set(x, chao(x, z).h, z); jogador.velAtual = 0; jogador.vy = 0; jogador.modelo.position.copy(jogador.pos); som.motor(false, 0, false); som.porta?.(); focoIni = false; distCam = 2.6; ctl.yaw = jogador.giro + Math.PI; if (alvo && destino && Math.hypot(destino[0] - alvo[0], destino[1] - alvo[1]) < 12) marcarDestino(null); lodT = 0; },
+  });
   minimapa.definirZonas(gangues.zonas()); let tZonas = 1;
   const sangue = criarSangue(cena);
   pedestres.ganchos.aoFerir = (q, vx, vz, f) => { const L = Math.hypot(vx, vz) || 1; particulas.ferida(q.pos.x, q.pos.y + 1, q.pos.z, vx / L, vz / L, f); sangue.respingo(q.pos.x, q.pos.z, vx, vz, f); };
@@ -1130,9 +1149,11 @@ async function iniciar(salvo) {
     if (entrada && entrada.fase === 'anda' && entrada.total > 0.25 && ctl.acao('KeyE')) cancelarEntrada();
     { const c = ctl.acao('KeyC'); if (c && !entrada && !saindo && !fim && emVeiculo) levantar(); }
     if (noBus && ctl.acao('KeyE')) { const o = lugarNoBus(noBus); if (o) sairDoCorredor(o); else mensagem('Vá até a frente do ônibus'); }
+    if (taxi.viagem) { ctl.acoes.delete('KeyE'); ctl.acoes.delete('KeyC'); }
     if (ctl.acao('KeyE') && !jogador.manobra && !jogador.nadando && !roubo && !entrada && !voadora && !saindo && !missoes.dentro) {
       if (emVeiculo) sair();
       else if (jogador.velAtual > 4.2 && !fim && alvoVoadora()) voadora = { t: 0, alvo: alvoVoadora(), acertou: false };
+      else if (taxi.pronto()) taxi.escolher();
       else {
         const v = maisPerto(), c = !v && ciclistaPerto();
         if (v) entrar(v);
@@ -1173,7 +1194,8 @@ async function iniciar(salvo) {
       if (ctl.acao('Digit0') || ctl.acao('Backquote')) { arma.alternar(false); mensagem('Mãos livres'); }
     }
     if (ctl.acao('KeyT') || ctl.acao('BotaoHora')) { hora = (hora + 1) % 24; mensagem('Agora são ' + relogioTxt()); }
-    if (ctl.acao('KeyH') && emVeiculo) som.buzina(emVeiculo.tipo);
+    if (taxi.viagem) { ctl.acoes.clear(); }
+    if (ctl.acao('KeyH')) { if (emVeiculo) som.buzina(emVeiculo.tipo); else if (!noBus && !fim && !roubo && !entrada && !saindo && !voadora && !missoes.dentro && !jogador.nadando) { if (arma.estado.armado) arma.alternar(false); taxi.assobiar(); } }
     if (ctl.acao('CameraAtras') && !emVeiculo) { ctl.yaw = jogador.giro + Math.PI; ctl.pitch = 0.35; }
     if (ctl.acao('KeyV')) { const l = primeira.alternar(); $('bt-visao').textContent = l ? 'VER DE FORA' : '1ª PESSOA'; mensagem(l ? 'Visão de primeira pessoa' : 'Visão de fora'); }
     if (ctl.acao('KeyP')) { document.body.classList.toggle('foto'); }
@@ -1216,6 +1238,7 @@ async function iniciar(salvo) {
     else if (entrada) atualizarEntrada(dt);
     else if (saindo) atualizarSaindo(dt);
     else if (voadora) atualizarVoadora(dt);
+    else if (taxi.viagem) { jogador.pos.copy(emVeiculo.pos); som.motor(true, emVeiculo.vel, true, emVeiculo.tipo, emVeiculo.estilo, false); }
     else if (emVeiculo) {
       emVeiculo.dirigir(dt, ent, veiculos);
       if (emVeiculo.spec.montado) jogador.montar(emVeiculo, dt); else jogador.sentarCarro(emVeiculo, dt);
@@ -1226,6 +1249,7 @@ async function iniciar(salvo) {
       jogador.pitchMira = ctl.pitch * 0.9 - 0.08;
       jogador.semAgua = !!missoes.dentro; jogador.atualizar(dt, ent, ctl.yaw);
       if (jogador.nadando && arma.estado.armado) arma.alternar(false);
+      if (taxi.gesto > 0 && !jogador.manobra) jogador.assobiar(1.25 - taxi.gesto);
       if (jogador.entrouAgua) { const f = jogador.entrouAgua, y = jogador.tona ?? jogador.pos.y + 1.3; jogador.entrouAgua = 0; som.agua(f); particulas.agua(jogador.pos.x, y, jogador.pos.z, f * 1.6); }
       if (jogador.bracada) { jogador.bracada = false; som.agua(0.12); const s = jogador.giro; particulas.agua(jogador.pos.x + Math.sin(s) * 0.9, jogador.tona, jogador.pos.z + Math.cos(s) * 0.9, 0.12); }
       if (!jogador.nadando && jogador.fundo > 0.1 && jogador.velAtual > 1 && Math.random() < dt * jogador.velAtual * 1.6) { particulas.agua(jogador.pos.x, jogador.pos.y + jogador.fundo, jogador.pos.z, 0.15); if (Math.random() < 0.5) som.agua(0.08); }
@@ -1322,7 +1346,7 @@ async function iniciar(salvo) {
     }
     cuidarVagas(dt, jogador.pos.x, jogador.pos.z, emVeiculo);
     // cantar de pneu: freada, freio de mão, cavalo de pau, curva escorregando e arrancada
-    { let f = 0; const v = emVeiculo; if (v && v.tipo !== 'bicicleta' && !v.explodiu) {
+    { let f = 0; const v = emVeiculo; if (v && v.tipo !== 'bicicleta' && !v.explodiu && !taxi.viagem) {
       const a = Math.abs(v.vel), rua = distRua(v.pos.x, v.pos.z) < 0.4; if (a < 0.6) v.arr = 0; else if (ent.frente > 0.7 && v.vel > 0 && v.vel < 8) v.arr = (v.arr || 0) + dt;
       const mt = v.tipo === 'moto'; if (ent.frente < -0.1 && v.vel > (mt ? 11 : 6)) f = (mt ? 0.22 : 0.32) + (v.vel - 6) / 26; if (ent.pular && a > 3.5 && !mt) f = Math.max(f, 0.45 + a / 40);
       f = Math.max(f, (Math.abs(v.deriva) - 1.6) / 5, v.patina > 0.2 ? v.patina : 0); if (!v.spec.caminhao && !mt && ent.frente > 0.7 && v.vel > 0.6 && v.vel < 7 && v.arr < 0.75) f = Math.max(f, 0.34 * (1 - v.arr / 0.75));
@@ -1373,7 +1397,7 @@ async function iniciar(salvo) {
     } if (tAtrop > 0) tAtrop -= dt;
     // carro em alta velocidade derruba ciclista
     for (const v of andando) {
-      if (v.tipo === 'bicicleta') continue;
+      if (v.tipo === 'bicicleta' || (v !== emVeiculo && v.ia && v.npc && !v.pol && !(v.ia.fuga > 0))) continue; // o trânsito calmo ultrapassa, não atropela
       const vel = Math.hypot(v.vx, v.vz);
       if (vel < 3) continue;
       for (const c of ciclistas.lista) {
@@ -1383,7 +1407,7 @@ async function iniciar(salvo) {
     }
     atualizarDanos(dt);
     { const c = emVeiculo ? emVeiculo.pos : jogador.pos; pedestres.atualizar(dt, relogio.elapsedTime, c.x, c.z); }
-    policia.atualizar(dt); samu.atualizar(dt); missoes.atualizar(dt); gangues.atualizar(dt); if ((tZonas -= dt) < 0) { tZonas = 1; minimapa.definirZonas(gangues.zonas()); } seguirMochila();
+    policia.atualizar(dt); samu.atualizar(dt); missoes.atualizar(dt); taxi.atualizar(dt); document.body.classList.toggle('taxi-perto', !!taxi.aVista && !emVeiculo); gangues.atualizar(dt); if ((tZonas -= dt) < 0) { tZonas = 1; minimapa.definirZonas(gangues.zonas()); } seguirMochila();
     tempoDano += dt;
     if (tempoDano > 6 && vida < 100 && !fim) vida = Math.min(100, vida + dt * 5);
     particulas.atualizar(dt); sangue.atualizar(dt);
@@ -1468,7 +1492,7 @@ async function iniciar(salvo) {
     ceu.position.copy(camera.position);
     seguirHorizonte(camera);
     atualizarRio(dt);
-    ciclistas.atualizar(dt, camera.position.x, camera.position.z);
+    ciclistas.atualizar(dt, camera.position.x, camera.position.z, veiculos); faxinaBikes(dt);
     atualizarRelogio(dt, hora); semaforos.atualizar(dt);
 
     // HUD
@@ -1492,7 +1516,7 @@ async function iniciar(salvo) {
     } else {
       document.body.classList.remove('bus-parado'); $('velocimetro').classList.remove('ve');
       document.body.classList.remove('dirigindo');
-      const v = noBus ? null : maisPerto() || (ciclistaPerto() ? { spec: { montado: true, nome: 'Bicicleta (roubar)' } } : null);
+      const tx = noBus ? null : taxi.pronto(), v = tx ? { spec: { nome: 'táxi (passageiro)' } } : noBus ? null : maisPerto() || (ciclistaPerto() ? { spec: { montado: true, nome: 'Bicicleta (roubar)' } } : null);
       const voa = !v && !voadora && !entrada && jogador.velAtual > 4.2 && alvoVoadora();
       if (voa) {
         $('dica-txt').textContent = 'voadora!'; $('dica-tecla').textContent = ctl.botoes ? '△' : 'E'; $('dica').classList.add('ve');

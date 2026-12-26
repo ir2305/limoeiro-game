@@ -4,6 +4,7 @@ import { ROTATORIA } from './terreno.js';
 import { Veiculo } from './veiculos.js';
 import { rng } from './util.js';
 import { criarPessoa, sentar } from './pessoas.js';
+import { vestirTaxi } from './taxi.js';
 
 const CORES = ['#f4f4f2', '#b9bcc2', '#1d1f24', '#c1121f', '#1d4e89', '#5b6168', '#e9c46a', '#f4f4f2'];
 
@@ -25,13 +26,13 @@ export function porMotorista(v, r = Math.random) {
   v.modelo.add(npc.grupo); v.npc = npc;
 }
 
-export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3, semaforos = null) {
+export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3, semaforos = null, taxis = 3) {
   const r = rng(4242);
   const rotas = ESTRADAS.filter((e) => !e.anel && (e.tipo === 'avenida' || (e.tipo === 'rua' && (Math.abs(e.v0[0]) < 260 || r() < 0.6))));
   const carros = [];
   const rotaSet = new Set(rotas);
-  for (let i = 0; i < qtd; i++) {
-    const e = rotas[i % rotas.length];
+  for (let i = 0; i < qtd + taxis; i++) {
+    const taxi = i >= qtd, e = rotas[(taxi ? (i - qtd) * 7 : i) % rotas.length];
     const seg = []; let total = 0;
     for (let k = 0; k < e.pts.length - 1; k++) {
       const L = Math.hypot(e.pts[k + 1][0] - e.pts[k][0], e.pts[k + 1][1] - e.pts[k][1]);
@@ -39,8 +40,8 @@ export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3, semafor
     }
     const q = r();
     // Limoeiro tem moto em todo canto: um terço do trânsito é moto
-    const tipo = q < 0.12 ? 'picape' : q < 0.42 ? 'moto' : q < 0.38 ? 'sapao' : q < 0.46 ? 'escadinha' : e.tipo === 'avenida' && q < 0.53 ? ['vintao', 'bobEsponja', 'cacambao', 'onibus'][Math.floor(r() * 4)] : r() < 0.55 ? 'popular' : 'carro';
-    const v = new Veiculo(tipo, CORES[Math.floor(r() * CORES.length)], 0, 0, 0);
+    const tipo = taxi ? 'carro' : q < 0.12 ? 'picape' : q < 0.42 ? 'moto' : q < 0.38 ? 'sapao' : q < 0.46 ? 'escadinha' : e.tipo === 'avenida' && q < 0.53 ? ['vintao', 'bobEsponja', 'cacambao', 'onibus'][Math.floor(r() * 4)] : r() < 0.55 ? 'popular' : 'carro';
+    const v = new Veiculo(tipo, taxi ? '#f4f4f2' : CORES[Math.floor(r() * CORES.length)], 0, 0, 0); if (taxi) vestirTaxi(v);
     v.ia = { seg, total, s: 10 + r() * (total - 20), dir: e.mao || r() < 0.5 ? 1 : -1, faixa: faixaDe(e, r), alvo: 9 + r() * 5, e };
     { const p = (() => { let s = v.ia.s, q = seg.find((k) => s >= k.ini && s <= k.ini + k.L) || seg[0]; const u = (s - q.ini) / q.L; return [q.a[0] + (q.b[0] - q.a[0]) * u, q.a[1] + (q.b[1] - q.a[1]) * u, Math.atan2((q.b[0] - q.a[0]) * v.ia.dir, (q.b[1] - q.a[1]) * v.ia.dir)]; })(); v.pos.x = p[0] - Math.cos(p[2]) * v.ia.faixa; v.pos.z = p[1] + Math.sin(p[2]) * v.ia.faixa; v.ang = p[2]; } // já nasce no lugar
     v.ia.prio = i;
@@ -95,38 +96,47 @@ export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3, semafor
   };
 
   // trânsito sempre perto de você: carro muito longe "renasce" numa rua a uns 100–200 m (fora da vista)
-  let tRec = 0, iRec = 0;
+  let tRec = 0, iRec = 0, tTaxi = 6;
+  // de vez em quando passa um táxi: sem nenhum por perto, traz um para uma rua fora da vista
+  const trazerTaxi = (cx, cz) => {
+    const T = carros.filter((v) => v.taxi && v.ia && v.npc && !v.motorista && !v.explodiu && !v.ia.chamada).map((v) => [Math.hypot(v.pos.x - cx, v.pos.z - cz), v]).sort((a, b) => a[0] - b[0]); if (!T.length || T[0][0] < 110 || T[T.length - 1][0] < 200) return; T.reverse(); // vem o que está mais longe
+    const passa = (e) => segDe(e).seg.some((q) => { const dx = (q.b[0] - q.a[0]) / q.L, dz = (q.b[1] - q.a[1]) / q.L, u = Math.max(0, Math.min(q.L, (cx - q.a[0]) * dx + (cz - q.a[1]) * dz)); return Math.hypot(cx - q.a[0] - dx * u, cz - q.a[1] - dz * u) < 38; }); // rua que passa perto de você
+    for (let k = 0; k < 8; k++) { const p = sortearPontoDeRua(cx, cz, 95, 170, (e) => rotaSet.has(e) && (k > 5 || passa(e)), r); if (!p) continue; if (colocar(T[0][1], p)) { const v = T[0][1], ia = v.ia; if (!ia.e.mao && (cx - v.pos.x) * Math.sin(v.ang) + (cz - v.pos.z) * Math.cos(v.ang) < 0) { ia.dir *= -1; v.ang += Math.PI; const c = Math.cos(v.ang), s = Math.sin(v.ang); v.pos.x = p.x - c * ia.faixa; v.pos.z = p.z + s * ia.faixa; } return; } } // já vem no seu rumo
+  };
+  const colocar = (v, p) => { // põe o carro na rua, na faixa certa, a partir de um ponto sorteado
+    const e = p.e;
+    const seg = []; let total = 0, s0 = 0;
+    for (let k = 0; k < e.pts.length - 1; k++) {
+      const L = Math.hypot(e.pts[k + 1][0] - e.pts[k][0], e.pts[k + 1][1] - e.pts[k][1]);
+      if (k === p.i) s0 = total + L * p.f;
+      seg.push({ a: e.pts[k], b: e.pts[k + 1], L, ini: total }); total += L;
+    }
+    if (total < 40 || s0 < 10 || s0 > total - 10) return false;
+    const sg = seg[p.i], px = p.x, pz = p.z;
+    const ia = v.ia; ia.seg = seg; ia.total = total; ia.s = s0; ia.dir = e.mao || r() < 0.5 ? 1 : -1; ia.e = e; ia.novo = false; ia.desv = 0;
+    ia.faixa = faixaDe(e, r);
+    const dx = (sg.b[0] - sg.a[0]) / sg.L * ia.dir, dz = (sg.b[1] - sg.a[1]) / sg.L * ia.dir;
+    v.pos.x = px - dz * ia.faixa; v.pos.z = pz + dx * ia.faixa; v.ang = Math.atan2(dx, dz); v.vel = ia.alvo * 0.6; ia.F = null;
+    v.ajustarAoChao(0); return true;
+  };
   const reciclar = (cx, cz) => {
     for (let n = 0; n < carros.length; n++) {
       const v = carros[(iRec = (iRec + 1) % carros.length)];
-      if (!v.ia || !v.npc || v.motorista || v.explodiu || Math.hypot(v.pos.x - cx, v.pos.z - cz) < 280) continue;
+      if (!v.ia || !v.npc || v.motorista || v.explodiu || Math.hypot(v.pos.x - cx, v.pos.z - cz) < 280 || v.ia.chamada) continue;
       for (let tent = 0; tent < 6; tent++) {
         const pesado = v.spec.caminhao;
         // ponto de rua a 100–200 m (pela grade das ruas, que o mapa é grande)
         const p = sortearPontoDeRua(cx, cz, 100, 200, (e) => rotaSet.has(e) && (!pesado || e.tipo === 'avenida'), r);
         if (!p) return;
-        const e = p.e;
-        const seg = []; let total = 0, s0 = 0;
-        for (let k = 0; k < e.pts.length - 1; k++) {
-          const L = Math.hypot(e.pts[k + 1][0] - e.pts[k][0], e.pts[k + 1][1] - e.pts[k][1]);
-          if (k === p.i) s0 = total + L * p.f;
-          seg.push({ a: e.pts[k], b: e.pts[k + 1], L, ini: total }); total += L;
-        }
-        if (total < 40 || s0 < 10 || s0 > total - 10) continue;
-        const sg = seg[p.i], px = p.x, pz = p.z;
-        const ia = v.ia; ia.seg = seg; ia.total = total; ia.s = s0; ia.dir = e.mao || r() < 0.5 ? 1 : -1; ia.e = e; ia.novo = false; ia.desv = 0;
-        ia.faixa = faixaDe(e, r);
-        const dx = (sg.b[0] - sg.a[0]) / sg.L * ia.dir, dz = (sg.b[1] - sg.a[1]) / sg.L * ia.dir;
-        v.pos.x = px - dz * ia.faixa; v.pos.z = pz + dx * ia.faixa; v.ang = Math.atan2(dx, dz); v.vel = ia.alvo * 0.6; ia.F = null;
-        v.ajustarAoChao(0);
-        return;
+        if (colocar(v, p)) return;
       }
       return;
     }
   };
 
-  return function atualizar(dt, obstaculos, cx = 0, cz = 0, aoBuzinar = null) {
+  const atualizar = function (dt, obstaculos, cx = 0, cz = 0, aoBuzinar = null) {
     if ((tRec += dt) > 0.7) { tRec = 0; reciclar(cx, cz); }
+    if ((tTaxi -= dt) < 0) { tTaxi = 12 + r() * 14; trazerTaxi(cx, cz); }
     for (const v of carros) {
       const visto = Math.abs(v.pos.x - cx) < 90 && Math.abs(v.pos.z - cz) < 90;
       if (v.npc) v.npc.grupo.visible = visto;
@@ -158,9 +168,13 @@ export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3, semafor
         else if (!q && ia.contorna > 0) { ia.contorna -= dt; k = Math.max(k, 0.16); }
         if (k < livre) { livre = k; ia.bloq = o; }
       }
+      if (ia.chamada) { // táxi chamado: vem vindo, encosta na beira e para do seu lado (se já passou, para logo ali)
+        const C = ia.chamada, dx = C.x - v.pos.x, dz = C.z - v.pos.z, f = dx * s + dz * c; if (f < 1.5 || C.parou) { livre = 0; C.parou = true; } else livre = Math.min(livre, Math.max(0.12, Math.min(1, (f - 1) / 15)));
+        if (f < 22 && !desv) { const meia = ia.e.canteiro || ia.e.mao ? 0 : Math.max(0, ia.e.w / 4 - 0.95), px = v.pos.x - c * 1.6 + s * 4, pz = v.pos.z + s * 1.6 + c * 4; if (meia && !obstaculos.some((o) => o.dono && o !== v.pos && Math.hypot(o.x - px, o.z - pz) < 4.2)) desv = -Math.min(1.5, meia); }
+      }
       const perto = Math.min(ia.s, ia.total - ia.s);
       // parado porque tem alguém na frente: depois de um tempo, buzina
-      if (livre < 0.05 && !(ia.pausa > 0)) { ia.parado = (ia.parado || 0) + dt; if (ia.parado > 1.8) { ia.parado = -2.5; aoBuzinar?.(v); } } else ia.parado = 0;
+      if (livre < 0.05 && !(ia.pausa > 0) && !ia.chamada) { ia.parado = (ia.parado || 0) + dt; if (ia.parado > 1.8) { ia.parado = -2.5; aoBuzinar?.(v); } } else ia.parado = 0;
       if (ia.pausa > 0) { ia.pausa -= dt; livre = 0; }
       if (ia.fuga > 0) { ia.fuga -= dt; livre = Math.max(livre, 0.6); }
       if (ia.curva > 0) ia.curva -= dt;
@@ -199,4 +213,5 @@ export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3, semafor
       v.ajustarAoChao(dt);
     }
   };
+  atualizar.colocar = colocar; return atualizar;
 }

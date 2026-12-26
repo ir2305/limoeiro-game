@@ -46,6 +46,8 @@ function criarCiclista(r) {
   return g;
 }
 
+// onde a bicicleta anda: em avenida e rodovia, colada na beira; em rua estreita, um pouco para dentro por causa dos carros parados
+const beira = (e) => (e.w >= 9 ? e.w / 2 - 0.75 : Math.max(1.1, (e.w / 2 - 1.3) * 0.75));
 export function criarCiclistas(cena, qtd = 34) {
   const r = rng(321);
   const rotas = ESTRADAS.filter((e) => e.tipo !== 'calcamento');
@@ -60,7 +62,7 @@ export function criarCiclistas(cena, qtd = 34) {
     }
     const m = criarCiclista(r);
     cena.add(m);
-    lista.push({ m, seg, total, s: r() * total, dir: r() < 0.5 ? 1 : -1, vel: 3.5 + r() * 2.5, lado: e.w / 2 - 1.3, fase: r() * 6 });
+    lista.push({ m, seg, total, s: r() * total, dir: r() < 0.5 ? 1 : -1, vel: 3.5 + r() * 2.5, e, lado: beira(e), fase: r() * 6 });
   }
   // aoDerrubar(c, x, y, z, ang, vx, vz): o jogo cria a bicicleta caída e a pessoa que caiu
   let aoDerrubar = null, tRec = 0, iRec = 0;
@@ -93,21 +95,23 @@ export function criarCiclistas(cena, qtd = 34) {
     assustar(x, z, raio) {
       for (const c of lista) if (!c.caiu && Math.hypot(c.m.position.x - x, c.m.position.z - z) < raio) c.medo = 5;
     },
-    atualizar(dt, cx, cz) {
+    atualizar(dt, cx, cz, veiculos) {
       // mapa grande: ciclista muito longe (fora da vista) volta numa rua a 90–170 m de você
       if (cx !== undefined && (tRec += dt) > 0.6) {
         tRec = 0;
         const c = lista[(iRec = (iRec + 1) % lista.length)];
         if (!c.caiu && Math.hypot(c.m.position.x - cx, c.m.position.z - cz) > 300) {
           const p = sortearPontoDeRua(cx, cz, 90, 170, (e) => e.tipo !== 'calcamento' && !e.anel);
-          if (p) {
+          // no máximo 3 na mesma rua por perto, e nunca um em cima do outro (na estrada da Cidade Alta vinham todos juntos)
+          let nv = 0, cola = false; if (p) for (const o of lista) { if (o === c || o.caiu) continue; const d = Math.hypot(o.m.position.x - p.x, o.m.position.z - p.z); if (d < 18) cola = true; if (o.e === p.e && Math.hypot(o.m.position.x - cx, o.m.position.z - cz) < 260) nv++; }
+          if (p && nv < 3 && !cola) {
             const e = p.e, seg = []; let total = 0, s0 = 0;
             for (let k = 0; k < e.pts.length - 1; k++) {
               const L = Math.hypot(e.pts[k + 1][0] - e.pts[k][0], e.pts[k + 1][1] - e.pts[k][1]);
               if (k === p.i) s0 = total + L * p.f;
               seg.push({ a: e.pts[k], b: e.pts[k + 1], L, ini: total }); total += L;
             }
-            c.seg = seg; c.total = total; c.s = Math.max(1, Math.min(total - 1, s0)); c.lado = e.w / 2 - 1.3;
+            c.seg = seg; c.total = total; c.s = Math.max(1, Math.min(total - 1, s0)); c.lado = beira(e); c.e = e; c.desv = 0;
           }
         }
       }
@@ -116,7 +120,8 @@ export function criarCiclistas(cena, qtd = 34) {
           // depois de um tempo, aparece outro ciclista em outro ponto da rua
           c.volta -= dt;
           if (c.volta > 0) continue;
-          c.caiu = false; c.s = Math.random() * c.total;
+          const s = Math.random() * c.total, g = c.seg.find((q) => s >= q.ini && s <= q.ini + q.L) || c.seg[0], u = (s - g.ini) / g.L; if (Math.hypot(g.a[0] + (g.b[0] - g.a[0]) * u - (cx ?? 0), g.a[1] + (g.b[1] - g.a[1]) * u - (cz ?? 0)) < 90) continue; // não aparece do nada na sua frente
+          c.caiu = false; c.s = s; c.desv = 0;
         }
         if (c.medo > 0) c.medo -= dt;
         c.s += c.vel * (c.medo > 0 ? 1.8 : 1) * dt * c.dir;
@@ -126,9 +131,15 @@ export function criarCiclistas(cena, qtd = 34) {
         const sg = c.seg.find((q) => c.s >= q.ini && c.s <= q.ini + q.L) || c.seg[0];
         const u = (c.s - sg.ini) / sg.L;
         const dx = (sg.b[0] - sg.a[0]) / sg.L * c.dir, dz = (sg.b[1] - sg.a[1]) / sg.L * c.dir;
+        // carro parado na beira: passa por fora dele
+        if (veiculos && c.m.visible && (c.tDesv = (c.tDesv || 0) - dt) <= 0) {
+          c.tDesv = 0.25; c.qDesv = 0; const px = sg.a[0] + (sg.b[0] - sg.a[0]) * u, pz = sg.a[1] + (sg.b[1] - sg.a[1]) * u;
+          for (const v of veiculos) { if (v.tombada || Math.abs(v.vel) > 1.5) continue; const rx = v.pos.x - px, rz = v.pos.z - pz, f = rx * dx + rz * dz; if (f < -3 || f > 9) continue; const l = -rx * dz + rz * dx, fo = (Math.abs(Math.sin(v.ang - Math.atan2(dx, dz))) > 0.6 ? v.spec.meioComp : v.spec.meioLarg) + 0.55; if (Math.abs(l - c.lado) < fo) c.qDesv = Math.max(c.qDesv, Math.min(c.lado + 0.4, c.lado - (l - fo))); }
+        }
+        c.desv = (c.desv || 0) + ((c.qDesv || 0) - (c.desv || 0)) * Math.min(1, dt * 1.6);
         // anda pela direita da rua
-        const x = sg.a[0] + (sg.b[0] - sg.a[0]) * u - dz * c.lado * 0.6;
-        const z = sg.a[1] + (sg.b[1] - sg.a[1]) * u + dx * c.lado * 0.6;
+        const x = sg.a[0] + (sg.b[0] - sg.a[0]) * u - dz * (c.lado - (c.desv || 0));
+        const z = sg.a[1] + (sg.b[1] - sg.a[1]) * u + dx * (c.lado - (c.desv || 0));
         const ch = chao(x, z);
         c.m.position.set(x, Math.max(ch.h, alturaTerreno(x, z)) + 0.05, z);
         c.m.rotation.y = Math.atan2(dx, dz);

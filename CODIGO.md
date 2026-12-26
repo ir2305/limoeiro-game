@@ -249,3 +249,9 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `acrobacia.js`: `roteiro()` monta a lista de momentos (agacha, salta, agarra, firma o pé, puxa, estica o braço, sobe a perna, pula); `momento()` passa por ela com curva sem parar; `poseMuro()` põe mãos e pés no muro por IK. `alta` (> 2,02 m, pendura), `media`, `baixa` (parado, duas mãos). Limite 2,95 m; alcance 1,5 m. Folha de árvore não conta como muro.
 - Pista: a estrada de barro agora encosta na CE-265 (`Entrada da Pista`), placas, pórtico, bandeirolas e marcador MOTOCROSS no mapa grande (`noMarco`: tocar nele leva o GPS à largada).
 - `placas.js`: placas com brilho próprio (leem na sombra); `umLado` = só a frente tem texto.
+
+## Parte 52: moto, pernas no muro, bicicletas e táxi
+- Moto (`veiculos.js`): `ESTILOS` dá arrancada, força e final para cada moto; `forcaMoto()` tem embreagem, marcha (mesmos pontos do som, `marchasDaMoto`), corte na troca e freio motor. A direção é uma mola (`vEst`) mais firme em alta; a inclinação sai da curva pedida (`wQuer`); limite do pneu 17,5 m/s²; na curva fechada só alivia até ~35 km/h. `merg` = garfo afundando. Piloto (`montarRB`): escorrega para dentro, abre o joelho, abaixa em alta.
+- Muro (`acrobacia.js`): o pé sobe por trás da beira e passa no meio das mãos, joelho no peito; correndo, uma perna depois da outra, para a frente.
+- Bicicletas: o trânsito calmo não derruba mais ciclista; eles andam na beira, desviam de carro parado e são no máximo 3 por rua perto de você; bicicleta caída some (`faxinaBikes`).
+- Táxi (`taxi.js`): 3 carros brancos com letreiro (2 no celular). `trazerTaxi` manda um passar perto de vez em quando. H / botão ASSOBIAR chama, `ia.chamada` faz encostar, △/E abre os destinos, a corrida paga e leva com a tela escurecendo.
