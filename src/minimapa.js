@@ -16,6 +16,7 @@ import { PREDIOS } from './ruascentro.js';
 import { PONTOS } from './missoes.js';
 import { LINHA, PONTO_CORRIDA } from './pista.js';
 import { LANCHONETES } from './pizzarias.js';
+import { BARBEARIAS } from './barbearia.js';
 import { ATACAREJO, PINHEIRO, POSTOS } from './saida.js';
 
 // o desenho é um quadrado que cobre o mundo todo (que é retangular) e um pouco da borda
@@ -116,7 +117,7 @@ export function criarMinimapa(canvas) {
   icone(PREDIOS.hospital.x, PREDIOS.hospital.z, '#1f8a57', '+', 13); icone(PREDIOS.delegacia.x, PREDIOS.delegacia.z, '#1f2f4a', 'D', 10); icone(PREDIOS.camara.x, PREDIOS.camara.z, '#1d4e89', 'C', 10); icone(PREDIOS.teatro.x, PREDIOS.teatro.z, '#7d2230', 'T', 10);
   icone(ATACAREJO.x, ATACAREJO.z, '#1f3f8f', 'A', 12); icone(PINHEIRO.x, PINHEIRO.z, '#e2612a', 'P', 12); for (const p of POSTOS) icone(p.x, p.z, '#2a7d4f', '⛽', 9);
   for (const l of LOJAS_REAIS) if (l.icone) icone(l.x, l.z, l.cor === '#f4dc1f' ? '#b8960a' : l.cor, l.icone, 9);
-  for (const p of PONTOS) icone(p.x, p.z, p.cor, p.letra, 10); icone(...LANCHONETES.chefia.porta, '#7a2438', '🍕', 10); icone(...LANCHONETES.forno.porta, '#c2502c', '🍕', 10);
+  for (const p of PONTOS) icone(p.x, p.z, p.cor, p.letra, 10); for (const q of Object.values(BARBEARIAS)) icone(...q.porta, '#1d3f8f', '✂', 10); icone(...LANCHONETES.chefia.porta, '#7a2438', '🍕', 10); icone(...LANCHONETES.forno.porta, '#c2502c', '🍕', 10);
   // setas de mão única e canteiros
   g.fillStyle = '#6f8f4a'; for (const e of ESTRADAS) if (e.canteiro) { g.strokeStyle = '#7f9f58'; g.lineWidth = 2; linha(e); }
   for (const e of ESTRADAS) if (e.mao) for (let i = 0; i < e.pts.length - 1; i++) { const [ax, az] = e.pts[i], [bx, bz] = e.pts[i + 1], L = Math.hypot(bx - ax, bz - az); for (let t = 20; t < L; t += 55) { g.save(); g.translate(m2p(ax + (bx - ax) * t / L), m2q(az + (bz - az) * t / L)); g.rotate(Math.atan2(bz - az, bx - ax)); g.fillStyle = '#7a6a4a'; g.beginPath(); g.moveTo(5, 0); g.lineTo(-3, -3.4); g.lineTo(-3, 3.4); g.fill(); g.restore(); } }

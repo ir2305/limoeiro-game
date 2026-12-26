@@ -52,7 +52,7 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 #ajuda{left:16px;bottom:56px;background:rgba(16,20,15,.72);border-radius:8px;padding:10px 13px;font-size:13px;font-weight:600;line-height:1.7;max-width:300px}
 @media (max-width:700px){#minimapa{width:130px;height:130px}#topo b{font-size:17px}#ajuda{display:none}#bairro{font-size:12px}}
 </style>
-<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 53 · Tiro na moto e no carro, luta com ginga e sirene</small><div id="hora">16:30</div></div>
+<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 54 · Barbearia aberta e limpeza dos acidentes</small><div id="hora">16:30</div></div>
 <div id="armas" class="hud"></div>
 <button id="bt-hora">HORA +1</button>
 <style>
@@ -103,6 +103,11 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 <div id="missao" class="hud"><b></b><span></span><i></i><button aria-label="Desistir da missão">✕</button></div>
 <div id="guerra" class="hud"><b></b><span></span></div>
 <div id="painel"></div>
+<div id="barb"><b>SEU VISUAL</b>
+<div class="li"><span>Cabelo</span><button data-k="cabelo" data-d="-1" aria-label="Cabelo anterior">◀</button><em id="barb-cabelo"></em><button data-k="cabelo" data-d="1" aria-label="Próximo cabelo">▶</button></div>
+<div class="li"><span>Barba</span><button data-k="barba" data-d="-1" aria-label="Barba anterior">◀</button><em id="barb-barba"></em><button data-k="barba" data-d="1" aria-label="Próxima barba">▶</button></div>
+<div class="li"><span>Cor</span><button data-k="cor" data-d="-1" aria-label="Cor anterior">◀</button><em id="barb-cor"></em><button data-k="cor" data-d="1" aria-label="Próxima cor">▶</button></div>
+<button id="barb-ok"></button><button id="barb-sai">LEVANTAR</button></div>
 <style>
 #dinheiro{font:400 24px/1 Bungee,Impact,sans-serif;color:#7be08a;text-shadow:0 2px 0 #000,0 0 6px rgba(0,0,0,.6);letter-spacing:.5px}
 #dinheiro.sobe{animation:pulaD .5s}#dinheiro.desce{animation:pulaD .5s;color:#ff8a7a}
@@ -121,6 +126,7 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 #missao button{pointer-events:auto;border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:6px;width:28px;height:28px;font-size:14px}
 .toque #missao{font-size:11px;top:60px;padding:2px 8px;max-width:46vw}.emMissao #msg{top:30%}.toque #missao b{display:none}
 #guerra{display:none;left:50%;top:104px;transform:translateX(-50%);background:rgba(40,8,8,.82);border:2px solid #ff5c4d;border-radius:8px;padding:6px 12px;font-weight:800;font-size:13px;gap:9px;align-items:center;white-space:nowrap}#guerra.ve{display:flex}#guerra b{color:#ff8a7a}.toque #guerra{top:60px;font-size:11px}
+#barb{display:none;position:fixed;left:max(16px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);z-index:12;width:min(330px,40vw);background:rgba(16,20,15,.88);border:2px solid var(--limao);border-radius:12px;padding:11px 13px;color:#fff;font-family:Nunito,sans-serif;touch-action:none;pointer-events:auto}#barb.ve{display:block}#barb>b{font:400 16px/1 Bungee,Impact,sans-serif;color:var(--limao)}#barb .li{display:grid;grid-template-columns:52px 40px 1fr 40px;align-items:center;gap:6px;margin-top:8px}#barb .li span{font-weight:800;font-size:12px;opacity:.8}#barb em{font:800 14px/1.1 Nunito,sans-serif;text-align:center}#barb button{min-height:40px;border:0;border-radius:8px;background:rgba(255,255,255,.14);color:#fff;font:800 14px/1 Nunito,sans-serif}#barb .li.sel{outline:2px solid rgba(182,217,58,.6);outline-offset:3px;border-radius:6px}#barb-ok,#barb-sai{display:block;width:100%;margin-top:9px}#barb #barb-ok{background:var(--limao);color:#111}#barb #barb-ok:disabled{background:rgba(255,255,255,.1);color:#bbb}.na-cadeira #pad,.na-cadeira #joy-zona,.na-cadeira #bt-arma,.na-cadeira #bt-visao,.na-cadeira #bt-hora,.na-cadeira #bt-grafico,.na-cadeira #topo,.na-cadeira #ajuda,.na-cadeira #bt-tela{display:none!important}@media (orientation:portrait){#barb{width:auto;right:16px;top:auto;bottom:4%;transform:none}}
 #painel{display:none;position:fixed;left:50%;bottom:16%;transform:translateX(-50%);z-index:12;background:rgba(16,20,15,.92);border:2px solid var(--limao);border-radius:12px;padding:12px 14px;color:#fff;width:min(400px,46vw);text-align:center;font-family:Nunito,sans-serif;pointer-events:auto;touch-action:manipulation}
 #painel.ve{display:block}#painel b{font:400 17px/1.1 Bungee,Impact,sans-serif;color:var(--limao)}
 #painel p{margin:6px 0 10px;font-weight:700;font-size:14px;line-height:1.3}

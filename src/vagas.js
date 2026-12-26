@@ -18,7 +18,7 @@ export function criarVagas(veiculos, novo, cena) {
         if (!v.livreEm(g.x, g.z, g.ang, [])) { (l || guardados.set(k, []).get(k)).push(v); g.usada = true; continue; } // presa na parede: melhor nem aparecer
         g.v = v; cena.add(v.modelo); veiculos.push(v);
       } else if (g.v) {
-        const v = g.v; if (v === meu || v.motorista || v.tombada || v.explodiu || v.ia || (v.vida ?? 100) < 60 || Math.hypot(v.pos.x - g.x, v.pos.z - g.z) > 0.7) { g.v = null; g.usada = true; continue; } // alguém pegou ou derrubou: virou veículo comum
+        const v = g.v; if (v === meu || v.motorista || v.tombada || v.explodiu || v.ia || (v.vida ?? 100) < 60 || Math.hypot(v.pos.x - g.x, v.pos.z - g.z) > 0.7) { g.v = null; g.usada = true; v.vaga = g; continue; } // alguém pegou ou derrubou: virou veículo comum
         if (d > 92) { const i = veiculos.indexOf(v); if (i >= 0) veiculos.splice(i, 1); cena.remove(v.modelo); const k = g.tipo + g.cor + (g.estilo || ''); if (!guardados.has(k)) guardados.set(k, []); guardados.get(k).push(v); g.v = null; }
       }
     }

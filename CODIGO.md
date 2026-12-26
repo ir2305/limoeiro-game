@@ -263,3 +263,9 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - Mira a pé: câmera no ombro direito, `basePes()` planta os pés; cruz abre e fecha (`--g`). Luta: ginga em `posLuta`, combo de soco com 4 golpes (o 4º é chute e derruba).
 - Voadora em moto de frente: `vo.monta` → `entrada` com `voo`. Descanso: `partes.descanso`, `cuidarDescanso()`.
 - Táxi: `Marcar no mapa` (`noMapa`, `escolheu`). Celular: câmera a 2,75.
+
+## Parte 54: barbearia e faxina
+- `cabelo.js`: `criarVisual()` repinta a textura da cabeça (posição de cada texel na cabeça) e faz o volume com cascas furadas por fio (uma malha só). Tabelas `CABELOS`, `BARBAS`, `CORES`: para um corte novo, dar `s` (pintado) e `L` (comprimento). Guardado em `limoeiro-visual`.
+- `barbearia.js`: seis barbearias reais (de `LOJAS_REAIS`), uma sala só em (2520, 2400), `criarCadeira()` com as fases escolhe, corta e espelho; câmera e passo próprios (`missoes.corte`).
+- Salas aceitam `fundo` e `meia` (tamanho) além das lanchonetes.
+- Faxina (`faxina`, `recolher`, `vendo` em main.js): sobra de acidente some fora da vista (18 s; bicicleta 10 s; muito longe 4 s; último veículo usado 240 s). Carro do trânsito é consertado e volta a rodar; estacionado volta para a vaga; cone volta para o lugar.

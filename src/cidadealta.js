@@ -1,5 +1,6 @@
 // Cidade Alta e Antônio Holanda: a Av. Manoel Fidélis Maia e a beira da CE-265, na ordem das fotos de rua (2024 a 2026).
 // Sem número de casa nem nome de morador; comércio com nome genérico. As ruas estão em estradas.js (função ca).
+import { LOJAS_REAIS } from './comercio.js';
 import { PECA, local } from './construtor.js';
 import { chao, ZCA, X, alturaTerreno } from './terreno.js';
 import { addCaixa, livre, reservar } from './colisao.js';
@@ -105,6 +106,7 @@ function fileira(A, L, sul) {
   const q = [], R = sul ? RUAS_S : RUAS_N; for (const [a, b, o] of L) {
     let x0 = casa(R, a), x1 = casa(R, b); for (const [, c] of R) { const m = c === 0 ? 10 : 7.2; if (x0 > c - m && x0 < c + m) x0 = c + m; if (x1 > c - m && x1 < c + m) x1 = c - m; } const u = T0 + x0, w = x1 - x0; if (w < 3) continue; // nunca em cima da rua
     if (o.muro) A.muro(u, w, o); else if (o.vazio) A.vazio(u, w, { d: o.d }); else if (o.chapa) chapa(A, u, w, o.cor, o.nome, o.letra, o.fundo); else { const k = A.casa(u, w, o); if (k && o.moderna) k.L(C, '#24272b', -w * 0.3, 0, k.f + 0.1, { sx: w * 0.3, sy: k.H + 1.3, sz: 0.35 }); }
+    if (o.nome === 'BARBEARIA') LOJAS_REAIS.push({ nome: 'BARBEARIA', x: u + w / 2, z: sul ? ZCA + 36 : ZCA - 32.5, ry: sul ? Math.PI : 0, rua: 'Av. Manoel Fidélis Maia', cor: o.fundo, tipo: 'BARBEARIA', fuga: 0 });
     q.push(o);
   }
 }

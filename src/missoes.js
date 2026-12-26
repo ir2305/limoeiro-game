@@ -11,6 +11,7 @@ import { criarPessoa, sentar } from './pessoas.js';
 import { criarPessoaRB, RB, maosEm } from './rocketbox.js';
 import { CASAS } from './bairros.js';
 import { LANCHONETES, ALTURA_SALA } from './pizzarias.js';
+import { BARBEARIAS, criarCadeira } from './barbearia.js';
 import { CORRIDA, PONTO_CORRIDA } from './pista.js';
 import { ATACAREJO, POSTOS } from './saida.js';
 import { CONTORNO } from './estradas.js';
@@ -54,14 +55,14 @@ export function criarMissoes(cena, X) {
   const gMarca = new THREE.CylinderGeometry(1.5, 1.5, 1.5, 24, 1, true).translate(0, 0.75, 0), mats = {};
   const matM = (cor) => mats[cor] || (mats[cor] = new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false, fog: false }));
   const marca = (x, z, cor, k = 1) => { const m = new THREE.Mesh(gMarca, matM(cor)); m.position.set(x, chao(x, z).h + 0.05, z); m.scale.set(k, 1, k); m.visible = false; cena.add(m); return m; };
-  const portas = Object.entries(LANCHONETES).map(([id, q]) => ({ id, q, m: marca(q.porta[0], q.porta[1], '#ffd23f', 0.62) }));
+  const SALAS = { ...LANCHONETES, ...BARBEARIAS }, portas = Object.entries(SALAS).map(([id, q]) => ({ id, q, m: marca(q.porta[0], q.porta[1], q.barbearia ? '#4db0ff' : '#ffd23f', q.barbearia ? 0.5 : 0.62) }));
   const pontos = PONTOS.map((p) => ({ p, m: marca(p.x, p.z, p.cor, p.tipo === 'entrega' ? 0.8 : 1.9) }));
   const oficinas = POSTOS.map((p) => { const s = Math.sin(p.ry), c = Math.cos(p.ry), d = p.d / 2 - 9; const x = p.x + s * d, z = p.z + c * d; return { x, z, m: marca(x, z, '#4db0ff', 1.7) }; });
   const alvoM = marca(0, 0, '#ff5c5c', 1.6), arco = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.32, 8, 28), new THREE.MeshBasicMaterial({ color: '#ff5c5c', transparent: true, opacity: 0.75, fog: false })); arco.visible = false; cena.add(arco);
 
   // ---------- gente das missões (cliente, passageiro, atendente) ----------
   const gente = [];
-  const pessoa = (x, y, z, ry, pose = 'Idle') => { const p = RB.pronto ? criarPessoaRB({}) : criarPessoa({ simples: true }); p.grupo.position.set(x, y, z); p.grupo.rotation.y = ry; cena.add(p.grupo); const g = { p, pose, acc: 9 }; gente.push(g); return g; };
+  const pessoa = (x, y, z, ry, pose = 'Idle', rb = null) => { const p = RB.pronto ? criarPessoaRB({ modeloRB: RB.bases[rb] ? rb : undefined }) : criarPessoa({ simples: true }); p.grupo.position.set(x, y, z); p.grupo.rotation.y = ry; cena.add(p.grupo); const g = { p, pose, acc: 9 }; gente.push(g); return g; };
   const tirar = (g) => { if (!g) return; cena.remove(g.p.grupo); if (g.leva) { cena.remove(g.leva); g.leva = null; } const i = gente.indexOf(g); if (i >= 0) gente.splice(i, 1); };
   const animar = (dt) => { for (const g of [...gente]) {
     const G = g.p.grupo;
@@ -83,8 +84,9 @@ export function criarMissoes(cena, X) {
   let dentro = null, escuro = 0, acao = null, tranca = 1.5;
   const passar = (f) => { if (acao) return; acao = f; $('escuro').classList.add('ve'); escuro = 0.32; X.som.porta?.(); };
   const entrarSala = (id) => passar(() => {
-    const q = LANCHONETES[id], [x, z] = q.sala; dentro = { id, q, gente: [] };
-    X.por(x, z + 4.3, Math.PI, 0); tranca = 1.2; fecharPainel();
+    const q = SALAS[id], [x, z] = q.sala; dentro = { id, q, gente: [] };
+    X.por(x, z + (q.fundo || 5.5) - 1.2, Math.PI, 0); tranca = 1.2; fecharPainel();
+    if (q.barbearia) { dentro.barbeiro = pessoa(x + 1.35, ALTURA_SALA, z - 0.4, -Math.PI * 0.6, 'Idle', 'Male_Adult_02'); dentro.gente.push(dentro.barbeiro); if (RB.pronto && !X.leve) { const s = pessoa(x - 4.3, ALTURA_SALA + 0.02, z + 1.2, Math.PI / 2, 'Sit', 'Male_Adult_05'); dentro.gente.push(s); } return; }
     dentro.gente.push(pessoa(x - 1.6, ALTURA_SALA, z - 2.95, 0)); if (RB.pronto) { dentro.gente.push(pessoa(x - 4.6, ALTURA_SALA, z + 2.4 + 0.8, Math.PI, 'Sit')); if (!X.leve) dentro.gente.push(pessoa(x + 4.9, ALTURA_SALA, z + 1.2 - 0.8, 0, 'Sit'), pessoa(x + 0.4, ALTURA_SALA, z - 3.9, Math.PI)); }
   });
   const sairSala = () => passar(() => { const q = dentro.q; for (const g of dentro.gente) tirar(g); dentro = null; fecharPainel(); X.por(q.porta[0] + Math.sin(q.olhar) * 1.7, q.porta[1] + Math.cos(q.olhar) * 1.7, q.olhar, q.olhar + Math.PI); tranca = 1.5; });
@@ -233,7 +235,8 @@ export function criarMissoes(cena, X) {
   };
 
   // ---------- chegou numa marca ----------
-  let naMarca = null;
+  let naMarca = null; const cadeira = criarCadeira(cena, { ...X, som: X.som, pagar: (v) => pagar(v), passar: (f) => passar(f) });
+  const abrirBarbeiro = () => painel(dentro.q.nome, 'Fala, meu patrão! Vai dar um trato no visual?', [['Sentar na cadeira', () => cadeira.sentar(dentro.barbeiro)], ['Só olhando', () => {}]]);
   const abrirPonto = (p) => {
     const nao = ['Agora não', () => {}];
     if (p.tipo === 'entrega') painel(p.nome, 'Tem pedido para entregar. Quanto mais rápido e inteiro chegar, maior a gorjeta.', [['Fazer entregas', () => entrega(p.nome, p.x, p.z, p.id === 'frutas' ? 'as frutas' : 'o churrasco')], nao]);
@@ -261,11 +264,13 @@ export function criarMissoes(cena, X) {
     if (X.fim()) { fecharPainel(); if (M) falhar('Você não chegou lá'); naMarca = null; return; }
     if (acao) return;
     if (dentro) {
+      if (cadeira.ativa) return;
       const [x, z] = dentro.q.sala, lx = p.x - x, lz = p.z - z;
-      if (lz > 4.75 && Math.abs(lx) < 1 && tranca <= 0) { sairSala(); return; }
+      if (lz > (dentro.q.fundo || 5.5) - 0.75 && Math.abs(lx) < 1 && tranca <= 0) { sairSala(); return; }
+      if (dentro.q.barbearia) { const nc = cadeira.perto(p.x, p.z) && tranca <= 0; if (nc && naMarca !== 'cadeira') { naMarca = 'cadeira'; abrirBarbeiro(); } else if (!nc && naMarca === 'cadeira') { naMarca = null; fecharPainel(); } return; }
       const nb = lz < -0.6 && lz > -1.6 && lx > -5 && lx < 2.6; if (nb && naMarca !== 'balcao') { naMarca = 'balcao'; abrirBalcao(); } else if (!nb && naMarca === 'balcao') { naMarca = null; fecharPainel(); }
     } else {
-      if (!v && tranca <= 0 && !X.ocupado()) for (const o of portas) if (perto(...o.q.porta) < 0.95) { entrarSala(o.id); return; }
+      if (!v && tranca <= 0 && !X.ocupado()) for (const o of portas) if (perto(...o.q.porta) < (o.q.raio || 0.95)) { entrarSala(o.id); return; }
       let q = null;
       if (!M && parado()) for (const o of pontos) if (perto(o.p.x, o.p.z) < (o.p.tipo === 'entrega' ? 2 : 3.4)) q = o;
       if (!q && v && parado() && v.tipo !== 'bicicleta') for (const o of oficinas) if (perto(o.x, o.z) < 3.6) q = o;
@@ -285,7 +290,7 @@ export function criarMissoes(cena, X) {
     tecla(n) { if (!opcoes || !opcoes[n - 1]) return false; const f = opcoes[n - 1][1]; fecharPainel(); f(); return true; },
     bateu(b) { M?.bateu?.(b); },
     multa(tipo) { const v = Math.min(dinheiro, tipo === 'preso' ? 60 : 30); if (v > 0) ganhar(-v); return v; },
-    get dentro() { return dentro; }, get painelAberto() { return !!opcoes; }, get ativa() { return M; }, get dinheiro() { return dinheiro; }, get ocupada() { return !!acao; },
+    usa: (v) => !!M && meus.includes(v), get dentro() { return dentro; }, get corte() { return cadeira.ativa ? cadeira : null; }, cadeira, get painelAberto() { return !!opcoes; }, get ativa() { return M; }, get dinheiro() { return dinheiro; }, get ocupada() { return !!acao; },
     mapaPos() { return dentro ? dentro.q.porta : null; },
     _: { entrarSala, sairSala, entrega, corrida, racha, frete, resgate, pontos: PONTOS, portas, sortearCasa },
   };

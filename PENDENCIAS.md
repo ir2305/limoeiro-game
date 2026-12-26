@@ -231,3 +231,5 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 - Parte 49 feita (pulo novo, passar por cima, subir muro, nadar, física de salto da moto, pista de motocross). Pode vir depois: adversários na pista, mergulho, subir em telhado, polícia pulando muro.
 
 - Parte 50 feita (as duas frentes da Cidade Alta na ordem real, 5 trechos de rua). Falta: ruas de dentro da Cidade Alta casa por casa; trecho da Celso Malveira até o abatedouro.
+
+- Parte 54 feita (barbearia, faxina de acidentes). Pedido e combinado: academia; casa noturna (falta saber qual existe e em que rua; sem cena de sexo, só a porta fechando).

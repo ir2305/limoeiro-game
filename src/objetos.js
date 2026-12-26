@@ -56,7 +56,7 @@ export function criarObjetos(cena) {
     m.malha.position.set(x, c.h, z);
     m.malha.rotation.y = ry;
     cena.add(m.malha);
-    lista.push({ tipo, ...m, pos: m.malha.position, vel: new THREE.Vector3(), giro: new THREE.Vector3(), ativo: false, caido: false });
+    lista.push({ tipo, ...m, pos: m.malha.position, vel: new THREE.Vector3(), giro: new THREE.Vector3(), ativo: false, caido: false, casa: { p: m.malha.position.clone(), q: m.malha.quaternion.clone() } });
   };
 
   for (const e of ESTRADAS) {
