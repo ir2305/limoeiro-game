@@ -26,7 +26,7 @@ export const BAIRROS = [
   { nome: 'Limoeirinho', ...P(-165, 610), cor: '#d9b06a' },
   { nome: 'Luís Alves (Roçado)', ...P(-55, -490), cor: '#6aa6d6' },
   { nome: 'Santa Luzia', ...P(150, -440), cor: '#9ab6d9' },
-  { nome: 'Boa Fé', ...P(70, -705), cor: '#7fb0a8' },
+  { nome: 'Boa Fé', x: 420, z: -1900, cor: '#7fb0a8' },
   { nome: 'Bom Nome', ...P(420, -350), cor: '#8ab17d' },
   { nome: 'Monsenhor Otávio', ...P(395, -130), cor: '#c9b57f' },
   { nome: 'João XXIII', ...P(395, 150), cor: '#d4a5c9' },
@@ -43,7 +43,7 @@ const SIMPLES = ['Luís Alves (Roçado)', 'Bom Nome', 'Boa Fé', 'Populares', 'C
 const VAZIO = { 'Cidade Alta': 0.14, 'Antônio Holanda': 0.18, 'Bom Nome': 0.22, 'Populares': 0.2, 'Boa Fé': 0.3, 'Monsenhor Otávio': 0.24, 'João XXIII': 0.02, 'Socorro': 0.36, 'Limoeirinho': 0.12, 'Brotolândia': 0.2, 'Pitombeira': 0.16, 'Santa Luzia': 0.12, 'Luís Alves (Roçado)': 0.1 };
 
 // distância (com sinal) para dentro da Av. do Contorno: até onde a cidade vai no leste
-const CIDADE = [...CONTORNO, E(-110, -645), E(-110, 475), E(-262, 475), E(-262, 930)];
+const CIDADE = [...CONTORNO.slice(0, -7), ...[[1485, -1258], [1513, -1324], [1454, -1447], [1284, -1458], [1128, -1482], [911, -1716], [989, -1912], [960, -2340], [-330, -2340], [-1024, -1569], [-761, -1128]], E(-190, -645), E(-190, -340), E(-110, -340), E(-110, 475), E(-262, 475), E(-262, 930)];
 const OESTE = Ex(-263, 900), CA = [Ex(-2085, 950), Ex(-985, 950), Ez(762, -1500), ZCA + 465];
 const dentroDoContorno = (x, z) => x > OESTE && dentroDe(CIDADE, x, z);
 
@@ -66,7 +66,8 @@ export function bairroEm(x, z) {
   if (x >= -240 && x <= 234 && z >= -344 && z <= 470) return 'Centro';
   if (x < -262 && x > -880 && nz > zCE265(nx) - 110 && z < 1130) return 'Bom Jesus';
   if (x > -200 && x <= 0 && z < -344 && z > -648) return 'Luís Alves (Roçado)';
-  if (x > -45 && x < 250 && z <= -630 && z > -748) return 'Boa Fé';
+  if (nz < -1240 && dentro && nx < 100) return 'Luís Alves (Roçado)';
+  if (nz < -1190 && dentro && nx < 760) return 'Boa Fé';
   if (!dentro) return 'Zona Rural';
   if (x < -28 && z > 780) return 'Bom Jesus'; // em volta da rotatória só tem campo, atacarejo, Pinheiro e posto
   if (z < -200) return x > 320 ? 'Bom Nome' : 'Santa Luzia';

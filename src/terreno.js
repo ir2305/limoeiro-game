@@ -11,7 +11,7 @@ import { comRelevo } from './desgaste.js';
 
 // Área jogável (retângulo). Fora dela ainda tem chão de verdade (roças, carnaúbas, estradas que continuam)
 // e depois o chão vai liso até o horizonte: não tem "parede".
-export const MUNDO = { x0: -3883, x1: 1704, z0: -1364, z1: 2620 };
+export const MUNDO = { x0: -3883, x1: 1704, z0: -2360, z1: 2620 };
 export const BORDA = 380;        // faixa de terreno detalhado em volta da área jogável
 export const LIMITE_DURO = 140;  // passando disto (fora do MUNDO) não dá mais para andar
 export const TAM = Math.max(MUNDO.x1 - MUNDO.x0, MUNDO.z1 - MUNDO.z0); // (compatibilidade)
@@ -46,7 +46,7 @@ export function distLinha(x, z, pts) { return distSegs(x, z, pts._segs || (pts._
 // vem do oeste correndo ao lado (norte) da Cidade Alta; no fim dela se divide: o braço desce para o sul
 // (é ele que a CE-265 cruza na ponte) e o rio segue para o leste e depois sobe para o norte, colado no Centro e no Roçado.
 export const BANABUIU = linha([[-2650, 560], [-2100, 610], [-1800, 635], [-1580, 645], [-1380, 662], [-1180, 685], [-1040, 690], [-900, 560], [-790, 390], [-690, 220], [-590, 50], [-470, -90],
-  [-440, -100]], 1).concat([[-562,-140], [-478,-185], [-473,-243], [-487,-328], [-461,-453], [-452,-595], [-485,-711], [-499,-849], [-512,-1001], [-499,-1223]], linha([[-260, -800], [-250, -1150]], 1)); // Parte 56: ao lado da cidade o rio passa 120 m mais para o oeste (satélite)
+  [-440, -100]], 1).concat([[-562,-140], [-478,-185], [-473,-243], [-487,-328], [-461,-453], [-452,-595], [-485,-711], [-499,-849], [-512,-1001], [-499,-1223]], [[-886, -1253], [-963, -1400], [-1029, -1566], [-1117, -1709], [-1258, -1839], [-1372, -1995], [-1495, -2226], [-1608, -2435]]); // Parte 56: ao lado da cidade o rio passa 120 m mais para o oeste (satélite)
 export const BRACO = linha([[-1040, 690], [-960, 742], [-905, 800], [-892, 840], [-905, 880], [-926, 925], [-935, 995], [-915, 1085],
   [-920, 1185], [-950, 1355], [-980, 1700]], 1);
 // riacho da Ilha: sai do rio ao lado do Centro, passa no fundo da FAFIDAM e volta para o rio lá no oeste (a baixada verde do mapa)
