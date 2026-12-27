@@ -43,7 +43,7 @@ const SIMPLES = ['Luís Alves (Roçado)', 'Bom Nome', 'Boa Fé', 'Populares', 'C
 const VAZIO = { 'Cidade Alta': 0.14, 'Antônio Holanda': 0.18, 'Bom Nome': 0.22, 'Populares': 0.2, 'Boa Fé': 0.3, 'Monsenhor Otávio': 0.24, 'João XXIII': 0.02, 'Socorro': 0.36, 'Limoeirinho': 0.12, 'Brotolândia': 0.2, 'Pitombeira': 0.16, 'Santa Luzia': 0.12, 'Luís Alves (Roçado)': 0.1 };
 
 // distância (com sinal) para dentro da Av. do Contorno: até onde a cidade vai no leste
-const CIDADE = [...CONTORNO.slice(0, -7), ...[[1485, -1258], [1513, -1324], [1454, -1447], [1284, -1458], [1128, -1482], [911, -1716], [989, -1912], [960, -2340], [-330, -2340], [-1024, -1569], [-761, -1128]], E(-190, -645), E(-190, -340), E(-110, -340), E(-110, 475), E(-262, 475), E(-262, 930)];
+const CIDADE = [...CONTORNO.slice(0, -7), ...[[1485, -1258], [1513, -1324], [1454, -1447], [1284, -1458], [1128, -1482], [911, -1716], [989, -1912], [960, -2340], [-330, -2340], [-1024, -1569], [-761, -1128]], E(-190, -645), [-320, -830], [-318, -600], E(-190, -340), E(-110, -340), E(-110, 475), E(-262, 475), E(-262, 930)];
 const OESTE = Ex(-263, 900), CA = [Ex(-2085, 950), Ex(-985, 950), Ez(762, -1500), ZCA + 465];
 const dentroDoContorno = (x, z) => x > OESTE && dentroDe(CIDADE, x, z);
 
@@ -589,8 +589,9 @@ function pinturas(cena) {
   if (!PINTURAS.length) return;
   const geos = [];
   let ia = 0, ip = 0;
-  for (const [x, y, z, ry, w, h, picho] of PINTURAS) {
-    const i = picho ? 8 + (ip++ % 8) : (ia++ % 8);
+  for (const [x, y, z, ry, w, h, picho, loja] of PINTURAS) {
+    const i = picho ? 8 + (ip++ % 8) : loja ? [1, 5, 2][ia++ % 3] : // parede de loja não leva 'vende-se esta casa'
+      (ia++ % 8);
     const u0 = (i % 4) / 4, v0 = 1 - (Math.floor(i / 4) + 1) / 8;
     const gq = new THREE.PlaneGeometry(w, h);
     const uv = gq.attributes.uv;
@@ -670,7 +671,7 @@ function laterais(cons) {
         }
       }
       if (r() < 0.5) L(PECA.cilindroFino, '#cfcac0', comp / 2 - 0.35, base, 0.07, { sx: 0.05, sy: topo - base, sz: 0.05, det: true }); // cano da calha
-      if (anuncio) { const [ax, az] = L.pos(0, 0.045); PINTURAS.push([ax, c.y0 + base + 0.95, az, ry, Math.min(comp * 0.72, 8), Math.min(2.1, comp * 0.3)]); }
+      if (anuncio) { const [ax, az] = L.pos(0, 0.045); PINTURAS.push([ax, c.y0 + base + 0.95, az, ry, Math.min(comp * 0.72, 8), Math.min(2.1, comp * 0.3), false, true]); }
       else if (r() < 0.1) { const [ax, az] = L.pos((r() - 0.5) * comp * 0.5, 0.045); PINTURAS.push([ax, c.y0 + base + 0.5, az, ry, 2.2, 0.9, true]); }
     }
   }

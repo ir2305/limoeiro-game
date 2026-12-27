@@ -62,6 +62,10 @@ export const ESTRADAS = [
   { nome: 'Rua Cel. Serafim Chaves', tipo: 'avenida', w: 15, canteiro: 3, pts: novo([[-217, 14], [-170, 15], [-87, 16]]) },
   { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 9, principal: true, pts: novo([[-87, 16], [-72, 27.5], [-62, 31]]) }, // contorna o Santo Cruzeiro
   { nome: 'Rua Cel. Malveira', tipo: 'rua', w: 7, mao: true, pts: [[-112, 116], [-138, 117], [-144, 108], [-145.5, 62], [-145, 33], [-148, -40], [-143, -109], [-142, -136], [-140, -169]] },
+  // Parte 59: a Dom Aureliano segue depois da Raimundo Felipe, a José Agostinho sai da Inácio Mendes e sobe até a Manfredo (satélite)
+  { nome: 'Av. Dom Aureliano Matos', tipo: 'rua', asfalto: true, w: 9, pts: novo([[-201, -563], [-201, -596], [-202, -643], [-206, -673], [-207, -704]]) },
+  { tipo: 'rua', w: 6.5, pts: novo([[-203, -652], [-147, -658]]) },
+  { nome: 'Rua José Agostinho Nogueira', tipo: 'rua', w: 6.5, pts: novo([[-247, -563], [-248, -587], [-257, -598], [-282, -598], [-287, -616], [-290, -677], [-292, -737], [-294, -808]]) },
   { nome: 'Rua Inácio Mendes', tipo: 'rua', w: 7, pts: [[-165, -341], [-162, -267], [-176, -244], [-184.5, -169], [-185, -106], [-186.5, 40], [-186, 97], [-182, 150], [-178.5, 248], [-174.5, 338], [-171, 402]] },
   { nome: 'Travessa Patrício Roberto', tipo: 'rua', w: 7, pts: [[-184.5, -169], [-94, -172]] },
   { tipo: 'rua', w: 6, pts: [[-184.5, -169]], fim: [[-346, -185], [PONTES[3].x + 30, PONTES[3].z - 10], [PONTES[3].x + 10.5, PONTES[3].z]] }, // desce para a pontezinha da Ilha
@@ -177,7 +181,7 @@ export const ESTRADAS = [
   { nome: 'Rua Manoel Saraiva', tipo: 'rua', w: 8, pts: [[208.5, -281], [266, -279], [427, -279], [476, -279], [548, -279]] },
   { nome: 'Rua Raimundo Felipe Neto', tipo: 'rua', w: 8, pts: [[203, -345], [220, -339], [266, -338], [424, -338], [471, -338], [536, -338]] },
   { nome: 'Rua Raimundo Remígio', tipo: 'rua', w: 8, pts: [[203, -385], [266, -385], [318, -385], [372, -385], [424, -385], [472, -385], [514, -385]] },
-  { nome: 'Rua Manfredo de Oliveira', tipo: 'rua', w: 8, asfalto: true, ini: [[-218,-818], [-124,-817], [-36,-812], [7,-805], [103,-798], [188,-799], [222,-793], [299,-794]], pts: [[203, -435], [266, -435], [318, -436], [371, -436], [424, -436]] },
+  { nome: 'Rua Manfredo de Oliveira', tipo: 'rua', w: 8, asfalto: true, ini: [[-340,-805], [-294,-808], [-218,-816], [-124,-817], [-36,-812], [7,-805], [103,-798], [188,-799], [222,-793], [299,-794]], pts: [[203, -435], [266, -435], [318, -436], [371, -436], [424, -436]] },
   { nome: 'Rua Francisco Holanda Oliveira', tipo: 'rua', w: 8, ini: [[9,-913], [103,-909], [145,-904], [278,-901]], pts: [[203, -491], [318, -491], [371, -491], [424, -486], [463, -484]] },
   { nome: 'Rua Cônego Mizael Alves', tipo: 'rua', w: 8, pts: novo([[116,-564], [124,-670], [127,-764], [124,-808], [120,-941], [116,-1002], [123,-1045], [136,-1183], [135,-1226]]) },
   { nome: 'Rua José Hamilton de Oliveira', tipo: 'rua', w: 8, pts: novo([[224,-298], [229,-322], [221,-407], [221,-526], [231,-606], [231,-688], [224,-791], [232,-866], [239,-988], [236,-1043], [237,-1145], [244,-1161]]) },

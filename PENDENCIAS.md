@@ -241,3 +241,5 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 - Parte 57 feita (relevo e desgaste; ruas de Brotolândia, Populares, Pitombeira, Bom Nome, Boa Fé e Limoeirinho pelo satélite; José Crisóstomo Sobrinho, Célio Santiago e Sousa Andrade casa por casa entre a João Maria e a Clóvis; cemitério, praça das Populares, terrenos). Falta: resto das ruas casa por casa; norte da João Maria até a Padre Vicente nessas três só tem foto velha (2012) ou satélite; Cidade Alta não foi conferida de novo no satélite; umas 19 lojas a mais de 25 m do ponto.
 
 - Parte 58 feita (Dom Aureliano, Cel. Antônio Joaquim e Sindulfo da Clóvis para o sul, casa por casa). Falta: Sindulfo da Castro Sobrinho para baixo (só foto de 2012); norte da Matriz; ruas de dentro dos bairros; loja Maya ficou no lado mais provável (o mapa não mostra de que lado é).
+
+- Parte 59 feita (Dom Aureliano inteira casa por casa, Praça Assunção, ruas a noroeste). Falta: Sabino Roberto, Cônego Bessa e Cel. Malveira casa por casa; 2 lotes perto da Coluna da Hora não couberam (AMEVALLE).

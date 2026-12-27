@@ -9,6 +9,7 @@ import { arco, bloco, chapa, duas, janela, parede } from './lugares3.js';
 import { letreiro } from './placas.js';
 import { nim, arvoreRedonda, coqueiro } from './plantas.js';
 import { sombraCasa } from './sombras.js';
+import { registrarLampada } from './luzes.js';
 import { esc } from './casasreais.js';
 import { terrenoVazio } from './quadras.js';
 import { rng } from './util.js';
@@ -76,6 +77,7 @@ function grande(cons, q) {
 
 // ---------- terrenos vazios de verdade: [muro, quanto de mato, planta, polígono] ----------
 const TERRENOS = [
+  ['#c9b48e', 0.12, 'mata', [[-264, -799], [-206, -800], [-196, -750], [-256, -740]]], // Parte 59: terreno da escola na Manfredo
   ['#cfc7b6', 0.3, 'jurema', [[-2, -26], [62, -57], [84, -7], [18, -7]]], // atrás da igreja, do lado da Joaquim Menezes
   [null, 0.4, 'mato', [[112, 748], [164, 748], [166, 811], [112, 811]]], [null, 0.45, 'jurema', [[188, 767], [247, 767], [247, 826], [187, 826]]], ['#c9c2b4', 0.35, 'mato', [[295, 776], [388, 776], [392, 836], [295, 844]]], [null, 0.6, 'mata', [[192, 657], [226, 660], [225, 699], [192, 699]]],
   ['#d6cfbf', 0.75, 'mata', [[-92, 380], [-52, 377], [-52, 425], [-79, 426]]], [null, 0.7, 'mata', [[84, 200], [144, 190], [142, 238], [90, 241]]], ['#d9d2c2', 0.15, 'mato', [[190, 364], [233, 364], [231, 397], [190, 397]]],
@@ -122,5 +124,15 @@ function torreCinza(cons, x, z) {
   for (const [h, k] of [[31, 0], [37, 1], [42, 2], [44, 3]]) cons.add(C, '#eceeee', x + Math.cos(k * 1.9) * 0.9, y + h, z + Math.sin(k * 1.9) * 0.9, { sx: 0.3, sy: 1.8, sz: 0.3 }); cons.add(PECA.cilindroFino, '#d9dcdd', x, y + H, z, { sx: 0.05, sy: 3, sz: 0.05 }); addCaixa(x - 2.2, z - 2.2, x + 2.2, z + 2.2); cons.add(C, '#d9d9d2', x + 3.4, y, z + 3.2, { sx: 1.6, sy: 1.9, sz: 1.2 });
 }
 
-export function acertosAntes(cena, cons) { igrejaRoxa(cons, cena); torreCinza(cons, 381, 832); fafidam(cons, cena); colegioVelho(cons); cemiterio(cons, cena); pracaPopulares(cons); }
+// ---------- Praça Assunção, na frente do banco: chão de pedra clara, canteiro com cerca-viva, árvore grande, banco e poste de dois braços ----------
+function pracaAssuncao(cons) {
+  const r = rng(590), x0 = -184.2, x1 = -155.6, z0 = -337, z1 = -264, y = chao(-170, -300).h; reservar(x0 - 1, z0, x1 + 1, z1); chapa(cons, '#d6cfbd', x0, x1, z0, z1, y + 0.08); for (let z = z0 + 3; z < z1; z += 3) cons.add(C, '#b9b09c', (x0 + x1) / 2, y + 0.082, z, { sx: x1 - x0 - 0.4, sy: 0.01, sz: 0.06, det: true });
+  for (const [a, b, c, d] of [[-181, -173, -334, -318], [-166, -158.5, -330, -316], [-181, -174, -312, -298], [-166, -158.5, -308, -292], [-180, -172, -290, -276], [-168, -159, -284, -270]]) { bloco(cons, '#e4dfd0', a, b, c, d, y, 0.2); bloco(cons, '#8fa35a', a + 0.2, b - 0.2, c + 0.2, d - 0.2, y, 0.22); for (const [p, q, s, t] of [[a + 0.3, b - 0.3, c + 0.3, c + 1.1], [a + 0.3, a + 1.1, c + 0.3, d - 0.3]]) { bloco(cons, '#4f8a3a', p, q, s, t, y + 0.2, 0.75, { mat: 'copa' }); addCaixa(p, s, q, t); } arvoreRedonda(cons, (a + b) / 2 + 0.6, (c + d) / 2 - 2.5, r, 1.15 + r() * 0.2); arvoreRedonda(cons, (a + b) / 2, (c + d) / 2 + 4, r, 0.9); }
+  for (const [x, z] of [[-170, -326], [-170, -304], [-170, -282]]) { cons.add(PECA.cilindroFino, '#d5d7d6', x, y, z, { sx: 0.13, sy: 8, sz: 0.13 }); for (const s of [-1, 1]) { cons.add(C, '#d5d7d6', x + s * 0.8, y + 7.9, z, { sx: 1.6, sy: 0.08, sz: 0.08, rz: s * 0.25 }); cons.add(C, '#fff3c4', x + s * 1.5, y + 8.05, z, { sx: 0.8, sy: 0.12, sz: 0.3, mat: 'lampada' }); } registrarLampada(x, y + 7.6, z); addCaixa(x - 0.15, z - 0.15, x + 0.15, z + 0.15); }
+  for (const z of [-331, -314, -309, -294, -288, -272]) for (const x of [-171.6, -168.4]) { bloco(cons, '#d9d4c6', x - 0.3, x + 0.3, z - 1, z + 1, y, 0.48); addCaixa(x - 0.3, z - 1, x + 0.3, z + 1); }
+}
+// ---------- pracinha da quadra, no fim da Inácio Mendes ----------
+function pracinhaQuadra(cons) { const r = rng(591), y = chao(-222, -578).h; reservar(-243, -589, -207, -568.5); chapa(cons, '#cfc8b6', -242, -208, -588, -569.5, y + 0.08); bloco(cons, '#3a4250', -238, -218, -585, -573, y, 0.13); bloco(cons, '#e9e9e4', -228.05, -227.95, -585, -573, y, 0.14); for (const x of [-237.4, -218.6]) { bloco(cons, '#e9e9e4', x - 0.06, x + 0.06, -579.1, -578.9, y, 3); bloco(cons, '#f4f4f0', x - 0.05, x + 0.05, -579.8, -578.2, y + 2.7, 0.9); addCaixa(x - 0.1, -579.1, x + 0.1, -578.9); } for (const [x, z] of [[-240.5, -572], [-240.5, -586], [-214, -586], [-211, -578], [-214, -571.5]]) arvoreRedonda(cons, x, z, r, 0.8); }
+
+export function acertosAntes(cena, cons) { pracaAssuncao(cons); pracinhaQuadra(cons); igrejaRoxa(cons, cena); torreCinza(cons, 381, 832); fafidam(cons, cena); colegioVelho(cons); cemiterio(cons, cena); pracaPopulares(cons); }
 export function acertosDepois(cons) { const r = rng(5600); quadraNormal(cons); for (const q of GRANDES) grande(cons, q); for (const t of TERRENOS) terrenoVazio(cons, r, [...t, true]); void coqueiro; }

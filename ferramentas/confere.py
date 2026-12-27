@@ -22,3 +22,5 @@ def LC(s):
             r.append(p)
         elif i and o[i-1][1]>=ZN: a=o[i-1]; t=(ZN-a[1])/(p[1]-a[1]); r.append([round(a[0]+(p[0]-a[0])*t),ZN])
     return r
+T['DN']=(-5.1398,-38.0972,.5946)
+T['DP']=(-5.1427,-38.0983,.2973)

@@ -287,3 +287,6 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `ruasprincipais.js`: chaves DB, AB e SB (mesmas ruas de DA, AJ e SC, ao sul da Clóvis); `FEITO_ATE` diz onde acaba o casa por casa. `autos: 1` = loja de carro aberta (`patioDeCarros`); também `triangulos`, `churrasco`, `coqueiros`. Vírgula dupla em `LADOS` abre buraco na lista e o jogo não carrega.
 - `lugares5.js`: `NAS_NOVAS` = carros parados nas lojas, já em medida nova.
 - `saidanova.js`: A Construtora ficou menor (z 1719–1749); antes dela é a loja de carro.
+
+## Parte 59: Dom Aureliano da Matriz para o norte
+- `ruasprincipais.js`: chave DN (z de -556 a 5). `estradas.js`: a Dom Aureliano segue depois da Raimundo Felipe, Rua José Agostinho Nogueira nova e Manfredo mais comprida para o oeste. `acertos.js`: `pracaAssuncao` (na frente do banco) e `pracinhaQuadra`. `bairros.js`: contorno da cidade um pouco maior a noroeste; parede de loja não recebe mais "vende-se esta casa".
