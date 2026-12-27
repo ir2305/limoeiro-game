@@ -17,7 +17,7 @@ import { BOATE, criarNoite } from './boate.js';
 import { criarRitmo } from './ritmo.js';
 import { CORRIDA, PONTO_CORRIDA } from './pista.js';
 import { ATACAREJO, POSTOS } from './saida.js';
-import { CONTORNO } from './estradas.js';
+import { CONTORNO, ESTRADAS } from './estradas.js';
 import { X as PX, ZCA } from './terreno.js';
 
 const $ = (id) => document.getElementById(id);
@@ -185,7 +185,7 @@ export function criarMissoes(cena, X) {
 
   const racha = (ponto) => {
     const v0 = X.veiculo(); if (!v0) { X.mensagem('A corrida é de carro ou de moto'); return; }
-    const pl = ponto.id === 'racha1' ? [[60, 92], [440, 92], [553, 128], [596, 190], [604, 300], [566, 440], [540, 553]].map((p) => E(...p)) : ponto.id === 'racha3' ? CORRIDA : CONTORNO, terra = ponto.id === 'racha3';
+    const pl = ponto.id === 'racha1' ? [...[[60, 92], [440, 92], [500, 98]].map((p) => E(...p)), ...ESTRADAS.find((e) => e.nome === 'Estrada das Pedrinhas').pts.slice(0, -2)] : ponto.id === 'racha3' ? CORRIDA : CONTORNO, terra = ponto.id === 'racha3';
     if (terra && v0.tipo !== 'moto') { X.mensagem('Aqui só corre de moto: pegue uma na largada'); return; }
     const cp = []; for (let i = 0; i < pl.length - 1; i++) { const [ax, az] = pl[i], [bx, bz] = pl[i + 1], L = Math.hypot(bx - ax, bz - az), n = terra ? 1 : Math.max(1, Math.round(L / 85)); for (let k = 1; k <= n; k++) cp.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); }
     const L = compr(pl); let i = 0, tempo = 0, larga = 3; const [ouro, prata, bronze] = terra ? [L / 12.8, L / 10.6, L / 7.8] : [L / 19, L / 14.5, L / 10];
