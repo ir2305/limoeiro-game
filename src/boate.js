@@ -132,7 +132,7 @@ export function criarNoite(cena, X, ritmo) {
     longe() { if (naPorta) { naPorta = false; X.fecharPainel(); } },
     entrou() {
       vis = true; luz(true); gente = []; elas = []; const F = elenco(MOCAS), H = elenco(RAPAZES), P = (rb, a, b, ry, pose) => { const g = X.pessoa(sx + a, Y, sz + b, ry, pose, rb); gente.push(g); return g; };
-      barman = P(H[5 % H.length], -6.45, -1.4, Math.PI / 2); dj = P(H[3 % H.length], PX, -D / 2 + 1.05, 0); dj.p.grupo.position.y = Y + 0.45; P(H[4 % H.length], 1.35, D / 2 - 0.75, Math.PI * 0.8);
+      barman = P(H[5 % H.length], -6.45, -1.4, Math.PI / 2); dj = P(H[3 % H.length], PX, -D / 2 + 1.05, 0); dj.p.grupo.position.y = Y + 0.45; dj.danca = 1; dj.fz = 0; P(H[4 % H.length], 1.35, D / 2 - 0.75, Math.PI * 0.8);
       const n = X.leve ? 4 : 8, R = (i) => i % 2 ? H[(i >> 1) % H.length] : F.length > 3 ? F[3 + (i >> 1) % (F.length - 3)] : F[(i >> 1) % F.length]; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + 0.3, g = P(R(i), PX + Math.sin(a) * 2.35, PZ + Math.cos(a) * 2.2, a + Math.PI); g.danca = i % 4; g.fz = (i % 2) * 2; }
       for (const m of MULHERES) { const g = P(F[elas.length % F.length], m.p[0], m.p[1], m.olha); Object.assign(g, { nome: m.nome, casa: m.p, olha: m.olha, olha0: m.olha, gosta: 5 + Math.random() * 15, papos: 0, bebeu: 0, dancou: false, ela: true }); elas.push(g); }
       X.mensagem('Pista no meio, bar na esquerda. Chegue perto de alguém para conversar'); return gente;
@@ -146,7 +146,7 @@ export function criarNoite(cena, X, ritmo) {
       const d = Math.hypot(jx - BOATE.porta[0], jz - BOATE.porta[1]), toca = aberta(X.hora()); mus.tocar(vis ? 0.75 : toca && d < 55 ? 0.6 * (1 - d / 55) ** 1.5 : 0, !vis, dt); fora.intensity = 0; corpo.bebado = Math.max(0, corpo.bebado - dt / 190); if (!vis) return; if (!c) for (const g of gente) g.p.grupo.visible = true;
       const b = mus.batida(), bi = Math.floor(b), k = 1 - (b - bi); globo.rotation.y += dt * 0.7; for (let i = 0; i < NT * NT; i++) { const x = i % NT, y = Math.floor(i / NT), pad = Math.floor(bi / 16) % 4, v = pad === 0 ? (x + y + bi) % 4 : pad === 1 ? Math.floor(Math.hypot(x - 3.5, y - 3.5) + 8 - bi % 8) % 4 : pad === 2 ? (x * 7 + y * 13 + bi * 5) % 5 : (Math.abs(x - 3.5) + Math.abs(y - 3.5) + bi) % 4 | 0; cor.setHSL((v * 0.21 + bi * 0.037 + pad * 0.13) % 1, 0.9, v === 0 ? 0.06 : 0.12 + 0.3 * k); tiles.setColorAt(i, cor); } tiles.instanceColor.needsUpdate = true;
       feixes.forEach((m, i) => { m.rotation.set(Math.sin(b * 0.31 + i * 1.7) * 0.6, 0, Math.cos(b * 0.23 + i * 2.1) * 0.7); m.material.opacity = (bi + i) % 3 === 0 ? 0.03 : 0.05 + 0.08 * k; }); fora.position.set(sx + PX, Y + 3.2, sz + PZ); fora.color.setHSL((bi * 0.17) % 1, 0.85, 0.6); fora.intensity = 12 + 12 * k; 
-      for (const g of gente) if (g.danca !== undefined && !g.solo) { g.p.anim.fixar('Idle'); g.p.anim.atualizar(dt, 8); dancar(g.p, b + g.fz, g.danca); } if (dj) { dj.p.anim.fixar('Idle'); dj.p.anim.atualizar(dt, 8); dancar(dj.p, b, 1); }
+      for (const g of gente) if (g.danca !== undefined && !g.solo) { g.p.anim.fixar('Idle'); g.p.anim.atualizar(dt, 8); dancar(g.p, b + g.fz, g.danca); }
     },
     passo(dt) {
       if (!c) return; c.t += dt; const J = X.jogador, p = J.boneco3d, G = J.modelo; J.velAtual = 0;

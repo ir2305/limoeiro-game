@@ -77,7 +77,8 @@ export function criarMissoes(cena, X) {
     if (g.olha !== undefined) { let q = g.olha - G.rotation.y; while (q > Math.PI) q -= Math.PI * 2; while (q < -Math.PI) q += Math.PI * 2; G.rotation.y += q * Math.min(1, dt * 8); }
     if (!G.parent) continue; // já entrou em casa
     if (g.leva) { const s = Math.sin(G.rotation.y) * 0.36, q = Math.cos(G.rotation.y) * 0.36; g.leva.position.set(G.position.x + s, G.position.y + 1.08, G.position.z + q); g.leva.rotation.y = G.rotation.y; g.mao = [G.position.x + s, G.position.y + 1.08, G.position.z + q, 1, 0]; }
-    if (!g.p.anim) continue; g.acc += dt; if (g.acc > (g.mao || g.ir ? 0.02 : 0.05)) { g.p.anim.fixar(g.pose); g.p.anim.atualizar(Math.min(0.2, g.acc), 8); g.acc = 0; if (g.mao && g.p.rb) { G.updateMatrixWorld(true); maosEm(g.p, ...g.mao); } }
+    // quem dança é movido pela boate
+    if (!g.p.anim || g.solo || g.danca !== undefined) continue; g.acc += dt; if (g.acc > (g.mao || g.ir ? 0.02 : 0.05)) { g.p.anim.fixar(g.pose); g.p.anim.atualizar(Math.min(0.2, g.acc), 8); g.acc = 0; if (g.mao && g.p.rb) { G.updateMatrixWorld(true); maosEm(g.p, ...g.mao); } }
   } };
   // encomenda e dinheiro que passam de mão em mão
   const mPac = new THREE.MeshStandardMaterial({ color: '#c79a62', roughness: 0.9 }), mPiz = new THREE.MeshStandardMaterial({ color: '#efe6d4', roughness: 0.85 }), mNota = new THREE.MeshStandardMaterial({ color: '#5fae6b', roughness: 0.8, side: THREE.DoubleSide });
