@@ -1,4 +1,5 @@
 // Gráficos: céu realista, reflexos, brilho do sol, cores de cinema e texturas
+import { uRelevo } from './desgaste.js';
 import * as THREE from 'three';
 import { EffectComposer } from '../lib/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from '../lib/jsm/postprocessing/RenderPass.js';
@@ -325,7 +326,7 @@ export function criarGraficos(renderer, cena, camera) {
   const aplicar = () => {
     const alta = qualidade !== 'leve', ultra = qualidade === 'ultra';
     renderer.setPixelRatio(nitidez() * escala);
-    ao.enabled = ultra;
+    ao.enabled = ultra; uRelevo.value = alta ? 1 : 0.8;
     const tipoSombra = alta ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; // no leve usa a sombra de 4 leituras (ambiente.js)
     if (renderer.shadowMap.type !== tipoSombra) { renderer.shadowMap.type = tipoSombra; cena.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); }
     renderer.setSize(innerWidth, innerHeight);

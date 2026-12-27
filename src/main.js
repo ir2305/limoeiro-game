@@ -65,6 +65,7 @@ import { LAMPADAS, luzEvento, luzUnica, atualizarLuzUnica, criarPocasDeLuz } fro
 import { Veiculo } from './veiculos.js';
 import { uFarol } from './carroleve.js';
 import { luzDoCeu } from './ambiente.js';
+import { comRelevo } from './desgaste.js';
 import { materialCopa, vento } from './plantas.js';
 import { criarPessoa, DETALHE, USAR3D } from './pessoas.js';
 import { criarPolicia } from './policia.js';
@@ -120,11 +121,17 @@ async function iniciar(salvo) {
         float emenda = smoothstep(0.88, 1.0, fract(v)) * 0.25;
         float suj = texture2D(tDet, vWP.xz * 0.11).r;
         float k = (abs(vWN.y) > 0.35 && abs(vWN.y) < 0.995) ? 1.0 : 0.0;
-        diffuseColor.rgb *= mix(1.0, sombraOnda * (1.0 - emenda) * mix(0.82, 1.06, suj) * mix(0.93, 1.03, capa), k);`);
+        float liso = clamp(fwidth(u) * 1.3, 0.0, 1.0); // de longe as ondas viram uma cor só (não chia)
+        diffuseColor.rgb *= mix(1.0, mix(sombraOnda * (1.0 - emenda), 0.86, liso) * mix(0.82, 1.06, suj) * mix(0.93, 1.03, capa), k);
+        float peca = fract(sin(dot(floor(vec2(u * 0.5, v)), vec2(12.9898, 78.233))) * 43758.5453), lodo = smoothstep(0.5, 0.8, texture2D(tDet, vWP.xz * 0.037 + 0.21).r);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.42, 0.4, 0.18))) * vec3(1.16, 1.0, 0.86), (0.3 + 0.3 * lodo) * k); // telha queimada de sol: menos laranja
+        diffuseColor.rgb *= 1.0 - k * (lodo * 0.26 + (peca - 0.5) * 0.24 * (1.0 - liso)); // lodo em manchas e cada telha de um tom
+        alt = k * (0.03 * (1.0 - onda * onda) + 0.012 * fract(v) + 0.004 * peca) * (1.0 - liso); gasto = k * (lodo * 0.14 - 0.1 * peca);`);
+    comRelevo(sh);
   };
   materiais.copa = materialCopa(gfx.qualidade === 'leve'); // copas das árvores (plantas.js)
   materiais.azulejo = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0, envMapIntensity: 1.1 });
-  const uTempo = { value: 0 };
+  const uTempo = { value: 0 }, MICRO = gfx.qualidade === 'leve' ? '' : '+ texture2D(tDet, uvP * 1.9).r * 0.006'; // grão fino do reboco: só no gráfico alto
   // paredes: textura de reboco pela posição no mundo (sem precisar de UV), cor desbotada pelo sol
   // em manchas grandes e reboco descascado aparecendo o cimento em alguns pontos
   materiais.padrao.onBeforeCompile = (sh) => {
@@ -144,8 +151,12 @@ async function iniciar(salvo) {
         // escorrido de chuva: risco comprido na vertical, mais forte em umas paredes que em outras
         float esc = texture2D(tDet, vec2((bw.x > 0.5 ? vWP.z : vWP.x) * 0.31, vWP.y * 0.022 + 0.13)).r;
         diffuseColor.rgb *= 1.0 - parede * smoothstep(0.52, 0.86, esc) * smoothstep(0.35, 0.7, grande) * 0.3;
+        // pé da parede sujo de terra, desigual
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.74, 0.62, 0.5), parede * smoothstep(1.0, 0.1, vWP.y - det * 0.5) * 0.6);
         float desc = smoothstep(0.945, 0.965, casca) * parede * smoothstep(0.5, 0.68, dot(vColor.rgb, vec3(0.33)));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.64, 0.61, 0.56) * (0.85 + det * 0.25), desc * 0.75);`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.64, 0.61, 0.56) * (0.85 + det * 0.25), desc * 0.75);
+        alt = det * 0.02 - desc * 0.007 ${MICRO}; gasto = (0.5 - det) * 0.3 + desc * 0.1;`);
+    comRelevo(sh);
   };
   // azulejo de fachada: rejunte desenhado pela posição (quadradinhos de 15 cm)
   materiais.azulejo.onBeforeCompile = (sh) => {
@@ -157,7 +168,8 @@ async function iniciar(salvo) {
         vec2 f = abs(fract(q) - 0.5);
         float rej = smoothstep(0.455, 0.48, max(f.x, f.y));
         float var = fract(sin(dot(floor(q), vec2(12.9898, 78.233))) * 43758.5453);
-        diffuseColor.rgb = mix(diffuseColor.rgb * (0.93 + var * 0.12), vec3(0.86, 0.85, 0.82), rej);`);
+        diffuseColor.rgb = mix(diffuseColor.rgb * (0.93 + var * 0.12), vec3(0.86, 0.85, 0.82), rej); alt = -0.003 * rej; gasto = rej * 0.5 + var * 0.12;`);
+    comRelevo(sh);
   };
   // tijolo de oito furos sem reboco, com a massa entre um e outro
   materiais.tijolo = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.5 });
@@ -169,7 +181,8 @@ async function iniciar(salvo) {
         vec2 q = vec2(dot(vWP.xz, vec2(-vWN.z, vWN.x)), vWP.y) / vec2(0.29, 0.19); q.x += 0.5 * mod(floor(q.y), 2.0);
         vec2 f = abs(fract(q) - 0.5); float jun = max(smoothstep(0.44, 0.48, f.x), smoothstep(0.42, 0.47, f.y));
         float v = fract(sin(dot(floor(q), vec2(12.9898, 78.233))) * 43758.5453), longe = clamp(fwidth(q.y) * 1.6, 0.0, 1.0);
-        diffuseColor.rgb = mix(diffuseColor.rgb * (0.78 + v * 0.4), vec3(0.45, 0.42, 0.38), mix(jun, 0.22, longe));`);
+        diffuseColor.rgb = mix(diffuseColor.rgb * (0.78 + v * 0.4), vec3(0.45, 0.42, 0.38), mix(jun, 0.22, longe)); alt = (v * 0.004 - jun * 0.012) * (1.0 - longe);`);
+    comRelevo(sh);
   };
   // janelas à noite: cada uma de um jeito (apagada, luz amarela, luz branca, TV piscando)
   materiais.vidro.onBeforeCompile = (sh) => {

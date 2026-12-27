@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { E, Ex, Ez, F, fora, guardaNovo, linha, quanto, volta } from './esticar.js';
 import { sm, hash2 } from './util.js';
 import { luzDoCeu } from './ambiente.js';
+import { comRelevo } from './desgaste.js';
 
 // Área jogável (retângulo). Fora dela ainda tem chão de verdade (roças, carnaúbas, estradas que continuam)
 // e depois o chão vai liso até o horizonte: não tem "parede".
@@ -271,6 +272,7 @@ export function criarTerreno(cena, tex) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: tex.chao, roughness: 1, metalness: 0, envMapIntensity: 0.5, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 8 });
   mat.onBeforeCompile = (sh) => { // a textura segue a posição no mundo (não precisa guardar UV em cada vértice)
     sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vec2(position.x, -position.z) / 9.0;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nalt = dot(sampledDiffuseColor.rgb, vec3(0.33)) * 0.09;'); comRelevo(sh);
   };
   luzDoCeu(mat);
   // o chão é dividido em pedaços: o que está atrás da câmera não é desenhado, e longe usa menos triângulos

@@ -1,6 +1,7 @@
 // Ruas, avenidas e estradas de terra do mapa grande
 import * as THREE from 'three';
 import { luzDoCeu } from './ambiente.js';
+import { comRelevo } from './desgaste.js';
 import { chao, alturaTerreno, CE265, ROTATORIA, MUNDO, ZCA, X, PONTES } from './terreno.js';
 import { E, F, fora, linha, ruasVelhas } from './esticar.js';
 
@@ -419,17 +420,19 @@ function texturaPedra() {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
-function malha(pos, cor, uv, offset, mapa, rugosidade = 0.9) {
+function malha(pos, cor, uv, offset, mapa, rugosidade = 0.9, fundo = 0) { // fundo: quantos metros vai do claro ao escuro da textura (relevo)
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, luzDoCeu(new THREE.MeshStandardMaterial({
+  const mt = new THREE.MeshStandardMaterial({
     vertexColors: true, map: mapa || null, roughness: rugosidade, metalness: 0, envMapIntensity: 0.5,
     // empurra a rua um pouco para o fundo (e o chão de terra mais ainda): ninguém briga com ninguém e o pé não some no asfalto
     polygonOffset: true, polygonOffsetFactor: 3 - offset, polygonOffsetUnits: (3 - offset) * 2,
-  })));
+  });
+  if (fundo) mt.onBeforeCompile = (sh) => { sh.uniforms.uFundo = { value: fundo }; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFundo; // rua').replace('#include <map_fragment>', '#include <map_fragment>\nfloat claro = dot(sampledDiffuseColor.rgb, vec3(0.33)); alt = claro * uFundo; gasto = (claro - 0.35) * 0.45;'); comRelevo(sh); };
+  const m = new THREE.Mesh(g, luzDoCeu(mt));
   m.receiveShadow = true;
   return m;
 }
@@ -475,11 +478,11 @@ export function criarEstradas(cena, tex) {
   // ciclofaixa da Dom Aureliano, do lado leste (existe desde a obra nova: fotos de julho de 2026)
   for (const [a, b] of [[178, 290], [299, 520], [534, 734], [748, 865], [879, 970], [985, 1116]]) { const x = (z) => z < 288 ? -170 : -170 - 3 * Math.min(1, (z - 288) / 576), P = (o) => [a, 288, 576, 864, b].filter((z, i, A) => z >= a && z <= b && A.indexOf(z) === i).sort((p, q) => p - q).map((z) => [x(z) + o, z]); fita(P(5.9), 0.16, 0.09, '#eeeeea', faixa.p, faixa.c, faixa.u); fita(P(5.72), 0.14, 0.09, '#c4394a', faixa.p, faixa.c, faixa.u); fita(P(4.32), 0.16, 0.09, '#eeeeea', faixa.p, faixa.c, faixa.u); fita(P(4.5), 0.14, 0.09, '#c4394a', faixa.p, faixa.c, faixa.u); }
   fita([[X(65), ZCA + 7.4], [X(1347), ZCA + 7.4]], 2.4, 0.075, '#a2424e', asf.p, asf.c, asf.u); fita([[X(65), ZCA + 6.1], [X(1347), ZCA + 6.1]], 0.3, 0.09, '#eeeeea', faixa.p, faixa.c, faixa.u, true);
-  cena.add(malha(calc.p, calc.c, calc.u, 1, tex.calcada, 0.85));
-  cena.add(malha(terra.p, terra.c, terra.u, 2, tex.terra, 1));
-  cena.add(malha(pedra.p, pedra.c, pedra.u, 3, texturaPedra(), 0.95));
-  cena.add(malha(par.p, par.c, par.u, 3, texturaParalelepipedo(), 0.95));
-  cena.add(malha(asf.p, asf.c, asf.u, 3, tex.asfalto, 0.75));
+  cena.add(malha(calc.p, calc.c, calc.u, 1, tex.calcada, 0.85, 0.02));
+  cena.add(malha(terra.p, terra.c, terra.u, 2, tex.terra, 1, 0.035));
+  cena.add(malha(pedra.p, pedra.c, pedra.u, 3, texturaPedra(), 0.95, 0.07));
+  cena.add(malha(par.p, par.c, par.u, 3, texturaParalelepipedo(), 0.95, 0.07));
+  cena.add(malha(asf.p, asf.c, asf.u, 3, tex.asfalto, 0.8, 0.03));
   cena.add(malha(faixa.p, faixa.c, faixa.u, 4, null, 0.6));
 }
 
