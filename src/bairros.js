@@ -62,6 +62,7 @@ export function bairroEm(x, z) {
   }
   const nx = x, nz = z, dentro = dentroDoContorno(x, z); [x, z] = volta(x, z); // daqui para baixo os limites são os do mapa antigo
   if (x >= -620 && x < -250 && z > -150 && z < 330) return 'Sítio Ilha';
+  if (nx > -640 && nx < -285 && nz > 880 && nz < 1190) return 'Limoeirinho';
   if ((x >= -240 && x <= -114 && z > 300 && z < 471) || (x >= -262 && x < 4 && z >= 471 && z < 780)) return 'Limoeirinho';
   if (x >= -240 && x <= 234 && z >= -344 && z <= 470) return 'Centro';
   if (x < -262 && x > -880 && nz > zCE265(nx) - 110 && z < 1130) return 'Bom Jesus';
@@ -408,7 +409,7 @@ function quintais(cons, cena, leve) { // leve = celular: menos casa de fundo e n
     if (dr < 16 || dr > 75 || quadraPronta(px, pz)) continue;
     if (!chao(px, pz).ok || alturaTerreno(px, pz) < -1.1) continue;
     const t = r(); if (leve && r() < 0.35) continue;
-    const sul = pz > 1390; // bairros novos do sul: menos casa nos fundos (é mais vazio de verdade e pesa menos)
+    const sul = pz > 1390 || pz < -1080; // bairros novos do sul: menos casa nos fundos (é mais vazio de verdade e pesa menos)
     if (t < (sul ? 0.22 : 0.62)) { // casa dos fundos
       const w = 6.5 + r() * 2, d = 7 + r() * 2, ry = Math.floor(r() * 4) * Math.PI / 2;
       const m = Math.max(w, d) / 2 + 0.3;

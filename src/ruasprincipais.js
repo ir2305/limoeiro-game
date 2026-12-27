@@ -20,7 +20,8 @@ const loja = (n, f, l, o = {}) => !n ? { lisa: f, ...o } : ({ nome: Array.isArra
 const muro = (cor, o = {}) => ({ muro: 1, cor, ...o }), vazio = (o = {}) => ({ vazio: 1, ...o }), casa = (o) => ({ dentro: 1, ...o });
 const R = { teto: T }, S1 = { sacada: [1] }, SR = { sacada: [1], recuo: true };
 
-export const FEITAS = { DA: 'Av. Dom Aureliano Matos', AJ: 'Rua Cel. Antônio Joaquim', SC: 'Rua Sindulfo Chaves' }, DE = 32, ATE = 1112;
+export const FEITAS = { DA: 'Av. Dom Aureliano Matos', AJ: 'Rua Cel. Antônio Joaquim', SC: 'Rua Sindulfo Chaves', JC: 'Rua José Crisóstomo Sobrinho', CS: 'Rua Célio Santiago', SA: 'Rua Sousa Andrade' }, DE = 32, ATE = 1112;
+export const FEITO_DE = { 'Rua José Crisóstomo Sobrinho': 745, 'Rua Célio Santiago': 745, 'Rua Sousa Andrade': 745 }; // nessas só o pedaço da Brotolândia é casa por casa; do João Maria para cima vale a lista do comércio
 const LADOS = {
   // ---------------- Dom Aureliano, lado oeste (fotos de julho de 2026)
   'DA O': [
@@ -102,6 +103,47 @@ const LADOS = {
     [764, 779, '#dcb8a0', 'gggg/jj--', { teto: T, telha: '#c4552f', portao: '#f1f1ee', telheiro: '#b8643f' }], [779.5, 789, '#dcc39c', 'g-/jb', { sacada: [1], platibanda: 0.6 }], [789.5, 799, '#f1f1ee', 'Vg/bj', { sacada: [1], platibanda: 1 }], [799.5, 814, '#f1efe8', 'VV-/---', loja('ACADEMIA NEXO', '#7a4a36', '#ffffff', { cores: ['#f1efe8', '#7a4a36'], platibanda: 0.8, pc: 7, estaciona: 1 })], [814.5, 837, '#d9c4a4', 'VpVV/bbjb', loja('MURANO GASTRONOMIA', '#d9c4a4', '#5a4632', { sacada: [1], recuo: true, platibanda: 0.9, pc: 7, estaciona: 1 })], [837.5, 846, '#b87350', 'g-/jj', { tijolo: 1, platibanda: 0.3 }],
     [846.5, 862, '#ecdfae', 'jpjg', { teto: T, gradil: '#1d1f22', murinho: '#f1f1ee', pc: 4 }], [881, 896, '#e9d9b0', 'gp/jj', { teto: T, nim: 1 }], [896.5, 913, '#e6c25a', 'pjjg', { teto: T, murinho: '#e6c25a', pc: 3, nim: 1 }], [913.5, 931, '#f3f3f1', '', muro('#f3f3f1', { nim: 1, portao: 4 })], [931.5, 945, '#d9c9b4', 'gjp', loja('CASA DO CIDADÃO', '#1f6a4a', '#ffffff', { teto: T, nim: 1 })], [945.5, 964, '#efece2', 'gpj/jj', { teto: T }],
     [981, 994, '#f3f2ee', 'jpj/jbbj', { teto: T, telha: '#8a5a44', sacada: [1], corGrade: '#3a3f44', nim: 1 }], [994.5, 1006, '#dcc7a8', 'Vg/bj', loja('MANINHO SOM', '#1d1f22', '#f4c430', { sacada: [1], platibanda: 0.8 })], [1006.5, 1014, '#8a3f7a', 'VG', loja('PITAIA LIM', '#c43f8a', '#ffffff', { nim: 1 })], [1014.5, 1021, '#e9e4d8', 'gp', { teto: T, nim: 1 }], [1021.5, 1031, '#26282b', '', muro('#26282b', { portao: 5 })], [1031.5, 1041, '#e8a9a0', 'pj', { teto: T, murinho: '#d9cdbd', pc: 2.5, nim: 1 }], [1041.5, 1053, '#eadfb8', 'gpj', { teto: T, nim: 1 }]],
+  // ================ Parte 57: Brotolândia. Três ruas de pedra entre a João Maria e a Clóvis (fotos de março de 2024; o pedaço do norte, satélite)
+  // ---------------- José Crisóstomo Sobrinho, lado oeste
+  'JC O': [
+    [773.5, 785.5, '#dedcd2', 'GGp/jjj/jjj', loja(['EDUWAX', 'ESTÉTICA AUTOMOTIVA'], '#17181b', '#f4c21f', { mofo: 1, portao: '#2a4a9a', platibanda: 1 })], [761, 773, '#d58c69', '', muro('#d58c69', { mat: 'tijolo' })], [786, 832, '', '', vazio({ d: 16, mato: 1 })],
+    [834, 847.5, '#e9eaea', '-g-/---', { teto: 'oitao', nim: 1 }], [848, 861, '#f3f3f0', 'p-g', { platibanda: 0.8, portao: '#3a332e', nim: 1 }], [862, 873, '#ece8dc', 'gj', R],
+    [884.5, 892.5, '#cfcfc9', 'gj/jj/--', { tijolo: 2, nim: 1 }], [893, 905, '#26282b', 'p-g/-jj', { cores: ['#26282b', '#eceae4'], azulejo: true, platibanda: 0.7, portao: '#cfc9b4', nim: 1 }], [906, 927, '#d58c69', '', muro('#d58c69', { mat: 'tijolo', alt: 1.5, verde: 5, d: 18 })], [927.2, 949, '#d58c69', '', muro('#d58c69', { mat: 'tijolo', alt: 1.5, verde: 6, d: 18 })],
+    [950, 959.5, '#e6dcc6', 'gj', { teto: T, nim: 1 }], [960, 978.5, '#d58c69', '', muro('#d58c69', { mat: 'tijolo', verde: 2 })], [979, 994.5, '', '', casa({ tijolo: true, muro: '#d58c69', casa: '#ecdcae', portao: '#8d949a', pav: 2 })], [995, 1005.5, '#e2a58e', '---', { pe: 4.6, platibanda: 0.3 }], [1006, 1016.5, '#eab09a', 'gg/-j', { platibanda: 0.8, corPlat: '#d98f78' }],
+    [1017, 1035.5, '#d58c69', '', muro('#d58c69', { mat: 'tijolo', verde: 5, d: 16 })], [1036, 1054, '', '', casa({ muro: '#a39f95', casa: '#d9b48c', portao: '#23252a', pav: 1 })], [1055, 1067, '#f3f3f0', 'pg/----', { cobogo: 1, teto: T }], [1068, 1080, '#ecdca8', 'g-j', { teto: T, portao: '#f1f1ee' }], [1081, 1098, '#dccfb2', '', muro('#dccfb2', { verde: 2 })],
+  ],
+  // ---------------- José Crisóstomo Sobrinho, lado leste
+  'JC L': [
+    [752, 771.5, '#8f2f2a', '', muro('#8f2f2a', { nim: 1, portao: 6 })], [772, 782.5, '#e9e4d8', '-g', { teto: T, portao: '#f4f4f2' }], [783, 799.5, '#b9b5aa', '', muro('#b9b5aa', { nim: 1, portao: 5 })], [800, 811.5, '#cdbfa4', 'gj/jj', { platibanda: 0.8 }], [812, 835, '#d9cdb4', '', muro('#d9cdb4', { verde: 2 })],
+    [836, 849.5, '#e4d3b0', 'G-V', loja('', '#c4252c', '#ffffff', { platibanda: 0.9, nim: 1 })], [850, 872, '#e6dcc4', 'G-G-', { platibanda: 0.9, portao: '#d9c9a4', nim: 1 }], [885, 909.5, '#f1f0ea', '', muro('#f1f0ea', { nim: 1, portao: 6 })], [910, 925.5, '#c98a98', '', muro('#c98a98', { verde: 3, nim: 1 })],
+    [926, 951, '', '', casa({ muro: '#cdb8a8', casa: '#d9c4bc', portao: '#8a5a4a', pav: 2, nim: 1 })], [952, 963, '#e9e2d2', 'gj', { teto: T, nim: 1 }], [963.5, 979.5, '#ece6d8', '', muro('#ece6d8', { nim: 1, verde: 2 })], [980, 1002, '', '', casa({ muro: '#f0eee6', casa: '#c9b27a', portao: '#e4e5e4', pav: 1 })],
+    [1003, 1013.5, '#f3f3f0', 'gj', R], [1014, 1025.5, '#8f8f88', 'g-/bj', { platibanda: 0.3, mofo: 1, sacada: [1], nim: 1 }], [1026, 1033, '#c9502a', 'G', loja('ESPETINHO DO TIAGO', '#2a1a12', '#ffb347', { platibanda: 1.4 })], [1033.5, 1043.5, '', '', casa({ tijolo: true, muro: '#d58c69', casa: '#f1f0ea', portao: '#8d949a', pav: 1 })], [1044, 1059.5, '', '', vazio({ d: 14 })], [1060, 1087, '#d58c69', '', muro('#d58c69', { mat: 'tijolo', verde: 3 })],
+    [1088, 1103.5, '#f1f1ee', 'gp-', { teto: T, nim: 1 }], [1104, 1118, '#9aa394', '', muro('#9aa394', { alt: 2.8, portao: 4 })],
+  ],
+  // ---------------- Célio Santiago, lado oeste
+  'CS O': [
+    [831, 846, '#efe9d8', 'GGG', loja('TIÃO CONSTRUÇÕES', '#1f4f9a', '#ffe14a', { platibanda: 1.6 })], [847, 857.5, '#e3b0a0', 'gp/jj', { platibanda: 0.8 }], [858, 873, '#dcdcd6', 'GGG', { telheiro: '#c9ccce', platibanda: 1.4 }], [884, 921, '', '', vazio({ d: 18, mato: 1 })], [922, 935.5, '#f1f1ee', 'gj', { teto: T, nim: 1 }], [936, 954.5, '#ecebe5', '', muro('#ecebe5', { nim: 1, portao: 5 })], [955, 968.5, '#b5b2a8', '', muro('#b5b2a8', { nim: 1 })],
+    [981, 996.5, '#b9b5aa', 'V-g/---', loja('CHURRASCARIA NORDESTINA', '#7a241a', '#ffe3a3', { tijolo: 1, platibanda: 0.3, nim: 1 })], [997, 1011.5, '#d9cbb0', 'gjj', { teto: T, varanda: 1, nim: 1 }], [1025, 1036.5, '#f4f4f2', '-gp/jj-', { teto: 'oitao', portao: '#26282b' }], [1037, 1064, '#e4e4de', '', muro('#e4e4de', { nim: 1, portao: 6 })],
+    [1066, 1091, '#c9cccb', '', muro('#c9cccb', { alt: 1.1, grade: 1, verde: 7, d: 14 })], [1091.2, 1117, '#c9cccb', '', muro('#c9cccb', { alt: 1.1, grade: 1, verde: 7, d: 14, portao: 6 })],
+  ],
+  // ---------------- Célio Santiago, lado leste
+  'CS L': [
+    [886, 899.5, '#ecc9b4', '---', { teto: T, pe: 2.7 }], [900, 915, '', '', casa({ tijolo: true, muro: '#d58c69', casa: '#e9e4d8', portao: '#6f8fc0', pav: 1 })], [916, 933.5, '', '', casa({ muro: '#dedbd0', casa: '#e9e6dc', portao: '#8d949a', pav: 1 })], [934, 954, '#7f9a86', '', muro('#7f9a86', { renda: 1, alt: 2.6, portao: 8, d: 16, verde: 2 })], [955, 968.5, '#e6e2d8', 'gj/jj', { platibanda: 0.8 }],
+    [981, 991, '#cdd9e4', '', muro('#cdd9e4', { nim: 1 })], [991.5, 1011.5, '', '', casa({ muro: '#f1f1ee', casa: '#e6e0d2', portao: '#3a2f3a', pav: 1, nim: 1 })], [1025, 1035.5, '', '', casa({ tijolo: true, muro: '#d58c69', casa: '#f1f1ee', portao: '#8d949a', pav: 1 })], [1036, 1061, '', '', vazio({ d: 15, mato: 1 })],
+    [1062, 1071.5, '#e6e4dc', 'g-', { platibanda: 0.8, portao: '#f1f1ee' }], [1072, 1083.5, '#f1f1ee', 'gp', { platibanda: 1, portao: '#e4e5e4' }], [1084, 1105, '', '', casa({ muro: '#e0c884', casa: '#f1f1ee', portao: '#8d949a', pav: 2, nim: 1 })], [1106, 1118, '', '', vazio({ d: 12 })],
+  ],
+  // ---------------- Sousa Andrade, lado oeste (a Kupydus fica entre 887 e 906)
+  'SA O': [
+    [860, 875, '#eeeeea', '-g/bb', { platibanda: 0.9, portao: '#cfd2d2' }], [910, 923.5, '#f1ece0', 'jpjj', { teto: T, telha: '#c4673f', pc: 3 }], [924, 953, '#f1f1ee', '', muro('#f1f1ee', { alt: 0.9, d: 20 })], [954, 967, '#e6b79a', 'pg/jbj', { teto: T, sacada: [1], muretaSacada: '#f1e4d6' }],
+    [983, 1013, '#e9d2ae', '', muro('#e9d2ae', { alt: 2.6, losango: '#c4a27a', portao: 24, d: 14 })], [1026, 1036.5, '#f3f3f0', 'pg/-j', { platibanda: 0.5, portao: '#33363a' }], [1037, 1050.5, '#ecc870', 'ggg/bbb', { teto: T, sacada: [1], recuo: true, portao: '#e4e8ea' }], [1051, 1061.5, '', '', casa({ muro: '#b08f6c', casa: '#e9dcc0', portao: '#a5835f', pav: 1, pedra: 1 })],
+    [1062, 1072.5, '#f1f1ee', 'gj/bj', { sacada: [1], platibanda: 0.7 }], [1073, 1084.5, '#e9e9e6', 'gp/jj', { platibanda: 0.9, corPlat: '#cfd2d2' }], [1085, 1101.5, '#cfcdc4', 'gg/bb', { tijolo: 1, platibanda: 0.3, portao: '#e9ecec' }], [1102, 1117, '#e9eaea', '--/--', { platibanda: 0.8 }],
+  ],
+  // ---------------- Sousa Andrade, lado leste
+  'SA L': [
+    [771, 785, '#d9dde0', 'VV-', loja('CROSS TRAINING', '#17181c', '#f4c430', { platibanda: 1.6 })], [890, 925, '', '', vazio({ d: 20 })], [926, 955, '#8a7a66', '', muro('#8a7a66', { verde: 9, portao: 24, d: 18 })], [956, 967, '', '', casa({ tijolo: true, muro: '#d58c69', casa: '#d9cbb0', portao: '#a9afb3', pav: 1 })], [984, 1013, '', '', casa({ muro: '#d6cab2', casa: '#cdbfa4', portao: '#8d949a', pav: 1 })],
+    [1026, 1033.5, '#dcd8cc', 'gj', { teto: T, portao: '#f1f1ee' }], [1034, 1045.5, '#f4f4f1', 'g-G', { platibanda: 0.6, portao: '#f1f1ee' }], [1046, 1066, '', '', casa({ tijolo: true, muro: '#d58c69', casa: '#f4f4f1', laje: true, portao: '#e4e5e4', pav: 1 })], [1067, 1084.5, '', '', vazio({ d: 14 })],
+    [1085, 1097.5, '', '', casa({ tijolo: true, muro: '#a9a59a', casa: '#e6c25a', portao: '#8a5a44', pav: 1 })], [1098, 1117, '#8d9296', 'Gp-', { platibanda: 0.8, mofo: 1, nim: 1 }],
+  ],
 };
 
 // ---------- peças ----------
@@ -128,14 +170,16 @@ export function criarRuasPrincipais(cena, cons, lojas) {
       const [u0, u1, d] = achou, W = u1 - u0, um = (u0 + u1) / 2, [px, pz] = pt(um, -pc - d / 2), A = lado(cons, cena, r, { ox: pt(0)[0], oz: pt(0)[1], ux: e.dx, uz: e.dz, ry }), P = { x: px, z: pz, ry };
       FEITAS_P.push(k + ' ' + z0);
       const arv = (n) => { for (let i = 0; i < n; i++) { const [a, b] = pt(u0 + (i + 0.5) * W / n, 1.05); if (distRua(a, b) > 0.3 && !bate(a, b, 0.5)) nim(cons, a, b, r, chao(a, b).h); } };
-      if (o.vazio) { A.vazio_(u0, W, { d }); if (o.mato) for (let i = 0; i < 8; i++) { const [a, b] = pt(u0 + r() * W, -2 - r() * (d - 3)); (i % 3 ? moita : arvoreRedonda)(cons, a, b, r, 0.7); } continue; }
-      if (o.dentro) { casaDeMuro(cons, cena, r, P, W, d, o); continue; }
+      if (o.vazio) { A.vazio_(u0, W, { d }); if (o.mato) { const h = chao(px, pz).h; cons.add(C, '#93a058', px, h - 0.3, pz, { sx: W, sy: 0.335, sz: d, ry }); } if (o.mato) for (let i = 0; i < 8; i++) { const [a, b] = pt(u0 + r() * W, -2 - r() * (d - 3)); (i % 3 ? moita : arvoreRedonda)(cons, a, b, r, 0.7); } continue; }
+      if (o.dentro) { casaDeMuro(cons, cena, r, P, W, d, o); if (o.nim) arv(Math.max(1, Math.round(W / 7))); continue; }
       if (o.muro) {
-        A.muro_(u0, W, { cor, alt: o.alt || 2.4, verde: o.verde || 0, d, portao: o.portao == null ? null : Math.min(W - 2.2, Math.max(2.2, o.portao)) }); const G = local(cons, ...((q0) => [q0[0], chao(...q0).h, q0[1]])(pt(um, -0.02)), ry), al = o.alt || 2.4;
+        A.muro_(u0, W, { cor, mat: o.mat, grade: o.grade, alt: o.alt || 2.4, verde: o.verde || 0, d, portao: o.portao == null ? null : Math.min(W - 2.2, Math.max(2.2, o.portao)) }); const G = local(cons, ...((q0) => [q0[0], chao(...q0).h, q0[1]])(pt(um, -0.02)), ry), al = o.alt || 2.4;
         if (o.listra) for (let u = -W / 2 + 0.4; u < W / 2; u += 5) G(C, o.listra, u, 0, 0, { sx: 0.6, sy: al + 0.1, sz: 0.26 });
         if (o.zigue) for (let i = 0; i < Math.floor(W / 3); i++) G(C, o.zigue, -W / 2 + 1.5 + i * 3, 1.05, 0.02, { sx: 3.2, sy: 0.42, sz: 0.06, rz: i % 2 ? 0.42 : -0.42 });
         if (o.tijolo) G(C, '#b5573b', 0, al, -0.12, { sx: W, sy: 0.7, sz: 0.16, mat: 'tijolo' }); if (o.pedra) for (let i = 0; i < W * 2.4; i++) G(C, ['#b79a70', '#d9c29a', '#a98a60'][i % 3], -W / 2 + 0.3 + r() * (W - 0.6), 0.1 + r() * (al - 0.5), 0.02, { sx: 0.5, sy: 0.32, sz: 0.05, det: true });
         (o.pinta || []).forEach((t, i, T2) => { const [a, b] = pt(u0 + (i + 0.5) * W / T2.length, 0.12); letreiro(cena, [t], a, chao(a, b).h + 1.35, b, ry, Math.min(8, W / T2.length - 1.5), 1, { fundo: cor, cor: '#2f5f9a' }); });
+        if (o.renda) for (let u = -W / 2 + 0.3; u < W / 2 - 0.2; u += 0.42) for (let y = 0.25; y < al - 0.2; y += 0.42) G(C, (Math.round(u / 0.42) + Math.round(y / 0.42)) % 2 ? '#dfe6dc' : '#5f7a68', u, y, 0, { sx: 0.24, sy: 0.24, sz: 0.05, det: true });
+        if (o.losango) for (let u = -W / 2 + 3; u < W / 2 - 2; u += 6) G(C, o.losango, u, 0.35, -0.02, { sx: 1.05, sy: 1.05, sz: 0.06, rz: 0.785 });
         for (let i = 0; i < (o.outdoor || 0); i++) { const u = u0 + (i + 0.5) * W / o.outdoor, [a, b] = pt(u, -1.2), h = chao(a, b).h, Q = local(cons, a, h, b, ry); for (const s of [-3, 3]) Q(C, '#4b4f53', s, 0, 0, { sx: 0.18, sy: 5.6, sz: 0.18 }); Q(C, '#5b6066', 0, 2.9, 0.05, { sx: 7.6, sy: 2.9, sz: 0.14 }); const [m, n] = Q.pos(0, 0.15); letreiro(cena, i ? ['SEU ANÚNCIO', 'AQUI'] : ['FEIRA DE LIMOEIRO', 'TODA SEMANA'], m, h + 4.35, n, ry, 7.3, 2.6, i ? { fundo: '#e9e2d6', cor: '#4a2a5a' } : { fundo: '#2f9a4a', cor: '#ffe14a' }); }
         if (o.nim) arv(Math.max(1, Math.round(W / 6.5))); continue;
       }

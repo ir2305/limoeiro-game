@@ -29,7 +29,7 @@ export function criarPostesEFios(cena, cons) {
       for (let t = 6; t < L - 4; t += 32) {
         const x = ax + dx * t - dz * off * lado, z = az + dz * t + dx * off * lado;
         const c = chao(x, z);
-        if (!c.ok || pertoDeCruzamento(x, z, e, 2) || !livreDeTudo(x - 0.3, z - 0.3, x + 0.3, z + 0.3, 0.1)) { anterior = null; continue; }
+        if (!c.ok || distRua(x, z) < 0.45 || pertoDeCruzamento(x, z, e, 2) || !livreDeTudo(x - 0.3, z - 0.3, x + 0.3, z + 0.3, 0.1)) { anterior = null; continue; }
         // poste de concreto com cruzeta
         // poste de concreto afinando para cima, com base mais grossa e manchas de chuva
         cons.add(PECA.cilindro, '#aaa69c', x, c.h, z, { sx: 0.2, sy: ALT * 0.45, sz: 0.2 });

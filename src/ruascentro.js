@@ -264,13 +264,7 @@ function predios(cena, cons) {
   em([-137, -119, -97, -75], () => galpaoDasFrutas(cons, cena, -130, -86, 12.5, 20, r));
   em([-140, -120, 75, 111], () => pracinha(cons, cena, 'PRAÇA DEOCLÉCIO LIMA VERDE', [[-138.5, 103], [-139.5, 76], [-121, 76], [-121, 109], [-136, 110]], r, 5));
   em([-120, -105, -228, -181], () => pracinha(cons, cena, null, [[-119, -227], [-117.5, -182], [-105.5, -182], [-109, -227]], r, 4));
-  em([-188, -144, 410, 442], () => { // cemitério: muro branco e cruzes
-    const { x, z } = Q.cemiterio, h = chao(x, z).h, w = 42, d = 30; reservar(x - w / 2, z - d / 2, x + w / 2, z + d / 2);
-    for (const [a, b, sx, sz] of [[0, d / 2, w, 0.3], [-w / 2, 0, 0.3, d], [w / 2, 0, 0.3, d], [-w / 4 - 1.5, -d / 2, w / 2 - 3, 0.3], [w / 4 + 1.5, -d / 2, w / 2 - 3, 0.3]]) { cons.add(PECA.caixa, '#f4f2ea', x + a, h - 0.2, z + b, { sx, sy: 2.4, sz }); addCaixa(x + a - sx / 2, z + b - sz / 2, x + a + sx / 2, z + b + sz / 2); }
-    for (const s of [-1, 1]) cons.add(PECA.caixa, '#e9e4d6', x + s * 3, h, z - d / 2, { sx: 0.9, sy: 3.6, sz: 0.9 }); cons.add(PECA.caixa, '#e9e4d6', x, h + 3.4, z - d / 2, { sx: 7.2, sy: 0.6, sz: 0.9 }); cons.add(PECA.caixa, '#3a3a3a', x, h + 4, z - d / 2, { sx: 0.14, sy: 1.4, sz: 0.14 }); cons.add(PECA.caixa, '#3a3a3a', x, h + 4.8, z - d / 2, { sx: 0.8, sy: 0.14, sz: 0.14 });
-    letreiro(cena, ['CEMITÉRIO MUNICIPAL'], x, h + 3.7, z - d / 2 - 0.47, Math.PI, 5, 0.45, { fundo: '#e9e4d6', cor: '#333333' });
-    for (let i = 0; i < 9; i++) for (let k = 0; k < 5; k++) { if (i === 4) continue; const tx = x - 17 + i * 4.25, tz = z - 10 + k * 5.2; cons.add(PECA.caixa, ['#ffffff', '#dfe6ea', '#d8d2c4', '#bcd4e0'][(i * 3 + k) % 4], tx, h, tz, { sx: 1.2, sy: 0.6 + (i + k) % 3 * 0.15, sz: 2.3 }); cons.add(PECA.caixa, '#f4f4f0', tx, h + 0.6, tz - 0.9, { sx: 0.12, sy: 1.1, sz: 0.12 }); cons.add(PECA.caixa, '#f4f4f0', tx, h + 1.3, tz - 0.9, { sx: 0.6, sy: 0.12, sz: 0.12 }); addCaixa(tx - 0.6, tz - 1.15, tx + 0.6, tz + 1.15); }
-  });
+  // o cemitério agora é o de acertos.js, no tamanho de verdade
 }
 export function criarRuasDoCentro(cena, cons) {
   const r = rng(4040); canteiros(cons, r);

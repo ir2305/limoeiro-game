@@ -237,3 +237,5 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 - Parte 55 feita (academia com 4 aparelhos; casa noturna no prédio da antiga boate da Rua Padre Vicente). Falta: briga no salão.
 
 - Parte 56 feita (conferência do mapa por satélite: Centro, João XXIII, Santa Luzia e o rio ao lado da cidade). Falta conferir: Brotolândia, Populares, Pitombeira, Bom Nome a leste, Boa Fé, Limoeirinho, Cidade Alta; a Av. do Contorno cruza casas no nordeste e no satélite não existe ali; AÇAÍ LIM, PNEU BRASIL e LIMOEIRO TINTAS estão 40 a 100 m longe do alfinete.
+
+- Parte 57 feita (relevo e desgaste; ruas de Brotolândia, Populares, Pitombeira, Bom Nome, Boa Fé e Limoeirinho pelo satélite; José Crisóstomo Sobrinho, Célio Santiago e Sousa Andrade casa por casa entre a João Maria e a Clóvis; cemitério, praça das Populares, terrenos). Falta: resto das ruas casa por casa; norte da João Maria até a Padre Vicente nessas três só tem foto velha (2012) ou satélite; Cidade Alta não foi conferida de novo no satélite; umas 19 lojas a mais de 25 m do ponto.

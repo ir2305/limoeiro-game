@@ -276,3 +276,9 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `dadoscomercio.js` agora é MEDIDA NOVA (x, z direto do satélite; não passa mais por `E`). Ruas novas em `estradas.js` com `novo()`, `ini` e `fim`.
 - `acertos.js`: FAFIDAM (lado OESTE da Dom Aureliano), colégio velho com campo (lado leste), `GRANDES` (galpões), `TERRENOS` (vazios). `acertosAntes` reserva cedo; `acertosDepois` entra depois das lojas e encolhe o que não cabe (`NAO_COUBE_A`).
 - `ferramentas/confere.js` = `TOP(lat, lon, m por pixel)` desenha o jogo visto de cima com o norte para cima, no mesmo enquadramento do satélite; `ferramentas/confere.py` = pixel do satélite -> jogo.
+
+## Parte 57: relevo, bairros e casas de verdade na Brotolândia
+- `desgaste.js`: `comRelevo(sh)`; cada material põe `alt` (metros) e `gasto` (rugosidade) ao lado da cor e o relevo sai das derivadas da tela, sumindo entre 14 e 60 m. `uRelevo` é 1 no gráfico alto e 0,8 no leve; o grão fino só existe fora do leve. (`relevo.js` é outra coisa: a chapada.)
+- `terreno.js`: `MUNDO.z0` = -2360 (cabe a Boa Fé). `estradas.js`: `pedra: true` força calçamento.
+- `ruasprincipais.js`: ruas novas em `FEITAS` (JC, CS, SA) e `FEITO_DE` (z onde começa o casa por casa; antes disso vale `dadoscomercio.js`). Loja com alfinete nesses trechos TEM de entrar em `LADOS`, senão some. Opções novas: `mat: 'tijolo'`, `grade`, `renda` (cobogó), `losango`, e `nim` em casa de muro.
+- `acertos.js`: cemitério no tamanho real, praça das Populares, igreja de torre roxa, torre de telefone, mais `GRANDES` e `TERRENOS`; `foraDaRua` não deixa galpão entrar na pista.
