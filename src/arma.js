@@ -1,4 +1,5 @@
 // Arsenal: soco, taco, pistola, revólver, escopeta, submetralhadora, fuzil e rifle de precisão
+import { forcaSoco } from './corpo.js';
 import * as THREE from 'three';
 import { luzEvento } from './luzes.js';
 import { chao } from './terreno.js';
@@ -230,7 +231,7 @@ export function criarArma(cena, jogador) {
   const golpe = (ctx, a, n) => {
     const fx = Math.sin(jogador.giro), fz = Math.cos(jogador.giro);
     const cx = jogador.pos.x + fx * a.alcance * 0.6, cz = jogador.pos.z + fz * a.alcance * 0.6;
-    const forte = n === (a.id === 'soco' ? 3 : 2), dano = forte ? a.forte : a.dano;
+    const forte = n === (a.id === 'soco' ? 3 : 2), dano = (forte ? a.forte : a.dano) * (a.id === 'soco' ? forcaSoco() : 1 + (forcaSoco() - 1) * 0.4);
     const emp = (a.id === 'taco' ? 1.6 : a.id === 'facao' ? 1.2 : 0.8) * (forte ? 1.4 : 1);
     let acertou = false;
     const trava = ctx.alvoTrava;

@@ -88,7 +88,7 @@ export const ESTRADAS = [
   { nome: 'Rua Cel. José Nunes', tipo: 'avenida', w: 15, canteiro: 3, principal: true, pts: [[-45, 251.5], [235, 251.5]] },
   { nome: 'Rua Cap. João Eduardo', tipo: 'rua', w: 8, pts: [[-44.7, 198], [19.5, 200], [104, 202], [159, 204], [235, 206]] },
   { nome: 'Rua João Maria de Freitas', tipo: 'rua', w: 8, principal: true, pts: [[-207, 337], [-113.7, 338], [-45, 338], [97.5, 338], [158, 340], [235, 341]] },
-  { nome: 'Rua do Cemitério', tipo: 'rua', w: 8, pts: [[-171, 402], [-114, 404], [-45, 404], [20.5, 406], [96.5, 407], [159, 407], [235, 408], [298, 408]] },
+  { nome: 'Rua Padre Vicente', tipo: 'rua', w: 8, pts: [[-171, 402], [-114, 404], [-45, 404], [20.5, 406], [96.5, 407], [159, 407], [235, 408], [298, 408]] },
   { nome: 'Rua Joaquim Rodrigues dos Santos', tipo: 'rua', w: 8, pts: [[-114, 443], [-44.5, 443], [18.7, 443]] },
   { nome: 'Rua José Satino', tipo: 'rua', w: 7, pts: [[20, 294], [97, 296]] },
   { nome: 'Av. Cel. Clóvis Alexandrino', tipo: 'avenida', w: 12, principal: true, pts: [[-114, 481], [17, 481], [95, 482], [235, 484], [500, 480]] },

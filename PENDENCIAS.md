@@ -232,4 +232,6 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 
 - Parte 50 feita (as duas frentes da Cidade Alta na ordem real, 5 trechos de rua). Falta: ruas de dentro da Cidade Alta casa por casa; trecho da Celso Malveira até o abatedouro.
 
-- Parte 54 feita (barbearia, faxina de acidentes). Pedido e combinado: academia; casa noturna (falta saber qual existe e em que rua; sem cena de sexo, só a porta fechando).
+- Parte 54 feita (barbearia, faxina de acidentes).
+
+- Parte 55 feita (academia com 4 aparelhos; casa noturna no prédio da antiga boate da Rua Padre Vicente). Falta: briga no salão.

@@ -12,6 +12,9 @@ import { criarPessoaRB, RB, maosEm } from './rocketbox.js';
 import { CASAS } from './bairros.js';
 import { LANCHONETES, ALTURA_SALA } from './pizzarias.js';
 import { BARBEARIAS, criarCadeira } from './barbearia.js';
+import { ACADEMIAS, criarTreino } from './academia.js';
+import { BOATE, criarNoite } from './boate.js';
+import { criarRitmo } from './ritmo.js';
 import { CORRIDA, PONTO_CORRIDA } from './pista.js';
 import { ATACAREJO, POSTOS } from './saida.js';
 import { CONTORNO } from './estradas.js';
@@ -55,7 +58,7 @@ export function criarMissoes(cena, X) {
   const gMarca = new THREE.CylinderGeometry(1.5, 1.5, 1.5, 24, 1, true).translate(0, 0.75, 0), mats = {};
   const matM = (cor) => mats[cor] || (mats[cor] = new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false, fog: false }));
   const marca = (x, z, cor, k = 1) => { const m = new THREE.Mesh(gMarca, matM(cor)); m.position.set(x, chao(x, z).h + 0.05, z); m.scale.set(k, 1, k); m.visible = false; cena.add(m); return m; };
-  const SALAS = { ...LANCHONETES, ...BARBEARIAS }, portas = Object.entries(SALAS).map(([id, q]) => ({ id, q, m: marca(q.porta[0], q.porta[1], q.barbearia ? '#4db0ff' : '#ffd23f', q.barbearia ? 0.5 : 0.62) }));
+  const SALAS = { ...LANCHONETES, ...BARBEARIAS, ...ACADEMIAS, boate: BOATE }, portas = Object.entries(SALAS).map(([id, q]) => ({ id, q, m: marca(q.porta[0], q.porta[1], q.barbearia ? '#4db0ff' : q.academia ? '#ff9f2e' : q.boate ? '#ff3fa4' : '#ffd23f', q.barbearia || q.academia ? 0.5 : 0.62) }));
   const pontos = PONTOS.map((p) => ({ p, m: marca(p.x, p.z, p.cor, p.tipo === 'entrega' ? 0.8 : 1.9) }));
   const oficinas = POSTOS.map((p) => { const s = Math.sin(p.ry), c = Math.cos(p.ry), d = p.d / 2 - 9; const x = p.x + s * d, z = p.z + c * d; return { x, z, m: marca(x, z, '#4db0ff', 1.7) }; });
   const alvoM = marca(0, 0, '#ff5c5c', 1.6), arco = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.32, 8, 28), new THREE.MeshBasicMaterial({ color: '#ff5c5c', transparent: true, opacity: 0.75, fog: false })); arco.visible = false; cena.add(arco);
@@ -86,10 +89,12 @@ export function criarMissoes(cena, X) {
   const entrarSala = (id) => passar(() => {
     const q = SALAS[id], [x, z] = q.sala; dentro = { id, q, gente: [] };
     X.por(x, z + (q.fundo || 5.5) - 1.2, Math.PI, 0); tranca = 1.2; fecharPainel();
+    if (q.academia) { treino.mostrar(true); diaria = false; const Y = ALTURA_SALA, S = RB.bases.Sports_Male_01 ? 'Sports_Male_01' : 'Male_Adult_09', T = RB.bases.Sports_Female_01 ? 'Sports_Female_01' : 'Female_Adult_03'; dentro.gente.push(pessoa(x + 4.6, Y, z + 4.95, Math.PI, 'Idle', T)); if (!X.leve) { dentro.gente.push(pessoa(x + 2.2, Y, z - 3.9, Math.PI, 'Idle', S), pessoa(x - 0.4, Y, z + 1.6, Math.PI * 0.8, 'Idle', S)); const e = pessoa(x + 5.7, Y + 0.17, z - 2.85, Math.PI, 'Run', T); e.p.andar = 'WalkFast'; dentro.gente.push(e); } X.mensagem('Pise no círculo amarelo de um aparelho para treinar'); return; }
+    if (q.boate) { dentro.gente = noite.entrou(); return; }
     if (q.barbearia) { dentro.barbeiro = pessoa(x + 1.35, ALTURA_SALA, z - 0.4, -Math.PI * 0.6, 'Idle', 'Male_Adult_02'); dentro.gente.push(dentro.barbeiro); if (RB.pronto && !X.leve) { const s = pessoa(x - 4.3, ALTURA_SALA + 0.02, z + 1.2, Math.PI / 2, 'Sit', 'Male_Adult_05'); dentro.gente.push(s); } return; }
     dentro.gente.push(pessoa(x - 1.6, ALTURA_SALA, z - 2.95, 0)); if (RB.pronto) { dentro.gente.push(pessoa(x - 4.6, ALTURA_SALA, z + 2.4 + 0.8, Math.PI, 'Sit')); if (!X.leve) dentro.gente.push(pessoa(x + 4.9, ALTURA_SALA, z + 1.2 - 0.8, 0, 'Sit'), pessoa(x + 0.4, ALTURA_SALA, z - 3.9, Math.PI)); }
   });
-  const sairSala = () => passar(() => { const q = dentro.q; for (const g of dentro.gente) tirar(g); dentro = null; fecharPainel(); X.por(q.porta[0] + Math.sin(q.olhar) * 1.7, q.porta[1] + Math.cos(q.olhar) * 1.7, q.olhar, q.olhar + Math.PI); tranca = 1.5; });
+  const sairSala = () => passar(() => { const q = dentro.q; if (q.academia) treino.mostrar(false); if (q.boate) noite.saiu(); for (const g of dentro.gente) tirar(g); dentro = null; fecharPainel(); X.por(q.porta[0] + Math.sin(q.olhar) * 1.7, q.porta[1] + Math.cos(q.olhar) * 1.7, q.olhar, q.olhar + Math.PI); tranca = 1.5; });
 
   // ---------- missões ----------
   let M = null; // { tipo, nome, t, fase, passo(dt), limpar() }
@@ -236,6 +241,8 @@ export function criarMissoes(cena, X) {
 
   // ---------- chegou numa marca ----------
   let naMarca = null; const cadeira = criarCadeira(cena, { ...X, som: X.som, pagar: (v) => pagar(v), passar: (f) => passar(f) });
+  const ritmo = criarRitmo({ toque: X.toque }); let diaria = false; const extra = { ...X, som: X.som, pagar: (v) => pagar(v), passar: (f) => passar(f), painel: (...a) => painel(...a), fecharPainel: () => fecharPainel(), festa: (...a) => festa(...a), pessoa, tirar: (g) => tirar(g) };
+  const treino = criarTreino(cena, extra, ritmo), noite = criarNoite(cena, extra, ritmo);
   const abrirBarbeiro = () => painel(dentro.q.nome, 'Fala, meu patrão! Vai dar um trato no visual?', [['Sentar na cadeira', () => cadeira.sentar(dentro.barbeiro)], ['Só olhando', () => {}]]);
   const abrirPonto = (p) => {
     const nao = ['Agora não', () => {}];
@@ -264,13 +271,15 @@ export function criarMissoes(cena, X) {
     if (X.fim()) { fecharPainel(); if (M) falhar('Você não chegou lá'); naMarca = null; return; }
     if (acao) return;
     if (dentro) {
-      if (cadeira.ativa) return;
+      if (cadeira.ativa || treino.ativa || noite.ativa) { naMarca = null; return; }
       const [x, z] = dentro.q.sala, lx = p.x - x, lz = p.z - z;
       if (lz > (dentro.q.fundo || 5.5) - 0.75 && Math.abs(lx) < 1 && tranca <= 0) { sairSala(); return; }
+      if (dentro.q.academia) { treino.ocioso(dt); const k = tranca <= 0 ? treino.perto(p.x, p.z) : null; if (k && naMarca !== k) { naMarca = k; treino.oferecer(k, painel, diaria, () => (diaria = pagar(10))); } else if (!k && naMarca) { naMarca = null; fecharPainel(); } return; }
+      if (dentro.q.boate) { const k = tranca <= 0 ? noite.perto(p.x, p.z) : null; if (k && naMarca !== k) { naMarca = k; noite.abrir(k); } else if (!k && naMarca) { naMarca = null; fecharPainel(); } return; }
       if (dentro.q.barbearia) { const nc = cadeira.perto(p.x, p.z) && tranca <= 0; if (nc && naMarca !== 'cadeira') { naMarca = 'cadeira'; abrirBarbeiro(); } else if (!nc && naMarca === 'cadeira') { naMarca = null; fecharPainel(); } return; }
       const nb = lz < -0.6 && lz > -1.6 && lx > -5 && lx < 2.6; if (nb && naMarca !== 'balcao') { naMarca = 'balcao'; abrirBalcao(); } else if (!nb && naMarca === 'balcao') { naMarca = null; fecharPainel(); }
     } else {
-      if (!v && tranca <= 0 && !X.ocupado()) for (const o of portas) if (perto(...o.q.porta) < (o.q.raio || 0.95)) { entrarSala(o.id); return; }
+      if (!v && tranca <= 0 && !X.ocupado()) for (const o of portas) { const d = perto(...o.q.porta); if (o.q.boate) { if (d < o.q.raio) noite.porta(() => entrarSala(o.id)); else if (d > 1.6) noite.longe(); } else if (d < (o.q.raio || 0.95)) { entrarSala(o.id); return; } }
       let q = null;
       if (!M && parado()) for (const o of pontos) if (perto(o.p.x, o.p.z) < (o.p.tipo === 'entrega' ? 2 : 3.4)) q = o;
       if (!q && v && parado() && v.tipo !== 'bicicleta') for (const o of oficinas) if (perto(o.x, o.z) < 3.6) q = o;
@@ -290,8 +299,8 @@ export function criarMissoes(cena, X) {
     tecla(n) { if (!opcoes || !opcoes[n - 1]) return false; const f = opcoes[n - 1][1]; fecharPainel(); f(); return true; },
     bateu(b) { M?.bateu?.(b); },
     multa(tipo) { const v = Math.min(dinheiro, tipo === 'preso' ? 60 : 30); if (v > 0) ganhar(-v); return v; },
-    usa: (v) => !!M && meus.includes(v), get dentro() { return dentro; }, get corte() { return cadeira.ativa ? cadeira : null; }, cadeira, get painelAberto() { return !!opcoes; }, get ativa() { return M; }, get dinheiro() { return dinheiro; }, get ocupada() { return !!acao; },
+    sairDireto() { if (!dentro) return; if (dentro.q.boate) noite.saiu(); if (dentro.q.academia) treino.mostrar(false); for (const g of [...dentro.gente]) tirar(g); dentro = null; fecharPainel(); tranca = 2; document.body.classList.remove('na-cadeira'); }, usa: (v) => !!M && meus.includes(v), get dentro() { return dentro; }, get corte() { return cadeira.ativa ? cadeira : treino.ativa ? treino : noite.ativa ? noite : null; }, treino, noite, ritmo, cadeira, get painelAberto() { return !!opcoes; }, get ativa() { return M; }, get dinheiro() { return dinheiro; }, get ocupada() { return !!acao; },
     mapaPos() { return dentro ? dentro.q.porta : null; },
-    _: { entrarSala, sairSala, entrega, corrida, racha, frete, resgate, pontos: PONTOS, portas, sortearCasa },
+    _: { pessoa, tirar: (g) => tirar(g), entrarSala, sairSala, entrega, corrida, racha, frete, resgate, pontos: PONTOS, portas, sortearCasa },
   };
 }

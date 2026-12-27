@@ -1,4 +1,5 @@
 // O personagem: anda, corre, pula e não atravessa paredes
+import { pernas } from './corpo.js';
 import * as THREE from 'three';
 import { chao } from './terreno.js';
 import { bate } from './colisao.js';
@@ -161,6 +162,7 @@ export class Jogador {
     const trava = this.alvoTrava && !comArma; // travado num alvo com soco/facão: anda de lado olhando para ele
     // velocidades de gente: mirando de perto anda devagar; armado, passo firme; correndo, arrancada
     let alvo = len > 0.01 ? (rb ? (comArma ? (this.ads ? 1.5 : correndo ? 3.6 : 2.6) : trava && !correndo ? 2.4 : correndo ? (ent.analogico ? 6.0 + 1.9 * Math.min(1, ent.sprint) : 5.6 + 2.3 * Math.min(1, ent.sprint ?? 0.65)) : ent.analogico ? (ent.forca < 0.8 ? 1.0 + 1.4 * ent.forca / 0.8 : 4.5) : 4.2) : (this.armado ? 4.2 : correndo ? 10 : 5)) : 0;
+    if (correndo && !this.nadando) alvo *= pernas(); // fôlego de academia
     // arranca e para com peso: sem tecla ele ainda dá uns passos até parar (nada de parar seco)
     const agua = this.fundo > 0.15 ? this.fundo : 0; if (this.nadando) alvo = len > 0.01 ? (correndo ? 2.9 : 1.75) * (ent.analogico ? Math.max(0.5, Math.min(1, ent.forca)) : 1) : 0; else if (agua) alvo *= 1 - 0.5 * Math.min(1, agua / 1.2);
     if (!this.noChao && seco) alvo = len > 0.01 ? Math.max(this.velAtual * 0.985, 1.6) : this.velAtual * 0.97; // no ar vai no embalo

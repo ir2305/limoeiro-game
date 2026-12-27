@@ -106,7 +106,7 @@ function fileira(A, L, sul) {
   const q = [], R = sul ? RUAS_S : RUAS_N; for (const [a, b, o] of L) {
     let x0 = casa(R, a), x1 = casa(R, b); for (const [, c] of R) { const m = c === 0 ? 10 : 7.2; if (x0 > c - m && x0 < c + m) x0 = c + m; if (x1 > c - m && x1 < c + m) x1 = c - m; } const u = T0 + x0, w = x1 - x0; if (w < 3) continue; // nunca em cima da rua
     if (o.muro) A.muro(u, w, o); else if (o.vazio) A.vazio(u, w, { d: o.d }); else if (o.chapa) chapa(A, u, w, o.cor, o.nome, o.letra, o.fundo); else { const k = A.casa(u, w, o); if (k && o.moderna) k.L(C, '#24272b', -w * 0.3, 0, k.f + 0.1, { sx: w * 0.3, sy: k.H + 1.3, sz: 0.35 }); }
-    if (o.nome === 'BARBEARIA') LOJAS_REAIS.push({ nome: 'BARBEARIA', x: u + w / 2, z: sul ? ZCA + 36 : ZCA - 32.5, ry: sul ? Math.PI : 0, rua: 'Av. Manoel Fidélis Maia', cor: o.fundo, tipo: 'BARBEARIA', fuga: 0 });
+    if (o.nome === 'BARBEARIA' || o.nome === 'ACADEMIA LIVRE') LOJAS_REAIS.push({ nome: o.nome, x: u + w / 2, z: sul ? ZCA + 36 : ZCA - 32.5, ry: sul ? Math.PI : 0, rua: 'Av. Manoel Fidélis Maia', cor: o.fundo, tipo: o.nome, fuga: 0 });
     q.push(o);
   }
 }
