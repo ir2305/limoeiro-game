@@ -86,7 +86,7 @@ export const ESTRADAS = [
   { nome: 'Av. Cel. Francisco Remígio', tipo: 'avenida', w: 7, mao: true, asfalto: true, pts: [[-41.4, 110.5], [36.2, 110.5]] },
   { nome: 'Av. Cel. Francisco Remígio', tipo: 'avenida', w: 19, canteiro: 6, cimento: true, principal: true, pts: [[40.5, 98], [93.5, 92], [440, 92]] },
   { nome: 'Rua Sindulfo Chaves', tipo: 'rua', w: 9, principal: true, pts: [[38.5, 27], [42, 88], [37.5, 104], [34, 122], [31.8, 150], [19.5, 200], [20, 251], [20, 345], [20.5, 405], [17, 481]] },
-  { nome: 'Rua Sindulfo Chaves', tipo: 'rua', w: 9, pts: [[17, 481], [17, 640], [24, 760], [27, 836]] },
+  { nome: 'Rua Sindulfo Chaves', tipo: 'rua', pedra: true, w: 9, pts: [[17, 481], [17, 640], [24, 760], [27, 836]] },
   { nome: 'Rua Cel. José Nunes', tipo: 'rua', w: 8, pts: [[-214, 246], [-178.5, 248], [-113, 250], [-45, 252]] },
   { nome: 'Rua Cel. José Nunes', tipo: 'avenida', w: 15, canteiro: 3, principal: true, pts: [[-45, 251.5], [235, 251.5]] },
   { nome: 'Rua Cap. João Eduardo', tipo: 'rua', w: 8, pts: [[-44.7, 198], [19.5, 200], [104, 202], [159, 204], [235, 206]] },

@@ -282,3 +282,8 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `terreno.js`: `MUNDO.z0` = -2360 (cabe a Boa Fé). `estradas.js`: `pedra: true` força calçamento.
 - `ruasprincipais.js`: ruas novas em `FEITAS` (JC, CS, SA) e `FEITO_DE` (z onde começa o casa por casa; antes disso vale `dadoscomercio.js`). Loja com alfinete nesses trechos TEM de entrar em `LADOS`, senão some. Opções novas: `mat: 'tijolo'`, `grade`, `renda` (cobogó), `losango`, e `nim` em casa de muro.
 - `acertos.js`: cemitério no tamanho real, praça das Populares, igreja de torre roxa, torre de telefone, mais `GRANDES` e `TERRENOS`; `foraDaRua` não deixa galpão entrar na pista.
+
+## Parte 58: as três avenidas da Clóvis até perto da rotatória
+- `ruasprincipais.js`: chaves DB, AB e SB (mesmas ruas de DA, AJ e SC, ao sul da Clóvis); `FEITO_ATE` diz onde acaba o casa por casa. `autos: 1` = loja de carro aberta (`patioDeCarros`); também `triangulos`, `churrasco`, `coqueiros`. Vírgula dupla em `LADOS` abre buraco na lista e o jogo não carrega.
+- `lugares5.js`: `NAS_NOVAS` = carros parados nas lojas, já em medida nova.
+- `saidanova.js`: A Construtora ficou menor (z 1719–1749); antes dela é a loja de carro.

@@ -3,7 +3,7 @@
 // MEDIDA NOVA (metros de verdade): cada linha é [z começo, z fim, cor, andares, extra]. Sem número de casa, sem logo, sem nome de morador.
 import { PECA, local } from './construtor.js';
 import { chao, PLATAFORMAS } from './terreno.js';
-import { addCaixa, bate, livre, livreGirado, reservar } from './colisao.js';
+import { addCaixa, addCaixaGirada, bate, livre, livreGirado, reservar } from './colisao.js';
 import { distRua, ESTRADAS } from './estradas.js';
 import { fachada, lado } from './ruasreais.js';
 import { casaDeMuro } from './quadras.js';
@@ -20,8 +20,9 @@ const loja = (n, f, l, o = {}) => !n ? { lisa: f, ...o } : ({ nome: Array.isArra
 const muro = (cor, o = {}) => ({ muro: 1, cor, ...o }), vazio = (o = {}) => ({ vazio: 1, ...o }), casa = (o) => ({ dentro: 1, ...o });
 const R = { teto: T }, S1 = { sacada: [1] }, SR = { sacada: [1], recuo: true };
 
-export const FEITAS = { DA: 'Av. Dom Aureliano Matos', AJ: 'Rua Cel. Antônio Joaquim', SC: 'Rua Sindulfo Chaves', JC: 'Rua José Crisóstomo Sobrinho', CS: 'Rua Célio Santiago', SA: 'Rua Sousa Andrade' }, DE = 32, ATE = 1112;
-export const FEITO_DE = { 'Rua José Crisóstomo Sobrinho': 745, 'Rua Célio Santiago': 745, 'Rua Sousa Andrade': 745 }; // nessas só o pedaço da Brotolândia é casa por casa; do João Maria para cima vale a lista do comércio
+export const FEITAS = { DA: 'Av. Dom Aureliano Matos', AJ: 'Rua Cel. Antônio Joaquim', SC: 'Rua Sindulfo Chaves', JC: 'Rua José Crisóstomo Sobrinho', CS: 'Rua Célio Santiago', SA: 'Rua Sousa Andrade', DB: 'Av. Dom Aureliano Matos', AB: 'Rua Cel. Antônio Joaquim', SB: 'Rua Sindulfo Chaves' }, DE = 32, ATE = 1112;
+export const FEITO_DE = { 'Rua José Crisóstomo Sobrinho': 745, 'Rua Célio Santiago': 745, 'Rua Sousa Andrade': 745 }; 
+export const FEITO_ATE = { 'Av. Dom Aureliano Matos': 1756, 'Rua Cel. Antônio Joaquim': 1756, 'Rua Sindulfo Chaves': 1606 }; // nessas só o pedaço da Brotolândia é casa por casa; do João Maria para cima vale a lista do comércio
 const LADOS = {
   // ---------------- Dom Aureliano, lado oeste (fotos de julho de 2026)
   'DA O': [
@@ -144,6 +145,55 @@ const LADOS = {
     [1026, 1033.5, '#dcd8cc', 'gj', { teto: T, portao: '#f1f1ee' }], [1034, 1045.5, '#f4f4f1', 'g-G', { platibanda: 0.6, portao: '#f1f1ee' }], [1046, 1066, '', '', casa({ tijolo: true, muro: '#d58c69', casa: '#f4f4f1', laje: true, portao: '#e4e5e4', pav: 1 })], [1067, 1084.5, '', '', vazio({ d: 14 })],
     [1085, 1097.5, '', '', casa({ tijolo: true, muro: '#a9a59a', casa: '#e6c25a', portao: '#8a5a44', pav: 1 })], [1098, 1117, '#8d9296', 'Gp-', { platibanda: 0.8, mofo: 1, nim: 1 }],
   ],
+  // ================ Parte 58: as três avenidas da Clóvis até perto da rotatória (Dom Aureliano: julho de 2026; as outras: março de 2024)
+  // ---------------- Dom Aureliano, lado oeste
+  'DB O': [
+    [1137, 1173, '#eceeec', 'VV-VVV-V', loja('', '#1f9a5a', '#ffffff', { platibanda: 1.7, corPlat: '#4fc9b4', pc: 8, verdeF: 1, d: 22, coqueiros: 4, pe: 3.8 })], [1177, 1202, '#8d9296', '', { autos: 1, ...loja('NOVO VEÍCULOS', '#3a3e44', '#ffffff'), piso: '#8fae7a' }], [1203, 1239, '#c9c3b4', '', muro('#c9c3b4', { verde: 3, portao: 6 })],
+    [1251, 1270, '#a39f95', '', muro('#a39f95', { nim: 1, verde: 3, portao: 15 })], [1270.5, 1282, '#e0a868', 'g-j', { teto: T, telha: '#c4552f' }], [1282.5, 1297, '#d9c0ae', '', muro('#d9c0ae', { verde: 2 })], [1297.5, 1314, '', '', casa({ muro: '#e6e2d8', casa: '#e9dcc0', portao: '#8d949a', pav: 1 })],
+    [1315, 1335, '#6f757c', '', { autos: 1, ...loja('MAYA VEÍCULOS', '#e9e9e6', '#23282e') }], [1349, 1357, '#e6c98a', 'gj', R], [1358, 1375.5, '#e9e6da', '', muro('#e9e6da', { verde: 4 })], [1376, 1387, '#f1f1ee', '-G-', { teto: 'oitao', portao: '#e4e5e4', queda: 1.8 }], [1387.5, 1403, '#b9cdb4', 'jgj', { teto: T, murinho: '#f1f1ee', gradil: '#f1f1ee', pc: 4 }],
+    [1404, 1414, '#d9a8a0', 'gj', { teto: T, nim: 1 }], [1414.5, 1424, '#ec9a3a', 'pG', { platibanda: 0.9, portao: '#4a4038' }], [1424.5, 1456, '#ecdcae', 'j-jj-j-j', { teto: T, telha: '#b5573b', pc: 5, murinho: '#f1f1ee', alto: 1.6 }], [1457, 1469, '', '', vazio({ d: 14 })], [1470, 1480, '#e6d6b8', 'gj', R], [1480.5, 1490, '#d9cbb0', 'gp', { teto: T, nim: 1 }],
+    [1490.5, 1499.5, '#c9c4b6', 'g-/--', { tijolo: 1, platibanda: 0.3, nim: 1 }], [1500, 1519, '#e2d6b4', 'jgpj', { teto: T, murinho: '#f1f1ee', gradil: '#f1f1ee', pc: 4 }], [1520, 1534, '#d9cfb8', '', muro('#d9cfb8', { nim: 1 })], [1535, 1562, '#e9d9b8', '', muro('#e9d9b8', { alt: 1.7, nim: 1, verde: 3, portao: 9 })],
+    [1563, 1583, '#8a6a48', 'V-Vp', loja('', '#6b4a2f', '#ffe3a3', { telheiro: '#eceae4', teto: T, nim: 1, i: '🍖', churrasco: 1 })], [1583.5, 1600, '#d9d4c6', 'gjpj', R], [1618, 1637, '#5fb080', 'jjVj', loja('', '#26282b', '#ffffff', { platibanda: 0.5, estaciona: 1, pc: 6, grade: '#2f3a34' })], [1637.5, 1650, '#5fa06a', 'jpj', { teto: T, varanda: 1 }],
+    [1651, 1677, '#1f2c52', '-GG--VV', loja('', '#17203c', '#ffffff', { platibanda: 1.1, portao: '#e4e5e4' })], [1691, 1702, '#d58c69', '', muro('#d58c69', { mat: 'tijolo' })], [1702.5, 1745, '', '', vazio({ d: 18, mato: 1 })],
+  ],
+  // ---------------- Dom Aureliano, lado leste
+  'DB L': [
+    [1137, 1149, '#d58c69', '', muro('#d58c69', { mat: 'tijolo', verde: 1 })], [1150, 1175, '#e4e4de', '', muro('#e4e4de', { alt: 0.9, nim: 1, grade: 1, verde: 3 })], [1176, 1204, '#d9d2c2', '', muro('#d9d2c2', { verde: 3, portao: 8 })], [1205, 1223, '#e6b8a2', '-j-j/jj-j', { platibanda: 0.6, mofo: 1, portao: '#b9bfc4' }],
+    [1240, 1249, '#b9b5aa', 'g-/jj', { platibanda: 0.5, nim: 1, mofo: 1 }], [1249.5, 1261, '#cfe0c0', 'g-j', { teto: T, telheiro: '#c9c4b6' }], [1262, 1284, '#eceae6', '-----', { pe: 6.5, platibanda: 0.6, d: 18 }], [1285, 1300, '', '', casa({ muro: '#d9cbb0', casa: '#e6e0d2', portao: '#6b4a36', pav: 1, nim: 1 })],
+    [1316, 1335, '#ece6da', 'gggg/bjbj/bjbj/bjbj', { sacada: [1, 2, 3], corGrade: '#8a8f94', platibanda: 1.2, corPlat: '#a5604a', cores: ['#d9d4c6', '#ece6da', '#ece6da', '#ece6da'] }], [1350, 1376, '#ece8dc', '', muro('#ece8dc', { verde: 3, pintinho: 1 })], [1376.5, 1391, '#8a4a30', '', muro('#8a4a30', { alt: 2.6, verde: 3 })], [1391.5, 1403, '#e9dcc4', '---', { pe: 4.8, platibanda: 0.4 }],
+    [1405, 1435, '#c9c6bc', '', muro('#c9c6bc', { alt: 2.6, verde: 6 })], [1436, 1466, '#d9c8ac', '', muro('#d9c8ac', { alt: 1.1, nim: 1, verde: 7 })], [1480, 1504, '#cfc8ba', 'GVVp-', loja('', '#2f6fc0', '#ffffff', { platibanda: 2, quadro: '#e2843a' })], [1504.5, 1508.5, '#e07a4a', 'g', { platibanda: 0.6, portao: '#6f7f96' }], [1509, 1530, '#dcc4b8', '', muro('#dcc4b8', { verde: 1 })],
+    [1531, 1539, '#3f6fb0', 'VG', loja('', '#2a4f8a', '#ffffff')], [1540, 1561, '#e6a8a4', 'pjpjj', { platibanda: 1, faixa: '#c4b8a4', altFaixa: 1.1 }], [1562, 1583, '#e08a78', '', muro('#e08a78', { alt: 1.8, nim: 1, verde: 5 })], [1584, 1599, '#e6dcc6', 'gjp', R],
+    [1614, 1628, '#ecd48a', 'G---', { pe: 4.4, platibanda: 0.5 }], [1629, 1652, '#eeeeec', 'G-VV', loja(['AQUICULTURA', 'AGRICULTURA E RAÇÕES'], '#26304f', '#ffffff', { platibanda: 3.6, corPlat: '#e4e5e6', pe: 4.4, triangulos: 1, hNome: 1.6, d: 20 })], [1653, 1673, '#d58c69', '', muro('#d58c69', { mat: 'tijolo', alt: 3.4 })],
+    [1674, 1687, '#eeeeec', '-G/j-j', loja('', '#26282b', '#ffffff', { platibanda: 1.2, wNome: 3 })], [1687.5, 1709, '#c4d2e0', 'GGGG', { pe: 4.8, platibanda: 2, corPlat: '#a9c0dc', portao: '#d9dcde', d: 18 }], [1710, 1745, '', '', vazio({ d: 16 })],
+  ],
+  // ---------------- Cel. Antônio Joaquim, lado oeste (até a Valderez são as lojas de carro e o posto, feitos em lugares5)
+  'AB O': [
+    [1251, 1290, '', '', vazio({ d: 26, mato: 1 })], [1356, 1375, '#dcd8cc', '', muro('#dcd8cc', { alt: 2, portao: 5 })], [1375.5, 1382.5, '#c4604a', 'gp', R], [1383, 1397, '#ecdfc0', 'jgj', { teto: T, gradil: '#5b4a38', pc: 3, nim: 1 }], [1397.5, 1411, '#ecd0a8', 'g-p/bjb', { teto: T, sacada: [1], portao: '#6b5a40', cores: ['#ecd0a8', '#b98a78'] }],
+    [1411.5, 1418, '#e9e6de', 'gj', { platibanda: 0.8 }], [1418.5, 1430, '#e6d2a8', 'gp-/bj', { teto: T, sacada: [1], recuo: true }], [1430.5, 1443, '#d9cdb4', 'Gp/bjb', { teto: T, sacada: [1] }], [1443.5, 1457, '#f0b83a', 'VV-V', loja('PNEU BRASIL', '#f0b429', '#17181b', { platibanda: 2, estaciona: 1, pc: 4, hNome: 1.4 })], [1457.5, 1471, '#5f9fc4', 'VV-/jj-', loja('MOTO E BICICLETA', '#1d1f22', '#ffffff', { azulejo: true, teto: T, hNome: 1.4 })],
+    [1486, 1521, '#8a8a80', '', vazio({ d: 24, mato: 1, nim: 1 })], [1522, 1548, '', '', vazio({ d: 20 })], [1549, 1578, '#dcd8cc', '', muro('#dcd8cc', { verde: 3 })], [1579, 1601, '#7d838a', 'V-VV/----', loja('KONG GYM', '#3a3f46', '#f0a23a', { platibanda: 1, pc: 4, hNome: 1.8 })],
+    [1614, 1627, '', '', vazio({ d: 14 })], [1628, 1656, '#dcd6c6', 'GGGG/bcbc/bcbc', { sacada: [1, 2], muretaSacada: '#e6e0d0', platibanda: 0.6, portao: '#3a3834', cobogo: 1 }], [1657, 1682, '#d43a34', 'VVVV', loja('', '#c4252c', '#ffffff', { platibanda: 2.4, estaciona: 1, pc: 8, d: 16 })], [1683, 1699, '', '', vazio({ d: 12 })], [1700, 1722, '#eeeeea', 'g-gj', { platibanda: 1, portao: '#f1f1ee', pc: 4, nim: 1 }], [1723, 1746, '#e4e0d4', '', muro('#e4e0d4', { alt: 1.2, verde: 3, outdoor: 3 })],
+  ],
+  // ---------------- Cel. Antônio Joaquim, lado leste
+  'AB L': [
+    [1249, 1262, '#5f8fb8', '', muro('#5f8fb8', { portao: 9 })], [1262.5, 1289, '#a9a79c', '', muro('#a9a79c', { verde: 2 })], [1290, 1340, '', '', vazio({ d: 30, mato: 1 })], [1357, 1380, '#d9d5c9', '', muro('#d9d5c9', { alt: 1.4, verde: 2, outdoor: 1 })], [1381, 1397, '#4a5058', '', muro('#4a5058', { nim: 1, portao: 5 })], [1397.5, 1413, '#4f5862', '-Vp-', loja('', '#7a5038', '#ffffff', { platibanda: 1.6, quadro: '#4f5862', pe: 4 })],
+    [1414, 1428, '#ecdcb8', 'VGV', loja('NOBRE MÓVEIS', '#7a2318', '#ffe3a3', { platibanda: 1.2, nim: 1 })], [1432.5, 1445, '#e6e8ea', 'VpV', loja('TERRA TECNOLOGIA', '#4a2f8a', '#ffffff', { platibanda: 1.2, nim: 1 })], [1445.5, 1460, '#f1efe8', 'gjg', { teto: T, telheiro: '#e6e2d8', nim: 1 }], [1460.5, 1471, '#e8823a', '-g', { platibanda: 1, portao: '#d9d5cb', nim: 1 }],
+    [1486, 1506.5, '#2f7a4a', 'GVVG', loja('TERRA FÉRTIL', '#2f6b3f', '#ffffff', { platibanda: 3, hNome: 2.2, i: '🌾', faixa: '#2a5f3a', altFaixa: 0.6 })], [1507, 1530, '#8fa85a', '-GG-', { pe: 6.4, platibanda: 1, portao: '#2f6b3a', faixa: '#e9ecdf', altFaixa: 0.3, d: 20 }], [1531, 1556, '#e0cba4', '', muro('#e0cba4', { verde: 2 })], [1557, 1577, '#d58c69', '', muro('#d58c69', { mat: 'tijolo', verde: 3 })], [1578, 1600, '#e9b8b0', 'jgpj', { teto: T, murinho: '#d9c4b0', pc: 4 }],
+    [1613, 1624, '#e0cdae', 'gp/jj', { platibanda: 0.6 }], [1624.5, 1631.5, '#ecc470', 'gj', { teto: T, telheiro: '#d9b25f' }], [1632, 1661, '#b9b9b4', '', { autos: 1, ...loja('', '#b5484a', '#ffffff') }], [1662, 1674, '#3f7fb0', 'G-/jj', { platibanda: 0.8 }], [1675, 1689, '#f1efe8', 'gjj', { teto: T, telheiro: '#e6e2d8' }], [1689.5, 1716, '#d9c48a', '', { autos: 1, ...loja('VALE AUTOS', '#3a2338', '#ffffff'), pilar: '#2a3f9a' }],
+  ],
+  // ---------------- Sindulfo Chaves, lado oeste (até a Castro Sobrinho; dali para baixo só existe foto de 2012)
+  'SB O': [
+    [1137, 1143.5, '#c9c4b6', 'gp', { platibanda: 0.6 }], [1144, 1158, '#f3f3f0', 'G-g', { teto: T, portao: '#5b3f2a', faixa: '#cdb8a0', altFaixa: 1.1 }], [1159, 1173, '#a8906c', '', muro('#a8906c', { nim: 1, portao: 5 })], [1174, 1185, '#e9dcc4', 'gg', { teto: T, portao: '#f1f1ee' }], [1185.5, 1197, '#e6d2a4', 'gpg', { teto: T, portao: '#f1f1ee' }], [1197.5, 1208, '#ecdcc0', 'gg', { platibanda: 0.8, portao: '#f1f1ee' }], [1208.5, 1235, '#dccdb8', 'jj-gj-', { teto: T, nim: 1, mofo: 1 }],
+    [1250, 1268, '', '', casa({ muro: '#6fae94', casa: '#d9d09a', portao: '#5f9a84', pav: 1, nim: 1 })], [1268.5, 1284, '', '', casa({ muro: '#d9d6ca', casa: '#d9cf8f', portao: '#4a3426', pav: 1, pedra: 1 })], [1284.5, 1303, '#d9d4c6', 'gjgj', { teto: T, portao: '#e4e5e4' }], [1304, 1327, '#e6e2d6', '', muro('#e6e2d6', { verde: 4, nim: 1 })], [1328, 1353, '#f1f1ee', 'jpjjj', { teto: T, telha: '#b5573b', varanda: 1, murinho: '#eceae2', alto: 1.5, pc: 5 }],
+    [1369, 1387, '#e0d4bc', '', muro('#e0d4bc', { verde: 3, nim: 1 })], [1388, 1399.5, '#e2b15a', 'gjj', { platibanda: 0.6, murinho: '#e2b15a', gradil: '#f1f1ee', pc: 3, nim: 1 }], [1400, 1411, '#ecbcae', 'jg', { teto: T, gradil: '#f1f1ee', pc: 4 }], [1411.5, 1430, '#d58c69', '', muro('#d58c69', { mat: 'tijolo', verde: 2 })], [1431, 1449, '#e9e2d2', 'gjpj', { teto: T, nim: 1 }], [1449.5, 1472, '#e4e4e4', 'jpg-j', { teto: T, telha: '#c4552f', murinho: '#dfe0e2', alto: 1.8, pc: 4 }],
+    [1484, 1496.5, '#e6d6ba', 'gp/bj', { teto: T, sacada: [1] }], [1497, 1505, '#e0506a', 'G-', loja('STILOZA', '#e0506a', '#ffffff', { platibanda: 1.7 })], [1505.5, 1519, '#c9c8c2', '----', { platibanda: 0.6, mofo: 1 }], [1519.5, 1533, '#dedcd4', '', muro('#dedcd4', { portao: 6 })], [1534, 1559, '#e4dfd2', 'gjpgj', { teto: T, nim: 1 }], [1560, 1574, '#7a5a40', 'VpV', loja('', '#3a2a1f', '#ffe3a3', { teto: T, varanda: 1 })], [1574.5, 1600, '#d58c69', '', { autos: 1, ...loja('AUTO TEC PEÇAS E MECÂNICA', '#e9e9e6', '#23282e'), tij: 1 }],
+  ],
+  // ---------------- Sindulfo Chaves, lado leste
+  'SB L': [
+    [1137, 1147.5, '', '', casa({ muro: '#c4583f', casa: '#6fb5c0', portao: '#dfe2e4', pav: 1, laje: true })], [1157, 1166.5, '#dcd6c8', 'VGp', loja('', '#5b3f2a', '#ffffff', { teto: T, telheiro: '#c9c4b6', nim: 1 })], [1167, 1179, '#ecdcc0', 'gjp', R], [1180, 1207, '#e4e0d4', '', muro('#e4e0d4', { alt: 1.1, verde: 8, nim: 1 })], [1208, 1223, '#f1f1ee', 'jgj', { platibanda: 0.8, mofo: 1, nim: 1 }], [1224, 1238, '#e79a92', 'gp/bjb', { platibanda: 0.9, sacada: [1], corGrade: '#f1f1ee' }],
+    [1251, 1261.5, '#e6d6b4', '', muro('#e6d6b4', { portao: 5 })], [1262, 1271.5, '#e8a68c', '', muro('#e8a68c', { alt: 2.2 })], [1272, 1290, '', '', casa({ muro: '#a5a29a', casa: '#eee4d8', portao: '#6f757a', pav: 2 })], [1291, 1322, '', '', vazio({ d: 16, mato: 1 })], [1323, 1332, '#b9bab6', '-g', { platibanda: 1, portao: '#f1f1ee', quadro: '#8f9294' }], [1332.5, 1353, '', '', casa({ muro: '#c9c6bc', casa: '#a5653f', portao: '#4a4d50', pav: 1, laje: true, flor: 1 })],
+    [1371, 1384, '#ecebe5', '', muro('#ecebe5', { nim: 1 })], [1384.5, 1395, '#4fa0a8', 'pjj', { teto: T, nim: 1 }], [1395.5, 1412, '#5fb0b8', '-----', { teto: 'oitao', pc: 5, gradil: '#23408f' }], [1412.5, 1432, '#dcd8cc', '', muro('#dcd8cc', { verde: 3 })], [1433, 1451, '', '', casa({ muro: '#a9c9b0', casa: '#e4e2d4', portao: '#4f7a5f', pav: 1, flor: 1 })], [1452, 1472, '', '', casa({ muro: '#a5744f', casa: '#c4ccd0', portao: '#3a2f26', pav: 1, pedra: 1, nim: 1 })],
+    [1485, 1494, '#dfe2e4', 'gp/bj', { teto: T, sacada: [1], corGrade: '#e9ecec' }], [1494.5, 1504, '#cfcfca', 'Gg/jj', { teto: T, portao: '#eceeed', nim: 1 }], [1504.5, 1532, '#a9a49a', '', muro('#a9a49a', { alt: 3 })], [1533, 1549, '#eceef0', 'GVG', loja('DIRLEI', '#f1f3f5', '#2456a8', { platibanda: 1.8, hNome: 1.6 })], [1550, 1600, '', '', vazio({ d: 20, nim: 1 })],
+  ],
 };
 
 // ---------- peças ----------
@@ -170,7 +220,8 @@ export function criarRuasPrincipais(cena, cons, lojas) {
       const [u0, u1, d] = achou, W = u1 - u0, um = (u0 + u1) / 2, [px, pz] = pt(um, -pc - d / 2), A = lado(cons, cena, r, { ox: pt(0)[0], oz: pt(0)[1], ux: e.dx, uz: e.dz, ry }), P = { x: px, z: pz, ry };
       FEITAS_P.push(k + ' ' + z0);
       const arv = (n) => { for (let i = 0; i < n; i++) { const [a, b] = pt(u0 + (i + 0.5) * W / n, 1.05); if (distRua(a, b) > 0.3 && !bate(a, b, 0.5)) nim(cons, a, b, r, chao(a, b).h); } };
-      if (o.vazio) { A.vazio_(u0, W, { d }); if (o.mato) { const h = chao(px, pz).h; cons.add(C, '#93a058', px, h - 0.3, pz, { sx: W, sy: 0.335, sz: d, ry }); } if (o.mato) for (let i = 0; i < 8; i++) { const [a, b] = pt(u0 + r() * W, -2 - r() * (d - 3)); (i % 3 ? moita : arvoreRedonda)(cons, a, b, r, 0.7); } continue; }
+      if (o.vazio) { if (o.nim) arv(Math.max(1, Math.round(W / 6))); A.vazio_(u0, W, { d }); if (o.mato) { const h = chao(px, pz).h; cons.add(C, '#93a058', px, h - 0.3, pz, { sx: W, sy: 0.335, sz: d, ry }); } if (o.mato) for (let i = 0; i < 8; i++) { const [a, b] = pt(u0 + r() * W, -2 - r() * (d - 3)); (i % 3 ? moita : arvoreRedonda)(cons, a, b, r, 0.7); } continue; }
+      if (o.autos) { patioDeCarros(cons, cena, P, W, d, { ...o, cor }, pt, um); FEITAS_P.push(k); if (o.nome) lojas.push({ nome: o.nome[0], x: px, z: pz, ry, rua: nome, icone: '🚗', cor: o.fundo, tipo: o.nome[0], fuga: 0 }); continue; }
       if (o.dentro) { casaDeMuro(cons, cena, r, P, W, d, o); if (o.nim) arv(Math.max(1, Math.round(W / 7))); continue; }
       if (o.muro) {
         A.muro_(u0, W, { cor, mat: o.mat, grade: o.grade, alt: o.alt || 2.4, verde: o.verde || 0, d, portao: o.portao == null ? null : Math.min(W - 2.2, Math.max(2.2, o.portao)) }); const G = local(cons, ...((q0) => [q0[0], chao(...q0).h, q0[1]])(pt(um, -0.02)), ry), al = o.alt || 2.4;
@@ -190,6 +241,9 @@ export function criarRuasPrincipais(cena, cons, lojas) {
       const { L: Q, H, b, f: ff } = f;
       if (o.lisa) { Q(C, o.lisa, 0, b + 2.95, ff + 0.2, { sx: W - 0.5, sy: 1.15, sz: 0.4 }); Q(C, '#f1f1ee', 0, b + 2.95, ff + 0.405, { sx: W - 0.5, sy: 0.05, sz: 0.02, det: true }); }
       if (o.cobogo) for (const s of [-1, 1]) for (let i = 0; i < 9; i++) for (let j = 0; j < 4; j++) Q(C, '#8f8a7a', s * W * 0.33 + (i - 4) * 0.62, b + 3.5 + j * 0.62, ff + 0.03, { sx: 0.34, sy: 0.34, sz: 0.06, det: true });
+      if (o.triangulos) for (let i = 0; i < Math.floor(W / 1.1); i++) for (let j = 0; j < 3; j++) if ((i * 7 + j * 5) % 4) Q(PECA.duasAguas, '#c4643a', -W / 2 + 0.7 + i * 1.1, H + 0.5 + j * 1.02, ff + 0.03, { sx: 0.85, sy: 0.7, sz: 0.06, det: true });
+      if (o.churrasco) { Q(C, '#9aa0a4', W * 0.2, b, ff + 1.7, { sx: 1.3, sy: 1.5, sz: 0.9, mat: 'metal' }); Q(PECA.cilindro, '#b9bec2', W * 0.2, b + 1.5, ff + 1.7, { sx: 0.2, sy: 2.6, sz: 0.2, mat: 'metal' }); const [a, c] = Q.pos(W * 0.2, ff + 1.7); addCaixa(a - 0.6, c - 0.6, a + 0.6, c + 0.6); }
+      if (o.coqueiros) for (let i = 0; i < o.coqueiros; i++) { const [a, c] = pt(u0 + (i + 0.5) * W / o.coqueiros, -2); coqueiro(cons, a, c, r); }
       if (o.listras) for (let i = 0; i < 6; i++) Q(C, o.listras, -W * 0.22, b + 0.45 + i * 0.4, ff + 0.05, { sx: W * 0.42, sy: 0.12, sz: 0.06 });
       if (o.tijoloAtras) Q(C, '#b5573b', W * 0.15, H, -d * 0.22, { sx: W * 0.6, sy: 2.6, sz: d * 0.5, mat: 'tijolo' });
       if (o.varanda) { Q(C, '#b8643f', 0, b + 2.7, ff + 1.1, { sx: W * 0.9, sy: 0.12, sz: 2.4, rx: 0.16, mat: 'telha' }); for (const s of [-0.42, 0, 0.42]) Q(C, '#efece2', s * W, b, ff + 2, { sx: 0.2, sy: 2.55, sz: 0.2 }); }
@@ -205,6 +259,19 @@ export function criarRuasPrincipais(cena, cons, lojas) {
     }
   }
 }
+
+// loja de carro: galpão de zinco aberto na frente, treliça, colunas, testeira com o nome e vaga pintada no chão
+function patioDeCarros(cons, cena, P, w, d, o, pt, um) {
+  const h = chao(...pt(um, 0)).h, Q = local(cons, P.x, h, P.z, P.ry), f = d / 2, H = 5.4, par = o.cor || '#d9d4c6', mt = { mat: o.tij ? 'tijolo' : 'reboco' }, cx = (lx, lz, a, b) => { const [x, z] = Q.pos(lx, lz); addCaixaGirada(x, z, a, b, P.ry); };
+  Q(C, o.piso || '#b5b0a4', 0, -0.3, 0, { sx: w, sy: 0.4, sz: d }); const n = Math.max(2, Math.round(w / 2.9)); for (let i = 0; i <= n; i++) Q(C, '#f1f1ee', -w / 2 + 0.2 + i * (w - 0.4) / n, 0.105, f - 2.6, { sx: 0.1, sy: 0.01, sz: 4.6 });
+  const cor = par; Q(C, cor, 0, 0, -f + 0.15, { sx: w, sy: H, sz: 0.3, ...mt }); cx(0, -f + 0.15, w, 0.3); for (const s of [-1, 1]) { Q(C, cor, s * (w / 2 - 0.12), 0, -1.6, { sx: 0.24, sy: H, sz: d - 3.2, ...mt }); cx(s * (w / 2 - 0.12), -1.6, 0.24, d - 3.2); }
+  for (let i = 0; i < 4; i++) Q(C, '#e9e6dc', (i - 1.5) * w * 0.22, 3.6, -f + 0.32, { sx: 1.6, sy: 0.7, sz: 0.04 }); // janelas de cobogó no fundo
+  Q(C, '#9ba1a5', 0, H, -0.2, { sx: w + 0.3, sy: 0.12, sz: d + 0.2, mat: 'metal' }); const m = Math.max(1, Math.round(w / 9)); for (let i = 0; i <= m; i++) { const x = -w / 2 + 0.25 + i * (w - 0.5) / m; Q(C, o.pilar || '#dcdad2', x, 0, f - 0.45, { sx: 0.42, sy: H, sz: 0.42 }); cx(x, f - 0.45, 0.42, 0.42); if (o.pilar) for (const y of [1.3, 3]) Q(C, '#eef0f0', x, y, f - 0.45, { sx: 0.45, sy: 0.28, sz: 0.45 }); }
+  for (const y of [H - 0.95, H - 0.1]) Q(C, '#d9dcdd', 0, y, f - 0.45, { sx: w, sy: 0.1, sz: 0.1, mat: 'metal' }); const t = Math.round(w / 1.5); for (let i = 0; i < t; i++) Q(C, '#d9dcdd', -w / 2 + (i + 0.5) * w / t, H - 0.92, f - 0.45, { sx: 0.06, sy: 0.98, sz: 0.06, rz: i % 2 ? 0.75 : -0.75, det: true });
+  const y0 = H + 0.1; Q(C, o.fundo || '#8d9296', 0, y0, f - 0.3, { sx: w + 0.3, sy: 1.7, sz: 0.3, mat: 'metal' }); if (o.nome) { const [x, z] = Q.pos(0, f - 0.12); letreiro(cena, o.nome, x, h + y0 + 0.85, z, P.ry, Math.min(w * 0.7, 11), 1.3, { fundo: o.fundo, cor: o.letra }); }
+  Q(C, '#e6e4dc', w / 2 - 3, 0, -f + 2.6, { sx: 5, sy: 3, sz: 4.4 }); Q(C, '#2b3d4b', w / 2 - 3, 0.9, -f + 4.82, { sx: 3.6, sy: 1.4, sz: 0.05, mat: 'vidro' }); cx(w / 2 - 3, -f + 2.6, 5, 4.4); sombraCasa(P.x, P.z, w, d, P.ry); reservarGirado(P, w, d);
+}
+const reservarGirado = (P, w, d) => { const g = Math.abs(Math.sin(P.ry)) > 0.5; reservar(P.x - (g ? d : w) / 2, P.z - (g ? w : d) / 2, P.x + (g ? d : w) / 2, P.z + (g ? w : d) / 2); };
 
 // torre de telefone laranja e branca que se vê de toda a Sindulfo
 function torre(cons, x, z) { if (!livre(x - 1.3, z - 1.3, x + 1.3, z + 1.3, 0)) return false; const h = chao(x, z).h; for (let i = 0; i < 9; i++) { const t = 1.15 - i * 0.1, c = i % 2 ? '#f1efe9' : '#e0602f'; for (const [a, b] of [[-t, -t], [t, -t], [-t, t], [t, t]]) cons.add(C, c, x + a, h + i * 4, z + b, { sx: 0.13, sy: 4.05, sz: 0.13, mat: 'metal' }); for (const s of [-1, 1]) { cons.add(C, c, x, h + i * 4 + 3.9, z + s * t, { sx: t * 2, sy: 0.09, sz: 0.09, mat: 'metal' }); cons.add(C, c, x + s * t, h + i * 4 + 3.9, z, { sx: 0.09, sy: 0.09, sz: t * 2, mat: 'metal' }); } } for (const [y, a] of [[29, 0.9], [33, -0.9]]) cons.add(PECA.bola, '#f1f1ee', x + a, h + y, z + 0.5, { sx: 0.6, sy: 0.6, sz: 0.4 }); addCaixa(x - 1.3, z - 1.3, x + 1.3, z + 1.3); return true; }
