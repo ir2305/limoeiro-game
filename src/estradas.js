@@ -94,7 +94,7 @@ export const ESTRADAS = [
   { nome: 'Rua Padre Vicente', tipo: 'rua', w: 8, pts: [[-171, 402], [-114, 404], [-45, 404], [20.5, 406], [96.5, 407], [159, 407], [235, 408], [298, 408]] },
   { nome: 'Rua Joaquim Rodrigues dos Santos', tipo: 'rua', w: 8, pts: [[-114, 443], [-44.5, 443], [18.7, 443]] },
   // Parte 57: Brotolândia, Populares e Pitombeira medidas no satélite
-  { nome: 'Rua Joaquim Rodrigues dos Santos', tipo: 'rua', w: 8, pts: novo([[186,976], [271,975], [392,973], [513,980], [661,985], [696,986]]) },
+  { nome: 'Rua Joaquim Rodrigues dos Santos', tipo: 'rua', pedra: true, w: 8, pts: novo([[186,976], [271,975], [392,973], [513,980], [661,985], [696,986]]) },
   { nome: 'Rua Engenheira Gerlêni de Castro', tipo: 'rua', w: 8, pts: novo([[270,1017], [411,1022], [502,1021]]) },
   { nome: 'Rua José Moreira Chaves', tipo: 'rua', w: 7, pts: novo([[1050, 1147], [1084, 1153], [1118, 1154]]) },
   { nome: 'Rua Vieira de Melo', tipo: 'rua', w: 7, pts: novo([[821,645], [840,648], [916,651], [943,653], [1016,655], [1052,654]]) },
@@ -419,7 +419,7 @@ function alturaRua(x, z) {
 }
 
 // Faixa (fita) que acompanha o terreno
-function fita(pts, w, dy, cor, posArr, corArr, uvArr, tracejado = false, rua = null) { // rua: a pintura some dentro dos cruzamentos
+function fita(pts, w, dy, cor, posArr, corArr, uvArr, tracejado = false, rua = null, mergulha = null) { // mergulha(x, z): passa por baixo da outra rua no cruzamento; rua: a pintura some dentro dos cruzamentos
   const amostras = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
@@ -437,7 +437,7 @@ function fita(pts, w, dy, cor, posArr, corArr, uvArr, tracejado = false, rua = n
     const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
     return [-dz / L * w / 2, dx / L * w / 2];
   });
-  const alt = amostras.map((p) => alturaRua(p[0], p[1]) + dy);
+  const alt = amostras.map((p) => alturaRua(p[0], p[1]) + dy - (mergulha && mergulha(p[0], p[1]) ? 0.07 : 0));
   for (let i = 0; i < amostras.length - 1; i++) {
     const a = amostras[i], b = amostras[i + 1];
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
@@ -505,6 +505,10 @@ function texturaParalelepipedo() { // pedras cinza-claras em fileira, juntas de 
 // quanto a rua (ou a calçada) é mais alta que o chão de terra neste ponto
 export function alturaPiso(x, z) { const d = distRua(x, z); return d <= 0 ? 0.07 : d < 2 ? 0.05 : 0; }
 
+// está dentro da pista de outra rua? (só das que passam no filtro)
+function naPistaDe(x, z, e, filtro) { for (const t of trechosPerto(x, z)) { if (t.e === e || (e.nome && t.e.nome === e.nome) || !filtro(t.e)) continue; const u = Math.max(0, Math.min(1, ((x - t.ax) * t.dx + (z - t.az) * t.dz) / t.L2)); if (Math.hypot(x - t.ax - u * t.dx, z - t.az - u * t.dz) < t.w / 2 - 0.2) return true; } return false; }
+const DE_CARRO = (o) => o.tipo !== 'terra' && o.tipo !== 'calcamento', DE_ASFALTO = (o) => DE_CARRO(o) && !dePedra(o);
+
 export function criarEstradas(cena, tex) {
   const nova = () => ({ p: [], c: [], u: [] });
   const pedra = nova(), par = nova();
@@ -515,8 +519,8 @@ export function criarEstradas(cena, tex) {
     else if (e.tipo === 'calcamento') fita(e.pts, e.w, 0.06, '#ffffff', pedra.p, pedra.c, pedra.u);
     else {
       // asfalto novo nos caminhos principais (mais escuro); calçada só nas ruas com casa
-      if (!e.anel) fita(e.pts, e.w + 4, 0.05, '#d9d2c2', calc.p, calc.c, calc.u); // calçada
-      if (dePedra(e)) fita(e.pts, e.w, 0.07, '#ffffff', par.p, par.c, par.u);
+      if (!e.anel) fita(e.pts, e.w + 4, 0.05, '#d9d2c2', calc.p, calc.c, calc.u, false, null, (x, z) => naPistaDe(x, z, e, DE_CARRO)); // calçada
+      if (dePedra(e)) fita(e.pts, e.w, 0.07, '#ffffff', par.p, par.c, par.u, false, null, (x, z) => naPistaDe(x, z, e, DE_ASFALTO));
       else fita(e.pts, e.w, 0.07, e.principal ? '#4f5055' : '#5d5e63', asf.p, asf.c, asf.u);
       if (e.tipo === 'avenida' && !e.anel && !e.canteiro) fita(e.pts, e.mao ? 0.2 : 0.35, 0.09, e.mao ? '#eeeeea' : '#f2c230', faixa.p, faixa.c, faixa.u, true, e);
       if (e.principal && e.tipo === 'avenida') { // faixas brancas da beira nos caminhos principais
