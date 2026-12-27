@@ -271,3 +271,8 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `academia.js`: 8 academias reais, uma sala em (2570, 2400), `criarTreino()`. `boate.js`: fachada, sala em (2620, 2400), música feita na hora, bar, dança, conversa. `danca.js`: poses de dança.
 - Salas aceitam `fundo` e `meia` (tamanho) além das lanchonetes.
 - Faxina (`faxina`, `recolher`, `vendo` em main.js): sobra de acidente some fora da vista (18 s; bicicleta 10 s; muito longe 4 s; último veículo usado 240 s). Carro do trânsito é consertado e volta a rodar; estacionado volta para a vaga; cone volta para o lugar.
+
+## Parte 56: conferência pelo satélite
+- `dadoscomercio.js` agora é MEDIDA NOVA (x, z direto do satélite; não passa mais por `E`). Ruas novas em `estradas.js` com `novo()`, `ini` e `fim`.
+- `acertos.js`: FAFIDAM (lado OESTE da Dom Aureliano), colégio velho com campo (lado leste), `GRANDES` (galpões), `TERRENOS` (vazios). `acertosAntes` reserva cedo; `acertosDepois` entra depois das lojas e encolhe o que não cabe (`NAO_COUBE_A`).
+- `ferramentas/confere.js` = `TOP(lat, lon, m por pixel)` desenha o jogo visto de cima com o norte para cima, no mesmo enquadramento do satélite; `ferramentas/confere.py` = pixel do satélite -> jogo.

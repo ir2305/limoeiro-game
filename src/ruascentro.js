@@ -255,12 +255,7 @@ function predios(cena, cons) {
   { const h = chao(Q.hospital.x, Q.hospital.z + 15).h; cons.add(PECA.caixa, '#c1121f', Q.hospital.x + 17, h + 3.0, Q.hospital.z + 11.2, { sx: 0.6, sy: 1.8, sz: 0.1 }); cons.add(PECA.caixa, '#c1121f', Q.hospital.x + 17, h + 3.6, Q.hospital.z + 11.2, { sx: 1.8, sy: 0.6, sz: 0.1 }); }
   });
   em([-166, -148, 81, 103], () => camaraMunicipal(cons, cena, Q.camara.x, Q.camara.z), [-145, 88]);
-  // FAFIDAM: no lado LESTE da Dom Aureliano (satélite e foto de julho de 2026): casarão branco de telha, frontão no meio e muro branco comprido
-  QUADROS.push({ caixa: [-173, -118, 155, 197], q: [0, 36] });
-  novo(() => { const x = -150.5, z = 212, br = '#f4f4f1', L = predio(cons, cena, { x, z, ry: -Math.PI / 2, w: 58, d: 13, h: 4.6, cor: br, faixa: '#e6e4dc', nome: ['FAFIDAM', 'UECE'] }), h = chao(x, z).h - 0.1;
-    L(PECA.caixa, br, 0, 0, 7.4, { sx: 11, sy: 4.9, sz: 2 }); L(PECA.duasAguas, br, 0, 4.9, 7.4, { sx: 11.4, sy: 2, sz: 2 }); L(PECA.caixa, '#3a4148', 0, 0.1, 8.42, { sx: 2.2, sy: 2.7, sz: 0.06 }); for (const s of [-3.4, 3.4]) L(PECA.caixa, '#3a4148', s, 1.3, 8.42, { sx: 1.5, sy: 1.7, sz: 0.06 });
-    for (const [a, b] of [[167, 209.5], [214.5, 253]]) { cons.add(PECA.caixa, br, -161.1, h, (a + b) / 2, { sx: 0.22, sy: 2.1, sz: b - a, mat: 'reboco' }); addCaixa(-161.25, a, -160.95, b); } cons.add(PECA.caixa, br, -128, h, 166.9, { sx: 66, sy: 2.1, sz: 0.22, mat: 'reboco' }); addCaixa(-161, 166.8, -95, 167); reservar(-161.3, 165, -94, 254);
-    cons.add(PECA.caixa, '#8fa65a', -118, h - 0.2, 216, { sx: 46, sy: 0.34, sz: 62 }); for (const [a, b] of [[-106, 190], [-130, 190], [-106, 240], [-132, 243]]) arvoreRedonda(cons, a, b, r, 0.9); for (let k = 0; k < 9; k++) nim(cons, -162.2, 182 + k * 8, r, h + 0.1); });
+  QUADROS.push({ caixa: [-173, -118, 155, 197], q: [-22, 138] }); // FAFIDAM: ver acertos.js (lado oeste da avenida)
   em([44, 90, 263, 281], () => { predio(cons, cena, { ...Q.teatro, ry: 0, w: 26, d: 16, h: 7.5, cor: '#f3f5f5', faixa: '#6d9fd0', nome: ['TEATRO MUNICIPAL'], telha: false });
   for (const [x, z] of [[47, 266], [50, 279], [88, 268]]) carnauba(cons, x, z, r, chao(x, z).h); });
   em([104, 119, 291, 309], () => predio(cons, cena, { ...Q.delegacia, ry: -Math.PI / 2, w: 18, d: 12, h: 4.4, cor: '#eef0f2', faixa: '#1f2f4a', nome: ['DELEGACIA'], telha: false }));

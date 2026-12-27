@@ -62,7 +62,7 @@ export const ESTRADAS = [
   { nome: 'Rua Cel. Malveira', tipo: 'rua', w: 7, mao: true, pts: [[-112, 116], [-138, 117], [-144, 108], [-145.5, 62], [-145, 33], [-148, -40], [-143, -109], [-142, -136], [-140, -169]] },
   { nome: 'Rua Inácio Mendes', tipo: 'rua', w: 7, pts: [[-165, -341], [-162, -267], [-176, -244], [-184.5, -169], [-185, -106], [-186.5, 40], [-186, 97], [-182, 150], [-178.5, 248], [-174.5, 338], [-171, 402]] },
   { nome: 'Travessa Patrício Roberto', tipo: 'rua', w: 7, pts: [[-184.5, -169], [-94, -172]] },
-  { tipo: 'rua', w: 6, pts: [[-184.5, -169], [-204, -152], [-218, -120], [-227, -108]] }, // desce para a pontezinha da Ilha
+  { tipo: 'rua', w: 6, pts: [[-184.5, -169]], fim: [[-346, -185], [PONTES[3].x + 30, PONTES[3].z - 10], [PONTES[3].x + 10.5, PONTES[3].z]] }, // desce para a pontezinha da Ilha
   { nome: 'Rua Anísio Batista', tipo: 'rua', w: 6.5, pts: [[-142, -132], [-80, -133]] },
   { tipo: 'rua', w: 6.5, pts: [[-185, -106], [-143, -104]] },
   { tipo: 'rua', w: 6, pts: [[-146.5, -69], [-114, -70]] },
@@ -70,13 +70,13 @@ export const ESTRADAS = [
   { nome: 'Rua Prof. Joaquim Menezes', tipo: 'rua', w: 8, pts: [[-75, -280], [-41, -210], [-7.4, -158], [48, -68.6], [88, -9], [92, 27], [93.5, 92]] },
   { nome: 'Rua José Osterne Júnior', tipo: 'avenida', w: 11, pts: [[24.6, -248], [79.5, -186], [115, -103], [141, -14.5], [132.6, 74], [128.5, 92], [111, 150], [96.5, 252], [97.5, 338], [95.5, 482]] },
   { nome: 'Rua José Osterne Júnior', tipo: 'terra', barro: '#c9b48e', w: 8, pts: [[95.5, 482], [95, 640], [90, 760], [84, 840]] }, // da Clóvis para baixo é de barro
-  { nome: 'Av. dos Expedicionários', tipo: 'avenida', w: 11, pts: [[24.6, -248], [5.7, -280], [1, -387], [3, -447], [18, -520], [40, -644], [120, -750]] },
+  { nome: 'Av. dos Expedicionários', tipo: 'avenida', w: 11, pts: [[24.6, -248], [5.7, -280], [1, -387], [3, -447], [3, -470]], fim: [[9,-925], [11,-1012], [22,-1050], [67,-1164], [114,-1272], [161,-1353], [205,-1440], [240,-1519]] },
   { nome: 'Rua Cel. José Estácio', tipo: 'rua', w: 8, pts: [[105, -270.5], [135, -204], [163, -124], [194, -20]] },
   { tipo: 'rua', w: 7, pts: [[91.5, -157.5], [144, -178.5], [158, -205]] }, // lado de baixo da Praça José Jerônimo
-  { tipo: 'rua', w: 8, pts: [[48, -68.6], [119.5, -100], [166, -125], [235.6, -127.6]] },
+  { nome: 'Rua Jaime Leonel Chaves', tipo: 'rua', w: 8, pts: [[48, -68.6], [119.5, -100], [166, -125], [235.6, -127.6]] },
   { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 8, pts: [[38, -16], [88, -9], [145, -14.5], [194, -19.5], [238, -22.5]] },
   { nome: 'Rua Padre Joaquim', tipo: 'rua', w: 7, pts: [[38.5, 27], [92, 27]] },
-  { nome: 'Rua Camilo Brasiliense', tipo: 'rua', w: 8, pts: [[-182, 150], [-112, 152], [-44.5, 151], [31.8, 150], [111, 152], [171.6, 154], [235, 155]] },
+  { nome: 'Rua Camilo Brasiliense', tipo: 'rua', w: 8, ini: [[-283,282],[-246,280],[-204,279]], pts: [[-112, 152], [-44.5, 151], [31.8, 150], [111, 152], [171.6, 154], [235, 155]] },
   { nome: 'Av. Cel. Francisco Remígio', tipo: 'avenida', w: 19, canteiro: 6, cimento: true, principal: true, pts: [[-112, 92], [-39.8, 98]] },
   // a avenida abre em duas e a Igreja de Santo Antônio fica no meio: pista de cima (vai para o oeste) e pista de baixo (vai para o leste)
   { nome: 'Av. Cel. Francisco Remígio', tipo: 'avenida', w: 7, mao: true, asfalto: true, pts: [[42, 85.5], [-38.5, 85.5]] },
@@ -92,6 +92,16 @@ export const ESTRADAS = [
   { nome: 'Rua Joaquim Rodrigues dos Santos', tipo: 'rua', w: 8, pts: [[-114, 443], [-44.5, 443], [18.7, 443]] },
   { nome: 'Rua José Satino', tipo: 'rua', w: 7, pts: [[20, 294], [97, 296]] },
   { nome: 'Av. Cel. Clóvis Alexandrino', tipo: 'avenida', w: 12, principal: true, pts: [[-114, 481], [17, 481], [95, 482], [235, 484], [500, 480]] },
+  // Parte 56: ruas que faltavam no Centro e no João XXIII, medidas no satélite
+  { nome: 'Rua Célio Santiago', tipo: 'rua', w: 8, pts: novo([[280,152], [281,78], [282,4], [281,-28]]) },
+  { nome: 'Rua Cremilde Osterne', tipo: 'rua', w: 7, pts: novo([[280,81], [355,76], [405,76]]) },
+  { nome: 'Travessa Mário Fernandes', tipo: 'rua', w: 6, pts: novo([[230,154], [234,296]]) },
+  { nome: 'Travessa Raimundo Fidélis', tipo: 'rua', w: 6, pts: novo([[104,738], [105,852]]) },
+  { nome: 'Rua André Costa', tipo: 'rua', w: 7, pts: novo([[491,229], [615,232]]) },
+  { nome: 'Rua Francisco da Silva Luz', tipo: 'rua', w: 7, pts: novo([[623,199], [672,203], [786,209], [833,210], [940,212]]) },
+  { nome: 'Rua João Gomes de Moura', tipo: 'rua', w: 7, pts: novo([[833,276], [948,283]]) },
+  { tipo: 'rua', w: 7, pts: novo([[734,265], [828,264]]) },
+  { nome: 'Travessa Maria Honorato', tipo: 'rua', w: 6, pts: novo([[430,530], [444,602], [445,687], [449,751]]) },
   { nome: 'Rua Célio Santiago', tipo: 'rua', w: 8, pts: [[179.6, 92], [171.6, 154], [159, 204], [160, 252], [158, 340], [159, 407], [160, 482]] },
   { nome: 'Rua Nair Holanda Maia', tipo: 'rua', w: 8, pts: [[160, 482], [160, 698]] },
   { nome: 'Rua Cândido Olímpio', tipo: 'terra', barro: '#c9b48e', w: 8, pts: [[160, 698], [160, 952]] },
@@ -105,21 +115,22 @@ export const ESTRADAS = [
   { tipo: 'terra', w: 6, pts: ca([16, -33], [132, -33]) }, // travessa atrás do largo da caixa d'água
 
   // ---------- João XXIII e Monsenhor Otávio (leste do Centro) ----------
-  { tipo: 'rua', w: 8, pts: [[237.5, -40], [558, -40]] },
+  { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 8, pts: [[237.5, -22.5]], fim: [[580,0], [634,-5], [691,-8], [755,-10], [841,-12], [903,-13], [976,-17]] },
   { nome: 'Av. Cel. Francisco Remígio', tipo: 'rua', w: 9, asfalto: true, pts: [[440, 92], [500, 98], [553, 128]] },
   { nome: 'Rua Camilo Brasiliense', tipo: 'rua', w: 8, pts: [[235, 155], [346, 156], [403, 159], [548, 164]] },
   { nome: 'Rua Cap. João Eduardo', tipo: 'rua', w: 8, pts: [[235, 206], [543, 215]] },
   { nome: 'Rua Cel. José Nunes', tipo: 'rua', w: 8, pts: [[235, 251.5], [410, 262], [538, 264]] },
   { nome: 'Rua João Maria de Freitas', tipo: 'rua', w: 8, pts: [[235, 341], [360, 345], [534, 346]] },
-  { nome: 'Rua Joaquim Evaristo Gadelha', tipo: 'rua', w: 8, pts: [[324, -594], [322, -548], [318, -491], [318, -436], [318, -385], [318, -203], [312, -124], [317, -40], [328, 92], [334, 155], [327, 208], [330, 256.4]] }, // para no Campo Florestal
+  { nome: 'Rua Joaquim Evaristo Gadelha', tipo: 'rua', w: 8, pts: [[324, -594], [322, -548], [318, -491], [318, -436], [318, -385], [318, -279]], fim: [[614,-306], [642,-186], [640,-168], [639,-67], [638,3], [631,78], [620,155], [613,307], [598,430], [606,539]] }, // para no Campo Florestal
   { nome: 'Rua Napoleão Nunes Maia', tipo: 'rua', w: 8, principal: true, pts: [[300, 343.1], [303, 408], [326, 482], [328, 520], [314, 588], [306, 640], [311, 698], [318, 762], [322, 838], [300, 934]] },
   { nome: 'Rua Francisco Bandeira', tipo: 'rua', w: 8, pts: [[283, 482], [284, 535], [285, 588], [286, 640]] },
   { nome: 'Rua José Brito', tipo: 'rua', w: 7, pts: [[494, 263], [484, 290], [475, 345], [474, 408], [470, 481], [472, 535]] },
   { nome: 'Rua Dr. Gaspar de Oliveira', tipo: 'avenida', w: 10, pts: [[424, -513], [424, -385], [427, -279], [436, -203], [440, -116], [440, 92], [435, 155], [430, 209], [428, 262], [429, 345], [432, 408], [427, 481], [425, 535], [428, 588], [433, 640], [440, 698], [440, 795]] },
-  { nome: 'Rua Lopes Maranhão', tipo: 'rua', w: 8, pts: [[372, -564], [371, -491], [372, -385], [373, -279], [382, -203], [378, -120], [383, -40], [387, 92], [387, 155], [394, 210], [377, 260], [371, 300], [371, 345]] },
+  { nome: 'Rua Lopes Maranhão', tipo: 'rua', w: 8, pts: [[372, -564], [371, -491], [372, -385], [373, -279]], fim: [[730,-301], [751,-219], [761,-177], [758,-114], [755,-40], [750,21], [749,94], [747,159], [733,233], [730,309], [725,421], [710,552]] },
+  { nome: 'Rua Lopes Maranhão', tipo: 'rua', w: 8, pts: [[377, 260], [371, 300], [371, 345]] },
   { nome: 'Rua Cândido Gadelha', tipo: 'rua', w: 8, pts: [[371, 345], [370, 408], [376, 482], [377, 535], [374, 588], [372, 640], [370, 875]] },
-  { nome: 'Rua Augusto Fidélis', tipo: 'rua', w: 7, pts: [[286, 92], [286, 155]] },
-  { nome: 'Rua Augusto Fidélis', tipo: 'rua', w: 7, pts: [[266, -435], [266, -338], [266, -279], [274, -203], [279, -124]] },
+  { nome: 'Rua Augusto Fidélis', tipo: 'rua', w: 7, pts: [[286, 92], [286, 155]], fim: [[493,344], [493,417], [482,523]] },
+  { nome: 'Rua Augusto Fidélis', tipo: 'rua', w: 7, pts: [[266, -435], [266, -338], [266, -279], [274, -203]], fim: [[509,-170], [512,-79], [514,-4], [516,61], [511,152]] },
   { nome: 'Rua Mixico Nonato', tipo: 'rua', w: 7, pts: [[472, -385], [471, -338], [476, -279], [490, -203], [500, -112], [500, 98], [504, 155], [500, 213], [494, 263], [500, 345], [499, 408]] },
   { nome: 'Rua Luís Vicente Ferreira Lima', tipo: 'rua', w: 8, pts: [[298, 408], [533.5, 408]] },
   // ---------- Brotolândia, Socorro, Pitombeira e Populares (sul da Clóvis Alexandrino) ----------
@@ -149,20 +160,24 @@ export const ESTRADAS = [
   { tipo: 'terra', w: 6, pts: [[-640, 858], [-645, 980], [-560, 1100], [-430, 960]] },
   // ---------- Santa Luzia e Bom Nome (nordeste) ----------
   // forma tirada do OpenStreetMap (© colaboradores do OpenStreetMap), quadra por quadra
-  { tipo: 'rua', w: 8, pts: [[235.6, -127.6], [279, -124], [312, -124], [378, -120], [440, -116], [500, -112], [558, -108]] },
-  { nome: 'Rua Francisco das Chagas Celedônio', tipo: 'rua', w: 8, pts: [[220, -203], [274, -203], [318, -203], [382, -203], [436, -203], [490, -203], [555, -203]] },
+  { nome: 'Rua Jaime Leonel Chaves', tipo: 'rua', w: 8, pts: [[235.6, -127.6]], fim: [[469,-168], [543,-168], [640,-168], [716,-171], [766,-173], [876,-168], [961,-180]] },
+  { nome: 'Rua Francisco das Chagas Celedônio', tipo: 'rua', w: 8, pts: [[220, -203], [274, -203]], fim: [[610,-314], [730,-318], [833,-324], [948,-355]] },
   { nome: 'Rua Manoel Saraiva', tipo: 'rua', w: 8, pts: [[208.5, -281], [266, -279], [427, -279], [476, -279], [548, -279]] },
   { nome: 'Rua Raimundo Felipe Neto', tipo: 'rua', w: 8, pts: [[203, -345], [220, -339], [266, -338], [424, -338], [471, -338], [536, -338]] },
   { nome: 'Rua Raimundo Remígio', tipo: 'rua', w: 8, pts: [[203, -385], [266, -385], [318, -385], [372, -385], [424, -385], [472, -385], [514, -385]] },
-  { nome: 'Rua Manfredo de Oliveira', tipo: 'rua', w: 8, asfalto: true, pts: [[-150, -402], [95, -402], [150, -418], [203, -435], [266, -435], [318, -436], [371, -436], [424, -436]] },
-  { nome: 'Rua Francisco Holanda Oliveira', tipo: 'rua', w: 8, pts: [[-150, -460], [95, -460], [150, -477], [203, -491], [318, -491], [371, -491], [424, -486], [463, -484]] },
-  { tipo: 'rua', w: 8, pts: [[95, -338], [95, -575], [95, -640]] },
+  { nome: 'Rua Manfredo de Oliveira', tipo: 'rua', w: 8, asfalto: true, ini: [[-218,-818], [-124,-817], [-36,-812], [7,-805], [103,-798], [188,-799], [222,-793], [299,-794]], pts: [[203, -435], [266, -435], [318, -436], [371, -436], [424, -436]] },
+  { nome: 'Rua Francisco Holanda Oliveira', tipo: 'rua', w: 8, ini: [[9,-913], [103,-909], [145,-904], [278,-901]], pts: [[203, -491], [318, -491], [371, -491], [424, -486], [463, -484]] },
+  { nome: 'Rua Cônego Mizael Alves', tipo: 'rua', w: 8, pts: novo([[116,-564], [124,-670], [127,-764], [124,-808], [120,-941], [116,-1002], [123,-1045], [136,-1183], [135,-1226]]) },
+  { nome: 'Rua José Hamilton de Oliveira', tipo: 'rua', w: 8, pts: novo([[224,-298], [229,-322], [221,-407], [221,-526], [231,-606], [231,-688], [224,-791], [232,-866], [239,-988], [236,-1043], [237,-1145], [244,-1161]]) },
+  { nome: 'Rua Benjamin de Oliveira', tipo: 'rua', w: 7, pts: novo([[-26,-814], [-25,-980]]) },
+  { nome: 'Rua Raimundo Remígio', tipo: 'rua', w: 8, pts: novo([[126,-671], [142,-668], [283,-670], [325,-667]]) },
   { tipo: 'rua', w: 8, pts: [[203, -345], [203, -625]] },
   // ---------- Luís Alves de Freitas, que o povo chama de Roçado (noroeste, na beira do rio) ----------
-  { nome: 'Rua João Lopes de Assis', tipo: 'rua', w: 8, pts: [[-150, -520], [95, -520]] },
-  { nome: 'Rua Francisco Nunes Guerreiro', tipo: 'rua', w: 8, pts: [[95, -520], [150, -535], [203, -546], [322, -548], [372, -548], [391, -547]] },
-  { tipo: 'rua', w: 8, pts: [[-150, -580], [95, -580]] },
-  { tipo: 'rua', w: 8, pts: [[-150, -402], [-150, -640], [-47, -645]] },
+  { nome: 'Rua Cláudio Benevides', tipo: 'rua', w: 8, pts: novo([[-240,-994], [-199,-996], [-105,-992], [-91,-991]]) },
+  { nome: 'Rua João Lopes de Assis', tipo: 'rua', w: 8, pts: novo([[-228,-1163], [-117,-1165], [-88,-1163], [16,-1162], [67,-1164]]) },
+  { nome: 'Rua Francisco Nunes Guerreiro', tipo: 'rua', w: 8, ini: [[11,-1012], [87,-1018], [218,-1019], [241,-1019], [329,-1022]], pts: [[203, -546], [322, -548], [372, -548], [391, -547]] },
+  { nome: 'Rua César Augusto Cassimiro', tipo: 'rua', w: 8, pts: [[-150, -580]], fim: [[-106,-1098], [-89,-1097]] },
+  { tipo: 'rua', w: 8, ini: [[-218,-818]], pts: [[-150, -470], [-150, -640], [-47, -645]] },
   // ---------- Boa Fé (norte, na saída) ----------
   { nome: 'Rua da Boa Fé', tipo: 'rua', w: 8, pts: [[-45, -700], [82, -700], [230, -705]] },
   { tipo: 'rua', w: 8, pts: [[160, -640], [160, -745]] },
@@ -220,7 +235,7 @@ export const ESTRADAS = [
   // ---------- Sítio Ilha: a Estrada da Várzea (terra) sai da CE-265 logo depois da ponte (lado esquerdo),
   // atravessa a várzea e o riacho (pontezinha) e chega na Ilha, que fica colada no Centro (a pontezinha passa sobre o riacho) ----------
   { nome: 'Estrada da Várzea', tipo: 'terra', w: 7, principal: true,
-    pts: [[-740, 852], [-712, 740], [-640, 610], [-578, 530], [-560, 440], [-545, 365], [-480, 230], [-450, 90], [-420, 0], [-340, -60], [-275, -105], [-249, -108]] },
+    pts: [[-740, 852], [-712, 740], [-640, 610], [-578, 530], [-560, 440], [-545, 365], [-480, 230], [-450, 90], [-420, 0], [-340, -60]], fim: [[-551, -145], [PONTES[3].x - 36, PONTES[3].z - 3], [PONTES[3].x - 10.5, PONTES[3].z]] },
   { tipo: 'terra', w: 6, pts: [[-420, 0], [-520, 30]] },
   { tipo: 'terra', w: 6, pts: [[-340, -60], [-330, 120], [-465, 165]] },
 ];

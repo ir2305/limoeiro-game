@@ -1,6 +1,6 @@
 // Parte 35: Praça do Bom Nome, Policlínica, Fórum, Colégio Diocesano, estádio Bandeirão, CREA e churrascaria da rotatória.
 // Tamanho e lugar tirados do satélite; cor e jeito tirados das fotos de rua (2012, 2024 e 2026).
-import { cenaDe, em, velho } from './esticar.js';
+import { cenaDe, em, novo, QUADROS, velho } from './esticar.js';
 import * as THREE from 'three';
 import { PECA } from './construtor.js';
 import { chao, alturaTerreno, PLATAFORMAS } from './terreno.js';
@@ -27,7 +27,7 @@ function banco(cons, x, z, h, ao = 'x', cor = '#d8d3c6') { const X = ao === 'x';
 // telhado de duas águas entre dois cantos: cumeeira no eixo mais comprido
 export function duas(cons, cor, x0, x1, z0, z1, y, rh, mat = 'telha', eixo = null) { const w = x1 - x0, d = z1 - z0, emX = eixo ? eixo === 'x' : w > d; cons.add(PECA.duasAguas, cor, (x0 + x1) / 2, y, (z0 + z1) / 2, emX ? { sx: d, sy: rh, sz: w, ry: MEIO, mat } : { sx: w, sy: rh, sz: d, mat }); }
 // cobertura de metal em arco (quadra coberta); ao longo de x ou de z
-function arco(cons, cor, x0, x1, z0, z1, y, rh, eixo) {
+export function arco(cons, cor, x0, x1, z0, z1, y, rh, eixo) {
   const n = 9, A = eixo === 'x' ? z1 - z0 : x1 - x0, R = A / 2, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, comp = eixo === 'x' ? x1 - x0 : z1 - z0;
   for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * Math.PI, s = Math.cos(a) * R, q = Math.sin(a) * rh, L = Math.hypot(R * Math.sin(a), rh * Math.cos(a)) * Math.PI / n * 1.03, inc = Math.atan2(rh * Math.cos(a), -R * Math.sin(a)), c2 = i % 2 ? cor : esc(cor, 0.93);
     if (eixo === 'z') cons.add(C, c2, cx + s, y + q - 0.05, cz, { sx: L, sy: 0.12, sz: comp, rz: inc, mat: 'metal' }); else cons.add(C, c2, cx, y + q - 0.05, cz + s, { sx: comp, sy: 0.12, sz: L, rx: -inc, mat: 'metal' }); }
@@ -92,25 +92,27 @@ function forum(cons, cena) {
 
 // ---------- Colégio Diocesano: paredões brancos com fita e janelas azuis, dois pátios no meio e as quadras cobertas ----------
 function diocesano(cons, cena) {
-  const r = rng(1945), x0 = -103.2, x1 = -54.2, z0 = 203.5, z1 = 239.6, [, hh] = niveis(x0, x1, z0, z1), y = hh + 0.1; reservar(x0 - 0.3, z0 - 0.3, x1 + 0.3, z1 + 0.3);
+  const r = rng(1945), x0 = -164, x1 = -61.5, z0 = 405, z1 = 516, [, hh] = niveis(x0, x1, z0, z1), y = hh + 0.1; reservar(x0 - 0.3, z0 - 0.3, x1 + 0.3, z1 + 0.3);
   chapa(cons, '#c9bda3', x0, x1, z0, z1, y); const br = '#f3f1ea', az = '#2456b0', tl = '#b05a38';
   const ala = (a, b, c, d, h) => { bloco(cons, br, a, b, c, d, y, h); bloco(cons, az, a - 0.05, b + 0.05, c - 0.05, d + 0.05, y + h - 0.75, 0.16); parede(a, b, c, d); };
   // quadrado de quatro alas (pátio com árvores) e o segundo pátio menor
-  const X0 = -97, XM = -75.5, X1 = -67.4, Z0 = 218, Z1 = 236.4, T = 5.4, H = 6.8; sombraCasa((X0 + X1) / 2, (Z0 + Z1) / 2, X1 - X0, Z1 - Z0, 0);
+  const X0 = -157, XM = -118, X1 = -103, Z0 = 444, Z1 = 489, T = 8, H = 6.8; // Parte 56: tamanho de verdade (tudo aqui é medida nova)
+  sombraCasa((X0 + X1) / 2, (Z0 + Z1) / 2, X1 - X0, Z1 - Z0, 0);
   ala(X0, X0 + T, Z0, Z1, H); ala(X0 + T, X1, Z0, Z0 + T, H); ala(X0 + T, X1, Z1 - T, Z1, H); ala(XM - T, XM, Z0 + T, Z1 - T, H); ala(X1 - 2.6, X1, Z0 + T, Z1 - T, 3.6);
   duas(cons, tl, X0 - 0.5, X0 + T + 0.3, Z0 - 0.5, Z1 + 0.5, y + H, 1.5); duas(cons, tl, X0 + T, X1 + 0.5, Z0 - 0.5, Z0 + T + 0.3, y + H, 1.4); duas(cons, tl, X0 + T, X1 + 0.5, Z1 - T - 0.3, Z1 + 0.5, y + H, 1.4); duas(cons, tl, XM - T - 0.3, XM + 0.3, Z0 + T, Z1 - T, y + H, 1.35, 'telha', 'z');
   bloco(cons, '#7f9a4c', X0 + T, XM - T, Z0 + T, Z1 - T, y - 0.02, 0.08); arvoreRedonda(cons, X0 + T + 2.8, (Z0 + Z1) / 2, r, 0.7, y); arvoreRedonda(cons, XM - T - 2.4, (Z0 + Z1) / 2 + 0.8, r, 0.62, y);
-  for (let i = 0; i < 4; i++) { const z = Z0 + 2.4 + i * 4.5; for (const h of [1.2, 4.1]) if (!(h < 2 && i === 0)) janela(cons, X0, z, y + h, 1.9, 1.5, 'x', az); } bloco(cons, az, X0 - 0.1, X0, Z0 + 1.4, Z0 + 3.4, y, 2.7); // porta da frente
-  for (let i = 0; i < 8; i++) for (const h of [1.2, 4.1]) { janela(cons, X0 + 2.4 + i * 3.6, Z1, y + h, 1.8, 1.4, 'z', az); if (h > 2) janela(cons, X0 + 2.4 + i * 3.6, Z0, y + h, 1.8, 1.4, 'z', az); }
+  for (let i = 0; i < 9; i++) { const z = Z0 + 2.4 + i * 4.9; for (const h of [1.2, 4.1]) if (!(h < 2 && i === 0)) janela(cons, X0, z, y + h, 1.9, 1.5, 'x', az); } bloco(cons, az, X0 - 0.1, X0, Z0 + 1.4, Z0 + 3.4, y, 2.7); // porta da frente
+  for (let i = 0; i < 14; i++) for (const h of [1.2, 4.1]) { janela(cons, X0 + 2.4 + i * 3.6, Z1, y + h, 1.8, 1.4, 'z', az); if (h > 2) janela(cons, X0 + 2.4 + i * 3.6, Z0, y + h, 1.8, 1.4, 'z', az); }
   bloco(cons, br, X0 - 0.75, X0 + 0.2, Z0 + 4.6, Z0 + 13.8, y + 6.1, 2.1); bloco(cons, az, X0 - 0.8, X0 + 0.25, Z0 + 4.5, Z0 + 13.9, y + 8.2, 0.14); letreiro(cena, ['COLÉGIO', 'DIOCESANO'], X0 - 0.79, y + 7.15, Z0 + 9.2, -MEIO, 8.4, 1.8, { fundo: '#f3f1ea', cor: '#2456b0' }); letreiro(cena, ['80 ANOS'], X0 - 0.08, y + 3.35, Z0 + 14.2, -MEIO, 3, 0.7, { fundo: '#f3f1ea', cor: '#2456b0' });
   // ginásio de telhado de metal em arco e a quadra coberta do fundo
-  { const a = X0, b = X1 - 1, c = z0 + 1.2, d = Z0 - 1.6; bloco(cons, br, a, b, c, d, y, 5); bloco(cons, az, a - 0.05, b + 0.05, c - 0.05, d + 0.05, y, 1.1); arco(cons, '#aeb6bb', a - 0.4, b + 0.4, c - 0.3, d + 0.3, y + 4.9, 2.6, 'x'); for (const s of [a + 0.1, b - 0.1]) for (let i = 0; i < 6; i++) { const q = (i + 0.5) / 6 * 2 - 1, w = (d - c) / 6; bloco(cons, br, s - 0.1, s + 0.1, (c + d) / 2 + q * (d - c) / 2 - w / 2, (c + d) / 2 + q * (d - c) / 2 + w / 2, y + 5, Math.sqrt(1 - q * q) * 2.4); } for (let x = a + 3; x < b - 2; x += 4) bloco(cons, '#8fa0a8', x - 1, x + 1, c - 0.05, c, y + 3.4, 0.9); bloco(cons, az, a - 0.1, a, (c + d) / 2 - 1.6, (c + d) / 2 + 1.6, y, 3); parede(a, b, c, d); sombraCasa((a + b) / 2, (c + d) / 2, b - a, d - c, 0); }
-  { const a = X1 + 1, b = x1 - 1.2, c = z0 + 7, d = z1 - 3; bloco(cons, '#4f8f78', a + 0.8, b - 0.8, c + 0.8, d - 0.8, y - 0.02, 0.05); for (const z of [c + 3, d - 3]) bloco(cons, '#f1f1ec', a + 1.4, b - 1.4, z - 0.05, z + 0.05, y, 0.04); bloco(cons, '#f1f1ec', a + 1.4, b - 1.4, (c + d) / 2 - 0.05, (c + d) / 2 + 0.05, y, 0.04);
+  { const a = X0, b = X1 - 1, c = 409, d = 433; bloco(cons, br, a, b, c, d, y, 5); bloco(cons, az, a - 0.05, b + 0.05, c - 0.05, d + 0.05, y, 1.1); arco(cons, '#aeb6bb', a - 0.4, b + 0.4, c - 0.3, d + 0.3, y + 4.9, 2.6, 'x'); for (const s of [a + 0.1, b - 0.1]) for (let i = 0; i < 6; i++) { const q = (i + 0.5) / 6 * 2 - 1, w = (d - c) / 6; bloco(cons, br, s - 0.1, s + 0.1, (c + d) / 2 + q * (d - c) / 2 - w / 2, (c + d) / 2 + q * (d - c) / 2 + w / 2, y + 5, Math.sqrt(1 - q * q) * 2.4); } for (let x = a + 3; x < b - 2; x += 4) bloco(cons, '#8fa0a8', x - 1, x + 1, c - 0.05, c, y + 3.4, 0.9); bloco(cons, az, a - 0.1, a, (c + d) / 2 - 1.6, (c + d) / 2 + 1.6, y, 3); parede(a, b, c, d); sombraCasa((a + b) / 2, (c + d) / 2, b - a, d - c, 0); }
+  { const a = X1 + 1, b = x1 - 1.2, c = 430, d = 486; bloco(cons, '#4f8f78', a + 0.8, b - 0.8, c + 0.8, d - 0.8, y - 0.02, 0.05); for (const z of [c + 3, d - 3]) bloco(cons, '#f1f1ec', a + 1.4, b - 1.4, z - 0.05, z + 0.05, y, 0.04); bloco(cons, '#f1f1ec', a + 1.4, b - 1.4, (c + d) / 2 - 0.05, (c + d) / 2 + 0.05, y, 0.04);
     for (let z = c + 0.5; z <= d; z += (d - c - 1) / 5) for (const s of [a + 0.3, b - 0.3]) { bloco(cons, '#d5dade', s - 0.12, s + 0.12, z - 0.12, z + 0.12, y, 5.2, { mat: 'metal' }); addCaixa(s - 0.15, z - 0.15, s + 0.15, z + 0.15); } arco(cons, '#c6cbc8', a, b, c, d, y + 5.2, 2.1, 'z'); sombraCasa((a + b) / 2, (c + d) / 2, b - a, d - c, 0); for (const z of [c + 1, d - 1]) { for (const q of [-1.5, 1.5]) cons.add(PECA.cilindroFino, '#f4f4f0', (a + b) / 2 + q, y, z, { sx: 0.06, sy: 2, sz: 0.06 }); bloco(cons, '#f4f4f0', (a + b) / 2 - 1.55, (a + b) / 2 + 1.55, z - 0.05, z + 0.05, y + 1.95, 0.1); } }
   // murinho creme de capa azul com nins, portão na frente
   const muro = (a, b, c, d, h = 1.25) => { bloco(cons, '#ece6d6', a, b, c, d, y - 0.4, h + 0.4); bloco(cons, az, a - 0.05, b + 0.05, c - 0.05, d + 0.05, y + h, 0.14); parede(a, b, c, d); };
   muro(x0, x0 + 0.22, z0, Z0 - 0.6); muro(x0, x0 + 0.22, Z0 + 4.4, z1); for (const z of [Z0 - 0.5, Z0 + 4.3]) bloco(cons, br, x0 - 0.1, x0 + 0.35, z - 0.2, z + 0.2, y, 2.1); muro(x0, x1, z1 - 0.22, z1, 1.6); muro(x0, x1, z0, z0 + 0.22, 1.9); muro(x1 - 0.22, x1, z0, z1, 2.2);
-  for (const z of [z0 + 4, z0 + 10, Z0 + 7, Z0 + 12.4, Z0 + 18]) nim(cons, x0 + 3, z, r, y); for (let x = X0 + 3; x < X1; x += 6.4) moita(cons, x, z1 - 1.4, r); posteAlto(cons, x0 + 1.6, Z0 + 5.6, y, 6);
+  for (let z = z0 + 4; z < z1 - 3; z += 8) if (Math.abs(z - Z0 - 2) > 4) nim(cons, x0 + 3, z, r, y); for (const z of [496, 506]) for (let x = X0; x < x1 - 4; x += 7.5) arvoreRedonda(cons, x, z, r, 0.62, y); // as duas fileiras de árvore do pátio de baixo
+  for (let x = X0 + 3; x < X1; x += 6.4) moita(cons, x, z1 - 1.4, r); posteAlto(cons, x0 + 1.6, Z0 + 5.6, y, 6);
 }
 
 // ---------- Bandeirão: campo gramado, arquibancada azul e branca com cobertura, muro e os refletores ----------
@@ -208,4 +210,4 @@ function postoImperio(cons, cena) {
   bloco(cons, br, 27, 28.3, 114.5, 114.7, y + 0.1, 2.5); bloco(cons, vd, 26.98, 28.32, 114.48, 114.72, y + 0.1, 0.55); letreiro(cena, ['GASOLINA 6,49', 'ETANOL 5,15', 'DIESEL 6,19'], 27.65, y + 1.6, 114.46, Math.PI, 1.2, 1.5, { fundo: '#23272b', cor: '#ffffff' }); void r;
 }
 
-export function criarLugares3(cena, cons) { velho(() => { const c = cenaDe(cena); em([-34, 1, 116, 145], () => bancoDoBrasil(cons, c), [-44.5, 110.5]); em([0.9, 30, 113, 139], () => postoImperio(cons, c), [35.8, 111]); em([478, 520, -380, -344], () => bomNome(cons, c)); em([308, 363, 351, 403], () => policlinica(cons, c)); em([375, 403, 351, 393], () => forum(cons, c)); em([-104, -53, 203, 241], () => diocesano(cons, c), null, [-52.5, -42]); em([447, 495, 541, 633], () => bandeirao(cons, c)); em([-142, -124, 807, 832], () => crea(cons, c), null, { q: [-119, 1088.5] }); em([-221, -197, 863, 877], () => churrascaria(cons, c), null, { q: [-168, 1093] }); }); }
+export function criarLugares3(cena, cons) { velho(() => { const c = cenaDe(cena); em([-34, 1, 116, 145], () => bancoDoBrasil(cons, c), [-44.5, 110.5]); em([0.9, 30, 113, 139], () => postoImperio(cons, c), [35.8, 111]); em([478, 520, -380, -344], () => bomNome(cons, c)); em([308, 363, 351, 403], () => policlinica(cons, c)); em([375, 403, 351, 393], () => forum(cons, c)); novo(() => diocesano(cons, c.isScene ? c : cena)); QUADROS.push({ caixa: [-104, -53, 203, 241], q: [-34, 238] }); em([447, 495, 541, 633], () => bandeirao(cons, c)); em([-142, -124, 807, 832], () => crea(cons, c), null, { q: [-119, 1088.5] }); em([-221, -197, 863, 877], () => churrascaria(cons, c), null, { q: [-168, 1093] }); }); }

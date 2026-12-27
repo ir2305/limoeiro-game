@@ -155,7 +155,7 @@ export function arvoreRedonda(cons, x, z, r, s = 1, h0) { if (F.on && !F.q) retu
   sombraRedonda(x, z, raio * 1.1);
 }
 // Nim podado redondo na calçada: tronco escuro que abre em dois e copa cheia, baixa e larga
-export function nim(cons, x, z, r, h) { if (F.on && !F.q) return solto(x, z, () => nim(cons, x, z, r, h));
+export function nim(cons, x, z, r, h) { if (F.on && !F.q) return solto(x, z, () => nim(cons, x, z, r, h)); if (h === undefined) h = chao(x, z).h; // sem altura, a árvore sumia
   const t = 2 + r() * 0.6, q = 1.55 + r() * 0.75, g = r() * 6.28, cor = ['#7fa84a', '#8db552', '#74a046', '#9cc05c'][Math.floor(r() * 4)];
   cons.add(PECA.cilindroFino, '#4d3a2b', x, h, z, { sx: 0.15, sy: t + 0.4, sz: 0.15, rz: (r() - 0.5) * 0.16 });
   for (const s of [-1, 1]) cons.add(PECA.cilindroFino, '#4d3a2b', x, h + t * 0.72, z, { sx: 0.08, sy: q, sz: 0.08, rx: Math.cos(g) * 0.7 * s, rz: Math.sin(g) * 0.7 * s, det: true });

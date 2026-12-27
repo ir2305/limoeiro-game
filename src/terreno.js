@@ -45,11 +45,11 @@ export function distLinha(x, z, pts) { return distSegs(x, z, pts._segs || (pts._
 // vem do oeste correndo ao lado (norte) da Cidade Alta; no fim dela se divide: o braço desce para o sul
 // (é ele que a CE-265 cruza na ponte) e o rio segue para o leste e depois sobe para o norte, colado no Centro e no Roçado.
 export const BANABUIU = linha([[-2650, 560], [-2100, 610], [-1800, 635], [-1580, 645], [-1380, 662], [-1180, 685], [-1040, 690], [-900, 560], [-790, 390], [-690, 220], [-590, 50], [-470, -90],
-  [-330, -138], [-262, -156], [-238, -205], [-229, -330], [-226, -520], [-226, -750], [-240, -1150]], 1);
+  [-440, -100]], 1).concat([[-562,-140], [-478,-185], [-473,-243], [-487,-328], [-461,-453], [-452,-595], [-485,-711], [-499,-849], [-512,-1001], [-499,-1223]], linha([[-260, -800], [-250, -1150]], 1)); // Parte 56: ao lado da cidade o rio passa 120 m mais para o oeste (satélite)
 export const BRACO = linha([[-1040, 690], [-960, 742], [-905, 800], [-892, 840], [-905, 880], [-926, 925], [-935, 995], [-915, 1085],
   [-920, 1185], [-950, 1355], [-980, 1700]], 1);
 // riacho da Ilha: sai do rio ao lado do Centro, passa no fundo da FAFIDAM e volta para o rio lá no oeste (a baixada verde do mapa)
-export const RIACHO = linha([[-240, -150], [-238, -60], [-244, 60], [-254, 180], [-278, 290], [-335, 375], [-440, 425], [-560, 440], [-680, 425], [-790, 390]], 1);
+export const RIACHO = [[-460,-207], [-438,-141], [-420,-97], [-398,24], [-398,64], [-454,241], [-510,400], [-513,546], [-476,686]].concat(linha([[-345, 385], [-440, 425], [-560, 440], [-680, 425], [-790, 390]], 1));
 export const VARZEA = RIACHO; // (nome antigo)
 
 // ---------- Rio Jaguaribe (bem a leste, descendo de nordeste para sudoeste; a água corre para o norte) ----------
@@ -92,7 +92,7 @@ export const PONTES = [
   { nome: 'PONTE DO RIO JAGUARIBE', x: PONTE.x, z: PONTE.z, comp: 110, larg: 15, arco: 1.3, dir: [1, 0] },
   { nome: 'PONTE DO RIO BANABUIÚ', x: Ex(-905, 880), z: Ez(880, -905), comp: 98, larg: 15, arco: 1.4, dir: dirDe(E(-960, 902), E(-850, 858)) },
   { nome: null, x: Ex(-560, 440), z: Ez(440, -560), comp: 24, larg: 7.6, arco: 0.7, dir: dirDe(E(-568, 480), E(-552, 400)) },
-  { nome: null, x: Ex(-238.5, -108), z: Ez(-108, -238.5), comp: 22, larg: 4.2, arco: 0.7, dir: [1, 0], semGuarda: true }, // pontezinha da Ilha
+  { nome: null, x: -436.9, z: -135.1, comp: 22, larg: 4.2, arco: 0.7, dir: [1, 0], semGuarda: true }, // pontezinha da Ilha
 ];
 for (const p of PONTES) p.ang = Math.atan2(p.dir[0], p.dir[1]);
 // altura do piso da ponte: começa e termina na altura do chão (sem degrau) e faz um arco por cima da água
@@ -160,7 +160,7 @@ export function alturaTerreno(x, z) {
 // Onde o jogador pisa (inclui pontes e barragem). ok=false: água funda ou longe demais
 // pisos elevados feitos à mão (adro da Matriz, degraus): retângulos com altura absoluta
 // Campo Florestal: a quadra de mata fechada entre a Cel. José Nunes e a João Maria de Freitas (px = a entrada)
-export const MATO = { x0: Ex(235, 300) + 7.4, x1: Ex(371, 300) - 7.8, px: Ex(298, 300) };
+export const MATO = { x0: 459, x1: Ex(371, 300) - 7.8, px: Ex(298, 300) };
 const retaMato = (x, a, b, c, d, o) => { const [p, q] = E(a, b), [r, s] = E(c, d); return q + (s - q) * (x - p) / (r - p) + o; };
 export const matoN = (x) => retaMato(x, 235, 251.5, 410, 262, 6.7), matoS = (x) => retaMato(x, 235, 341, 360, 345, -6.4);
 export const PLATAFORMAS = guardaNovo([], (p) => { const [a, b] = quanto((p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2); return { ...p, x0: p.x0 + a, x1: p.x1 + a, z0: p.z0 + b, z1: p.z1 + b, ...(p.poli ? { poli: p.poli.map(([x, z]) => [x + a, z + b]) } : {}) }; }); // (com 'poli' = lista de pontos, o piso tem a forma dela)

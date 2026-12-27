@@ -47,7 +47,7 @@ PLATAFORMAS.push({ x0: PRACA.x0, x1: PRACA.x1, z0: PRACA.z0, z1: PRACA.z1, y: H_
 export const MERCADO = { x: -96.5, z: -111.5 };
 export const COLUNA = { x: -92, z: -83 };
 export const PRACA_COLUNA = { x0: -106, x1: -74, z0: -94.5, z1: -71 };
-export const CORREDOR = [[-137, -88], [-114, -64], [-93, -44]]; // o corredorzinho a pé entre a Coluna da Hora e a Matriz
+export const CORREDOR = [[-160,-114],[-140,-97],[-121,-75],[-103,-51]]; // o corredorzinho a pé entre a Coluna da Hora e a Matriz
 
 
 // arco: janela ou porta com a parte de cima redonda (na parede da frente, olhando para +lz)
@@ -366,12 +366,7 @@ function relogio(cena) {
 }
 
 // corredorzinho a pé entre a Praça da Matriz e a da Coluna da Hora (as lojas em volta vêm das ruas)
-function corredor(cons) {
-  { // o miolo do quarteirão é cimentado (fundo das lojas), não terra solta
-    const P = [[-160, -70], [-101, -70], [-92.6, -41], [-89.6, -28], [-83.5, -6], [-160, -6]], h = chao(-120, -40).h;
-    cons.addPronta(new THREE.ExtrudeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: 0.2, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, h - 0.13, 0), '#c2b9a6', -120, -40);
-    PLATAFORMAS.push({ x0: -160, x1: -83.5, z0: -70, z1: -6, y: h + 0.07, poli: P });
-  }
+export function corredor(cons) { // (Parte 56: quem desenha a travessa agora é lugares.js)
   for (let i = 0; i < CORREDOR.length - 1; i++) {
     const [ax, az] = CORREDOR[i], [bx, bz] = CORREDOR[i + 1], L = Math.hypot(bx - ax, bz - az), ry = Math.atan2(bx - ax, bz - az), mx = (ax + bx) / 2, mz = (az + bz) / 2, h = chao(mx, mz).h;
     for (let k = 0; k <= L; k += 1.2) { const x = ax + (bx - ax) * k / L, z = az + (bz - az) * k / L; reservar(x - 2, z - 2, x + 2, z + 2); }
@@ -385,6 +380,5 @@ function corredor(cons) {
 export function criarCentro(cena, cons) {
   const r = rng(2024);
   novo(() => { catedral(cons, cena); praca(cons, r); }); // (medida nova, direto do satélite)
-  novo(() => corredor(cons));
   return em([-107, -73, -127, -70], () => { pracaColuna(cons, r); mercado(cons, cena); coluna(cons); reservar(MERCADO.x - 11, MERCADO.z - 16, MERCADO.x + 11, MERCADO.z + 16); return relogio(cena); }, [-115.4, -95]);
 }

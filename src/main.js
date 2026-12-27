@@ -36,6 +36,7 @@ import { criarRuasPrincipais, NAO_COUBE_P } from './ruasprincipais.js';
 import { criarPizzarias } from './pizzarias.js';
 import { criarBarbearias } from './barbearia.js';
 import { criarVisual } from './cabelo.js';
+import { acertosAntes, acertosDepois } from './acertos.js';
 import { criarAcademias } from './academia.js';
 import { criarBoateFora, criarBoateDentro } from './boate.js';
 import { aguenta, corpo, criarMusculo, guardarCorpo } from './corpo.js';
@@ -190,7 +191,7 @@ async function iniciar(salvo) {
 
   status('Erguendo a Catedral e a Praça da Matriz...'); await pausa();
   const atualizarRelogio = velho(() => criarCentro(cenaDe(cena), cons));
-  criarMarcos(cena, cons);
+  criarMarcos(cena, cons); acertosAntes(cena, cons);
   criarLugares2(cena, cons); criarLugares3(cena, cons); criarLugares4(cena, cons); criarLugares5(cena, cons); criarEvaristo(cena, cons);
   criarLugares(cena, cons);
   prepararPista(); criarSaida(cena, cons); criarSaidaNova(cena, cons); criarPista(cena, cons);
@@ -201,7 +202,7 @@ async function iniciar(salvo) {
   mudarLugares();
   criarRuasPrincipais(cena, cons, LOJAS_REAIS);
   criarComercio(cena, cons); criarBarbearias(cena, cons); criarAcademias(cena, cons); criarBoateDentro(cena, cons);
-  criarQuadras(cena, cons);
+  acertosDepois(cons); criarQuadras(cena, cons);
   criarRelevo(cons);
   const atualizarRio = criarRio(cena, cons, tex);
 

@@ -91,6 +91,7 @@ function chacara(cons, r, p, w, d) {
 
 const dentro = (x, z, P) => { let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, e] = P[j]; if (b > z !== e > z && x < (c - a) * (z - b) / (e - b) + a) d = !d; } return d; };
 // terreno vazio: mato por dentro e, quando tem, muro velho em volta
+export const terrenoVazio = (...a) => terreno(...a);
 function terreno(cons, r, [muro, quanto, planta, P, vazio]) {
   const cx = P.reduce((s, p) => s + p[0], 0) / P.length, cz = P.reduce((s, p) => s + p[1], 0) / P.length;
   const Q = P.map(([x, z]) => { for (let k = 0; k < 40 && distRua(x, z) < 2.4; k++) { x += (cx - x) * 0.04; z += (cz - z) * 0.04; } return [x, z]; });
