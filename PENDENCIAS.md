@@ -249,3 +249,5 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 - Parte 61 feita (Cônego Bessa até a Matriz, Cel. Malveira inteira, praça da Câmara). Falta: 1 casinha da Malveira (z 11) não coube; faixas de pedestre pintadas na pedra da Cônego (na foto não aparecem); lado norte da curva da Cônego perto da Joaquim Menezes; Av. dos Expedicionários.
 
 - Parte 62 feita (moto; Expedicionários da Padre Custódio até a João Lopes). Falta: Expedicionários da João Lopes até o fim (z -1183 a -2360); trecho perto de z -830 só tem foto de 2012; uma lojinha (z -1051) não coube; ouvir do Isaac se a moto ficou boa.
+
+- Parte 63 feita (Expedicionários inteira). Falta: um lote na esquina do Acesso da Boa Fé (z -1490) não coube; ruas de dentro da Boa Fé casa por casa; ouvir do Isaac sobre a moto.

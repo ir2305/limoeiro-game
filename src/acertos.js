@@ -7,7 +7,7 @@ import { distRua } from './estradas.js';
 import { addCaixa, addCaixaGirada, livre, livreGirado, reservar } from './colisao.js';
 import { arco, bloco, chapa, duas, janela, parede } from './lugares3.js';
 import { letreiro } from './placas.js';
-import { nim, arvoreRedonda, coqueiro } from './plantas.js';
+import { nim, arvoreRedonda, carnauba, coqueiro } from './plantas.js';
 import { sombraCasa } from './sombras.js';
 import { registrarLampada } from './luzes.js';
 import { esc } from './casasreais.js';
@@ -52,6 +52,8 @@ function quadraNormal(cons) {
 
 // ---------- galpões e prédios grandes: [x, z, largura, fundo, giro, altura, parede, telhado, tipo] ----------
 const GRANDES = [
+  [675, -2271, 50, 15, 0, 7, '#9aa1a9', '#7d868d', 'solar'], [778, -2206, 20, 20, 0.3, 6, '#dcd8cc', '#b4babd', 'zinco'], // Parte 63: galpão cinza da Manuel Luiz e o sítio do outro lado
+ 
   [32, -480, 28, 16, 0, 4.4, '#e9efe2', '#b5613f', 'telha'], [36, -512, 12, 34, 0, 4.4, '#e9efe2', '#b5613f', 'telha'], [56, -510, 10, 34, 0, 4.4, '#e9efe2', '#b5613f', 'telha'], [79, -541, 36, 26, 0, 7, '#dfe2dc', '#b9b5a8', 'zinco'], // Parte 62: escola Lauro Rebouças e o ginásio
  
   [-43, -141, 62, 19, 0.445, 6, '#d5d7d4', '#a4abb0', 'zinco'], // fundo da farmácia grande da Cônego Bessa
@@ -79,6 +81,10 @@ function grande(cons, q) {
 
 // ---------- terrenos vazios de verdade: [muro, quanto de mato, planta, polígono] ----------
 const TERRENOS = [
+  // Parte 63: a Expedicionários é quase roça da João Lopes para frente: campos dos dois lados, sem casa
+  [null, 0.3, 'mato', [[124, -1240], [143, -1293], [164, -1312], [256, -1310], [262, -1255], [215, -1205], [150, -1222]]], [null, 0.6, 'mata', [[188, -1345], [208, -1393], [246, -1398], [252, -1338]]], [null, 0.45, 'mata', [[82, -1345], [128, -1348], [152, -1392], [96, -1398]]], [null, 0.35, 'mato', [[274, -1505], [286, -1545], [312, -1585], [350, -1580], [350, -1500]]],
+  ['#d9c8a4', 0.05, 'mato', [[470, -1984], [598, -2020], [582, -1974], [520, -1974]]], [null, 0.3, 'mato', [[612, -1925], [604, -1955], [628, -1990], [690, -1990], [690, -1910]]],
+  [null, 0.2, 'mato', [[560, -2060], [628, -2046], [676, -2140], [676, -2166], [562, -2150]]], [null, 0.2, 'mato', [[690, -2092], [708, -2140], [728, -2182], [820, -2170], [790, -2092]]], [null, 0.2, 'mato', [[744, -2240], [764, -2292], [840, -2296], [840, -2230]]], ['#d9c49a', 0.04, 'mato', [[768, -2300], [784, -2356], [842, -2356], [842, -2300]]],
   ['#c9b48e', 0.12, 'mata', [[-264, -799], [-206, -800], [-196, -750], [-256, -740]]], // Parte 59: terreno da escola na Manfredo
   ['#cfc7b6', 0.3, 'jurema', [[-2, -26], [62, -57], [84, -7], [18, -7]]], // atrás da igreja, do lado da Joaquim Menezes
   [null, 0.4, 'mato', [[112, 748], [164, 748], [166, 811], [112, 811]]], [null, 0.45, 'jurema', [[188, 767], [247, 767], [247, 826], [187, 826]]], ['#c9c2b4', 0.35, 'mato', [[295, 776], [388, 776], [392, 836], [295, 844]]], [null, 0.6, 'mata', [[192, 657], [226, 660], [225, 699], [192, 699]]],
@@ -189,6 +195,13 @@ function pontoDeTaxi(cons, cena) {
   for (const s of [6, 14, 22, 30, 38, 46]) { const [x, z] = ponto(s, 14.2); if (livre(x - 0.6, z - 0.6, x + 0.6, z + 0.6, 0)) nim(cons, x, z, r); }
   const [px, pz, pr] = ponto(21, 6.6), y = chao(px, pz).h; cons.add(PECA.cilindroFino, '#eceae4', px, y, pz, { sx: 0.1, sy: 2.6, sz: 0.1 }); letreiro(cena, ['PONTO', 'DE TÁXI'], px, y + 2.3, pz + 0.08, pr, 1, 0.75, { fundo: '#f4f4f1', cor: '#1d3a7a' });
 }
+// carnaubal: moita baixa e carnaúba alta espalhada nos campos da saída da Boa Fé (como nas fotos)
+function carnaubais(cons) {
+  const r = rng(6300); for (const [n, P] of [[34, [[566, -2062], [626, -2050], [672, -2138], [672, -2162], [566, -2148]]], [30, [[694, -2096], [712, -2140], [730, -2178], [812, -2168], [786, -2096]]], [18, [[748, -2242], [766, -2288], [834, -2292], [834, -2234]]], [8, [[546, -1826], [562, -1850], [590, -1850], [592, -1818]]], [7, [[616, -1930], [610, -1955], [630, -1986], [684, -1986], [684, -1915]]], [6, [[130, -1246], [145, -1290], [250, -1306], [252, -1258]]]]) {
+    const xs = P.map((p) => p[0]), zs = P.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs); let k = 0;
+    for (let t = 0; t < n * 6 && k < n; t++) { const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0); let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, e] = P[j]; if (b > z !== e > z && x < (c - a) * (z - b) / (e - b) + a) d = !d; } if (d && distRua(x, z) > 3 && livreGirado(x, z, 0.6, 0.6, 0, 0)) { carnauba(cons, x, z, r); k++; } }
+  }
+}
 // barracas de madeira verde da feira, com lona, na beira da Malveira
 function barracas(cons) {
   const r = rng(6102); for (const [x, z] of [[-208.6, -132.7], [-208.5, -135.9], [-208.5, -139.1], [-208.3, -152.5], [-208.2, -155.7], [-208.1, -160], [-206.6, -175.5]]) {
@@ -197,4 +210,4 @@ function barracas(cons) {
   }
 }
 export function acertosAntes(cena, cons) { pracaCamara(cons, cena); pontoDeTaxi(cons, cena); pracaFreitas(cons); igrejaGracas(cons, cena); pracaAssuncao(cons); pracinhaQuadra(cons); igrejaRoxa(cons, cena); torreCinza(cons, 381, 832); fafidam(cons, cena); colegioVelho(cons); cemiterio(cons, cena); pracaPopulares(cons); }
-export function acertosDepois(cons) { const r = rng(5600); barracas(cons); quadraNormal(cons); for (const q of GRANDES) grande(cons, q); for (const t of TERRENOS) terrenoVazio(cons, r, [...t, true]); void coqueiro; }
+export function acertosDepois(cons) { const r = rng(5600); barracas(cons); carnaubais(cons); quadraNormal(cons); for (const q of GRANDES) grande(cons, q); for (const t of TERRENOS) terrenoVazio(cons, r, [...t, true]); void coqueiro; }

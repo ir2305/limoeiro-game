@@ -304,3 +304,7 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 ## Parte 62: moto e Av. dos Expedicionários
 - Moto (`veiculos.js`): `deitaMoto` = inclinação que cresce com a velocidade (teto 45°, esportiva 50°; devagar ~25°) e chega depois da curva (7,5 por segundo). Meio analógico vira de verdade (expoente 0,62 devagar até 0,82 em alta). Aderência 22,5, freio mais forte, perde menos velocidade na curva. Medidor: criar um `Veiculo`, chamar `dirigir` com a posição presa e contar o tempo até 90°.
 - `ruasprincipais.js`: chave `XP` (Expedicionários, z -1183..-384). Muro aceita `barra` (faixa pintada embaixo), `fio` e `nome` (entra na lista de lojas). `estradas.js`: `dupla: true` = faixa dupla amarela. Rua nova ligando a Sabino à Expedicionários (Benjamin de Oliveira).
+
+## Parte 63: Expedicionários até o fim
+- `XP` agora vai de z -384 a -2365 (`eixo` com mínimo 0.6 nela, porque a rua corre em diagonal). Traçado refeito pelo satélite. Ruas novas da Boa Fé: José Ferreira Sombra, Felipe Alves, Sizinando, fim da Augusto Fidélis; Vital Alves entra em Y.
+- `saida.js`: POSTO BOM PREÇO (posto aceita giro qualquer). `acertos.js`: `carnaubais` (polígonos com carnaúba) e campos em `TERRENOS`.
