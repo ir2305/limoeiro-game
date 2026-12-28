@@ -61,7 +61,7 @@ const GRANDES = [
   [-107, -288, 42, 25, 0.02, 6, '#e4e1d8', '#b0593a', 'solar'], [-254, -143, 40, 18, 0.03, 6.4, '#dcdedc', '#c3c9cc', 'zinco'], [96, -172, 44, 16, 0.38, 6.4, '#e6e6e2', '#9aa0a5', 'laje'], [139, -217, 32, 13, 0.42, 5, '#e3ddcf', '#a9aeb2', 'zinco'],
   [-127, 57, 13, 46, 0, 6, '#dfe1de', '#9ea6ab', 'solarz'],
   [-19, 343, 50, 38, 0, 5.4, '#eceae4', '#cfd0cb', 'laje'], [20, 186, 32, 24, 0, 5.4, '#eef0ee', '#dfe3e3', 'laje'], // hospital da quadra da Prefeitura e o posto da Remígio (fundo)
-  [258, 562, 38, 30, 0, 6.6, '#dfe2df', '#c2c9cc', 'solar'], [140, 581, 22, 26, 0, 5.4, '#dcdcd6', '#a9adb0', 'zinco'], [153, 828, 32, 18, 0, 6.4, '#eceeec', '#d5dadb', 'zinco'], [-12, 828, 42, 28, 0, 6, '#dadbd6', '#aeb2b4', 'zinco'],
+  [258, 562, 38, 30, 0, 6.6, '#dfe2df', '#c2c9cc', 'solar'], [153, 828, 32, 18, 0, 6.4, '#eceeec', '#d5dadb', 'zinco'], [-12, 828, 42, 28, 0, 6, '#dadbd6', '#aeb2b4', 'zinco'],
   [-92, -691, 62, 32, 0.03, 7.4, '#e9e6dc', '#c9cccb', 'zinco'], // supermercado grande da Sabino Roberto (o hospital agora é a função hospital)
   [681, 577, 44, 26, 0, 6.4, '#ead9c4', '#b5613f', 'telha'], [789, 572, 42, 14, 0, 5, '#eceae2', '#b5613f', 'telha'], [789, 597, 42, 13, 0, 5, '#eceae2', '#b5613f', 'telha'],
   // Parte 57: ginásio, hospital do Vale do Jaguaribe, quadras e escolas dos bairros, galpões do Limoeirinho

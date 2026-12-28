@@ -254,13 +254,37 @@ function galpaoDasFrutas(cons, cena, x, z, w, d, r) {
 }
 
 export const PREDIOS = { camara: { x: -157.5, z: 92 }, fafidam: { x: -150, z: 176 }, delegacia: { x: 113, z: 300 }, cemiterio: { x: -166, z: 426 } };
-export function criarPrediosDoCentro(cena, cons) { velho(() => predios(cenaDe(cena), cons)); }
+// Teatro Municipal: recuado no terreno de mato da esquina da José Nunes com a José Osterne (fotos de rua de março de 2024 e satélite).
+// Concreto claro manchado, bloco do palco mais alto, plateia comprida e uma varanda de pilar azul em cada ponta. Está fechado, sem uso.
+export function criarTeatro(cena, cons) {
+  const r = rng(565), C = PECA.caixa, X = 145.5, W = 27, h = chao(X, 577).h, cor = '#d5d2c7', az = '#86a9cc', T = [[587.3, 589.8, 6.6, 23], [579.3, 587.3, 9.8, W], [569.6, 579.3, 8.2, W], [565.2, 569.6, 6.7, 24]]; // [de z, até z, altura, largura]
+  cons.add(C, '#93a058', 151.5, h - 0.3, 582, { sx: 41, sy: 0.335, sz: 49 }); // mato em volta
+  cons.add(C, '#b9b3a4', X, h - 0.3, 577, { sx: W + 2.4, sy: 0.42, sz: 29.6 });
+  for (const [a, b, A, w] of T) {
+    const z = (a + b) / 2, d = b - a; cons.add(C, cor, X, h, z, { sx: w, sy: A, sz: d }); cons.add(C, '#c3bfb2', X, h + A, z, { sx: w + 0.14, sy: 0.16, sz: d + 0.14 }); cons.add(C, '#8b877c', X, h, z, { sx: w + 0.05, sy: 0.5, sz: d + 0.05 });
+    for (const s of [-1, 1]) for (let k = 0; k < d / 1.1; k++) { const c = 0.8 + r() * r() * 3.4; cons.add(C, k % 2 ? '#bdb9ad' : '#c7c3b7', X + s * (w / 2 + 0.012), h + A - c, a + 0.4 + r() * (d - 0.8), { sx: 0.02, sy: c, sz: 0.2 + r() * 0.5, det: true }); } // escorrido da chuva
+    addCaixa(X - w / 2, a, X + w / 2, b); reservar(X - w / 2 - 0.5, a - 0.5, X + w / 2 + 0.5, b + 0.5);
+  }
+  for (const [z0, z1, s, w] of [[561.9, 565.2, -1, 24], [589.8, 592.2, 1, 23]]) { // as duas varandas
+    const z = (z0 + z1) / 2, f = s < 0 ? z0 + 0.4 : z1 - 0.4, y = s < 0 ? 5.6 : 5.5; cons.add(C, cor, X, h + y, z, { sx: w, sy: 1.1, sz: z1 - z0 }); cons.add(C, '#c8c3b5', X, h - 0.2, z, { sx: w, sy: 0.36, sz: z1 - z0 });
+    for (let k = 0; k < 8; k++) { const x = X - w / 2 + 0.5 + k * (w - 1) / 7; cons.add(C, az, x, h, f, { sx: 0.42, sy: y, sz: 0.42 }); addCaixa(x - 0.21, f - 0.21, x + 0.21, f + 0.21); }
+    reservar(X - w / 2, z0, X + w / 2, z1);
+  }
+  // frente: vidro escuro, porta fechada, cobogó em cima e o nome
+  for (let k = 0; k < 7; k++) { const x = X - 10.2 + k * 3.4, porta = k > 1 && k < 5; cons.add(C, porta ? '#5b6a78' : '#2a333b', x, h + (porta ? 0.16 : 1), 565.16, { sx: 2.5, sy: porta ? 2.9 : 2.1, sz: 0.1 }); cons.add(C, az, x, h + 3.15, 565.15, { sx: 2.7, sy: 0.14, sz: 0.14 }); for (let q = 0; q < 4; q++) cons.add(C, '#8f8b80', x - 0.9 + q * 0.6, h + 4.1, 565.15, { sx: 0.38, sy: 0.55, sz: 0.08, det: true }); }
+  letreiro(cena, ['TEATRO MUNICIPAL'], X, h + 6.15, 561.82, Math.PI, 11, 0.85, { fundo: cor, cor: '#2f5f94' });
+  for (const s of [-1, 1]) for (const q of [566.8, 568]) cons.add(C, '#2a333b', X + s * 12.02, h + 1.9, q, { sx: 0.06, sy: 1.3, sz: 0.5 });
+  for (const s of [-1, 1]) cons.add(C, '#8a8f6a', X + s * (W / 2 + 0.02), h + 0.1, 577.6, { sx: 0.08, sy: 1.9, sz: 1.7 });
+  carnauba(cons, 154, 546.5, r, chao(154, 546.5).h); for (let k = 0; k < 13; k++) moita(cons, k < 9 ? 160.6 + r() * 8 : 133 + r() * 36, k < 9 ? 560 + r() * 42 : 594.5 + r() * 9, r);
+  sombraCasa(X, 577.5, W, 30, 0); reservar(131.5, 558.5, 171.5, 606);
+}
+export function criarPrediosDoCentro(cena, cons) { criarTeatro(cenaDe(cena), cons); velho(() => predios(cenaDe(cena), cons)); }
 function predios(cena, cons) {
   const r = rng(777), Q = PREDIOS;
+  // o teatro é medido no satélite: criarTeatro
   // o Hospital Regional agora fica no quarteirão certo: acertos.js (Parte 64)
   em([-166, -148, 81, 103], () => camaraMunicipal(cons, cena, Q.camara.x, Q.camara.z), null, { q: [-76, 57.5] });
   QUADROS.push({ caixa: [-173, -118, 155, 197], q: [-22, 138] }); // FAFIDAM: ver acertos.js (lado oeste da avenida)
-  // Parte 65: o teatro saiu daqui (na foto de rua a esquina da José Nunes com a José Osterne é um terreno de mato)
   em([104, 119, 291, 309], () => predio(cons, cena, { ...Q.delegacia, ry: -Math.PI / 2, w: 18, d: 12, h: 4.4, cor: '#eef0f2', faixa: '#1f2f4a', nome: ['DELEGACIA'], telha: false }));
   em([-137, -119, -97, -75], () => galpaoDasFrutas(cons, cena, -130, -86, 12.5, 20, r), null, { q: [-74.6, -19.5] });
   em([-120, -105, -228, -181], () => pracinha(cons, cena, null, [[-119, -227], [-117.5, -182], [-105.5, -182], [-109, -227]], r, 4));
