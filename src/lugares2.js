@@ -51,7 +51,7 @@ function campoFlorestal(cons, cena) {
   }
   // trilha de areia: entra pela porteira, dá a volta na clareira
   const zc = (N(px) + S(px)) / 2 + 2, trilha = [[px, N(px) - 1.5], [px + 2, N(px) + 22], [px - 7, N(px) + 55], [px - 2, zc - 7]], volta = [];
-  for (let i = 0; i <= 26; i++) { const a = i / 26 * Math.PI * 2 - MEIO; volta.push([px - 2 + Math.cos(a) * (74 + Math.sin(a * 3) * 9), zc + Math.sin(a) * (54 + Math.cos(a * 2) * 7)]); }
+  for (let i = 0; i <= 26; i++) { const a = i / 26 * Math.PI * 2 - MEIO; volta.push([px - 2 + Math.cos(a) * (40 + Math.sin(a * 3) * 7), zc + Math.sin(a) * (54 + Math.cos(a * 2) * 7)]); }
   const fita = (P, w) => {
     const pos = [], idx = []; let n = 0; const fino = []; // pontos a cada 2 m para acompanhar o chão
     for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i], k = Math.ceil(Math.hypot(c - a, d - b) / 2); for (let j = 0; j < k; j++) fino.push([a + (c - a) * j / k, b + (d - b) * j / k]); } fino.push(P[P.length - 1]);
@@ -78,7 +78,7 @@ function campoFlorestal(cons, cena) {
     if (d > 3.5 && r() < 0.42) moita(cons, qx + 2.8, Math.min(S(qx) - 1.5, qz + 2.6), r);
   }
   for (let x = x0 + 2; x < x1; x += 3.4) for (const [z, s] of [[N(x) + 1.2, 1], [S(x) - 1.2, -1]]) if (s < 0 || Math.abs(x - px) > 6) { moita(cons, x + r(), z + s * r() * 0.8, r); if (r() < 0.22) flores(cons, '#d9263a', x, alturaTerreno(x, z) + 1, z, 0.9); }
-  for (let z = N(x0) + 3; z < S(x0); z += 3.6) for (const [x, s] of [[x0 + 1.2, 1], [x1 - 1.2, -1]]) moita(cons, x + s * r() * 0.8, z, r);
+  for (let z = N(x0) + 3; z < S(x0); z += 3.6) for (const [x, s] of [[x0 + 1.2, 1], [x1 - 1.2, -1]]) if (z > N(x) + 1 && z < S(x) - 1) moita(cons, x + s * r() * 0.8, z, r);
 }
 
 // ---------- Demacia: caixa cinza de dois tons com faixas pretas, porta amarela e a torre preta com o nome de cima a baixo ----------

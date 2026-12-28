@@ -35,6 +35,7 @@ export function fachada(cons, cena, r, o) {
       if (t === 'g') garagem(L, lx, yb, fz, Math.min(lw, 2.9), 2.4, o.portao || '#e9e9e4', r, false);
       else if (t === 'G') { L(C, '#191a1c', lx, yb, fz - 0.01, { sx: p - 0.3, sy: 2.85, sz: 0.04 }); const ab = r() < 0.35 ? 1.6 : 0; L(C, o.portao || '#9ba1a6', lx, yb + ab, fz + 0.03, { sx: p - 0.36, sy: 2.8 - ab, sz: 0.05, mat: 'metal' }); for (let q = yb + ab + 0.1; q < yb + 2.75; q += 0.14) L(C, esc(o.portao || '#9ba1a6', 1.12), lx, q, fz + 0.07, { sx: p - 0.38, sy: 0.05, sz: 0.03, mat: 'metal', det: true }); }
       else if (t === 'V') { L(C, '#22282d', lx, yb, fz, { sx: lw + 0.1, sy: 2.8, sz: 0.05 }); L(C, '#2b3d4b', lx, yb + 0.1, fz + 0.03, { sx: lw - 0.05, sy: 2.6, sz: 0.05, mat: 'vidro' }); L(C, '#d9dcdd', lx, yb, fz + 0.07, { sx: 0.06, sy: 2.75, sz: 0.04 }); }
+      else if (t === 'A') { const aw = Math.min(lw, k || PE < 5 ? 1.7 : 3.4), ah = PE * 0.52; L(C, '#23282c', lx, yb + (aw > 2 ? 0 : 0.7), fz, { sx: aw, sy: ah - (aw > 2 ? 0 : 0.7), sz: 0.06 }); L(PECA.disco, '#23282c', lx, yb + ah, fz - 0.03, { sx: aw / 2, sy: 0.06, sz: aw / 2, rx: Math.PI / 2 }); for (let q = -aw / 2 + 0.25; q < aw / 2; q += 0.42) L(C, '#4a5156', lx + q, yb + (aw > 2 ? 0.05 : 0.75), fz + 0.05, { sx: 0.05, sy: ah - (aw > 2 ? 0.05 : 0.75), sz: 0.03, det: true }); } // vão em arco
       else if (t === 'p') porta(L, lx, yb, fz, o.porta || '#7a4a2c');
       else if (t === 'b') { porta(L, lx, yb + 0.1, fz, o.porta || '#6b3e26'); }
       else if (t === 'j') janelaGrade(L, lx, yb + 1.05, fz, Math.min(lw, 1.5), 1.2, o.grade || '#e8e8e4');
@@ -170,18 +171,10 @@ function joaoMaria(cons, cena, r) {
   const n = lado(cons, cena, r, { ox: 0, oz: 331.6, ux: 1, uz: 0, ry: N }), s = lado(cons, cena, r, { ox: 0, oz: 344.4, ux: 1, uz: 0, ry: S });
   // entre a Dom Aureliano e a Cel. Antônio Joaquim: mato e casas de muro cinza no lado sul
 // (do lado norte fica o muro comprido da Escola Normal)
-  s.vazio(-91, 10); s.casa(-80.6, 11, { cor: '#f0efea', pav: ['g-p', 'jj'], teto: 'telha', recuo: true, sacada: [1], faixa: '#5d6673', altFaixa: 2.6 }); s.casa(-69.2, 13, { cor: '#efeeea', pav: ['-pg', 'jjj'], teto: 'telha', faixa: '#5d6673', altFaixa: 2.5 }); s.nims(-79, -57, 11);
   // quarteirão do Hey!: rádio azul e laranja, Hey!, cookies, sobrado verde de grade branca e o boteco na esquina
   em([-38, 13, 344, 360], () => { s.casa(-36.6, 5, { cor: '#24346f', pav: ['VV'], platibanda: 1.6, corPlat: '#c9ced2', cor2: '#c9ced2', quadro: '#e2622a', testeira: true, nome: ['RÁDIO', 'UIRAPURÚ'], fundo: '#f2f4f6', letra: '#24346f', altNome: 3.6, hNome: 1.3, wNome: 4.4 });
   s.casa(-8.2, 5.4, { cor: '#f3e4c6', pav: ['V'], platibanda: 0.9, testeira: true, nome: 'COOKIES', fundo: '#5a3420', letra: '#ffd9a0', altNome: 3.45 }); s.casa(-2.7, 7.4, { cor: '#8f9a84', pav: ['gg', 'bb'], teto: 'telha', recuo: true, sacada: [1], portao: '#f1f1ee', corGrade: '#f4f4f1' }); s.casa(4.8, 7.8, { cor: '#e7b95c', pav: ['GG'], teto: 'telha', testeira: true, nome: 'BOTECO DO MAGÃO', fundo: '#7a2318', letra: '#ffe3a3', altNome: 3.15, hNome: 0.8 }); s.nims(-3.2, -3, 9); }, [-45, 338]);
-  // depois da Sindulfo Chaves: sobrado comprido bege, terreno de mato e a loja de estética de carro; no norte o sobrado cor de barro e o galpão velho
-  s.casa(26.8, 17, { cor: '#e6dcc6', pav: ['pggp', 'jjjj'], teto: 'telha', portao: '#eceff0', d: 15 }); s.vazio(44.2, 35, { d: 14 }); s.casa(80, 9.4, { cor: '#e9e6dd', pav: ['GG'], platibanda: 1.3, testeira: true, nome: 'ESTÉTICA DE CARRO', fundo: '#17181c', letra: '#f4c430' });
-  n.casa(26.8, 14, { cor: '#b98c6c', pav: ['pgj', 'j-j'], teto: 'telha', portao: '#6b4a34' }); n.casa(44, 18, { cor: '#e4e2dc', pav: ['-G-'], pe: 3.4, teto: 'oitao', queda: 2, telha: '#8d8d88' }); n.vazio(62.4, 27, { d: 14 }); n.nims(28, 40, 6);
-  // depois da José Osterne: Vara do Trabalho (prédio baixo, grade e nim podado), galpões brancos e a escola; no sul a clínica e o mato
-  { const q = n.casa(106, 17, { cor: '#a9805c', pav: ['jjpj'], platibanda: 0.9, corPlat: '#f3f0e8', cor2: '#ffffff', testeira: true, nome: ['VARA DO TRABALHO', 'DE LIMOEIRO DO NORTE'], fundo: '#f3f0e8', letra: '#5a3a22', altNome: 4, hNome: 1.1, wNome: 9 }); void q; } n.nims(108, 122, 3.6);
-  n.casa(123.6, 15, { cor: '#f2f3f1', pav: ['-G-p'], pe: 4.2, platibanda: 0.6, testeira: true, nome: 'CENTRO DE TREINO', fundo: '#1f7a45', letra: '#ffffff', altNome: 4.3, wNome: 9 }); n.casa(138.9, 11, { cor: '#f3efdd', pav: ['jjpjj'], teto: 'telha', faixa: '#2b63b0', altFaixa: 1.2, testeira: true, nome: 'ESCOLA MUNICIPAL', fundo: '#2b63b0', letra: '#ffffff', altNome: 3.15, wNome: 9 });
-  n.casa(166, 8.6, { cor: '#e8e4d6', pav: ['GV'], platibanda: 1, testeira: true, nome: 'ELETRÔNICA MOURA', fundo: '#1d4e89', letra: '#ffe14a', altNome: 3.5 });
-  s.casa(106, 11.5, { cor: '#f4f6f6', pav: ['VpV'], platibanda: 1.4, testeira: true, nome: 'CLÍNICA DE IMAGEM', fundo: '#1a7f8a', letra: '#ffffff', altNome: 3.5 }); 
+  void n; // o resto da rua (dos dois lados) é casa por casa em ruasprincipais.js, Parte 65
 }
 
 // Clóvis Alexandrino, das duas avenidas até a Sindulfo (fotos de 2024)

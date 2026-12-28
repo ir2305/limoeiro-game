@@ -184,7 +184,6 @@ export const COMERCIO = [
   ['*', '?', 171.5, 754.0, ['EDUWAX', 'ESTÉTICA AUTOMOTIVA'], '#e6e8ea', '#17181b', '#f4c21f', 'GG', 10, {  }],
   ['*', '?', 197.2, 755.5, ['CLÍNICA IMAGEM'], '#f2f5f6', '#2a6fb0', '#ffffff', 'jV', 9, {  }],
   ['*', '?', 196.0, 678.3, ['CÂMARA DE LOJISTAS'], '#eef0f3', '#1c4a8a', '#ffffff', 'VpV', 12, { andar:2,prio:1 }],
-  ['*', '?', 210.2, 707.5, ['VARA DO TRABALHO'], '#e9e4d6', '#4a4f55', '#ffffff', 'jpj', 12, { prio:1 }],
   ['*', '?', 208.1, 648.5, ['QUARTEL DA POLÍCIA'], '#e8e2cf', '#1b3a6b', '#ffffff', 'jgpj', 14, { prio:2,icone:'PM' }],
   ['*', '?', 62.7, 985.5, ['PITAYA LIM', 'PRODUTOS NATURAIS'], '#f3dce6', '#c42a6a', '#ffffff', 'V', 7, {  }],
   ['*', '?', 72.3, 1003.6, ['BEAUTY HOUSE', 'SALÃO'], '#f4ece6', '#2a2226', '#e9c9a4', 'VV', 8, {  }],

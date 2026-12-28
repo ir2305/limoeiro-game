@@ -316,3 +316,8 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `acertos.js`: `hospital` (quarteirão inteiro) e `HOSPITAL` (ícone, porta onde o jogador acorda, vaga da ambulância). O antigo de `ruascentro.js` saiu.
 - `lugares.js`: `leste` empurra um pedaço da rodoviária para o lado da Sindulfo; terminal com 27 m de largura.
 - Corridas: `racha1` passa pela Tenente Sebastião (3,1 km); Volta do Contorno tem 6,9 km.
+
+## Parte 65: Cel. José Nunes e João Maria de Freitas casa por casa
+- `ruasprincipais.js`: quadras `JN N/S` e `JM N/S`, as primeiras de leste a oeste: a medida do lote é em x (`EIXO_X`, `eixoX`, `FEITO_X`). Fotos de março de 2024 (José Nunes de 580 a 790: 2012), anotadas em `ferramentas/notas_ruas65.md`. Opções novas de lote: `cobertura`, `carros`, `pilar`, `coqueiro`, `obraTras`, `quadra`, `escola`, `paineis`; vão em arco = letra `A` na `fachada`.
+- `estradas.js`: `gasto` (asfalto claro com areia na beira), `meio` (faixa amarela da João Maria), `pedrinha` (canteiro estreito, `canteiroDePedrinha` em ruascentro.js). Na frente da praça da rodoviária só existe a pista de cima; a de baixo virou calçadão. Estevam Remígio e Lopes Maranhão agora param na José Nunes; José Satino vai da Célio Santiago à Tv. Maria Honorato.
+- Campo Florestal: `MATO` vai até x 647. Fórum 29 m para o leste. O teatro saiu da esquina da José Osterne (na foto é mato).

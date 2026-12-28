@@ -163,9 +163,9 @@ export function alturaTerreno(x, z) {
 // Onde o jogador pisa (inclui pontes e barragem). ok=false: água funda ou longe demais
 // pisos elevados feitos à mão (adro da Matriz, degraus): retângulos com altura absoluta
 // Campo Florestal: a quadra de mata fechada entre a Cel. José Nunes e a João Maria de Freitas (px = a entrada)
-export const MATO = { x0: 459, x1: Ex(371, 300) - 7.8, px: Ex(298, 300) };
+export const MATO = { x0: 459, x1: 647, px: 514 };
 const retaMato = (x, a, b, c, d, o) => { const [p, q] = E(a, b), [r, s] = E(c, d); return q + (s - q) * (x - p) / (r - p) + o; };
-export const matoN = (x) => retaMato(x, 235, 251.5, 410, 262, 6.7), matoS = (x) => retaMato(x, 235, 341, 360, 345, -6.4);
+export const matoN = (x) => retaMato(x, 235, 251.5, 410, 262, 10), matoS = (x) => retaMato(x, 235, 341, 360, 345, -6.4);
 export const PLATAFORMAS = guardaNovo([], (p) => { const [a, b] = quanto((p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2); return { ...p, x0: p.x0 + a, x1: p.x1 + a, z0: p.z0 + b, z1: p.z1 + b, ...(p.poli ? { poli: p.poli.map(([x, z]) => [x + a, z + b]) } : {}) }; }); // (com 'poli' = lista de pontos, o piso tem a forma dela)
 export function dentroDe(P, x, z) { let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, az] = P[i], [bx, bz] = P[j]; if (az > z !== bz > z && x < (bx - ax) * (z - az) / (bz - az) + ax) d = !d; } return d; }
 let _ao = 0;
