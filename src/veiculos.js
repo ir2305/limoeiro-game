@@ -106,10 +106,13 @@ export function roda(r = 1, larg = 1) {
 const pintura = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.4, metalness: 0.15 });
 // peso (carro = 1): decide quem é jogado longe na batida
 // quanto a roda vira (rad) e quanto o pneu segura de lado (m/s²): carro curto vira muito, ônibus abre a curva
-const DIRECAO = (sp, tipo) => (sp.onibus ? [0.85, 7] : sp.caminhao ? [0.78, 8] : tipo === 'bicicleta' ? [0.75, 9] : sp.montado ? [0.68, 20.5] : [0.72, 15]);
+const DIRECAO = (sp, tipo) => (sp.onibus ? [0.85, 7] : sp.caminhao ? [0.78, 8] : tipo === 'bicicleta' ? [0.75, 9] : sp.montado ? [0.68, 22.5] : [0.72, 15]);
 // cada moto anda do seu jeito: arrancada (acel), força do motor em alta (pot = acel × metros por segundo) e final
-const ESTILOS = { rua: { max: 34, acel: 7.6, pot: 76, freio: 13.5 }, motoneta: { max: 29, acel: 6.6, pot: 54, freio: 12.5 }, trilha: { max: 33, acel: 8.8, pot: 80, freio: 13.5 }, esportiva: { max: 44, acel: 10.5, pot: 160, freio: 15.5, nome: 'Moto esportiva' } };
+const ESTILOS = { rua: { max: 34, acel: 7.6, pot: 76, freio: 15.5 }, motoneta: { max: 29, acel: 6.6, pot: 54, freio: 14 }, trilha: { max: 33, acel: 8.8, pot: 80, freio: 15 }, esportiva: { max: 44, acel: 10.5, pot: 160, freio: 17.5, nome: 'Moto esportiva' } };
 export const massa = (v) => (v.tipo === 'bicicleta' ? 0.09 : v.tipo === 'moto' ? 0.16 : v.spec.caminhao ? 6 : v.tipo === 'picape' ? 1.35 : 1);
+// quanto a moto deita (Parte 62): primeiro ela vira, depois deita, e só deita muito quando está rápida. Devagar fica quase em pé;
+// o máximo é 45 graus (50 na esportiva). Antes ia a 55 graus em qualquer velocidade, até a 20 por hora
+const deitaMoto = (v) => { const tope = (0.2 + (v.estilo === 'esportiva' ? 0.67 : 0.58) * Math.min(1, Math.abs(v.vel) / 17)); return -Math.max(-tope, Math.min(tope, Math.atan(v.w * v.vel / 9.8 * 0.5))); };
 const _n1 = [0, 0];
 
 const bici0 = (v) => v.tipo === 'bicicleta';
@@ -242,8 +245,8 @@ export class Veiculo {
     this.pos.y = Math.max((hF + hT) / 2, chao(this.pos.x, this.pos.z).h);
     this.modelo.position.copy(this.pos);
     const montado = this.spec.montado;
-    const rollAlvo = this.tombada ? 1.42 : this.guiado && this.tipo === 'moto' && !this.noAr ? -Math.max(-0.96, Math.min(0.96, Math.atan(((this.wQuer || 0) * 0.6 + this.w * 0.4) * this.vel / 9.8 * 0.72))) : montado ? -Math.max(-0.8, Math.min(0.8, Math.atan((this.w * 0.75 + this.esterco * 0.5) * this.vel / 9.8) * 0.95)) : Math.atan2(hE - hD, W * 2) * 0.8;
-    this.inclina += (rollAlvo - this.inclina) * Math.min(1, dt * (this.guiado && this.tipo === 'moto' ? 13 : montado && !this.tombada ? 8.5 : 6) || 1);
+    const rollAlvo = this.tombada ? 1.42 : this.guiado && this.tipo === 'moto' && !this.noAr ? deitaMoto(this) : montado ? -Math.max(-0.8, Math.min(0.8, Math.atan((this.w * 0.75 + this.esterco * 0.5) * this.vel / 9.8) * 0.95)) : Math.atan2(hE - hD, W * 2) * 0.8;
+    this.inclina += (rollAlvo - this.inclina) * Math.min(1, dt * (this.guiado && this.tipo === 'moto' ? 7.5 : montado && !this.tombada ? 8.5 : 6) || 1);
     let pitch = -Math.atan2(hF - hT, L * 2);
     if (this.guiado && dt > 0 && !this.spec.caminhao && !this.spec.onibus && !this.capota) { this.subirDescer(dt, this.pos.y, pitch); this.pos.y = this.yb; this.modelo.position.y = this.yb; } else if (dt > 0 || !this.noAr) { this.yb = undefined; this.noAr = false; }
     if (this.noAr) { pitch = this.pAr; this.ySua = undefined; } else if (montado && dt > 0 && this.vel) { // amortecedor: meio-fio e pedra não dão tranco seco
@@ -336,7 +339,7 @@ export class Veiculo {
       if (ent.pular) vf -= Math.sign(vf) * Math.min(Math.abs(vf), sp.freio * 0.5 * dt); // freio de mão
     }
     // curva fechada de moto: o motor alivia e o pneu segura a velocidade, para caber nas esquinas (como no San Andreas)
-    if (moto && !queimando && vf > 8 && this.emp < 0.2) { const g = Math.max(0, Math.abs(this.esterco * 2) - 0.5) / 0.5; if (a > 0) vf -= a * dt * 0.9 * g; vf -= g * Math.min(5, (vf - 8) * 0.62) * dt; }
+    if (moto && !queimando && vf > 8 && this.emp < 0.2) { const g = Math.max(0, Math.abs(this.esterco * 2) - 0.45) / 0.55; if (a > 0) vf -= a * dt * 0.85 * g; vf -= g * Math.min(3.6, (vf - 8) * 0.4) * dt; }
     if (!moto && Math.abs(ent.frente) < 0.1) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 1.6 * dt);
     vf -= vf * Math.abs(vf) * (moto ? 0.17 : sp.atrito) * 0.01 * dt;
     const vmax = sp.max * (this.vida !== undefined && this.vida < 25 ? 0.62 : 1); // motor ruim depois de muita batida
@@ -349,7 +352,7 @@ export class Veiculo {
     const [dMax, aMax] = DIRECAO(sp, this.tipo), B = sp.meioComp * 0.62, solta = ent.pular && !sp.montado, pesado = sp.caminhao;
     const abre = Math.min(dMax, Math.atan(aMax * 2 * B / (vf * vf + 1)));
     if (moto) { // a moto deita e levanta com peso: rápida devagarinho, mais firme em alta
-      const o = 19 - 7 * Math.min(1, Math.abs(vf) / 28); this.vEst = ((this.vEst || 0) + o * o * (-ent.lado * 0.5 - this.esterco) * dt) / (1 + 2 * o * dt); this.esterco = Math.max(-0.5, Math.min(0.5, this.esterco + this.vEst * dt));
+      const o = 21 - 7 * Math.min(1, Math.abs(vf) / 28); const ld = Math.sign(ent.lado) * Math.abs(ent.lado) ** (0.62 + 0.2 * Math.min(1, Math.abs(vf) / 28)); /* meio analógico já vira de verdade; em alta fica mais manso */ this.vEst = ((this.vEst || 0) + o * o * (-ld * 0.5 - this.esterco) * dt) / (1 + 2 * o * dt); this.esterco = Math.max(-0.5, Math.min(0.5, this.esterco + this.vEst * dt));
     } else this.esterco += (-ent.lado * 0.5 - this.esterco) * Math.min(1, dt * (pesado ? 3.6 : Math.abs(ent.lado) > 0.1 ? (sp.montado ? 13 : 6.5) : sp.montado ? 14 : 9));
     let wAlvo = vf * Math.tan(this.esterco * 2 * abre) / (2 * B) * (this.emp > 0.2 ? 0.55 : 1) * (solta ? 1.6 : varre ? 1.45 : 1); const wMax = this.tipo === 'moto' ? 3 : 3.2; wAlvo = Math.max(-wMax, Math.min(wMax, wAlvo)); this.wQuer = wAlvo;
     // soltou a direção em cima da rua: a moto endireita sozinha no rumo da rua (o carro só um pouquinho)

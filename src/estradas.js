@@ -84,7 +84,7 @@ export const ESTRADAS = [
   { nome: 'Rua José Osterne Júnior', tipo: 'avenida', w: 11, pts: [[24.6, -248], [79.5, -186], [115, -103], [141, -14.5], [132.6, 74], [128.5, 92], [111, 150], [96.5, 252], [97.5, 338]] },
   { nome: 'Rua José Crisóstomo Sobrinho', tipo: 'rua', pedra: true, w: 9.5, pts: [[97.5, 338], [95.5, 482]] }, // da João Maria até a Clóvis é de pedra e tem outro nome
   { nome: 'Rua José Osterne Júnior', tipo: 'terra', barro: '#c9b48e', w: 8, pts: [[95.5, 482], [95, 640], [90, 760], [84, 840]] }, // da Clóvis para baixo é de barro
-  { nome: 'Av. dos Expedicionários', tipo: 'avenida', w: 11, pts: [[24.6, -248], [5.7, -280], [1, -387], [3, -447], [3, -470]], fim: [[9,-925], [11,-1012], [22,-1050], [67,-1164], [114,-1272], [161,-1353], [205,-1440], [240,-1519]] },
+  { nome: 'Av. dos Expedicionários', tipo: 'avenida', dupla: true, w: 11, pts: [[24.6, -248], [5.7, -280], [1, -387], [3, -447], [3, -470]], fim: [[9,-925], [11,-1012], [22,-1050], [67,-1164], [114,-1272], [161,-1353], [205,-1440], [240,-1519]] },
   { nome: 'Rua Cel. José Estácio', tipo: 'rua', w: 8, pts: [[105, -270.5], [135, -204], [163, -124], [194, -20]] },
   { tipo: 'rua', w: 7, pts: [[91.5, -157.5], [144, -178.5], [158, -205]] }, // lado de baixo da Praça José Jerônimo
   { nome: 'Rua Jaime Leonel Chaves', tipo: 'rua', w: 8, pts: [[48, -68.6], [119.5, -100], [166, -125], [235.6, -127.6]] },
@@ -192,7 +192,8 @@ export const ESTRADAS = [
   { nome: 'Rua Francisco Holanda Oliveira', tipo: 'rua', w: 8, ini: [[9,-913], [103,-909], [145,-904], [278,-901]], pts: [[203, -491], [318, -491], [371, -491], [424, -486], [463, -484]] },
   { nome: 'Rua Cônego Mizael Alves', tipo: 'rua', w: 8, pts: novo([[116,-564], [124,-670], [127,-764], [124,-808], [120,-941], [116,-1002], [123,-1045], [136,-1183], [135,-1226]]) },
   { nome: 'Rua José Hamilton de Oliveira', tipo: 'rua', w: 8, pts: novo([[224,-298], [229,-322], [221,-407], [221,-526], [231,-606], [231,-688], [224,-791], [232,-866], [239,-988], [236,-1043], [237,-1145], [244,-1161]]) },
-  { nome: 'Rua Benjamin de Oliveira', tipo: 'rua', w: 7, pts: novo([[-26,-814], [-25,-980]]) },
+  { nome: 'Rua Benjamin de Oliveira', tipo: 'rua', w: 7, pts: novo([[-26, -814], [-28, -922], [-33, -971]]) },
+  { nome: 'Rua Benjamin de Oliveira', tipo: 'rua', asfalto: true, w: 7, pts: novo([[-94.3, -965], [-62, -967.5], [-33, -971], [-21, -983], [-12, -998], [12.8, -1019]]) } /* Parte 62: a ligação da Sabino com a Expedicionários */,
   { nome: 'Rua Raimundo Remígio', tipo: 'rua', w: 8, pts: novo([[126,-671], [142,-668], [283,-670], [325,-667]]) },
   { tipo: 'rua', w: 8, pts: [[203, -345], [203, -625]] },
   // ---------- Luís Alves de Freitas, que o povo chama de Roçado (noroeste, na beira do rio) ----------
@@ -224,7 +225,7 @@ export const ESTRADAS = [
   { nome: 'Rua Raimundo Mendes Guerreiro', tipo: 'rua', pedra: true, w: 7, pts: novo([[456,-1773], [539,-1750], [616,-1727], [834,-1726], [970,-1731]]) },
   { nome: 'Rua Clodoveu Peixoto', tipo: 'terra', w: 7, pts: novo([[648,-2045], [776,-2054], [893,-2057], [1087,-2064]]) },
   { nome: 'Rua Manuel Luiz de Freitas', tipo: 'rua', pedra: true, w: 7, pts: novo([[349,-2232], [536,-2255], [724,-2246]]) },
-  { nome: 'Av. dos Expedicionários', tipo: 'avenida', w: 11, pts: novo([[240,-1519], [268,-1574], [382,-1694], [482,-1815], [578,-1946], [652,-2067], [718,-2230], [758,-2341], [767,-2360]]) },
+  { nome: 'Av. dos Expedicionários', tipo: 'avenida', dupla: true, w: 11, pts: novo([[240,-1519], [268,-1574], [382,-1694], [482,-1815], [578,-1946], [652,-2067], [718,-2230], [758,-2341], [767,-2360]]) },
   { nome: 'CE-358', tipo: 'avenida', w: 12, principal: true, pts: novo([[-98,-1322], [-108,-1498], [-105,-1670], [-94,-1732], [-89,-1803], [-77,-1888], [-62,-2008], [-52,-2125], [-42,-2195], [-25,-2289]]) },
   { nome: 'Rua José Augusto da Silva', tipo: 'rua', pedra: true, w: 7, pts: novo([[-694,-1733], [-362,-1726], [-318,-1717], [-217,-1712], [-112,-1706]]) },
   { nome: 'Beco do Sucesso', tipo: 'terra', w: 5, pts: novo([[-333,-1473], [-186,-1467], [-112,-1463]]) },
@@ -536,7 +537,8 @@ export function criarEstradas(cena, tex) {
         if (pedraAqui) fita(pts, e.w, 0.07, '#ffffff', par.p, par.c, par.u, false, null, (x, z) => naPistaDe(x, z, e, DE_ASFALTO));
         else fita(pts, e.w, 0.07, e.principal ? '#4f5055' : '#5d5e63', asf.p, asf.c, asf.u);
         if (e.pedraEm && pedraAqui) continue; // rua de pedra não tem faixa pintada
-        if (e.tipo === 'avenida' && !e.anel && !e.canteiro) fita(pts, e.mao ? 0.2 : 0.35, 0.09, e.mao ? '#eeeeea' : '#f2c230', faixa.p, faixa.c, faixa.u, true, e);
+        if (e.dupla) { for (const s of [-0.17, 0.17]) fita(deslocar(pts, s), 0.13, 0.09, '#e0b52a', faixa.p, faixa.c, faixa.u, false, e); for (const s of [-1, 1]) fita(deslocar(pts, s * (e.w / 2 - 1.3)), 0.14, 0.09, '#d9d9d4', faixa.p, faixa.c, faixa.u, false, e); } // faixa dupla amarela e a beira branca, como na foto
+        else if (e.tipo === 'avenida' && !e.anel && !e.canteiro) fita(pts, e.mao ? 0.2 : 0.35, 0.09, e.mao ? '#eeeeea' : '#f2c230', faixa.p, faixa.c, faixa.u, true, e);
         if (e.principal && e.tipo === 'avenida') { // faixas brancas da beira nos caminhos principais
           for (const s of [-1, 1]) fita(deslocar(pts, s * (e.w / 2 - 0.6)), 0.22, 0.09, '#eeeeea', faixa.p, faixa.c, faixa.u, false, e);
         }

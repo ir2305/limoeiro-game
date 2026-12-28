@@ -300,3 +300,7 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `estradas.js`: `pedraEm: [i, j]` = do ponto i ao j a rua é de paralelepípedo, o resto é asfalto. NÃO partir a rua em dois objetos para trocar o piso: os carros empilham na emenda.
 - Ruas novas pelo satélite: as duas pistas da Remígio a oeste da avenida (uma de cada lado da Câmara), a Cap. João Enéas no lugar certo e a passagem de z -124.
 - `acertos.js`: `pracaCamara`, `pontoDeTaxi`, `barracas`. `centro.js`: mercado público no tamanho do quarteirão (`MERCADO_NOVO`). Câmara e Galpão das Frutas mudaram de lugar (`ruascentro.js`, com `q`).
+
+## Parte 62: moto e Av. dos Expedicionários
+- Moto (`veiculos.js`): `deitaMoto` = inclinação que cresce com a velocidade (teto 45°, esportiva 50°; devagar ~25°) e chega depois da curva (7,5 por segundo). Meio analógico vira de verdade (expoente 0,62 devagar até 0,82 em alta). Aderência 22,5, freio mais forte, perde menos velocidade na curva. Medidor: criar um `Veiculo`, chamar `dirigir` com a posição presa e contar o tempo até 90°.
+- `ruasprincipais.js`: chave `XP` (Expedicionários, z -1183..-384). Muro aceita `barra` (faixa pintada embaixo), `fio` e `nome` (entra na lista de lojas). `estradas.js`: `dupla: true` = faixa dupla amarela. Rua nova ligando a Sabino à Expedicionários (Benjamin de Oliveira).

@@ -52,6 +52,8 @@ function quadraNormal(cons) {
 
 // ---------- galpões e prédios grandes: [x, z, largura, fundo, giro, altura, parede, telhado, tipo] ----------
 const GRANDES = [
+  [32, -480, 28, 16, 0, 4.4, '#e9efe2', '#b5613f', 'telha'], [36, -512, 12, 34, 0, 4.4, '#e9efe2', '#b5613f', 'telha'], [56, -510, 10, 34, 0, 4.4, '#e9efe2', '#b5613f', 'telha'], [79, -541, 36, 26, 0, 7, '#dfe2dc', '#b9b5a8', 'zinco'], // Parte 62: escola Lauro Rebouças e o ginásio
+ 
   [-43, -141, 62, 19, 0.445, 6, '#d5d7d4', '#a4abb0', 'zinco'], // fundo da farmácia grande da Cônego Bessa
   [-28, -113, 46, 17, 0.445, 7.4, '#e9e4d6', '#8f959a', 'laje'], [-20, -86, 44, 14, 0.445, 6, '#eceae4', '#d9dcda', 'zinco'], [22, -53, 62, 17, 0.445, 5, '#ddd2bd', '#b5613f', 'telha'],
   [-107, -288, 42, 25, 0.02, 6, '#e4e1d8', '#b0593a', 'solar'], [-254, -143, 40, 18, 0.03, 6.4, '#dcdedc', '#c3c9cc', 'zinco'], [96, -172, 44, 16, 0.38, 6.4, '#e6e6e2', '#9aa0a5', 'laje'], [139, -217, 32, 13, 0.42, 5, '#e3ddcf', '#a9aeb2', 'zinco'],
