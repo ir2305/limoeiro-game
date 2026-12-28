@@ -56,7 +56,9 @@ export const ESTRADAS = [
   { nome: 'Rua Cel. Antônio Joaquim', tipo: 'avenida', w: 12, principal: true, mao: true, ini: [[-380, 1931], [-351, 1935], [-317, 1930], [-274, 1927], [-222, 1922], [-158, 1914], [-128, 1907], [-103, 1898], [-77, 1883], [-58, 1862], [-46, 1836], [-39, 1804], [-38, 1774], [-37, 1726], [-38, 1640], [-40, 1540]], pts: [[-42, 600], [-42, 560], [-44, 481], [-45, 405], [-45, 252], [-44.5, 150], [-40, 96]], fim: [[-48, 100], [-48, 42], [-50, 31]] },
   { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 9, principal: true, mao: true, pts: novo([[-62, 31], [46.3, 31]]) }, // passa do lado sul da igreja
   { nome: 'Rua Cônego Bessa', tipo: 'avenida', w: 10, principal: true, mao: true, ini: [[46.3, 31], [45.5, 6], [43.5, -2], [38, -6.5], [0, -8], [-7, -11], [-14, -18], [-24, -33], [-42, -58], [-66, -103], [-81, -123]], pts: [[-70.2, -113], [-90, -152], [-95.8, -181], [-98.9, -216], [-99.4, -240]] },
-  { nome: 'Rua Sabino Roberto de Freitas', tipo: 'avenida', w: 12, principal: true, pts: [[-99.4, -240], [-98.7, -280], [-98.3, -340], [-98, -425], [-80, -520], [-45, -645]] },
+  { nome: 'Rua Sabino Roberto de Freitas', tipo: 'avenida', w: 12, principal: true, pts: [[-99.4, -240], [-98.7, -280], [-98.3, -340]], fim: [[-145, -610], [-143, -690], [-137.5, -748], [-129, -785], [-119, -813], [-108, -845], [-99, -884], [-95, -916], [-94, -992], [-91, -1050], [-55.7, -1238]] }, // Parte 60: curva conferida no satélite
+  { nome: 'Praça Maria José de Freitas', tipo: 'rua', asfalto: true, w: 7, pts: novo([[-131, -815], [-135, -835], [-140, -860], [-142, -888]]) },
+  { nome: 'Rua Pedro Coelho', tipo: 'rua', asfalto: true, w: 7.5, pts: novo([[-215, -890], [-142, -888], [-98, -884], [-46, -880], [-26, -877]]) },
   { tipo: 'avenida', w: 8, mao: true, pts: [[-99.4, -240], [-130, -240]] }, // a volta: quem chega do norte entra aqui para descer a avenida
   { nome: 'Rua Sabino Roberto de Freitas', tipo: 'avenida', w: 12, principal: true, pts: novo([[-55.7, -1238], [-98,-1322]]) },
   { nome: 'Rua Cel. Serafim Chaves', tipo: 'avenida', w: 15, canteiro: 3, pts: novo([[-217, 14], [-170, 15], [-87, 16]]) },

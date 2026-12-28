@@ -290,3 +290,7 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 
 ## Parte 59: Dom Aureliano da Matriz para o norte
 - `ruasprincipais.js`: chave DN (z de -556 a 5). `estradas.js`: a Dom Aureliano segue depois da Raimundo Felipe, Rua José Agostinho Nogueira nova e Manfredo mais comprida para o oeste. `acertos.js`: `pracaAssuncao` (na frente do banco) e `pracinhaQuadra`. `bairros.js`: contorno da cidade um pouco maior a noroeste; parede de loja não recebe mais "vende-se esta casa".
+
+## Parte 60: Cônego Bessa e Sabino Roberto
+- `ruasprincipais.js`: chaves CB (z -366 a -176), SR (z -990 a -366) e PF (lado oeste da praça). `altNome` agora vale (antes era ignorado) e placa de loja com sacada fica por baixo dela.
+- `estradas.js`: curva da Sabino corrigida pelo satélite, Rua Pedro Coelho e a rua da Praça Maria José de Freitas novas. `acertos.js`: `pracaFreitas`, `igrejaGracas` (usa SAB, os mesmos pontos do eixo da rua). `saida.js`: posto novo em `POSTOS`.

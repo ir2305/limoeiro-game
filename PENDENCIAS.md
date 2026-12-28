@@ -243,3 +243,5 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 - Parte 58 feita (Dom Aureliano, Cel. Antônio Joaquim e Sindulfo da Clóvis para o sul, casa por casa). Falta: Sindulfo da Castro Sobrinho para baixo (só foto de 2012); norte da Matriz; ruas de dentro dos bairros; loja Maya ficou no lado mais provável (o mapa não mostra de que lado é).
 
 - Parte 59 feita (Dom Aureliano inteira casa por casa, Praça Assunção, ruas a noroeste). Falta: Sabino Roberto, Cônego Bessa e Cel. Malveira casa por casa; 2 lotes perto da Coluna da Hora não couberam (AMEVALLE).
+
+- Parte 60 feita. Falta: Cônego Bessa da Professor Ricarte até a Matriz (lojas já no ponto, mas fachada não conferida na foto); Cel. Malveira; Av. dos Expedicionários; hospital da Sabino só tem o muro da frente.
