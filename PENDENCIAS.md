@@ -223,7 +223,7 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 ## FEITO na Parte 47 (24/12, pedido de 20:09)
 - [x] Câmera mais perto no celular
 - [x] Dom Aureliano, Cel. Antônio Joaquim e Sindulfo, da Matriz até a Clóvis, casa por casa pelas fotos (317 lotes)
-- [ ] Terminal da rodoviária é menor que o real (uns 36 m contra 70 m); 8 lotes não couberam
+- [x] Terminal da rodoviária no tamanho (comprimento na Parte 56, largura e lugar na Parte 64); 8 lotes não couberam
 - [ ] Mesmo trabalho para o norte da Matriz (Dom Aureliano) e da Clóvis até a rotatória
 
 - Parte 48 feita (saída, duas rotatórias, Pinheiro, Prefeitura, Edson Veículos). Falta: Clóvis → rotatória casa por casa; casas em volta da saída são poucas.
@@ -236,7 +236,7 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 
 - Parte 55 feita (academia com 4 aparelhos; casa noturna no prédio da antiga boate da Rua Padre Vicente). Falta: briga no salão.
 
-- Parte 56 feita (conferência do mapa por satélite: Centro, João XXIII, Santa Luzia e o rio ao lado da cidade). Falta conferir: Brotolândia, Populares, Pitombeira, Bom Nome a leste, Boa Fé, Limoeirinho, Cidade Alta; a Av. do Contorno cruza casas no nordeste e no satélite não existe ali; AÇAÍ LIM, PNEU BRASIL e LIMOEIRO TINTAS estão 40 a 100 m longe do alfinete.
+- Parte 56 feita (conferência do mapa por satélite: Centro, João XXIII, Santa Luzia e o rio ao lado da cidade). Falta conferir: Brotolândia, Populares, Pitombeira, Bom Nome a leste, Boa Fé, Limoeirinho, Cidade Alta; (Contorno: feita na Parte 64); AÇAÍ LIM, PNEU BRASIL e LIMOEIRO TINTAS estão 40 a 100 m longe do alfinete.
 
 - Parte 57 feita (relevo e desgaste; ruas de Brotolândia, Populares, Pitombeira, Bom Nome, Boa Fé e Limoeirinho pelo satélite; José Crisóstomo Sobrinho, Célio Santiago e Sousa Andrade casa por casa entre a João Maria e a Clóvis; cemitério, praça das Populares, terrenos). Falta: resto das ruas casa por casa; norte da João Maria até a Padre Vicente nessas três só tem foto velha (2012) ou satélite; Cidade Alta não foi conferida de novo no satélite; umas 19 lojas a mais de 25 m do ponto.
 
@@ -251,3 +251,5 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 - Parte 62 feita (moto; Expedicionários da Padre Custódio até a João Lopes). Falta: Expedicionários da João Lopes até o fim (z -1183 a -2360); trecho perto de z -830 só tem foto de 2012; uma lojinha (z -1051) não coube; ouvir do Isaac se a moto ficou boa.
 
 - Parte 63 feita (Expedicionários inteira). Falta: um lote na esquina do Acesso da Boa Fé (z -1490) não coube; ruas de dentro da Boa Fé casa por casa; ouvir do Isaac sobre a moto.
+
+- Parte 64 feita (hospital, rodoviária, Av. do Contorno no lugar de verdade, ruas do leste). Falta: ruas novas do leste têm casas sorteadas, não as reais; o rio Jaguaribe ainda fica uns 2 km mais perto que o real; a rodoviária está uns 10 m mais para o sul que no satélite; a ponte e a Estrada do Jaguaribe não existem na vida real; a Contorno acaba no limite norte do mapa (na vida real chega na rotatória da CE-266); ouvir do Isaac sobre a moto.

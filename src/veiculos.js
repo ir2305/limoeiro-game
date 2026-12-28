@@ -545,7 +545,7 @@ export function criarVeiculos(cena) {
   add('vintao', null, ...N(-109.6, -96), 0);
   add('bobEsponja', null, ...N(-39.6, 212), Math.PI);
   add('cacambao', null, ...N(103, 226), Math.PI);
-  for (const [t, x] of [['onibus', -33.2], ['onibus', -29.7], ['onibusAzul', -16]]) add(t, null, ...N(x, 312), 0); // ônibus da rodoviária
+  for (const [t, x] of [['onibus', -33.2], ['onibus', -29.7], ['onibusAzul', 1]]) add(t, null, ...N(x, 312), 0); // ônibus da rodoviária
   for (const v of NAS_LOJAS) add(...v); for (const v of NAS_NOVAS) add(...v); // os carros e motos à venda na RR e nas vizinhas
   for (const e of ESTRADAS) {
     if (e.tipo !== 'rua' && e.tipo !== 'avenida') continue;

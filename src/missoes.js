@@ -2,7 +2,7 @@
 // Tudo conversa com o jogo pelo objeto X (passado em main.js): posição, veículo, mapa, mensagens.
 import { E, N } from './esticar.js';
 import * as THREE from 'three';
-import { chao } from './terreno.js';
+import { chao, BARRAGEM } from './terreno.js';
 import { distRua } from './estradas.js';
 import { bate } from './colisao.js';
 import { rota } from './gps.js';
@@ -28,7 +28,7 @@ const CHAVE = 'limoeiro-dinheiro';
 export const PONTOS = [
   { id: 'churras', tipo: 'entrega', x: PX(518) - 80, z: ZCA - 22.4, nome: 'Comida Caseira da Cidade Alta', letra: 'E', cor: '#e2612a' },
   { id: 'frutas', tipo: 'entrega', x: -137.6, z: -86, nome: 'Galpão das Frutas', letra: 'E', cor: '#2a7d4f' },
-  { id: 'taxi1', tipo: 'corrida', x: -23.5, z: 299, nome: 'Ponto da rodoviária', letra: 'T', cor: '#e8b52a' },
+  { id: 'taxi1', tipo: 'corrida', x: -12, z: 306, nome: 'Ponto da rodoviária', letra: 'T', cor: '#e8b52a' },
   { id: 'taxi2', tipo: 'corrida', x: PX(515) - 6, z: ZCA + 30, nome: 'Ponto da praça da Cidade Alta', letra: 'T', cor: '#e8b52a' },
   { id: 'racha1', tipo: 'racha', x: 60, z: 87.5, nome: 'Corrida até a Barragem', letra: 'C', cor: '#c62828' },
   { id: 'racha2', tipo: 'racha', x: -384, z: 2006, novo: true, nome: 'Volta do Contorno', letra: 'C', cor: '#c62828' },
@@ -157,7 +157,7 @@ export function criarMissoes(cena, X) {
     comecar(m); X.mochila(true); proximo(); X.mensagem(`${lista.length} ${lista.length > 1 ? 'entregas' : 'entrega'}. Pega uma moto e corre!`);
   };
 
-  const LUGARES = [['a Matriz', -8, 27], ['a rodoviária', -20, 334], ['o Hospital', -48, -345], ['a FAFIDAM', -162.6, 176], ['o Atacarejo', -420, 1892, 1], ['o Supermercado Pinheiro', -90, 1919, 1], ['a Barragem', 540, 540], ['a praça da Cidade Alta', PX(518) - 35, ZCA + 24], ['o IFCE', PX(574), ZCA + 183], ['o Bom Nome', 440, -350], ['o Roçado', -50, -522], ['a Câmara', -118, 92], ['a Delegacia', 97, 300], ['a caixa d\'água da Cidade Alta', PX(90), ZCA + 2]].map((l) => (l[1] < -1000 || l[3] ? l : [l[0], ...N(l[1], l[2])]));
+  const LUGARES = [['a Matriz', -8, 27], ['a rodoviária', -20, 334], ['o Hospital', -135.4, -632.5, 1], ['a FAFIDAM', -162.6, 176], ['o Atacarejo', -420, 1892, 1], ['o Supermercado Pinheiro', -90, 1919, 1], ['a Barragem', Math.round(BARRAGEM.x - 70), Math.round(BARRAGEM.z + 1), 1], ['a praça da Cidade Alta', PX(518) - 35, ZCA + 24], ['o IFCE', PX(574), ZCA + 183], ['o Bom Nome', 440, -350], ['o Roçado', -50, -522], ['a Câmara', -118, 92], ['a Delegacia', 97, 300], ['a caixa d\'água da Cidade Alta', PX(90), ZCA + 2]].map((l) => (l[1] < -1000 || l[3] ? l : [l[0], ...N(l[1], l[2])]));
   const corrida = (ponto) => {
     const v0 = X.veiculo(); if (!v0 || v0.tipo === 'bicicleta') { X.mensagem('Volte de moto ou de carro para fazer corrida'); return; }
     const p0 = jog(), ops = LUGARES.filter((l) => { const d = Math.hypot(l[1] - p0.x, l[2] - p0.z); return d > 350 && d < 4200; }), dest = ops[Math.floor(Math.random() * ops.length)];
@@ -185,7 +185,7 @@ export function criarMissoes(cena, X) {
 
   const racha = (ponto) => {
     const v0 = X.veiculo(); if (!v0) { X.mensagem('A corrida é de carro ou de moto'); return; }
-    const pl = ponto.id === 'racha1' ? [...[[60, 92], [440, 92], [500, 98]].map((p) => E(...p)), ...ESTRADAS.find((e) => e.nome === 'Estrada das Pedrinhas').pts.slice(0, -2)] : ponto.id === 'racha3' ? CORRIDA : CONTORNO, terra = ponto.id === 'racha3';
+    const pl = ponto.id === 'racha1' ? [...[[60, 92], [440, 92], [500, 98]].map((p) => E(...p)), [1036, 179], [1095, 221], ...ESTRADAS.find((e) => e.nome === 'Rua Tenente Sebastião').pts.filter((p) => p[1] < 1130), ...ESTRADAS.find((e) => e.nome === 'Estrada das Pedrinhas').pts.slice(0, -2)] : ponto.id === 'racha3' ? CORRIDA : CONTORNO, terra = ponto.id === 'racha3';
     if (terra && v0.tipo !== 'moto') { X.mensagem('Aqui só corre de moto: pegue uma na largada'); return; }
     const cp = []; for (let i = 0; i < pl.length - 1; i++) { const [ax, az] = pl[i], [bx, bz] = pl[i + 1], L = Math.hypot(bx - ax, bz - az), n = terra ? 1 : Math.max(1, Math.round(L / 85)); for (let k = 1; k <= n; k++) cp.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); }
     const L = compr(pl); let i = 0, tempo = 0, larga = 3; const [ouro, prata, bronze] = terra ? [L / 12.8, L / 10.6, L / 7.8] : [L / 19, L / 14.5, L / 10];

@@ -43,7 +43,7 @@ const SIMPLES = ['Luís Alves (Roçado)', 'Bom Nome', 'Boa Fé', 'Populares', 'C
 const VAZIO = { 'Cidade Alta': 0.14, 'Antônio Holanda': 0.18, 'Bom Nome': 0.22, 'Populares': 0.2, 'Boa Fé': 0.3, 'Monsenhor Otávio': 0.24, 'João XXIII': 0.02, 'Socorro': 0.36, 'Limoeirinho': 0.12, 'Brotolândia': 0.2, 'Pitombeira': 0.16, 'Santa Luzia': 0.12, 'Luís Alves (Roçado)': 0.1 };
 
 // distância (com sinal) para dentro da Av. do Contorno: até onde a cidade vai no leste
-const CIDADE = [...CONTORNO.slice(0, -7), ...[[1485, -1258], [1513, -1324], [1454, -1447], [1284, -1458], [1128, -1482], [911, -1716], [989, -1912], [960, -2340], [-330, -2340], [-1024, -1569], [-761, -1128]], E(-190, -645), [-320, -830], [-318, -600], E(-190, -340), E(-110, -340), E(-110, 475), E(-262, 475), E(-262, 930)];
+const CIDADE = [...CONTORNO.slice(0, CONTORNO.findIndex((p) => p[0] > 1700 && p[1] < 1850)), ...[[1733, 1840], [1560, 1715], [1480, 1590], [1330, 1430], [1255, 1290], [1300, 1300], [1400, 1310], [1450, 1110], [1480, 1000], [1400, 925], [1530, 860], [1540, 790], [1530, 680], [1725, 730], [1725, 370], [1640, 335], [1450, 280], [1150, 205], [1000, 158], [995, -60], [1140, -165], [1140, -285], [1215, -290], [1270, -420], [1420, -440], [1445, -560], [1480, -620], [1700, -595], [1830, -625], [1810, -690], [1530, -775], [1590, -905], [1640, -1035], [1450, -1090], [1420, -1190], [1485, -1258], [1513, -1324], [1454, -1447], [1284, -1458], [1128, -1482], [911, -1716], [989, -1912], [960, -2340], [-330, -2340], [-1024, -1569], [-761, -1128]], E(-190, -645), [-320, -830], [-318, -600], E(-190, -340), E(-110, -340), E(-110, 475), E(-262, 475), E(-262, 930)];
 const OESTE = Ex(-263, 900), CA = [Ex(-2085, 950), Ex(-985, 950), Ez(762, -1500), ZCA + 465];
 const dentroDoContorno = (x, z) => x > OESTE && dentroDe(CIDADE, x, z);
 
@@ -344,7 +344,7 @@ export function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx, nomeLoj
 function casas(cons, cena) {
   const r = rng(77);
   for (const e of ESTRADAS) {
-    if (e.tipo === 'terra' || e.tipo === 'calcamento' || e.anel) continue;
+    if ((e.tipo === 'terra' && !e.casas) || e.tipo === 'calcamento' || e.anel) continue;
     for (let i = 0; i < e.pts.length - 1; i++) {
       const [ax, az] = e.pts[i], [bx, bz] = e.pts[i + 1];
       const L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L;

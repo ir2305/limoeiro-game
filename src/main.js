@@ -36,7 +36,7 @@ import { criarRuasPrincipais, NAO_COUBE_P } from './ruasprincipais.js';
 import { criarPizzarias } from './pizzarias.js';
 import { criarBarbearias } from './barbearia.js';
 import { criarVisual } from './cabelo.js';
-import { acertosAntes, acertosDepois } from './acertos.js';
+import { acertosAntes, acertosDepois, HOSPITAL } from './acertos.js';
 import { criarAcademias } from './academia.js';
 import { criarBoateFora, criarBoateDentro } from './boate.js';
 import { aguenta, corpo, criarMusculo, guardarCorpo } from './corpo.js';
@@ -254,7 +254,7 @@ async function iniciar(salvo) {
   // bicicletas e motos encostadas nas casas e lojas (de verdade: dá para pegar)
   vaga('bicicleta', '#d62828', -79.6, 1.5, Math.PI / 2); vaga('bicicleta', '#2a9d8f', -80, -1.2, Math.PI / 2 + 0.1); vaga('bicicleta', '#f4a261', ...N(-76, -91), Math.PI / 2);
   for (const q of MOTOS_DA_PISTA) vaga('moto', q.cor, q.x, q.z, q.ang, 'trilha');
-  vaga('ambulancia', '#f4f4f2', ...N(-66, -350.5), Math.PI / 2); // a do hospital
+  vaga('ambulancia', '#f4f4f2', ...HOSPITAL.ambulancia, Math.PI); // a do hospital
   const cuidarVagas = criarVagas(veiculos, (t, c, x, z, a, e) => { const v = new Veiculo(t, c, x, z, a, e); if (t === 'ambulancia') vestirAmbulancia(v); return v; }, cena), marcas = criarMarcasDePneu(cena);
 
   let emVeiculo = null;
@@ -867,7 +867,7 @@ async function iniciar(salvo) {
 
   // ---------- Vida, polícia, morrer e ser preso ----------
   let vida = 100, tempoDano = 99, fim = null;
-  const HOSPITAL = N(-48, -350.5), DELEGACIA = N(104.6, 300);
+  const DELEGACIA = N(104.6, 300);
   const mostrarFim = (titulo, sub, preso) => { $('fim').className = 've' + (preso ? ' preso' : ''); $('fim').querySelector('b').textContent = titulo; $('fim').querySelector('small').textContent = sub; };
   const ferir = (d) => {
     if (fim) return;
@@ -890,7 +890,7 @@ async function iniciar(salvo) {
     mostrarFim('PRESO!', 'Indo para a Delegacia...', true);
   };
   const renascer = () => {
-    const [x, z] = fim.tipo === 'preso' ? DELEGACIA : HOSPITAL;
+    const [x, z] = fim.tipo === 'preso' ? DELEGACIA : HOSPITAL.porta;
     jogador.pos.set(x, chao(x, z).h, z); jogador.modelo.rotation.set(0, jogador.giro, 0);
     jogador.modelo.position.copy(jogador.pos);
     vida = 100; policia.zerar(); const multa = missoes.multa(fim.tipo);

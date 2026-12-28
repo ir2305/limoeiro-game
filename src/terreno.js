@@ -11,7 +11,7 @@ import { comRelevo } from './desgaste.js';
 
 // Área jogável (retângulo). Fora dela ainda tem chão de verdade (roças, carnaúbas, estradas que continuam)
 // e depois o chão vai liso até o horizonte: não tem "parede".
-export const MUNDO = { x0: -3883, x1: 1704, z0: -2360, z1: 2620 };
+export const MUNDO = { x0: -3883, x1: 2860, z0: -2360, z1: 2620 };
 export const BORDA = 380;        // faixa de terreno detalhado em volta da área jogável
 export const LIMITE_DURO = 140;  // passando disto (fora do MUNDO) não dá mais para andar
 export const TAM = Math.max(MUNDO.x1 - MUNDO.x0, MUNDO.z1 - MUNDO.z0); // (compatibilidade)
@@ -54,9 +54,11 @@ export const RIACHO = [[-460,-207], [-438,-141], [-420,-97], [-398,24], [-398,64
 export const VARZEA = RIACHO; // (nome antigo)
 
 // ---------- Rio Jaguaribe (bem a leste, descendo de nordeste para sudoeste; a água corre para o norte) ----------
-const zAntigo = (z) => volta(600, z)[1];
+// Parte 64: o rio foi para o leste para a Av. do Contorno caber no lugar de verdade (no mapa real ele fica ainda uns 2 km mais longe)
 // (conta feita uma vez só, de 6 em 6 m: esta função roda milhares de vezes por quadro)
-const RIO0 = -5200, RIOT = Float64Array.from({ length: 1900 }, (_, i) => { const a = zAntigo(RIO0 + i * 6); return Ex(760 - 0.3 * a + 12 * Math.sin(a / 130) + 6 * Math.sin(a / 47), a); });
+const RIOP = [[-5200, 2690], [-1328, 2690], [-777, 2590], [-376, 2420], [-80, 2350], [315, 2400], [710, 2440], [1133, 2350], [1300, 2330], [2000, 2270], [6300, 2200]];
+const rioBruto = (z) => { let i = 1; while (i < RIOP.length - 1 && z > RIOP[i][0]) i++; const [a, x] = RIOP[i - 1], [b, X] = RIOP[i]; return x + (X - x) * (z - a) / (b - a); };
+const RIO0 = -5200, RIOT = Float64Array.from({ length: 1900 }, (_, i) => { const z = RIO0 + i * 6; let s = 0; for (let k = -3; k <= 3; k++) s += rioBruto(z + k * 55); return s / 7 + 14 * Math.sin(z / 260) + 7 * Math.sin(z / 95); });
 export function rioX(z) { const u = Math.max(0, Math.min(1898.999, (z - RIO0) / 6)), i = Math.floor(u); return RIOT[i] + (RIOT[i + 1] - RIOT[i]) * (u - i); }
 
 export const distBanabuiu = (x, z) => Math.min(distLinha(x, z, BANABUIU), distLinha(x, z, BRACO));
@@ -243,7 +245,7 @@ function corChao(x, z, h, out) {
   else if (xa > -1075 && xa < -300 && Math.abs(z - zCE265(x)) < 19) out.set('#c08a5a').lerp(CORES.seco, 0.15 + n * 0.35); // barro vermelho na beira da CE-265
   else if (dr < 55) out.copy(CORES.grama).lerp(CORES.seco, (dr - 30) / 40 * 0.6);
   else if (xa > -600 && xa < -245 && za > -140 && za < 300) out.copy(CORES.sitio).lerp(CORES.grama, n * 0.5); // Sítio Ilha: verde
-  else if (!urbano(xa, za) && roca(x, z)) out.copy(roca(x, z)).lerp(CORES.seco, n * 0.25);
+  else if (!urbano(xa, za) && (x < 980 || x > 2300 || hash2(Math.floor(x / 210) + 7, Math.floor(z / 190)) < 0.3) && roca(x, z)) out.copy(roca(x, z)).lerp(CORES.seco, n * 0.25);
   else if (x > rioX(z)) out.copy(CORES.sitio).lerp(CORES.seco, n * 0.45);
   else if (xa > 26 && xa < 229 && za > 490 && za < 830) out.copy(CORES.grama).lerp(CORES.seco, 0.1 + n * 0.45); // Brotolândia: terreno vazio é verde de mato
   else if (h > 3) out.copy(CORES.alto).lerp(CORES.grama, n * 0.25);
@@ -265,7 +267,7 @@ function eixo(a0, a1, fino, grosso, largos = []) { // largos: trechos só de cam
 
 export function criarTerreno(cena, tex) {
   // ~5,5 m entre vértices dentro do mundo (o mapa antigo tinha 4,35 m em uma área 4x menor)
-  const xs = eixo(MUNDO.x0, MUNDO.x1, 6, 19, [[-1250, -640], [1150, 1690]]), zs = eixo(MUNDO.z0, MUNDO.z1, 6, 19, [[2560, 2610]]);
+  const xs = eixo(MUNDO.x0, MUNDO.x1, 6, 19, [[-1250, -640], [1800, 2840]]), zs = eixo(MUNDO.z0, MUNDO.z1, 6, 19, [[2560, 2610]]);
   const nx = xs.length, nz = zs.length;
   const alt = new Float32Array(nx * nz);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) alt[j * nx + i] = i === 0 || j === 0 || i === nx - 1 || j === nz - 1 ? 0 : alturaTerreno(xs[i], zs[j]);

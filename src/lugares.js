@@ -16,8 +16,8 @@ import { rng } from './util.js';
 // A rodoviária, a Hey! e a Escola Normal foram desenhadas "deitadas", como no print do mapa (norte para a esquerda).
 // Dentro de girado(...) tudo que elas põem no mundo roda 90 graus e cai no lugar certo: x' = GX - z, z' = GZ + x
 const GX = 300, GZ = 298, M90 = Math.PI / 2;
-let gira = false;
-const G = (x, z) => (gira ? [GX - z, GZ + x] : [x, z]), gr = (ry) => (gira ? ry - M90 : ry);
+let gira = false, leste = 0; // leste: quanto aquele pedaço anda para o leste (Parte 64: o terminal fica uns 17 m mais perto da Sindulfo)
+const G = (x, z) => (gira ? [GX - z + leste, GZ + x] : [x, z]), gr = (ry) => (gira ? ry - M90 : ry);
 const { alturaTerreno, zCE265, ZCA, X } = T0;
 const chao = (x, z) => T0.chao(...G(x, z));
 const PLATAFORMAS = { push(p) { const [a, b] = G(p.x0, p.z0), [c, d] = G(p.x1, p.z1); T0.PLATAFORMAS.push({ x0: Math.min(a, c), x1: Math.max(a, c), z0: Math.min(b, d), z1: Math.max(b, d), y: p.y }); } };
@@ -31,7 +31,7 @@ const arvoreRedonda = planta(P0.arvoreRedonda), palmeira = planta(P0.palmeira), 
 const flores = (cons, cor, x, y, z, s) => { const [a, b] = G(x, z); P0.flores(gira ? cons.real : cons, cor, a, y, b, s); };
 function girado(cons, f) { gira = true; f({ real: cons, add(p, c, x, y, z, o = {}) { const [a, b] = G(x, z); cons.add(p, c, a, y, b, { ...o, ry: (o.ry || 0) - M90 }); } }); gira = false; }
 
-export const RODOVIARIA = { x: GX - 300, z: GZ + 9 };
+export const RODOVIARIA = { x: GX - 283, z: GZ + 9 };
 const HEY0 = { x: 53.6, z: 320 };
 export const HEY = { x: GX - HEY0.z, z: GZ + HEY0.x };
 export const XADREZ = { x: 65.5, z: 8.5 };
@@ -99,7 +99,7 @@ function portaRolo(L, x, z, w, h, cor, y = 0) {
 // ---------- RODOVIÁRIA ----------
 function rodoviaria(cons, cena, r) {
   const x0 = -38, x1 = 60, z0 = 285, z1 = 340.5, h = chao(9, 312).h;
-  reservar(x0, z0, x1, z1);
+  reservar(x0, z0, x1, z1); leste = 17; reservar(-12, 280, x1, 316);
   // terminal: laje comprida, testeira azul, pilares metade azul e metade branco, lanchonetes com porta de rolo
   const T = { x0: -9, x1: 58, z0: 293, z1: 310 }, W = T.x1 - T.x0, cx = (T.x0 + T.x1) / 2, piso = 0.22;
   cons.add(PECA.caixa, '#8f9196', cx, h - 0.3, 302, { sx: W, sy: 0.3 + piso, sz: 16.5 });
@@ -119,6 +119,11 @@ function rodoviaria(cons, cena, r) {
       addCaixa(px - 0.27, pz - 0.27, px + 0.27, pz + 0.27);
     }
   }
+  // Parte 64: a cobertura é mais larga (uns 27 m): puxado do lado da Sindulfo, com piso, pilares e a claraboia da ponta norte
+  cons.add(PECA.caixa, '#8f9196', cx, h - 0.3, 289.2, { sx: W, sy: 0.3 + piso, sz: 9.2 }); PLATAFORMAS.push({ x0: T.x0, x1: T.x1, z0: 284.6, z1: 293.8, y: h + piso });
+  cons.add(PECA.caixa, '#dcd9d0', cx, h + 4.6, 287.8, { sx: W + 3, sy: 0.3, sz: 8.6 }); cons.add(PECA.caixa, '#9b8f84', cx, h + 4.9, 287.8, { sx: W + 2.4, sy: 0.12, sz: 8.4, mat: 'telha' }); for (const [px, pz, sx, sz] of [[cx, 283.4, W + 3.2, 0.25], [cx - W / 2 - 1.5, 287.8, 0.25, 8.8], [cx + W / 2 + 1.5, 287.8, 0.25, 8.8]]) cons.add(PECA.caixa, azul, px, h + 4.4, pz, { sx, sy: 1, sz });
+  letreiro(cena, ['TERMINAL RODOVIÁRIO'], cx, h + 4.9, 283.2, Math.PI, 11, 0.8, { fundo: azul, cor: '#ffffff' }); cons.add(PECA.caixa, '#d9d3c6', 6, h + 5.5, 300, { sx: 15, sy: 0.5, sz: 7.5 });
+  for (let k = 0; k < 9; k++) { const px = T.x0 + 2 + k * (W - 4) / 8; cons.add(PECA.caixa, branco, px, h + piso, 284.8, { sx: 0.45, sy: 4.3, sz: 0.45 }); cons.add(PECA.caixa, azul2, px, h + piso, 284.8, { sx: 0.49, sy: 1.75, sz: 0.49 }); addCaixa(px - 0.25, 284.55, px + 0.25, 285.05); } sombraCasa(cx, 287.8, W + 3, 9, 0);
   // bloco das lojas e guichês (duas partes com passagem no meio)
   const nomes = ['LANCHONETE', 'MEGA LANCHES', 'PASSAGENS', 'CAFÉ', 'LANCHES', 'GUICHÊ', 'REVISTAS'];
   let n = 0;
@@ -155,16 +160,17 @@ function rodoviaria(cons, cena, r) {
     if (k === 1 || k === 3) cons.add(PECA.folha, '#7d9150', px + 2.4, h - 0.05, 311.2, { sx: 2, sy: 0.18, sz: 1.2, det: true });
   }
   // frente de trás (Rua Cel. Sindulfo Chaves) e triângulo verde a leste
-  for (const ax of [-6, 3, 14, 23]) arvoreRedonda(cons, ax, 288, r, 0.75);
+  for (const ax of [-4, 6, 17, 25, 33]) arvoreRedonda(cons, ax, 279.5, r, 0.9); leste = 14;
   // Parte 56: o terminal tem uns 70 m, como no satélite
   // pátio dos ônibus ao sul da rua de pedra (o calçamento é desenhado em estradas.js: PATIOS)
   meioFio(cons, 35, 324.3, 12, 324.3, '#e0a526', h + 0.02); meioFio(cons, 35, 316.0, 29, 316.0, '#e0a526', h + 0.02); meioFio(cons, 6, 324.3, -5, 324.3, '#e0a526', h + 0.02);
-  for (const [ax, az] of [[16, 325.6], [22, 325.6], [28.5, 325.6], [33, 338.8], [26, 338.8]]) arvoreRedonda(cons, ax, az, r, 0.95);
+  for (const ax of [12, 17, 22, 28.5, 42, 47, 52]) arvoreRedonda(cons, ax, 325.6, r, 0.95); leste = 0; for (const ax of [26, 33, 47, 54]) arvoreRedonda(cons, ax, 338.8, r, 0.95); leste = 9;
   // (os ônibus são veículos de verdade: veiculos.js)
   // roda de árvores no canteiro
   cons.add(PECA.caixa, '#a79a6c', -2, h - 0.3, 332.5, { sx: 14, sy: 0.38, sz: 14 });
   cons.add(PECA.disco, '#87965a', -2, h - 0.2, 332.5, { sx: 4.6, sy: 0.34, sz: 4.6 }); cons.add(PECA.disco, '#c9bf9c', -2, h - 0.2, 332.5, { sx: 2.4, sy: 0.36, sz: 2.4 });
   for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283 + 0.2; arvoreRedonda(cons, -2 + Math.cos(a) * 5, 332.5 + Math.sin(a) * 5, r, 0.6); }
+  leste = 0;
   // ---- praça da rodoviária (lado oeste): placas de cimento, campo oval, quiosques, brinquedos ----
   pisoPlacas(cons, x0, -16.5, z0 + 1, z1 - 1, h, r);
   meioFio(cons, x0, z0 + 1, -16.5, z0 + 1, '#e0c04a', h + 0.05); meioFio(cons, x0, z1 - 1, -16.5, z1 - 1, '#e0c04a', h + 0.05); meioFio(cons, x0, z0 + 1, x0, z1 - 1, '#e0c04a', h + 0.05);

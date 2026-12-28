@@ -244,16 +244,11 @@ function galpaoDasFrutas(cons, cena, x, z, w, d, r) {
   letreiro(cena, ['GALPÃO DAS FRUTAS'], x - w / 2 - 0.75, h + 4.3, z, -Math.PI / 2, 6, 0.8, { fundo: '#f4efe2', cor: '#2a7d4f' }); letreiro(cena, ['GALPÃO DAS FRUTAS'], x + w / 2 + 0.75, h + 4.3, z, Math.PI / 2, 6, 0.8, { fundo: '#f4efe2', cor: '#2a7d4f' }); sombraCasa(x, z, w, d, 0); registrarLampada(x, h + 4, z);
 }
 
-export const PREDIOS = { hospital: { x: -48, z: -371 }, camara: { x: -157.5, z: 92 }, fafidam: { x: -150, z: 176 }, teatro: { x: 68, z: 272 }, delegacia: { x: 113, z: 300 }, cemiterio: { x: -166, z: 426 } };
+export const PREDIOS = { camara: { x: -157.5, z: 92 }, fafidam: { x: -150, z: 176 }, teatro: { x: 68, z: 272 }, delegacia: { x: 113, z: 300 }, cemiterio: { x: -166, z: 426 } };
 export function criarPrediosDoCentro(cena, cons) { velho(() => predios(cenaDe(cena), cons)); }
 function predios(cena, cons) {
   const r = rng(777), Q = PREDIOS;
-  em([-81, -15, -384, -343], () => {
-  predio(cons, cena, { ...Q.hospital, w: 62, d: 22, h: 4.4, cor: '#ecdfb6', faixa: '#a9c08a', nome: ['HOSPITAL REGIONAL', 'Dr. Deoclécio Lima Verde'], telha: false });
-  reservar(Q.hospital.x - 33, Q.hospital.z, Q.hospital.x + 33, -344); // pátio da frente
-  cons.add(PECA.caixa, '#c4bda9', Q.hospital.x, chao(Q.hospital.x, -352).h - 0.2, -352, { sx: 60, sy: 0.27, sz: 14 }); for (const k of [-24, -12, 12, 24]) arvoreRedonda(cons, Q.hospital.x + k, -350, r, 0.9);
-  { const h = chao(Q.hospital.x, Q.hospital.z + 15).h; cons.add(PECA.caixa, '#c1121f', Q.hospital.x + 17, h + 3.0, Q.hospital.z + 11.2, { sx: 0.6, sy: 1.8, sz: 0.1 }); cons.add(PECA.caixa, '#c1121f', Q.hospital.x + 17, h + 3.6, Q.hospital.z + 11.2, { sx: 1.8, sy: 0.6, sz: 0.1 }); }
-  });
+  // o Hospital Regional agora fica no quarteirão certo: acertos.js (Parte 64)
   em([-166, -148, 81, 103], () => camaraMunicipal(cons, cena, Q.camara.x, Q.camara.z), null, { q: [-76, 57.5] });
   QUADROS.push({ caixa: [-173, -118, 155, 197], q: [-22, 138] }); // FAFIDAM: ver acertos.js (lado oeste da avenida)
   em([44, 90, 263, 281], () => { predio(cons, cena, { ...Q.teatro, ry: 0, w: 26, d: 16, h: 7.5, cor: '#f3f5f5', faixa: '#6d9fd0', nome: ['TEATRO MUNICIPAL'], telha: false });

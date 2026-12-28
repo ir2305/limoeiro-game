@@ -19,6 +19,7 @@ import { LANCHONETES } from './pizzarias.js';
 import { BARBEARIAS } from './barbearia.js';
 import { ACADEMIAS } from './academia.js';
 import { BOATE } from './boate.js';
+import { HOSPITAL } from './acertos.js';
 import { ATACAREJO, PINHEIRO, POSTOS } from './saida.js';
 
 // o desenho é um quadrado que cobre o mundo todo (que é retangular) e um pouco da borda
@@ -116,7 +117,7 @@ export function criarMinimapa(canvas) {
   for (const l of LOJAS_MOTO) icone(l.x, l.z, '#d1495b', 'MO', 10);
   icone(HEY.x, HEY.z, '#1a1a1b', 'H!', 12); icone(XADREZ.x, XADREZ.z, '#5b2c20', '♞', 11); icone(POSTO.x, POSTO.z, '#c1121f', 'P', 10);
   for (const h of HAMBURGUERIAS) icone(h.x, h.z, '#c1121f', 'H', 10);
-  icone(PREDIOS.hospital.x, PREDIOS.hospital.z, '#1f8a57', '+', 13); icone(PREDIOS.delegacia.x, PREDIOS.delegacia.z, '#1f2f4a', 'D', 10); icone(PREDIOS.camara.x, PREDIOS.camara.z, '#1d4e89', 'C', 10); icone(PREDIOS.teatro.x, PREDIOS.teatro.z, '#7d2230', 'T', 10);
+  icone(HOSPITAL.x, HOSPITAL.z, '#1f8a57', '+', 13); icone(PREDIOS.delegacia.x, PREDIOS.delegacia.z, '#1f2f4a', 'D', 10); icone(PREDIOS.camara.x, PREDIOS.camara.z, '#1d4e89', 'C', 10); icone(PREDIOS.teatro.x, PREDIOS.teatro.z, '#7d2230', 'T', 10);
   icone(ATACAREJO.x, ATACAREJO.z, '#1f3f8f', 'A', 12); icone(PINHEIRO.x, PINHEIRO.z, '#e2612a', 'P', 12); for (const p of POSTOS) icone(p.x, p.z, '#2a7d4f', '⛽', 9);
   for (const l of LOJAS_REAIS) if (l.icone) icone(l.x, l.z, l.cor === '#f4dc1f' ? '#b8960a' : l.cor, l.icone, 9);
   for (const p of PONTOS) icone(p.x, p.z, p.cor, p.letra, 10); for (const q of Object.values(BARBEARIAS)) icone(...q.porta, '#1d3f8f', '✂', 10); for (const q of Object.values(ACADEMIAS)) icone(...q.porta, '#b8860b', 'AC', 10); icone(...BOATE.porta, '#a0208a', '♫', 13); icone(...LANCHONETES.chefia.porta, '#7a2438', '🍕', 10); icone(...LANCHONETES.forno.porta, '#c2502c', '🍕', 10);

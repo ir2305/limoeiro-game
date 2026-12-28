@@ -308,3 +308,11 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 ## Parte 63: Expedicionários até o fim
 - `XP` agora vai de z -384 a -2365 (`eixo` com mínimo 0.6 nela, porque a rua corre em diagonal). Traçado refeito pelo satélite. Ruas novas da Boa Fé: José Ferreira Sombra, Felipe Alves, Sizinando, fim da Augusto Fidélis; Vital Alves entra em Y.
 - `saida.js`: POSTO BOM PREÇO (posto aceita giro qualquer). `acertos.js`: `carnaubais` (polígonos com carnaúba) e campos em `TERRENOS`.
+
+## Parte 64: hospital, rodoviária e Av. do Contorno
+- `estradas.js`: `CONTORNO` agora é a lista medida no satélite (medida nova, x até 2167). Bloco "ruas de verdade do leste": Tenente Sebastião, Irene Vidal, Pedro Bastião, José Basílio, Joaquim Guerreiro, Pasta-Morros... `casas: true` numa rua de terra = tem casa dos dois lados. A Estrada do Jaguaribe só vai da Contorno até a ponte (o pedaço dentro da cidade não existia de verdade). `beiraRio(z0, z1)` = estrada pela margem.
+- `terreno.js`: rio Jaguaribe por pontos (`RIOP`, medida nova), `MUNDO.x1` 2860. Barragem e ponte acompanham `rioX`.
+- `bairros.js`: `CIDADE` segue a borda das casas, não mais a Contorno; entre as duas é mato (`sertao.js`).
+- `acertos.js`: `hospital` (quarteirão inteiro) e `HOSPITAL` (ícone, porta onde o jogador acorda, vaga da ambulância). O antigo de `ruascentro.js` saiu.
+- `lugares.js`: `leste` empurra um pedaço da rodoviária para o lado da Sindulfo; terminal com 27 m de largura.
+- Corridas: `racha1` passa pela Tenente Sebastião (3,1 km); Volta do Contorno tem 6,9 km.

@@ -2,7 +2,7 @@
 // TUDO AQUI É MEDIDA NOVA (metros de verdade). O que era grande e não existia no jogo: o campus da FAFIDAM no lado certo da avenida, o colégio
 // velho do campo de futebol, galpões, o hospital da Prefeitura e os terrenos vazios que o jogo tinha enchido de casa.
 import { PECA, local } from './construtor.js';
-import { chao } from './terreno.js';
+import { chao, PLATAFORMAS } from './terreno.js';
 import { distRua } from './estradas.js';
 import { addCaixa, addCaixaGirada, livre, livreGirado, reservar } from './colisao.js';
 import { arco, bloco, chapa, duas, janela, parede } from './lugares3.js';
@@ -62,7 +62,7 @@ const GRANDES = [
   [-127, 57, 13, 46, 0, 6, '#dfe1de', '#9ea6ab', 'solarz'],
   [-19, 343, 50, 38, 0, 5.4, '#eceae4', '#cfd0cb', 'laje'], [20, 186, 32, 24, 0, 5.4, '#eef0ee', '#dfe3e3', 'laje'], // hospital da quadra da Prefeitura e o posto da Remígio (fundo)
   [258, 562, 38, 30, 0, 6.6, '#dfe2df', '#c2c9cc', 'solar'], [140, 581, 22, 26, 0, 5.4, '#dcdcd6', '#a9adb0', 'zinco'], [153, 828, 32, 18, 0, 6.4, '#eceeec', '#d5dadb', 'zinco'], [-12, 828, 42, 28, 0, 6, '#dadbd6', '#aeb2b4', 'zinco'],
-  [-103, -693, 44, 30, 0.03, 7.4, '#e9e6dc', '#dfe2e2', 'zinco'], [-66, -668, 60, 14, 0.03, 5, '#e6e2d4', '#a9adaf', 'zinco'], // supermercado grande da Sabino Roberto e o prédio comprido do hospital
+  [-92, -691, 62, 32, 0.03, 7.4, '#e9e6dc', '#c9cccb', 'zinco'], // supermercado grande da Sabino Roberto (o hospital agora é a função hospital)
   [681, 577, 44, 26, 0, 6.4, '#ead9c4', '#b5613f', 'telha'], [789, 572, 42, 14, 0, 5, '#eceae2', '#b5613f', 'telha'], [789, 597, 42, 13, 0, 5, '#eceae2', '#b5613f', 'telha'],
   // Parte 57: ginásio, hospital do Vale do Jaguaribe, quadras e escolas dos bairros, galpões do Limoeirinho
   [893, 1182, 62, 46, 0, 7, "#dfe2e0", "#aeb2b2", "zinco"], [-273, 1168, 36, 46, 0, 6.5, "#eef0ee", "#a9b0b4", "zinco"], [1246, -1311, 36, 28, 0, 7, "#d9dcd8", "#a7a2a0", "zinco"], [-105, -2244, 52, 66, 0, 5.4, "#e9e6dc", "#cfd0cb", "laje"], [-122, -1603, 30, 34, 0, 6, "#e6e3da", "#c3c9cc", "zinco"], [-750, -1620, 48, 32, 0, 7.5, "#dfe2df", "#d5dadb", "zinco"], [-400, 1578, 46, 70, 0, 7, "#e3e5e3", "#c3c9cc", "zinco"], [-12, 1518, 52, 66, 0, 6.4, "#e9e4d6", "#a9adb0", "zinco"], [-5, 1630, 60, 44, 0, 6, "#e6e6e2", "#b3b8bb", "zinco"], [-16, 1714, 42, 44, 0, 6, "#dcdcd6", "#c2c9cc", "zinco"], [987, 622, 18, 26, 0, 7, "#f1ece0", "#b5613f", "telha"], [689, 797, 34, 40, 0, 5.5, "#eceae2", "#b0593a", "telha"], [1182, -1146, 14, 20, 0, 5.5, "#dfe2e0", "#c3c9cc", "zinco"], [374, 1144, 24, 30, 0, 6, "#e6e6e2", "#d5dadb", "zinco"], [445, 1085, 34, 70, 0, 6, "#e9e0d2", "#b0593a", "telha"],
@@ -81,6 +81,7 @@ function grande(cons, q) {
 
 // ---------- terrenos vazios de verdade: [muro, quanto de mato, planta, polígono] ----------
 const TERRENOS = [
+  [null, 0.55, 'mata', [[-66, -599], [-46, -600], [-50, -576], [-66, -576]]], // Parte 64: a matinha atrás do hospital
   // Parte 63: a Expedicionários é quase roça da João Lopes para frente: campos dos dois lados, sem casa
   [null, 0.3, 'mato', [[124, -1240], [143, -1293], [164, -1312], [256, -1310], [262, -1255], [215, -1205], [150, -1222]]], [null, 0.6, 'mata', [[188, -1345], [208, -1393], [246, -1398], [252, -1338]]], [null, 0.45, 'mata', [[82, -1345], [128, -1348], [152, -1392], [96, -1398]]], [null, 0.35, 'mato', [[274, -1505], [286, -1545], [312, -1585], [350, -1580], [350, -1500]]],
   ['#d9c8a4', 0.05, 'mato', [[470, -1984], [598, -2020], [582, -1974], [520, -1974]]], [null, 0.3, 'mato', [[612, -1925], [604, -1955], [628, -1990], [690, -1990], [690, -1910]]],
@@ -209,5 +210,59 @@ function barracas(cons) {
     cons.add(C, lona, x, y + 2.2, z, { sx: 1.7, sy: 0.05, sz: 2.8, rz: 0.12 }); if (r() > 0.4) cons.add(C, lona, x, y + 0.86, z, { sx: 1.15, sy: 0.12, sz: 2.2 }); addCaixa(x - 0.6, z - 1.15, x + 0.6, z + 1.15);
   }
 }
-export function acertosAntes(cena, cons) { pracaCamara(cons, cena); pontoDeTaxi(cons, cena); pracaFreitas(cons); igrejaGracas(cons, cena); pracaAssuncao(cons); pracinhaQuadra(cons); igrejaRoxa(cons, cena); torreCinza(cons, 381, 832); fafidam(cons, cena); colegioVelho(cons); cemiterio(cons, cena); pracaPopulares(cons); }
+// ---------- Parte 64: Hospital Regional, quarteirão inteiro entre a Sabino Roberto e a Expedicionários (satélite e foto de rua) ----------
+export const HOSPITAL = { x: -84, z: -626, porta: [-134.6, -632.5], ambulancia: [-129, -655] };
+// muro de ripas de concreto em pé, como o do hospital: base cheia, ripas e capa em cima
+function muroRipado(cons, x, z0, z1, cor, y, h = 1.95) {
+  bloco(cons, esc(cor, 0.9), x - 0.09, x + 0.09, z0, z1, y - 0.3, 0.65); bloco(cons, esc(cor, 0.62), x - 0.02, x + 0.02, z0, z1, y + 0.3, h - 0.4); bloco(cons, cor, x - 0.11, x + 0.11, z0, z1, y + h - 0.12, 0.14);
+  for (let z = z0 + 0.15; z < z1; z += 0.42) cons.add(C, cor, x, y + 0.3, z, { sx: 0.17, sy: h - 0.4, sz: 0.2 }); addCaixa(x - 0.15, z0, x + 0.15, z1);
+}
+function hospital(cons, cena) {
+  const r = rng(1964), y = chao(-90, -628).h, cr = '#efe5c4', vd = '#c3dd9d', am = '#cfc084', fb = '#7b7871', XF = -131.6, XE = -9.2;
+  reservar(XF - 0.6, -670.5, -44, -600.8); reservar(-44, -656, XE + 0.6, -600.8); reservar(XF - 0.6, -600.8, -97, -566);
+  const piso = (cor, a, b, c, d, k = 0) => cons.add(C, cor, (a + b) / 2, y - 0.21 + k, (c + d) / 2, { sx: b - a, sy: 0.26, sz: d - c });
+  piso('#b9b1a0', XF, -44, -670, -601); piso('#c2b092', -44, XE, -655.5, -601, 0.01); piso('#aaa79f', XF - 0.4, -119.5, -664, -645.2, 0.02); // pátios; a vaga da frente é de cimento
+  // ala: parede creme, barra, telhado baixo de fibrocimento cinza-escuro com beiral e janelas altas
+  const ala = (a, b, c, d, h = 4, rh = 1.5, cor = cr) => {
+    bloco(cons, cor, a, b, c, d, y - 0.2, h + 0.2, { mat: 'reboco' }); bloco(cons, esc(cor, 0.84), a - 0.03, b + 0.03, c - 0.03, d + 0.03, y - 0.2, 0.9); duas(cons, fb, a - 0.9, b + 0.9, c - 0.9, d + 0.9, y + h, rh, 'metal', 'x'); parede(a, b, c, d); sombraCasa((a + b) / 2, (c + d) / 2, b - a, d - c, 0);
+    const n = Math.floor((b - a) / 4.4); for (let i = 0; i < n; i++) { const x = a + (i + 0.5) * (b - a) / n; for (const z of [c, d]) janela(cons, x, z, y + 1.7, 1.9, 1, 'z', '#44545c', '#e6e2d4'); }
+    for (const x of [a, b]) for (const k of [0.8, 2.35]) bloco(cons, '#3b444a', x - 0.05, x + 0.05, (c + d) / 2 - 0.65, (c + d) / 2 + 0.65, y + k + 1.1, 0.75); // as duas venezianas da empena
+  };
+  ala(-124.5, -43.5, -643.6, -628.6); ala(-122.5, -70, -624.4, -608); ala(-69.4, -46, -619.8, -604.5);
+  bloco(cons, '#b7b3a6', -114, -88, -628.6, -624.4, y - 0.2, 5, { mat: 'reboco' }); bloco(cons, '#8f8d86', -114.2, -87.8, -628.8, -624.2, y + 4.8, 0.18); parede(-114, -88, -628.6, -624.4); // ligação de laje entre as alas
+  bloco(cons, '#d9d5c6', -57, -55.4, -628.4, -619.8, y + 2.7, 0.14); // passarela coberta
+  // prédio branco da frente (ambulatório): platibanda, pedra, vidro, rampa com corrimão e toldo azul
+  { const a = -119, b = -76, c = -664.5, d = -649.8; bloco(cons, '#eeede8', a, b, c, d, y - 0.2, 4.5, { mat: 'reboco' }); bloco(cons, '#a9a69c', a + 0.4, b - 0.4, c + 0.4, d - 0.4, y + 4.3, 0.1); parede(a, b, c, d); sombraCasa((a + b) / 2, (c + d) / 2, b - a, d - c, 0);
+    for (const [s0, s1] of [[-664.3, -661.6], [-653.6, -650]]) bloco(cons, '#b89f78', a - 0.12, a, s0, s1, y - 0.1, 3.4, { mat: 'pedra' }); bloco(cons, '#2b3a44', a - 0.06, a, -661.2, -658.6, y + 0.9, 2, { mat: 'vidro' }); bloco(cons, '#2b3a44', a - 0.06, a, -657.6, -654.2, y + 0.45, 2.45, { mat: 'vidro' }); bloco(cons, '#1f3354', a - 2.2, a, -658.2, -653.8, y + 3, 0.3); for (const z of [-658, -654]) bloco(cons, '#c9cdd0', a - 2.1, a - 1.98, z - 0.06, z + 0.06, y, 3);
+    bloco(cons, '#a7a49b', a - 2.4, a, -663.8, -653.4, y - 0.2, 0.55); PLATAFORMAS.push({ x0: a - 2.4, x1: a, z0: -663.8, z1: -653.4, y: y + 0.35 });
+    for (let k = 0; k < 7; k++) bloco(cons, '#a7a49b', a - 2.4, a, -653.4 + k * 0.5, -652.9 + k * 0.5, y - 0.2, 0.5 - k * 0.07); for (const h of [0.75, 1.15]) bloco(cons, '#eef0f0', a - 2.42, a - 2.36, -663.8, -653.4, y + h, 0.05); for (let z = -663.8; z <= -653.3; z += 1.3) bloco(cons, '#eef0f0', a - 2.42, a - 2.36, z - 0.03, z + 0.03, y + 0.3, 0.9);
+    for (let i = 0; i < 9; i++) for (const z of [c, d]) janela(cons, a + 3 + i * 4.7, z, y + 1.5, 1.7, 1.1, 'z', '#33444e'); letreiro(cena, ['AMBULATÓRIO'], a - 0.16, y + 3.85, -659.4, -MEIO, 6, 0.6, { fundo: '#eeede8', cor: '#2f6b4a' }); registrarLampada(a - 1.5, y + 2.9, -656); }
+  // corredor do lado do ambulatório: portão de grade branca
+  bloco(cons, '#e9ebea', -119.4, -119.3, -649.6, -643.8, y + 1.9, 0.08); for (let z = -649.5; z < -643.8; z += 0.3) bloco(cons, '#e9ebea', -119.38, -119.32, z, z + 0.05, y, 1.9); addCaixa(-119.5, -649.7, -119.2, -643.7);
+  piso('#b5b1a6', -136.6, XF, -670, -566.5, 0.01); // calçadão de cimento largo onde as motos param
+  // frente da Sabino: muro de ripa verde, guarita com a entrada coberta e as duas árvores grandes
+  muroRipado(cons, XF, -645, -634.4, vd, y); muroRipado(cons, XF, -625.4, -601.6, vd, y); bloco(cons, vd, XF, -124.5, -645.1, -644.9, y - 0.3, 2.2); addCaixa(XF, -645.2, -124.5, -644.8);
+  bloco(cons, vd, XF - 0.1, XF + 4.4, -634.5, -634.2, y - 0.2, 3, { mat: 'reboco' }); addCaixa(XF - 0.1, -634.5, XF + 4.4, -634.2);
+  bloco(cons, '#cfe0b8', XF - 0.1, XF + 4, -630.4, -626.9, y - 0.2, 3, { mat: 'reboco' }); parede(XF - 0.1, XF + 4, -630.4, -626.9); janela(cons, XF - 0.1, -629, y + 1.25, 1.1, 1.05, 'x', '#5b3f2c', '#d8c7a0'); bloco(cons, '#e8efdc', XF - 0.5, XF + 4.6, -634.8, -625.9, y + 2.8, 0.22);
+  bloco(cons, '#b9c0c0', XF - 0.04, XF + 0.04, -626.8, -625.4, y - 0.1, 2.1, { mat: 'metal' }); addCaixa(XF - 0.1, -626.9, XF + 0.1, -625.4); registrarLampada(XF + 2, y + 2.7, -632.4);
+  letreiro(cena, ['HOSPITAL REGIONAL', 'Dr. Deoclécio Lima Verde'], XF - 0.56, y + 3.5, -630.4, -MEIO, 7.6, 1.15, { fundo: '#eef3e4', cor: '#2f6b4a' });
+  for (const z of [-617.5, -609]) arvoreRedonda(cons, -127, z, r, 1.5); for (const z of [-641, -652, -659.5, -667]) nim(cons, XF - 1.5, z, r);
+  // terreno das antenas: muro branco escrito, portão azul, três torres finas, parabólicas e casinhas
+  const mb = '#dcdad2'; for (const [a, b] of [[-601.4, -589], [-584, -566.5]]) { bloco(cons, mb, XF - 0.1, XF + 0.1, a, b, y - 0.3, 2.1, { mat: 'reboco' }); addCaixa(XF - 0.15, a, XF + 0.15, b); }
+  bloco(cons, '#5b86b8', XF - 0.03, XF + 0.03, -589, -584, y + 0.1, 0.08); bloco(cons, '#5b86b8', XF - 0.03, XF + 0.03, -589, -584, y + 1.7, 0.08); for (let z = -589; z <= -584; z += 0.35) bloco(cons, '#5b86b8', XF - 0.03, XF + 0.03, z, z + 0.05, y, 1.8); addCaixa(XF - 0.1, -589, XF + 0.1, -584);
+  letreiro(cena, ['PREFEITURA DE', 'LIMOEIRO DO NORTE'], XF - 0.13, y + 1.2, -596.2, -MEIO, 5.6, 0.95, { fundo: mb, cor: '#6d6f70' }); letreiro(cena, ['HOSPITAL REGIONAL'], XF - 0.13, y + 1.1, -577, -MEIO, 9, 0.9, { fundo: mb, cor: '#8b8f90' });
+  piso('#8f9660', XF + 0.2, -97.4, -601, -566.6, 0.02); bloco(cons, mb, XF, -97.4, -566.7, -566.5, y - 0.3, 2.1); addCaixa(XF, -566.8, -97.4, -566.4); bloco(cons, mb, -97.5, -97.3, -601.4, -566.5, y - 0.3, 2.1); addCaixa(-97.6, -601.4, -97.2, -566.4); bloco(cons, mb, XF, -47, -601.5, -601.3, y - 0.3, 2.1); addCaixa(XF, -601.6, -47, -601.2);
+  for (const [x, z, h] of [[-119, -596, 34], [-110, -586, 38], [-117, -582, 30]]) { for (const [a, b] of [[-0.35, -0.35], [0.35, -0.35], [0, 0.4]]) bloco(cons, '#c9ced2', x + a - 0.035, x + a + 0.035, z + b - 0.035, z + b + 0.035, y, h, { mat: 'metal' }); for (let k = 1; k < h; k += 1.5) { cons.add(C, Math.floor(k / 6) % 2 ? '#d9d9d6' : '#c4553f', x, y + k, z - 0.35, { sx: 0.95, sy: 0.05, sz: 0.05, rz: k % 3 ? 0.7 : -0.7 }); cons.add(C, '#c9ced2', x, y + k, z, { sx: 0.7, sy: 0.05, sz: 0.7 }); } addCaixa(x - 0.5, z - 0.5, x + 0.5, z + 0.5); }
+  for (const [x, z] of [[-125, -580], [-122, -575], [-106, -578]]) { bloco(cons, '#8d9398', x - 0.08, x + 0.08, z - 0.08, z + 0.08, y, 1.4); cons.add(PECA.bola, '#e3e5e4', x, y + 1.9, z, { sx: 2.3, sy: 2.3, sz: 0.5, rx: -0.6 }); addCaixa(x - 0.4, z - 0.4, x + 0.4, z + 0.4); } bloco(cons, '#e8e5da', -112, -106, -574, -569.5, y - 0.1, 2.9); bloco(cons, '#b5613f', -112.4, -105.6, -574.4, -569.1, y + 2.8, 0.2); parede(-112, -106, -574, -569.5);
+  for (let x = -128; x < -72; x += 5.2) coqueiro(cons, x + r() * 1.2, -603.6, r); // a fileira de palmeiras no fundo da ala
+  // pátio do norte: árvores e a casinha dos medicamentos
+  for (const [x, z] of [[-70, -653], [-64, -660], [-52, -652], [-48, -663], [-38, -651]]) arvoreRedonda(cons, x, z, r, 1.1); bloco(cons, '#d8d6cc', -58.5, -54.5, -661, -656, y - 0.1, 3); bloco(cons, '#a7a49b', -58.8, -54.2, -661.3, -655.7, y + 2.9, 0.16); parede(-58.5, -54.5, -661, -656);
+  // lado da Expedicionários: muro de ripa amarelado, portão cinza aberto, prédio comprido com puxado de telha e a casa do portão
+  muroRipado(cons, XE, -655.5, -650.6, am, y, 1.8); muroRipado(cons, XE, -645, -601.6, am, y, 1.8); bloco(cons, '#aeb3b5', XE - 2.6, XE, -645.2, -645.05, y, 2, { mat: 'metal' }); addCaixa(XE - 2.6, -645.3, XE, -645); for (const z of [-650.6, -645]) bloco(cons, '#a9a08a', XE - 0.2, XE + 0.2, z - 0.2, z + 0.2, y - 0.2, 2.4);
+  { const cz = '#d9cf96'; bloco(cons, cz, -21, -14.5, -641, -608, y - 0.2, 3.3, { mat: 'reboco' }); cons.add(C, fb, -17.7, y + 3.2, -624.5, { sx: 7.9, sy: 0.16, sz: 34.4, rz: -0.05, mat: 'metal' }); parede(-21, -14.5, -641, -608); sombraCasa(-17.7, -624.5, 6.5, 33, 0); for (let z = -637; z < -609; z += 4.6) { janela(cons, -14.5, z, y + 1.5, 2, 0.9, 'x', '#7a6d4c', cz); janela(cons, -21, z, y + 1.3, 1.6, 1.1, 'x', '#44545c'); }
+    bloco(cons, cz, -14.5, -11, -641, -626, y - 0.2, 2.4, { mat: 'reboco' }); cons.add(C, '#b8573a', -12.6, y + 2.45, -633.5, { sx: 4.3, sy: 0.14, sz: 15.6, rz: -0.14, mat: 'telha' }); parede(-14.5, -11, -641, -626);
+    bloco(cons, cz, -33, -20.5, -654.6, -646.8, y - 0.2, 3.1, { mat: 'reboco' }); duas(cons, '#b8573a', -33.7, -19.8, -655.3, -646.1, y + 2.9, 1.7); parede(-33, -20.5, -654.6, -646.8); sombraCasa(-26.7, -650.7, 12.5, 8, 0); for (const x of [-30, -24]) janela(cons, x, -646.8, y + 1.2, 1.4, 1.1, 'z', '#5b3f2c'); }
+  for (const [x, z] of [[-14, -653], [-36, -643], [-40, -610]]) arvoreRedonda(cons, x, z, r, 1); for (const x of [-33, -27, -21, -15]) coqueiro(cons, x, -603.8, r); bloco(cons, am, -47, XE, -601.5, -601.3, y - 0.3, 2.1); addCaixa(-47, -601.6, XE, -601.2);
+}
+export function acertosAntes(cena, cons) { hospital(cons, cena); pracaCamara(cons, cena); pontoDeTaxi(cons, cena); pracaFreitas(cons); igrejaGracas(cons, cena); pracaAssuncao(cons); pracinhaQuadra(cons); igrejaRoxa(cons, cena); torreCinza(cons, 381, 832); fafidam(cons, cena); colegioVelho(cons); cemiterio(cons, cena); pracaPopulares(cons); }
 export function acertosDepois(cons) { const r = rng(5600); barracas(cons); carnaubais(cons); quadraNormal(cons); for (const q of GRANDES) grande(cons, q); for (const t of TERRENOS) terrenoVazio(cons, r, [...t, true]); void coqueiro; }
