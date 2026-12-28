@@ -27,7 +27,7 @@ const CHAVE = 'limoeiro-dinheiro';
 // onde começa cada serviço (a pé, de moto ou de carro). Os da lanchonete ficam no balcão, por dentro
 export const PONTOS = [
   { id: 'churras', tipo: 'entrega', x: PX(518) - 80, z: ZCA - 22.4, nome: 'Comida Caseira da Cidade Alta', letra: 'E', cor: '#e2612a' },
-  { id: 'frutas', tipo: 'entrega', x: -122.2, z: -86, nome: 'Galpão das Frutas', letra: 'E', cor: '#2a7d4f' },
+  { id: 'frutas', tipo: 'entrega', x: -137.6, z: -86, nome: 'Galpão das Frutas', letra: 'E', cor: '#2a7d4f' },
   { id: 'taxi1', tipo: 'corrida', x: -23.5, z: 299, nome: 'Ponto da rodoviária', letra: 'T', cor: '#e8b52a' },
   { id: 'taxi2', tipo: 'corrida', x: PX(515) - 6, z: ZCA + 30, nome: 'Ponto da praça da Cidade Alta', letra: 'T', cor: '#e8b52a' },
   { id: 'racha1', tipo: 'racha', x: 60, z: 87.5, nome: 'Corrida até a Barragem', letra: 'C', cor: '#c62828' },

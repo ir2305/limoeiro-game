@@ -209,13 +209,13 @@ function predio(cons, cena, o) {
 
 // Câmara Municipal, igual à foto: dois andares brancos com moldura azul-clara, sacada no meio, balaústre, brasão e águia em cima
 function camaraMunicipal(cons, cena, x, z) {
-  const W = 19, D = 13, ry = Math.PI / 2, az = '#86b7e0', br = '#f3f4f2', h = chao(x, z).h - 0.1, L = local(cons, x, h, z, ry), f = D / 2, B = 0.5, A2 = 4.3, H = 8.4, C = PECA.caixa;
+  const W = 16, D = 13, ry = Math.PI / 2, az = '#86b7e0', br = '#f3f4f2', h = chao(x, z).h - 0.1, L = local(cons, x, h, z, ry), f = D / 2, B = 0.5, A2 = 4.3, H = 8.4, C = PECA.caixa;
   reservar(x - D / 2, z - W / 2 - 1, x + D / 2 + 3, z + W / 2 + 1);
-  for (let k = 0; k < 3; k++) L(C, '#8fa3b5', 0, 0, 0.9 - k * 0.3, { sx: W + 3 - k * 0.7, sy: 0.17 * (k + 1), sz: D + 2.6 - k * 0.6 });
+  for (let k = 0; k < 3; k++) L(C, '#8fa3b5', 0, 0, 0.9 - k * 0.3, { sx: W + 1 - k * 0.3, sy: 0.17 * (k + 1), sz: D + 2.6 - k * 0.6 });
   L(C, br, 0, 0, 0, { sx: W, sy: B + H, sz: D }); L(C, az, 0, B, 0, { sx: W + 0.08, sy: 1, sz: D + 0.08 }); L(C, az, 0, B + H - 0.75, 0, { sx: W + 0.4, sy: 0.18, sz: D + 0.4 }); L(C, br, 0, B + H - 0.55, 0, { sx: W + 0.3, sy: 0.35, sz: D + 0.3 }); L(C, az, 0, B + H - 0.2, 0, { sx: W + 0.6, sy: 0.2, sz: D + 0.6 });
   for (const s of [-1, 1]) for (const t of [-1, 1]) L(C, az, s * (W / 2 - 0.2), B, t * (D / 2 - 0.2), { sx: 0.5, sy: H - 0.7, sz: 0.5 });
   const vao = (F, X, y, w, a, zf, pt) => { F(C, az, X, y - (pt ? 0 : 0.22), zf + 0.02, { sx: w + 0.55, sy: a + (pt ? 0.32 : 0.54), sz: 0.12 }); F(C, az, X, y + a + 0.32, zf + 0.06, { sx: w + 0.95, sy: 0.16, sz: 0.3 }); F(C, pt ? '#3b2a20' : '#dfe3e2', X, y, zf + 0.09, { sx: w, sy: a, sz: 0.05 }); if (!pt) for (let k = 1; k < 7; k++) F(C, '#b9c0c0', X, y + k * a / 7, zf + 0.12, { sx: w, sy: 0.04, sz: 0.02, det: true }); };
-  for (const X of [-7.2, -3.8, 3.8, 7.2]) { vao(L, X, B + A2 + 1, 1.35, 1.9, f, false); if (Math.abs(X) > 5) vao(L, X, B, 1.3, 2.7, f, true); else vao(L, X, B + 1.1, 1.35, 1.7, f, false); }
+  for (const X of [-6.2, -3.3, 3.3, 6.2]) { vao(L, X, B + A2 + 1, 1.35, 1.9, f, false); if (Math.abs(X) > 5) vao(L, X, B, 1.3, 2.7, f, true); else vao(L, X, B + 1.1, 1.35, 1.7, f, false); }
   for (const g of [Math.PI / 2, -Math.PI / 2]) { const F = local(cons, x, h, z, ry + g); for (const X of [-4.3, -1.45, 1.45, 4.3]) { vao(F, X, B + A2 + 1, 1.2, 1.9, W / 2, false); vao(F, X, B + 1.1, 1.2, 1.7, W / 2, false); } }
   // entrada: colunas, arco e a sacada com a placa
   L(C, az, 0, B, f + 0.02, { sx: 2.5, sy: 3.6, sz: 0.14 }); L(C, '#1d1712', 0, B, f + 0.1, { sx: 1.7, sy: 2.7, sz: 0.06 }); L(PECA.disco, '#26384a', 0, B + 2.75, f + 0.02, { sx: 0.85, sy: 0.12, sz: 0.85, rx: Math.PI / 2 }); for (const s of [-1, 1]) { L(PECA.cilindro, br, s * 1.45, B, f + 0.35, { sx: 0.2, sy: 3.4, sz: 0.2 }); L(C, az, s * 1.45, B, f + 0.35, { sx: 0.52, sy: 0.4, sz: 0.52 }); }
@@ -241,7 +241,7 @@ function galpaoDasFrutas(cons, cena, x, z, w, d, r) {
     cons.add(PECA.caixa, '#7a5a3a', bx, h + 0.15, bz, { sx: 1.3, sy: 0.75, sz: 2.6 }); addCaixa(bx - 0.65, bz - 1.3, bx + 0.65, bz + 1.3);
     for (let q = 0; q < 4; q++) { cons.add(PECA.caixa, '#b98a55', bx, h + 0.9, bz - 0.95 + q * 0.63, { sx: 1.2, sy: 0.14, sz: 0.58 }); for (let n = 0; n < 6; n++) cons.add(PECA.bola, ['#f2a01e', '#d62828', '#8fb339', '#f4d35e'][(q + k + i + 4) % 4], bx - 0.42 + (n % 3) * 0.42, h + 1.02, bz - 1.08 + q * 0.63 + Math.floor(n / 3) * 0.28, { sx: 0.16, sy: 0.15, sz: 0.14, det: true }); }
   }
-  letreiro(cena, ['GALPÃO DAS FRUTAS'], x + w / 2 + 0.75, h + 4.3, z, Math.PI / 2, 6, 0.8, { fundo: '#f4efe2', cor: '#2a7d4f' }); sombraCasa(x, z, w, d, 0); registrarLampada(x, h + 4, z);
+  letreiro(cena, ['GALPÃO DAS FRUTAS'], x - w / 2 - 0.75, h + 4.3, z, -Math.PI / 2, 6, 0.8, { fundo: '#f4efe2', cor: '#2a7d4f' }); letreiro(cena, ['GALPÃO DAS FRUTAS'], x + w / 2 + 0.75, h + 4.3, z, Math.PI / 2, 6, 0.8, { fundo: '#f4efe2', cor: '#2a7d4f' }); sombraCasa(x, z, w, d, 0); registrarLampada(x, h + 4, z);
 }
 
 export const PREDIOS = { hospital: { x: -48, z: -371 }, camara: { x: -157.5, z: 92 }, fafidam: { x: -150, z: 176 }, teatro: { x: 68, z: 272 }, delegacia: { x: 113, z: 300 }, cemiterio: { x: -166, z: 426 } };
@@ -254,15 +254,12 @@ function predios(cena, cons) {
   cons.add(PECA.caixa, '#c4bda9', Q.hospital.x, chao(Q.hospital.x, -352).h - 0.2, -352, { sx: 60, sy: 0.27, sz: 14 }); for (const k of [-24, -12, 12, 24]) arvoreRedonda(cons, Q.hospital.x + k, -350, r, 0.9);
   { const h = chao(Q.hospital.x, Q.hospital.z + 15).h; cons.add(PECA.caixa, '#c1121f', Q.hospital.x + 17, h + 3.0, Q.hospital.z + 11.2, { sx: 0.6, sy: 1.8, sz: 0.1 }); cons.add(PECA.caixa, '#c1121f', Q.hospital.x + 17, h + 3.6, Q.hospital.z + 11.2, { sx: 1.8, sy: 0.6, sz: 0.1 }); }
   });
-  em([-166, -148, 81, 103], () => camaraMunicipal(cons, cena, Q.camara.x, Q.camara.z), [-145, 88]);
+  em([-166, -148, 81, 103], () => camaraMunicipal(cons, cena, Q.camara.x, Q.camara.z), null, { q: [-76, 57.5] });
   QUADROS.push({ caixa: [-173, -118, 155, 197], q: [-22, 138] }); // FAFIDAM: ver acertos.js (lado oeste da avenida)
   em([44, 90, 263, 281], () => { predio(cons, cena, { ...Q.teatro, ry: 0, w: 26, d: 16, h: 7.5, cor: '#f3f5f5', faixa: '#6d9fd0', nome: ['TEATRO MUNICIPAL'], telha: false });
   for (const [x, z] of [[47, 266], [50, 279], [88, 268]]) carnauba(cons, x, z, r, chao(x, z).h); });
   em([104, 119, 291, 309], () => predio(cons, cena, { ...Q.delegacia, ry: -Math.PI / 2, w: 18, d: 12, h: 4.4, cor: '#eef0f2', faixa: '#1f2f4a', nome: ['DELEGACIA'], telha: false }));
-  em([-173, -155, -127, -78], () => { predio(cons, cena, { x: -164.5, z: -87.5, ry: Math.PI / 2, w: 18, d: 13, h: 4.6, cor: '#f2ece0', faixa: '#a8322a', nome: ['MERCADO DA CARNE'] });
-  predio(cons, cena, { x: -166, z: -119, ry: Math.PI / 2, w: 14, d: 13, h: 4.4, cor: '#e8f0f2', faixa: '#1f5f8b', nome: ['MERCADO DO PEIXE'] }); });
-  em([-137, -119, -97, -75], () => galpaoDasFrutas(cons, cena, -130, -86, 12.5, 20, r));
-  em([-140, -120, 75, 111], () => pracinha(cons, cena, 'PRAÇA DEOCLÉCIO LIMA VERDE', [[-138.5, 103], [-139.5, 76], [-121, 76], [-121, 109], [-136, 110]], r, 5));
+  em([-137, -119, -97, -75], () => galpaoDasFrutas(cons, cena, -130, -86, 12.5, 20, r), null, { q: [-74.6, -19.5] });
   em([-120, -105, -228, -181], () => pracinha(cons, cena, null, [[-119, -227], [-117.5, -182], [-105.5, -182], [-109, -227]], r, 4));
   // o cemitério agora é o de acertos.js, no tamanho de verdade
 }

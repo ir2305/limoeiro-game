@@ -245,3 +245,5 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 - Parte 59 feita (Dom Aureliano inteira casa por casa, Praça Assunção, ruas a noroeste). Falta: Sabino Roberto, Cônego Bessa e Cel. Malveira casa por casa; 2 lotes perto da Coluna da Hora não couberam (AMEVALLE).
 
 - Parte 60 feita. Falta: Cônego Bessa da Professor Ricarte até a Matriz (lojas já no ponto, mas fachada não conferida na foto); Cel. Malveira; Av. dos Expedicionários; hospital da Sabino só tem o muro da frente.
+
+- Parte 61 feita (Cônego Bessa até a Matriz, Cel. Malveira inteira, praça da Câmara). Falta: 1 casinha da Malveira (z 11) não coube; faixas de pedestre pintadas na pedra da Cônego (na foto não aparecem); lado norte da curva da Cônego perto da Joaquim Menezes; Av. dos Expedicionários.

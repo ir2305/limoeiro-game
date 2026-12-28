@@ -55,7 +55,8 @@ export const ESTRADAS = [
   { nome: 'Av. Dom Aureliano Matos', tipo: 'avenida', w: 12, principal: true, mao: true, pts: [[-134, -341], [-130, -280], [-130, -240], [-127, -200], [-122, -168], [-116, -102], [-113.5, -60], [-112, 0], [-112, 150], [-113, 250], [-114, 400], [-114, 481], [-116, 570], [-121, 674], [-124, 700]], fim: [[-187, 1694], [-193, 1753], [-203, 1780], [-216, 1802], [-238, 1827], [-264, 1849], [-300, 1872], [-342, 1892], [-380, 1903], [-414, 1908], [-455, 1909], [-492, 1908]] }, // sai reto para a CE-265, passando por cima da rotatória
   { nome: 'Rua Cel. Antônio Joaquim', tipo: 'avenida', w: 12, principal: true, mao: true, ini: [[-380, 1931], [-351, 1935], [-317, 1930], [-274, 1927], [-222, 1922], [-158, 1914], [-128, 1907], [-103, 1898], [-77, 1883], [-58, 1862], [-46, 1836], [-39, 1804], [-38, 1774], [-37, 1726], [-38, 1640], [-40, 1540]], pts: [[-42, 600], [-42, 560], [-44, 481], [-45, 405], [-45, 252], [-44.5, 150], [-40, 96]], fim: [[-48, 100], [-48, 42], [-50, 31]] },
   { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 9, principal: true, mao: true, pts: novo([[-62, 31], [46.3, 31]]) }, // passa do lado sul da igreja
-  { nome: 'Rua Cônego Bessa', tipo: 'avenida', w: 10, principal: true, mao: true, ini: [[46.3, 31], [45.5, 6], [43.5, -2], [38, -6.5], [0, -8], [-7, -11], [-14, -18], [-24, -33], [-42, -58], [-66, -103], [-81, -123]], pts: [[-70.2, -113], [-90, -152], [-95.8, -181], [-98.9, -216], [-99.4, -240]] },
+  // Parte 61: a Cônego Bessa é de paralelepípedo da Matriz até a Anísio Batista e de asfalto daí para cima (fotos de rua)
+  { nome: 'Rua Cônego Bessa', tipo: 'avenida', w: 10, principal: true, mao: true, pedraEm: [0, 12], velhas: [[-70.2, -113], [-90, -152], [-95.8, -181], [-98.9, -216], [-99.4, -240]], pts: novo([[46.3, 31], [45.5, 6], [43.5, -2], [38, -6.5], [0, -8], [-7, -11], [-14, -18], [-24, -33], [-42, -58], [-66, -103], [-81, -123], [-98.7, -139.5], [-115.6, -168.9], [-132.5, -204.9], [-142.4, -258.4], [-147.7, -322.9], [-148.5, -367.2]]) },
   { nome: 'Rua Sabino Roberto de Freitas', tipo: 'avenida', w: 12, principal: true, pts: [[-99.4, -240], [-98.7, -280], [-98.3, -340]], fim: [[-145, -610], [-143, -690], [-137.5, -748], [-129, -785], [-119, -813], [-108, -845], [-99, -884], [-95, -916], [-94, -992], [-91, -1050], [-55.7, -1238]] }, // Parte 60: curva conferida no satélite
   { nome: 'Praça Maria José de Freitas', tipo: 'rua', asfalto: true, w: 7, pts: novo([[-131, -815], [-135, -835], [-140, -860], [-142, -888]]) },
   { nome: 'Rua Pedro Coelho', tipo: 'rua', asfalto: true, w: 7.5, pts: novo([[-215, -890], [-142, -888], [-98, -884], [-46, -880], [-26, -877]]) },
@@ -63,7 +64,12 @@ export const ESTRADAS = [
   { nome: 'Rua Sabino Roberto de Freitas', tipo: 'avenida', w: 12, principal: true, pts: novo([[-55.7, -1238], [-98,-1322]]) },
   { nome: 'Rua Cel. Serafim Chaves', tipo: 'avenida', w: 15, canteiro: 3, pts: novo([[-217, 14], [-170, 15], [-87, 16]]) },
   { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 9, principal: true, pts: novo([[-87, 16], [-72, 27.5], [-62, 31]]) }, // contorna o Santo Cruzeiro
-  { nome: 'Rua Cel. Malveira', tipo: 'rua', w: 7, mao: true, pts: [[-112, 116], [-138, 117], [-144, 108], [-145.5, 62], [-145, 33], [-148, -40], [-143, -109], [-142, -136], [-140, -169]] },
+  // Parte 61: Malveira pelo satélite: asfalto na volta da praça da Câmara, paralelepípedo no miolo e asfalto de novo do mercado para cima
+  { nome: 'Rua Cel. Malveira', tipo: 'rua', w: 7, mao: true, asfalto: true, pedraEm: [5, 11], velhas: [[-112, 116], [-138, 117], [-144, 108], [-145.5, 62], [-145, 33], [-148, -40], [-143, -109], [-142, -136], [-140, -169]], pts: novo([[-170, 205], [-200, 205], [-212, 202], [-216.5, 184], [-219.5, 165], [-219.5, 138], [-218, 100.4], [-217, 42.9], [-217, 14], [-221.5, -35.8], [-218, -83], [-213.8, -126], [-213.6, -146], [-212.7, -168], [-209.9, -236.2]]) }, // pedraEm = do ponto tal ao ponto tal é paralelepípedo
+  { nome: 'Av. Cel. Francisco Remígio', tipo: 'rua', w: 6, asfalto: true, velhas: [], pts: novo([[-170, 143], [-195, 139], [-219.5, 138], [-249, 138], [-278.6, 141]]) },
+  { nome: 'Av. Cel. Francisco Remígio', tipo: 'rua', w: 6, asfalto: true, velhas: [], pts: novo([[-219.5, 162], [-253, 162], [-278, 164]]) },
+  { nome: 'Rua Cap. João Enéas', tipo: 'rua', w: 6, asfalto: true, velhas: [[-146.5, -69], [-114, -70]], pts: novo([[-218, -83], [-173.4, -84]]) },
+  { tipo: 'rua', w: 6, asfalto: true, velhas: [], pts: novo([[-213.8, -126], [-196, -123.4], [-175.6, -121.5]]) },
   // Parte 59: a Dom Aureliano segue depois da Raimundo Felipe, a José Agostinho sai da Inácio Mendes e sobe até a Manfredo (satélite)
   { nome: 'Av. Dom Aureliano Matos', tipo: 'rua', asfalto: true, w: 9, pts: novo([[-201, -563], [-201, -596], [-202, -643], [-206, -673], [-207, -704]]) },
   { tipo: 'rua', w: 6.5, pts: novo([[-203, -652], [-147, -658]]) },
@@ -73,7 +79,6 @@ export const ESTRADAS = [
   { tipo: 'rua', w: 6, pts: [[-184.5, -169]], fim: [[-346, -185], [PONTES[3].x + 30, PONTES[3].z - 10], [PONTES[3].x + 10.5, PONTES[3].z]] }, // desce para a pontezinha da Ilha
   { nome: 'Rua Anísio Batista', tipo: 'rua', w: 6.5, pts: [[-142, -132], [-80, -133]] },
   { tipo: 'rua', w: 6.5, pts: [[-185, -106], [-143, -104]] },
-  { tipo: 'rua', w: 6, pts: [[-146.5, -69], [-114, -70]] },
   { nome: 'Rua Professor Ricarte', tipo: 'rua', w: 8, pts: [[-78.5, -129], [-11.5, -159], [71, -182], [104, -192], [134, -203], [152, -205.5], [220, -203]] },
   { nome: 'Rua Prof. Joaquim Menezes', tipo: 'rua', w: 8, pts: [[-75, -280], [-41, -210], [-7.4, -158], [48, -68.6], [88, -9], [92, 27], [93.5, 92]] },
   { nome: 'Rua José Osterne Júnior', tipo: 'avenida', w: 11, pts: [[24.6, -248], [79.5, -186], [115, -103], [141, -14.5], [132.6, 74], [128.5, 92], [111, 150], [96.5, 252], [97.5, 338]] },
@@ -526,11 +531,15 @@ export function criarEstradas(cena, tex) {
     else {
       // asfalto novo nos caminhos principais (mais escuro); calçada só nas ruas com casa
       if (!e.anel) fita(e.pts, e.w + 4, 0.05, '#d9d2c2', calc.p, calc.c, calc.u, false, null, (x, z) => naPistaDe(x, z, e, DE_CARRO)); // calçada
-      if (dePedra(e)) fita(e.pts, e.w, 0.07, '#ffffff', par.p, par.c, par.u, false, null, (x, z) => naPistaDe(x, z, e, DE_ASFALTO));
-      else fita(e.pts, e.w, 0.07, e.principal ? '#4f5055' : '#5d5e63', asf.p, asf.c, asf.u);
-      if (e.tipo === 'avenida' && !e.anel && !e.canteiro) fita(e.pts, e.mao ? 0.2 : 0.35, 0.09, e.mao ? '#eeeeea' : '#f2c230', faixa.p, faixa.c, faixa.u, true, e);
-      if (e.principal && e.tipo === 'avenida') { // faixas brancas da beira nos caminhos principais
-        for (const s of [-1, 1]) fita(deslocar(e.pts, s * (e.w / 2 - 0.6)), 0.22, 0.09, '#eeeeea', faixa.p, faixa.c, faixa.u, false, e);
+      const [p0, p1] = e.pedraEm || [0, 0], partes = e.pedraEm ? [[e.pts.slice(0, p0 + 1), false], [e.pts.slice(p0, p1 + 1), true], [e.pts.slice(p1), false]].filter((q) => q[0].length > 1) : [[e.pts, dePedra(e)]];
+      for (const [pts, pedraAqui] of partes) {
+        if (pedraAqui) fita(pts, e.w, 0.07, '#ffffff', par.p, par.c, par.u, false, null, (x, z) => naPistaDe(x, z, e, DE_ASFALTO));
+        else fita(pts, e.w, 0.07, e.principal ? '#4f5055' : '#5d5e63', asf.p, asf.c, asf.u);
+        if (e.pedraEm && pedraAqui) continue; // rua de pedra não tem faixa pintada
+        if (e.tipo === 'avenida' && !e.anel && !e.canteiro) fita(pts, e.mao ? 0.2 : 0.35, 0.09, e.mao ? '#eeeeea' : '#f2c230', faixa.p, faixa.c, faixa.u, true, e);
+        if (e.principal && e.tipo === 'avenida') { // faixas brancas da beira nos caminhos principais
+          for (const s of [-1, 1]) fita(deslocar(pts, s * (e.w / 2 - 0.6)), 0.22, 0.09, '#eeeeea', faixa.p, faixa.c, faixa.u, false, e);
+        }
       }
     }
   }

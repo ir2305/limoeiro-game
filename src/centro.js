@@ -44,7 +44,7 @@ for (let i = 1; i <= 4; i++) {
 // o piso da praça (pedra portuguesa e o leque) é ~20 cm mais alto que o chão: quem anda pisa em cima dele
 // (antes a perna das pessoas ficava "enterrada" no leque)
 PLATAFORMAS.push({ x0: PRACA.x0, x1: PRACA.x1, z0: PRACA.z0, z1: PRACA.z1, y: H_PRACA + 0.2, poli: PRACA_FORMA });
-export const MERCADO = { x: -96.5, z: -111.5 };
+export const MERCADO = { x: -96.5, z: -111.5 }, MERCADO_NOVO = { x: -146, z: -142.5 }; // Parte 61: o quarteirão inteiro, como no satélite
 export const COLUNA = { x: -92, z: -83 };
 export const PRACA_COLUNA = { x0: -106, x1: -74, z0: -94.5, z1: -71 };
 export const CORREDOR = [[-160,-114],[-140,-97],[-121,-75],[-103,-51]]; // o corredorzinho a pé entre a Coluna da Hora e a Matriz
@@ -240,10 +240,10 @@ function praca(cons, r) {
 
 // Mercado Público: comprido, amarelo, com janelas em arco de folhas azuis e telhado de barro
 function mercado(cons, cena) {
-  const { x, z } = MERCADO;
+  const { x, z } = MERCADO_NOVO;
   const h0 = chao(x, z).h - 0.2, ry = -Math.PI / 2; // frente para a Av. Dom Aureliano Matos
   const L = local(cons, x, h0, z, ry);
-  const W = 28, D = 18, amarelo = '#f0c55a', branco = '#fbf7ee', azul = '#2f5fa8';
+  const W = 42, D = 31, amarelo = '#f0c55a', branco = '#fbf7ee', azul = '#2f5fa8';
   L(PECA.caixa, amarelo, 0, 0, 0, { sx: W, sy: 6.6, sz: D });
   L(PECA.caixa, '#d9a840', 0, 0, 0, { sx: W + 0.2, sy: 0.9, sz: D + 0.2 }); // rodapé
   L(PECA.caixa, branco, 0, 5.9, 0, { sx: W + 0.5, sy: 0.35, sz: D + 0.5 }); // friso
@@ -252,7 +252,7 @@ function mercado(cons, cena) {
   for (const [lz, gy] of [[D / 2 + 0.02, 0], [-D / 2 - 0.02, Math.PI]]) {
     const F = local(cons, x, h0, z, ry + gy);
     let i = 0;
-    for (let lx = -12; lx <= 12.01; lx += 3) {
+    for (let lx = -18; lx <= 18.01; lx += 3) {
       const porta = Math.abs(lx) < 1 || Math.abs(Math.abs(lx) - 12) < 1;
       if (porta) {
         arco(F, branco, lx, 0.3, Math.abs(lz), 2.8, 4.8, 0.14);
@@ -265,7 +265,7 @@ function mercado(cons, cena) {
       i++;
     }
   }
-  for (const sd of [-1, 1]) for (let lz = -6; lz <= 6; lz += 3) { // janelas das laterais
+  for (const sd of [-1, 1]) for (let lz = -12; lz <= 12; lz += 3) { // janelas das laterais
     L(PECA.caixa, branco, sd * (W / 2 + 0.02), 1.6, lz, { sx: 0.14, sy: 2.6, sz: 1.9 });
     L(PECA.caixa, azul, sd * (W / 2 + 0.06), 1.8, lz, { sx: 0.14, sy: 2.2, sz: 1.4 });
   }
@@ -379,6 +379,6 @@ export function corredor(cons) { // (Parte 56: quem desenha a travessa agora é 
 
 export function criarCentro(cena, cons) {
   const r = rng(2024);
-  novo(() => { catedral(cons, cena); praca(cons, r); }); // (medida nova, direto do satélite)
-  return em([-107, -73, -127, -70], () => { pracaColuna(cons, r); mercado(cons, cena); coluna(cons); reservar(MERCADO.x - 11, MERCADO.z - 16, MERCADO.x + 11, MERCADO.z + 16); return relogio(cena); }, [-115.4, -95]);
+  novo(() => { catedral(cons, cena); praca(cons, r); mercado(cons, cena); reservar(MERCADO_NOVO.x - 16.5, MERCADO_NOVO.z - 22, MERCADO_NOVO.x + 16.5, MERCADO_NOVO.z + 22); }); // (medida nova, direto do satélite)
+  return em([-107, -73, -127, -70], () => { pracaColuna(cons, r); coluna(cons); return relogio(cena); }, [-115.4, -95]);
 }

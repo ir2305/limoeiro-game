@@ -294,3 +294,9 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 ## Parte 60: Cônego Bessa e Sabino Roberto
 - `ruasprincipais.js`: chaves CB (z -366 a -176), SR (z -990 a -366) e PF (lado oeste da praça). `altNome` agora vale (antes era ignorado) e placa de loja com sacada fica por baixo dela.
 - `estradas.js`: curva da Sabino corrigida pelo satélite, Rua Pedro Coelho e a rua da Praça Maria José de Freitas novas. `acertos.js`: `pracaFreitas`, `igrejaGracas` (usa SAB, os mesmos pontos do eixo da rua). `saida.js`: posto novo em `POSTOS`.
+
+## Parte 61: resto da Cônego Bessa e Cel. Malveira
+- `ruasprincipais.js`: chave nova `CM` (Malveira, z -237..206) e `CB` estendida até -22. Na CB o `eixo` aceita pedaço inclinado (0.8) e a largura do lote é corrigida pela inclinação. Opções novas: `cvt` (casarão do CVT) e `beira` (lote na ponta de outra rua). Em rua apertada, pôr o lote estreito primeiro na lista.
+- `estradas.js`: `pedraEm: [i, j]` = do ponto i ao j a rua é de paralelepípedo, o resto é asfalto. NÃO partir a rua em dois objetos para trocar o piso: os carros empilham na emenda.
+- Ruas novas pelo satélite: as duas pistas da Remígio a oeste da avenida (uma de cada lado da Câmara), a Cap. João Enéas no lugar certo e a passagem de z -124.
+- `acertos.js`: `pracaCamara`, `pontoDeTaxi`, `barracas`. `centro.js`: mercado público no tamanho do quarteirão (`MERCADO_NOVO`). Câmara e Galpão das Frutas mudaram de lugar (`ruascentro.js`, com `q`).

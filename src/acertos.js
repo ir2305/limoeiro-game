@@ -4,7 +4,7 @@
 import { PECA, local } from './construtor.js';
 import { chao } from './terreno.js';
 import { distRua } from './estradas.js';
-import { addCaixa, addCaixaGirada, livreGirado, reservar } from './colisao.js';
+import { addCaixa, addCaixaGirada, livre, livreGirado, reservar } from './colisao.js';
 import { arco, bloco, chapa, duas, janela, parede } from './lugares3.js';
 import { letreiro } from './placas.js';
 import { nim, arvoreRedonda, coqueiro } from './plantas.js';
@@ -54,7 +54,7 @@ function quadraNormal(cons) {
 const GRANDES = [
   [-43, -141, 62, 19, 0.445, 6, '#d5d7d4', '#a4abb0', 'zinco'], // fundo da farmácia grande da Cônego Bessa
   [-28, -113, 46, 17, 0.445, 7.4, '#e9e4d6', '#8f959a', 'laje'], [-20, -86, 44, 14, 0.445, 6, '#eceae4', '#d9dcda', 'zinco'], [22, -53, 62, 17, 0.445, 5, '#ddd2bd', '#b5613f', 'telha'],
-  [-107, -288, 42, 25, 0.02, 6, '#e4e1d8', '#b0593a', 'solar'], [-244, -142, 58, 18, 0.03, 6.4, '#dcdedc', '#c3c9cc', 'zinco'], [96, -172, 44, 16, 0.38, 6.4, '#e6e6e2', '#9aa0a5', 'laje'], [139, -217, 32, 13, 0.42, 5, '#e3ddcf', '#a9aeb2', 'zinco'],
+  [-107, -288, 42, 25, 0.02, 6, '#e4e1d8', '#b0593a', 'solar'], [-254, -143, 40, 18, 0.03, 6.4, '#dcdedc', '#c3c9cc', 'zinco'], [96, -172, 44, 16, 0.38, 6.4, '#e6e6e2', '#9aa0a5', 'laje'], [139, -217, 32, 13, 0.42, 5, '#e3ddcf', '#a9aeb2', 'zinco'],
   [-127, 57, 13, 46, 0, 6, '#dfe1de', '#9ea6ab', 'solarz'],
   [-19, 343, 50, 38, 0, 5.4, '#eceae4', '#cfd0cb', 'laje'], [20, 186, 32, 24, 0, 5.4, '#eef0ee', '#dfe3e3', 'laje'], // hospital da quadra da Prefeitura e o posto da Remígio (fundo)
   [258, 562, 38, 30, 0, 6.6, '#dfe2df', '#c2c9cc', 'solar'], [140, 581, 22, 26, 0, 5.4, '#dcdcd6', '#a9adb0', 'zinco'], [153, 828, 32, 18, 0, 6.4, '#eceeec', '#d5dadb', 'zinco'], [-12, 828, 42, 28, 0, 6, '#dadbd6', '#aeb2b4', 'zinco'],
@@ -161,5 +161,38 @@ function igrejaGracas(cons, cena) {
   const r = rng(593); for (const [x, z] of [[-151, -748], [-141.5, -777], [-153, -777]]) arvoreRedonda(cons, x, z, r, 0.95);
 }
 
-export function acertosAntes(cena, cons) { pracaFreitas(cons); igrejaGracas(cons, cena); pracaAssuncao(cons); pracinhaQuadra(cons); igrejaRoxa(cons, cena); torreCinza(cons, 381, 832); fafidam(cons, cena); colegioVelho(cons); cemiterio(cons, cena); pracaPopulares(cons); }
-export function acertosDepois(cons) { const r = rng(5600); quadraNormal(cons); for (const q of GRANDES) grande(cons, q); for (const t of TERRENOS) terrenoVazio(cons, r, [...t, true]); void coqueiro; }
+// ---------- Praça da Câmara: piso de pedra em placas, árvore grande por todo lado, canteiro de beira vermelha, banco comprido de cimento e o quiosque amarelo ----------
+function pracaCamara(cons, cena) {
+  const r = rng(6100), x0 = -211.5, x1 = -179.6, z0 = 146.5, z1 = 198.5, y = chao(-195, 172).h; reservar(x0 - 1, z0 - 1, x1 + 0.6, z1 + 1);
+  chapa(cons, '#b7a184', x0, x1, z0, z1, y + 0.1); for (let i = 0; i < 230; i++) { const x = x0 + 0.9 + r() * (x1 - x0 - 1.8), z = z0 + 0.9 + r() * (z1 - z0 - 1.8); cons.add(C, ['#a8876a', '#c4b094', '#9c8f7c', '#c9a584', '#b0a08a'][i % 5], x, y + 0.085 + (i % 7) * 0.0012, z, { sx: 0.8 + r() * 1.1, sy: 0.022, sz: 0.7 + r() * 0.8, ry: r() * 3, det: true }); }
+  for (const [a, b, c, d] of [[x0, x1, z0, z0 + 0.3], [x0, x1, z1 - 0.3, z1], [x0, x0 + 0.3, z0, z1], [x1 - 0.3, x1, z0, z1]]) bloco(cons, '#e9e7e0', a, b, c, d, y - 0.2, 0.34);
+  const cant = (x, z, R2, t) => { cons.add(PECA.cilindro, '#a8473a', x, y + 0.02, z, { sx: R2, sy: 0.2, sz: R2 }); cons.add(PECA.cilindro, '#a58a66', x, y + 0.03, z, { sx: R2 - 0.18, sy: 0.21, sz: R2 - 0.18 }); arvoreRedonda(cons, x, z, r, t); };
+  for (const [x, z, R2, t] of [[-203, 152, 2.6, 1.5], [-193, 151, 1.8, 1], [-206, 163, 2.2, 1.2], [-197, 166, 2.8, 1.5], [-186, 164, 2, 1.15], [-206, 176, 2.4, 1.3], [-188, 174, 2.4, 1.4], [-199, 185, 2.2, 1.2], [-206, 191, 1.8, 1], [-190, 187, 2.8, 1.5], [-198, 194.5, 1.5, 0.9]]) cant(x, z, R2, t);
+  for (let z = 158; z < 196; z += 7.5) nim(cons, x0 + 1.4, z, r); for (const z of [156, 170, 180]) nim(cons, x1 - 1.4, z, r);
+  for (const [x, z, w, d] of [[-208, 170, 0.5, 6], [-201.5, 158, 6, 0.5], [-193.5, 158.5, 5, 0.5], [-203, 180.5, 6, 0.5], [-184, 169, 0.5, 5], [-194, 179.5, 5, 0.5]]) { bloco(cons, '#dcd8cc', x - w / 2, x + w / 2, z - d / 2, z + d / 2, y + 0.42, 0.1); const n = 3; for (let i = 0; i < n; i++) { const t = (i / (n - 1) - 0.5) * (Math.max(w, d) - 0.6); bloco(cons, '#6f8a72', x + (w > d ? t : 0) - 0.14, x + (w > d ? t : 0) + 0.14, z + (d > w ? t : 0) - 0.14, z + (d > w ? t : 0) + 0.14, y, 0.42); } addCaixa(x - w / 2, z - d / 2, x + w / 2, z + d / 2); }
+  // quiosque amarelo de barra vinho e a tenda branca do lado da avenida
+  bloco(cons, '#e2c169', -189.5, -182.5, 149.5, 154.5, y, 2.7, { mat: 'reboco' }); bloco(cons, '#8f3f3a', -189.55, -182.45, 149.45, 154.55, y, 0.9); duas(cons, '#b5573b', -190.3, -181.7, 148.7, 155.3, y + 2.7, 1.1, 'telha', 'x'); bloco(cons, '#2a2420', -188, -184, 154.5, 154.6, y + 1.05, 1.2); addCaixa(-189.5, 149.5, -182.5, 154.5); letreiro(cena, ['LIMO LANCHE'], -186, y + 2.5, 154.75, 0, 3.4, 0.5, { fundo: '#8f3f3a', cor: '#ffe3a3' });
+  bloco(cons, '#f1f1ee', -183.4, -180.2, 183, 197, y + 2.6, 0.12, { mat: 'metal' }); for (const z of [183.3, 190, 196.7]) for (const x of [-183.2, -180.4]) { bloco(cons, '#cfd3d4', x - 0.05, x + 0.05, z - 0.05, z + 0.05, y, 2.6); addCaixa(x - 0.06, z - 0.06, x + 0.06, z + 0.06); }
+  for (const [x, z] of [[-200, 172], [-190, 181]]) { cons.add(PECA.cilindroFino, '#2c2c2c', x, y, z, { sx: 0.09, sy: 4.2, sz: 0.09 }); cons.add(PECA.bola, '#fff4cf', x, y + 4.3, z, { sx: 0.34, sy: 0.34, sz: 0.34, mat: 'lampada' }); registrarLampada(x, y + 4.2, z); addCaixa(x - 0.1, z - 0.1, x + 0.1, z + 0.1); }
+}
+// ---------- ponto de táxi da Cônego Bessa: cobertura de arco de metal, uma atrás da outra, com a fileira de árvore no fundo ----------
+function pontoDeTaxi(cons, cena) {
+  const r = rng(6101), PT = [[-81, -123], [-98.7, -139.5], [-115.6, -168.9]], ponto = (s, fora) => { for (let i = 1; i < 3; i++) { const [a, b] = PT[i - 1], [c, d] = PT[i], L = Math.hypot(c - a, d - b); if (s <= L || i === 2) { const ux = (c - a) / L, uz = (d - b) / L; return [a + ux * s + uz * fora, b + uz * s - ux * fora, Math.atan2(ux, uz)]; } s -= L; } };
+  for (const s of [9, 15.4, 27.5, 33.9, 40.3, 46.7]) {
+    const [x, z, ry] = ponto(s, 8.7), y = chao(x, z).h, Q = local(cons, x, y - 0.02, z, ry); reservar(x - 3.4, z - 3.4, x + 3.4, z + 3.4); Q(C, '#a79f92', 0, -0.2, 0, { sx: 5.6, sy: 0.24, sz: 6.4 });
+    for (const a of [-1, 1]) for (const b of [-1, 1]) { Q(PECA.cilindroFino, '#dfe0dc', a * 2.4, 0, b * 2.9, { sx: 0.11, sy: 2.6, sz: 0.11 }); const [px, pz] = Q.pos(a * 2.4, b * 2.9); addCaixa(px - 0.08, pz - 0.08, px + 0.08, pz + 0.08); }
+    const N2 = 6; for (let i = 0; i < N2; i++) { const t0 = i / N2 * Math.PI, t1 = (i + 1) / N2 * Math.PI, X = (t) => -Math.cos(t) * 2.75, Y = (t) => 2.6 + Math.sin(t) * 0.75, xa = X(t0), xb = X(t1), ya = Y(t0), yb = Y(t1); Q(C, i % 2 ? '#c9ced2' : '#d9dde0', (xa + xb) / 2, (ya + yb) / 2, 0, { sx: Math.hypot(xb - xa, yb - ya) + 0.05, sy: 0.05, sz: 6.3, rz: Math.atan2(yb - ya, xb - xa), mat: 'metal' }); }
+    for (const b of [-2.9, 2.9]) Q(C, '#b9bec2', 0, 2.55, b, { sx: 4.9, sy: 0.08, sz: 0.08 });
+  }
+  for (const s of [6, 14, 22, 30, 38, 46]) { const [x, z] = ponto(s, 14.2); if (livre(x - 0.6, z - 0.6, x + 0.6, z + 0.6, 0)) nim(cons, x, z, r); }
+  const [px, pz, pr] = ponto(21, 6.6), y = chao(px, pz).h; cons.add(PECA.cilindroFino, '#eceae4', px, y, pz, { sx: 0.1, sy: 2.6, sz: 0.1 }); letreiro(cena, ['PONTO', 'DE TÁXI'], px, y + 2.3, pz + 0.08, pr, 1, 0.75, { fundo: '#f4f4f1', cor: '#1d3a7a' });
+}
+// barracas de madeira verde da feira, com lona, na beira da Malveira
+function barracas(cons) {
+  const r = rng(6102); for (const [x, z] of [[-208.6, -132.7], [-208.5, -135.9], [-208.5, -139.1], [-208.3, -152.5], [-208.2, -155.7], [-208.1, -160], [-206.6, -175.5]]) {
+    if (!livre(x - 0.7, z - 1.2, x + 0.7, z + 1.2, 0)) continue; const y = chao(x, z).h, lona = ['#2a66d8', '#2f7a4a', '#7d8287', '#2a66d8'][Math.floor(r() * 4)]; bloco(cons, '#2f6b45', x - 0.55, x + 0.55, z - 1.1, z + 1.1, y + 0.1, 0.75); for (const a of [-0.6, 0.6]) for (const b of [-1.15, 1.15]) bloco(cons, '#4a3a2c', x + a - 0.04, x + a + 0.04, z + b - 0.04, z + b + 0.04, y, 2.2);
+    cons.add(C, lona, x, y + 2.2, z, { sx: 1.7, sy: 0.05, sz: 2.8, rz: 0.12 }); if (r() > 0.4) cons.add(C, lona, x, y + 0.86, z, { sx: 1.15, sy: 0.12, sz: 2.2 }); addCaixa(x - 0.6, z - 1.15, x + 0.6, z + 1.15);
+  }
+}
+export function acertosAntes(cena, cons) { pracaCamara(cons, cena); pontoDeTaxi(cons, cena); pracaFreitas(cons); igrejaGracas(cons, cena); pracaAssuncao(cons); pracinhaQuadra(cons); igrejaRoxa(cons, cena); torreCinza(cons, 381, 832); fafidam(cons, cena); colegioVelho(cons); cemiterio(cons, cena); pracaPopulares(cons); }
+export function acertosDepois(cons) { const r = rng(5600); barracas(cons); quadraNormal(cons); for (const q of GRANDES) grande(cons, q); for (const t of TERRENOS) terrenoVazio(cons, r, [...t, true]); void coqueiro; }
