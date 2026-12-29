@@ -6,7 +6,8 @@ import { ESTRADAS, sortearPontoDeRua } from './estradas.js';
 import { bairroEm } from './bairros.js';
 import { chao } from './terreno.js';
 import { bate } from './colisao.js';
-import { rng } from './util.js';
+import { criarVida, largar } from './vida.js';
+import { rng, curto } from './util.js';
 
 const mats = new Map();
 const mat = (cor, rug = 0.78) => {
@@ -239,7 +240,7 @@ export function criarPedestres(cena, qtd = 75) {
   };
   const virarPara = (q, ax, az, dt, rapido = 6) => {
     const alvo = Math.atan2(ax, az);
-    let d = alvo - q.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+    let d = alvo - q.giro; d = curto(d);
     q.giro += d * Math.min(1, dt * rapido);
   };
 
@@ -261,6 +262,7 @@ export function criarPedestres(cena, qtd = 75) {
     return [nx, nz];
   };
 
+  const vida = criarVida({ lista, alvoRota, virarPara, animar: (q, v, dt, tempo) => { animarPessoa(q.p, q.fase, v, true, tempo + q.fase); suavizar(q.p, dt, 9); } });
   // tira do mundo e devolve a memória dos ossos (senão cada pessoa que some deixa um pedacinho para trás)
   const soltar = (p) => p.modelo?.traverse?.((m) => m.skeleton?.dispose());
   const remover = (q) => { q.removido = true; q.p.grupo.visible = false; cena.remove(q.p.grupo); soltar(q.p); };
@@ -281,6 +283,11 @@ export function criarPedestres(cena, qtd = 75) {
   // a cidade parece cheia: quem está muito longe de você "renasce" numa calçada mais perto (fora da vista),
   // em vez de ficar andando sozinho no outro lado do mapa
   let tRecicla = 0, iRecicla = 0;
+  // de vez em quando quem renasce já vem de conversa com outra pessoa na calçada
+  const nascer = (q, cx, cz) => {
+    if (!q.p.rb || r() > 0.4) return; const o = lista.find((k) => k !== q && vida.calmo(k) && Math.hypot(k.pos.x - cx, k.pos.z - cz) > 230); if (!o) return;
+    for (const k of ['seg', 'total', 'lado']) o[k] = q[k]; o.s = Math.max(1.2, Math.min(q.total - 1.2, q.s + 1.15)); o.dir = -q.dir; for (const k of [q, o]) { const [x, z] = alvoRota(k); k.pos.set(x, chao(x, z).h, z); k.giro = r() * 6; } if (bate(q.pos.x, q.pos.z, 0.3) || bate(o.pos.x, o.pos.z, 0.3)) return; vida.juntar(q, o); q.tC = o.tC = 60 + r() * 60;
+  };
   const reciclar = (cx, cz) => {
     for (let n = 0; n < lista.length; n++) {
       const q = lista[(iRecicla = (iRecicla + 1) % lista.length)];
@@ -297,17 +304,19 @@ export function criarPedestres(cena, qtd = 75) {
           if (j === k) sAlvo = total + Lj * f;
           seg.push({ a: e.pts[j], b: e.pts[j + 1], L: Lj, ini: total }); total += Lj;
         }
-        q.manca = false; q.ligar = null; q.p.telefone = false; q.vida = q.vidaMax || 100; q.seg = seg; q.total = total; q.s = Math.max(1.2, Math.min(total - 1.2, sAlvo)); q.lado = (r() < 0.5 ? 1 : -1) * (e.w / 2 + 1.0);
+        largar(q); q.manca = false; q.ligar = null; q.vida = q.vidaMax || 100; q.seg = seg; q.total = total; q.s = Math.max(1.2, Math.min(total - 1.2, sAlvo)); q.lado = (r() < 0.5 ? 1 : -1) * (e.w / 2 + 1.0); q.estado = 'anda'; q.va = 0; nascer(q, cx, cz);
         return;
       }
       return;
     }
   };
-  const atualizar = (dt, tempo, cx = 0, cz = 0) => {
+  const atualizar = (dt, tempo, cx = 0, cz = 0, veics = null, jog = null) => {
+    vida.comeco(dt, veics, jog);
     if ((tRecicla += dt) > 0.4) { tRecicla = 0; reciclar(cx, cz); for (let i = lista.length - 1; i >= 0; i--) if (lista[i].removido) lista.splice(i, 1); } // (quem sumiu sai da lista)
     for (const q of lista) {
       if (q.removido) continue;
       if (q.estado === 'gangue') { q.vive(q, dt, cx, cz, tempo); continue; }
+      if (vida.viver(q, dt, tempo, cx, cz)) continue;
       if (q.estado === 'ataca') {
         const g = q.p.grupo;
         const a = alvoFn && q.hostil ? alvoFn(q) : null;
@@ -344,7 +353,7 @@ export function criarPedestres(cena, qtd = 75) {
         if (q.morto && !q.poca && q.pos.y <= h + 0.02 && Math.hypot(q.vx, q.vz) < 0.6 && (q.tPoca = (q.tPoca || 0) + dt) > 1.3) { q.poca = true; ganchos.aoSangrar?.(q); }
         if (q.pos.y <= h) { q.pos.y = h; q.vy = Math.abs(q.vy) > 3 ? -q.vy * 0.3 : 0; q.vx *= 0.82; q.vz *= 0.82; }
         g.visible = true;
-        if (q.giroAlvo !== undefined) { let d = q.giroAlvo - q.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; q.giro += d * Math.min(1, dt * 9); }
+        if (q.giroAlvo !== undefined) { let d = q.giroAlvo - q.giro; d = curto(d); q.giro += d * Math.min(1, dt * 9); }
         if (q.p.is3d) { // cai de verdade (animação de queda) em vez de tombar duro
           g.rotation.set(0, q.giro, 0); g.position.set(q.pos.x, q.pos.y, q.pos.z);
           q.p.anim.fixar('Death'); q.p.anim.atualizar(dt, 14);
@@ -424,6 +433,7 @@ export function criarPedestres(cena, qtd = 75) {
         continue;
       }
       if (q.estado === 'liga') {
+        if (!q.ligar) { largar(q); q.estado = 'foge'; q.t = 2; q.velFuga = 0; continue; } // a ligação foi cancelada (você morreu ou foi preso no meio dela): aqui o jogo inteiro travava
         q.ligando += dt;
         virarPara(q, q.ligar.x - q.pos.x, q.ligar.z - q.pos.z, dt, 5);
         q.p.telefone = q.ligando > 0.4; q.p.olharPara = null;
@@ -436,10 +446,10 @@ export function criarPedestres(cena, qtd = 75) {
       if (q.estado === 'anda') {
         if (q.pausa > 0) q.pausa -= dt;
         else if (r() < dt * 0.04) q.pausa = 1 + r() * 4;
-        const v = q.pausa > 0 ? 0 : q.vel;
+        const v = vida.passeio(q, q.pausa > 0 ? 0 : q.vel * (q.uso === 2 ? 0.72 : 1), dt, Math.abs(q.pos.x - cx) < 60 && Math.abs(q.pos.z - cz) < 60); if (q.estado !== 'anda') continue;
         q.s += v * dt * q.dir;
-        if (q.s > q.total - 1 || q.s < 1) { q.dir *= -1; q.s = Math.max(1.1, Math.min(q.total - 1.1, q.s)); q.lado *= -1; }
-        const [tx, tz, dx, dz] = alvoRota(q);
+        if (q.s > q.total - 1 || q.s < 1) { q.dir *= -1; q.s = Math.max(1.1, Math.min(q.total - 1.1, q.s)); if (Math.hypot(q.pos.x - cx, q.pos.z - cz) > 110) q.lado *= -1; else if (r() < 0.5 && q.p.rb && vida.atravessar(q)) continue; } // fim da rua: volta, ou atravessa e volta pelo outro lado
+        let [tx, tz, dx, dz] = alvoRota(q); if (q.p.rb) [tx, tz] = vida.desvioLat(q, dt, tx, tz, dx, dz);
         // longe da câmera: só anda, sem desenhar (deixa o jogo leve)
         const longe = Math.abs(tx - cx) > 110 || Math.abs(tz - cz) > 110;
         g.visible = !longe;
@@ -448,18 +458,18 @@ export function criarPedestres(cena, qtd = 75) {
         virarPara(q, dx, dz, dt);
         q.fase += dt * v * 3.2;
         g.position.copy(q.pos); g.rotation.set(0, q.giro, 0);
-        if (q.p.rb) comportamento(q, v, dt, cx, cz);
+        if (q.p.rb) { comportamento(q, v, dt, cx, cz); if (!vida.atento(q, dt) && q.uso === 2) q.p.olharPara = null; }
         animarPessoa(q.p, q.fase, q.p.rb ? v : v * 2.2, true, tempo + q.fase);
         suavizar(q.p, dt, 8);
       } else if (q.estado === 'volta') {
         const [tx, tz] = alvoRota(q);
         const ax = tx - q.pos.x, az = tz - q.pos.z, L = Math.hypot(ax, az);
         if (L < 0.4) { q.estado = 'anda'; q.voltaT = 0; q.manca = false; continue; }
-        const passo = Math.min(L, 2.6 * dt);
+        const para = q.p.rb && !q.hostil && vida.espera(q, dt); if (q.estado !== 'volta') continue; const passo = para ? 0 : Math.min(L, 2.6 * dt);
         const [bx, bz] = andarPara(q, ax, az, passo / Math.max(dt, 1e-3), dt), andou = Math.hypot(bx - q.pos.x, bz - q.pos.z);
         q.pos.x = bx; q.pos.z = bz; q.pos.y = chao(q.pos.x, q.pos.z).h;
         q.voltaT = (q.voltaT || 0) + dt; if (q.voltaT > 14 && Math.hypot(q.pos.x - cx, q.pos.z - cz) > 45) { q.voltaT = 0; q.estado = 'anda'; continue; } // não achou o caminho e ninguém está vendo
-        if (andou < passo * 0.2) q.desvio = -(q.desvio || 1);
+        if (!para && andou < passo * 0.2) q.desvio = -(q.desvio || 1);
         virarPara(q, ax, az, dt);
         q.fase += dt * 2.6 * 2.6;
         g.position.copy(q.pos); g.rotation.set(0, q.giro, 0); g.visible = true;
@@ -470,7 +480,7 @@ export function criarPedestres(cena, qtd = 75) {
   };
 
   const derrubar = (q, vx, vz, vy) => {
-    zerarSuave(q.p); q.p.olharPara = null;
+    zerarSuave(q.p); q.p.olharPara = null; largar(q);
     q.estado = 'caido'; q.t = 3 + Math.random() * 1.5;
     q.vx = vx; q.vz = vz; q.vy = vy;
     // de frente para a pancada cai para trás; pelas costas, cai de bruços (e o corpo gira aos poucos, sem "teleportar")
@@ -490,6 +500,7 @@ export function criarPedestres(cena, qtd = 75) {
         if (q.removido || q.estado === 'caido' || Math.abs(q.pos.x - v.pos.x) > 4 || Math.abs(q.pos.z - v.pos.z) > 4) continue;
         for (const [cx, cz, cr] of v.circulos()) {
           if (Math.hypot(q.pos.x - cx, q.pos.z - cz) < cr + 0.3) {
+            if (v.ia && v.npc && !v.pol && !(v.ia.fuga > 0) && vel < 8 && q.p.rb && q.seg && (vida.NOVOS.has(q.estado) || ['anda', 'volta', 'foge'].includes(q.estado))) { v.vel *= 0.4; v.ia.pausa = Math.max(v.ia.pausa || 0, 0.9); vida.susto(q, v); break; } // motorista calmo freia em cima e a pessoa pula
             const lx = q.pos.x - cx, lz = q.pos.z - cz, L = Math.hypot(lx, lz) || 1;
             derrubar(q, (v.vx || 0) * 0.75 + lx / L * 2, (v.vz || 0) * 0.75 + lz / L * 2, 3 + vel * 0.18);
             if (vel > 9) { q.vida -= (vel - 6) * 8; if (q.vida <= 0) q.morto = true; } // atropelado rápido machuca muito
@@ -525,8 +536,8 @@ export function criarPedestres(cena, qtd = 75) {
     const fr = Math.sin(q.giro) * dx + Math.cos(q.giro) * dz, la = Math.cos(q.giro) * dx - Math.sin(q.giro) * dz;
     if (q.p.anim) { q.p.anim.tranco = 0.3; q.p.anim.trancoF = fr > 0 ? 1 : -1; q.p.anim.trancoL = Math.max(-1, Math.min(1, la)); }
     if (parte === 'perna' && !q.policial) { q.manca = true; if (Math.random() < 0.45) derruba = true; } // tiro na perna: manca ou cai
-    if (!q.morto && !derruba && q.estado !== 'caido') {
-      const emb = parte === 'corpo' ? 0.3 : 1 + forca * 1.6; q.vx = dx * emb; q.vz = dz * emb; q.cambaleia = true; q.p.telefone = false;
+    largar(q); if (!q.morto && !derruba && q.estado !== 'caido') {
+      const emb = parte === 'corpo' ? 0.3 : 1 + forca * 1.6; q.vx = dx * emb; q.vz = dz * emb; q.cambaleia = true; largar(q);
       q.estado = 'levanta'; q.t = parte === 'corpo' ? 0.8 : 0.42; q.depoisFoge = true; q.fx = q.pos.x - dx * 10; q.fz = q.pos.z - dz * 10; return;
     }
     derrubar(q, dx * (1.6 + forca * 1.8), dz * (1.6 + forca * 1.8), parte === 'perna' ? 0.8 : 1.3 + forca * 0.9);
@@ -536,7 +547,7 @@ export function criarPedestres(cena, qtd = 75) {
   const assustar = (x, z, raio) => {
     for (const q of lista) {
       if (q.removido || q.estado === 'caido' || q.estado === 'levanta' || q.estado === 'ataca' || q.estado === 'gangue' || (q.estado === 'liga' && raio > 12)) continue;
-      if (Math.hypot(q.pos.x - x, q.pos.z - z) < raio) { q.p.telefone = false; q.estado = 'foge'; q.t = 5 + Math.random() * 4; q.fx = x; q.fz = z; }
+      if (Math.hypot(q.pos.x - x, q.pos.z - z) < raio) { largar(q); q.estado = 'foge'; q.t = 5 + Math.random() * 4; q.fx = x; q.fz = z; }
     }
   };
   // motorista puxado para fora do carro
@@ -566,10 +577,11 @@ export function criarPedestres(cena, qtd = 75) {
   // esbarrão do jogador: andando, a pessoa dá licença; correndo, cai (sem ser crime)
   const esbarrar = (q, vx, vz, forte) => {
     if (q.removido || q.estado === 'caido' || q.estado === 'levanta' || q.estado === 'ataca' || (q.estado === 'gangue' && !forte)) return;
+    if (!forte) largar(q);
     if (forte) { derrubar(q, vx * 0.7, vz * 0.7, 1.6); q.t = 1.3; q.depoisFoge = false; }
     else {
       const v = Math.hypot(vx, vz), nx = q.pos.x + vx * 0.06, nz = q.pos.z + vz * 0.06; if (!bate(nx, nz, 0.3)) { q.pos.x = nx; q.pos.z = nz; }
-      q.pausa = 0.8;
+      q.pausa = 0.8; q.ouviu = 1.5; q.fonte = { x: q.pos.x - vx, y: q.pos.y + 0.35, z: q.pos.z - vz }; if (vida.NOVOS.has(q.estado)) q.estado = 'volta';
       if (v > 3.2 && q.p.anim && !(q.p.anim.tranco > 0)) { // encontrão: o corpo balança para o lado do empurrão e a pessoa dá uns passos
         q.p.anim.tranco = 0.3; q.p.anim.trancoF = Math.sin(q.giro) * vx + Math.cos(q.giro) * vz > 0 ? 1 : -1; q.p.anim.trancoL = (Math.cos(q.giro) * vx - Math.sin(q.giro) * vz) > 0 ? 1 : -1;
         q.vx = vx * 0.5; q.vz = vz * 0.5; q.cambaleia = true; q.estado = 'levanta'; q.t = 0.45; q.depoisFoge = false;
@@ -586,6 +598,6 @@ export function criarPedestres(cena, qtd = 75) {
     }
     return m;
   };
-  return { lista, testemunha, atualizar, atropelar, acertar, atingir, assustar, adicionarSolto, adicionarAgente, andarPara, remover, ganchos, esbarrar,
+  return { lista, vida, testemunha, atualizar, atropelar, acertar, atingir, assustar, adicionarSolto, adicionarAgente, andarPara, remover, ganchos, esbarrar,
     definirAlvo: (f) => { alvoFn = f; }, posicoes: () => lista.map((q) => q.pos) };
 }

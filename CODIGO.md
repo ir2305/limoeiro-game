@@ -321,3 +321,13 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `ruasprincipais.js`: quadras `JN N/S` e `JM N/S`, as primeiras de leste a oeste: a medida do lote é em x (`EIXO_X`, `eixoX`, `FEITO_X`). Fotos de março de 2024 (José Nunes de 580 a 790: 2012), anotadas em `ferramentas/notas_ruas65.md`. Opções novas de lote: `cobertura`, `carros`, `pilar`, `coqueiro`, `obraTras`, `quadra`, `escola`, `paineis`; vão em arco = letra `A` na `fachada`.
 - `estradas.js`: `gasto` (asfalto claro com areia na beira), `meio` (faixa amarela da João Maria), `pedrinha` (canteiro estreito, `canteiroDePedrinha` em ruascentro.js). Na frente da praça da rodoviária só existe a pista de cima; a de baixo virou calçadão. Estevam Remígio e Lopes Maranhão agora param na José Nunes; José Satino vai da Célio Santiago à Tv. Maria Honorato.
 - Campo Florestal: `MATO` vai até x 647. Fórum 29 m para o leste. Teatro Municipal: `criarTeatro` em ruascentro.js, recuado no terreno da esquina com a José Osterne (x 132–159, z 562–592), medido no satélite e na foto da rua lateral.
+
+## Parte 66 — por dentro do carro, gente mais viva, buzina e socorro
+- **Travada achada**: `pessoas.js` estado `liga` usava `q.ligar` já nulo quando `policia.zerar()` rodava no meio da ligação (jogador morreu/foi preso). Um erro no quadro matava o laço para sempre. Corrigido nos dois lados.
+- `src/socorro.js`: o laço tem try/catch; anota o erro (localStorage `limoeiro-erros`), larga missão → sai do carro → rua, trata `webglcontextlost/restored` (refaz `mundo`, `gfx`) e guarda a volta (`limoeiro-volta`).
+- `util.curto(d)`: ângulo mais curto sem `while`. Usar sempre este.
+- Frete: chegada passa por `estradas.naRua()` (a da Boa Fé caía 40 m dentro de um terreno). Corridas também. `soltarPreso` em main.js tira veículo atolado.
+- Trânsito: carro cara a cara com o seu parado passa por fora (`seu`/`ia.rodeia`); buzina faz andar (`atualizar.buzina`, `ia.apito`).
+- `src/painel.js`: cabine da 1ª pessoa (painel, relógios em canvas, volante, retrovisor com imagem 384x160 a cada 3 quadros; no gráfico leve é parado, terço). `painelMoto` prende no guidão.
+- `som.buzinar(tipo, ligada)`: chamada a cada quadro enquanto aperta.
+- `src/vida.js`: estados novos `conversa`, `desvia`, `atravessa`, `curioso`; gestos em `rocketbox.js` (`p.gesto`: conversa, reclama, acena, filma, mexe). Sempre chamar `largar(q)` ao tirar alguém desses estados.

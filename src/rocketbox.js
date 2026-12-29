@@ -3,6 +3,7 @@
 // normal e apressado, correr). O que não existe em captura (mirar, cair, socar) é feito
 // por cima da animação, osso por osso: tronco gira para a mira e os braços seguram a arma
 // por cinemática inversa (IK), como nos jogos grandes ("camadas" de animação).
+import { curto } from './util.js';
 import * as THREE from 'three';
 import { CABO, CORONHA, segurarFogo, segurarCorpo, armaSolta, fecharMao, segurarGuidao } from './pegada.js';
 import { GLTFLoader } from '../lib/jsm/loaders/GLTFLoader.js';
@@ -210,7 +211,7 @@ class AnimRB {
     // girando parado: dá passinhos no lugar (o pé não fica "patinando" enquanto o corpo vira)
     p.grupo.getWorldQuaternion(_qq); _fr.set(0, 0, 1).applyQuaternion(_qq);
     const yaw = Math.atan2(_fr.x, _fr.z);
-    let dy = yaw - (this.yawAnt ?? yaw); while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+    let dy = yaw - (this.yawAnt ?? yaw); dy = curto(dy);
     this.yawAnt = yaw; this.giroVel += (dy / Math.max(dt, 1e-3) - this.giroVel) * Math.min(1, dt * 10);
     if (!fx && (alvos.Idle || alvos.Idle2) > 0.6 && Math.abs(this.giroVel) > 1.3) {
       const kk = Math.min(1, (Math.abs(this.giroVel) - 1.3) / 1.5) * 0.8;
@@ -260,6 +261,24 @@ const OSSOS = {
 };
 const _fr = new THREE.Vector3(), _di = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _p = new THREE.Vector3(), _qq = new THREE.Quaternion();
 
+// jeito de falar com as mãos, reclamar, acenar, filmar e mexer no telefone (só o braço direito; as pernas continuam andando)
+const TEL_G = new THREE.BoxGeometry(0.072, 0.15, 0.009), TEL_M = [new THREE.MeshStandardMaterial({ color: '#141518', roughness: 0.35 }), new THREE.MeshBasicMaterial({ color: '#8fb6d8' })], TEL_MM = [TEL_M[0], TEL_M[0], TEL_M[0], TEL_M[0], TEL_M[0], TEL_M[1]];
+function gestos(p, A, dt) {
+  const o = p.ossos, T = performance.now() / 1000 + (A.semente ??= Math.random() * 9); if (p.gesto && p.gesto !== A.gTipo) { if (A.kGes > 0.25) A.kGes -= dt * 5; else A.gTipo = p.gesto; } const alvo = p.gesto && p.gesto === A.gTipo ? 1 : 0;
+  A.kGes = Math.max(0, Math.min(1, (A.kGes || 0) + ((alvo - (A.kGes || 0)) * Math.min(1, dt * 6)))); const k = A.queda > 0.1 ? 0 : A.kGes, t = A.gTipo;
+  if (k > 0.02) {
+    o.omD.getWorldPosition(_g1); _g2.copy(_g1).addScaledVector(_di, 0.45).addScaledVector(_up, -0.6); _g3.copy(_g1);
+    if (t === 'conversa') _g3.addScaledVector(_fr, 0.3 + Math.sin(T * 3.1) * 0.07).addScaledVector(_di, 0.04 + Math.sin(T * 2.3) * 0.1).addScaledVector(_up, -0.24 + Math.sin(T * 4.4) * 0.08);
+    else if (t === 'reclama') _g3.addScaledVector(_fr, 0.26 + Math.sin(T * 9) * 0.07).addScaledVector(_di, 0.24).addScaledVector(_up, 0.24 + Math.sin(T * 9 + 1) * 0.06);
+    else if (t === 'acena') _g3.addScaledVector(_fr, 0.18).addScaledVector(_di, 0.24 + Math.sin(T * 8) * 0.09).addScaledVector(_up, 0.26);
+    else if (t === 'filma') _g3.addScaledVector(_fr, 0.4).addScaledVector(_di, -0.1).addScaledVector(_up, 0.06 + Math.sin(T * 0.9) * 0.012);
+    else _g3.addScaledVector(_fr, 0.3).addScaledVector(_di, -0.1).addScaledVector(_up, -0.17);
+    ik2(o.omD, o.cotD, o.maoD, _g3, _g2, k); if (t === 'mexe') { girarMundo(o.pesc, _q.setFromAxisAngle(_di, -0.24 * k)); girarMundo(o.cab, _q.setFromAxisAngle(_di, -0.3 * k)); } else if (t === 'conversa') girarMundo(o.cab, _q.setFromAxisAngle(_di, Math.sin(T * 3.7) * 0.07 * k));
+    if (t === 'reclama') { o.omE.getWorldPosition(_g1); _g2.copy(_g1).addScaledVector(_di, -0.45).addScaledVector(_up, -0.6); _g3.copy(_g1).addScaledVector(_fr, 0.3).addScaledVector(_di, -0.22).addScaledVector(_up, -0.12 + Math.sin(T * 9) * 0.05); ik2(o.omE, o.cotE, o.maoE, _g3, _g2, k * 0.8); }
+  }
+  const quer = (k > 0.35 && (t === 'filma' || t === 'mexe')); if (quer && !A.tel) { A.tel = new THREE.Mesh(TEL_G, TEL_MM); A.tel.castShadow = false; p.grupo.add(A.tel); }
+  if (A.tel) { A.tel.visible = quer; if (quer) { p.grupo.updateMatrixWorld(true); o.maoD.getWorldPosition(_g1); _g1.addScaledVector(_up, 0.085).addScaledVector(_fr, 0.05).addScaledVector(_di, -0.03); A.tel.position.copy(p.grupo.worldToLocal(_g1)); A.tel.rotation.set(t === 'mexe' ? 0.75 : 0.05, 0, 0); } else if (k < 0.02) { A.tel.removeFromParent(); A.tel = null; } }
+}
 function posCamadas(p, A, dt) {
   const o = p.ossos; if (!o.col0) return;
   const g = p.grupo;
@@ -278,6 +297,7 @@ function posCamadas(p, A, dt) {
   // telefone no ouvido (testemunha ligando para a polícia)
   A.fone = (A.fone || 0) + ((p.telefone ? 1 : 0) - (A.fone || 0)) * Math.min(1, dt * 7);
   if (A.fone > 0.02 && A.queda < 0.1) { o.cab.getWorldPosition(_g1); _g1.addScaledVector(_di, 0.1).addScaledVector(_fr, 0.03).addScaledVector(_up, 0.02); o.omD.getWorldPosition(_g2); _g2.addScaledVector(_di, 0.5).addScaledVector(_up, -0.6); ik2(o.omD, o.cotD, o.maoD, _g1, _g2, A.fone); }
+  if (p.gesto || A.kGes > 0.02 || A.tel) gestos(p, A, dt);
   // olhar: a cabeça (e um pouco do tronco) segue um ponto de interesse, com limite natural
   if (p.olharPara && A.queda < 0.1) {
     A.olhar += (1 - A.olhar) * Math.min(1, dt * 4);
@@ -532,17 +552,17 @@ const MONTARIA = {
 };
 const _m1 = new THREE.Vector3(), _m2 = new THREE.Vector3(), _mi = new THREE.Matrix4();
 // banco do motorista em cada carro (espaço do veículo): quadril, centro do volante, pedais
-const CARRO_PADRAO = { banco: [0.36, 0.5, -0.2], volante: [0.36, 0.9, 0.3], pe: [0.36, 0.2, 0.68] };
+const CARRO_PADRAO = { banco: [0.36, 0.5, -0.2], volante: [0.36, 0.93, 0.3], pe: [0.36, 0.2, 0.68] };
 export const ASSENTO_CARRO = {
   carro: CARRO_PADRAO, popular: CARRO_PADRAO, viatura: CARRO_PADRAO, escadinha: CARRO_PADRAO,
-  sapao: { banco: [0.36, 0.5, -0.25], volante: [0.36, 0.9, 0.25], pe: [0.36, 0.2, 0.63] },
-  picape: { banco: [0.38, 0.62, 0.15], volante: [0.38, 1.02, 0.62], pe: [0.38, 0.3, 0.98] },
-  ambulancia: { banco: [0.42, 0.98, 0.72], volante: [0.42, 1.34, 1.14], pe: [0.42, 0.62, 1.5] },
-  onibus: { banco: [0.6, 1.5, 4.9], volante: [0.6, 1.88, 5.35], pe: [0.6, 1.12, 5.68] },
-  onibusAzul: { banco: [0.6, 1.5, 4.9], volante: [0.6, 1.88, 5.35], pe: [0.6, 1.12, 5.68] },
-  vintao: { banco: [0.55, 1.5, 0.35], volante: [0.55, 1.88, 0.8], pe: [0.55, 1.12, 1.12] },
-  bobEsponja: { banco: [0.55, 1.5, 2.9], volante: [0.55, 1.88, 3.35], pe: [0.55, 1.12, 3.68] },
-  cacambao: { banco: [0.55, 1.5, 2.0], volante: [0.55, 1.88, 2.45], pe: [0.55, 1.12, 2.78] },
+  sapao: { banco: [0.36, 0.5, -0.25], volante: [0.36, 0.93, 0.25], pe: [0.36, 0.2, 0.63] },
+  picape: { banco: [0.38, 0.62, 0.15], volante: [0.38, 1.05, 0.62], pe: [0.38, 0.3, 0.98] },
+  ambulancia: { banco: [0.42, 0.98, 0.72], volante: [0.42, 1.38, 1.14], pe: [0.42, 0.62, 1.5] },
+  onibus: { banco: [0.6, 1.5, 4.9], volante: [0.6, 1.97, 5.4], pe: [0.6, 1.12, 5.68] },
+  onibusAzul: { banco: [0.6, 1.5, 4.9], volante: [0.6, 1.97, 5.4], pe: [0.6, 1.12, 5.68] },
+  vintao: { banco: [0.55, 1.5, 0.35], volante: [0.55, 1.97, 0.85], pe: [0.55, 1.12, 1.12] },
+  bobEsponja: { banco: [0.55, 1.5, 2.9], volante: [0.55, 1.97, 3.4], pe: [0.55, 1.12, 3.68] },
+  cacambao: { banco: [0.55, 1.5, 2.0], volante: [0.55, 1.97, 2.5], pe: [0.55, 1.12, 2.78] },
 };
 // motorista dentro do carro: sentado, quadril no banco, mãos no volante (girando com a direção), pés nos pedais.
 // k (0..1) mistura com a pose de pé: usado na hora de entrar, sentando aos poucos
@@ -566,7 +586,7 @@ export function sentarCarroRB(p, tipo, giroVolante, dt, tranco = 0, trancoL = 0)
     // mão na posição "10 e 2" do volante; quando vira, as mãos acompanham o aro
     const ang = sd * 1.05 + giroVolante * 1.6, hx = Math.sin(ang) * R, hy = Math.cos(ang) * R;
     const a = new THREE.Vector3(); om.getWorldPosition(a);
-    ik2(om, cot, mao, mundo(vx + hx, vy + hy * 0.85, vz - hy * 0.35), a.clone().addScaledVector(up, -0.5).addScaledVector(lat, sd * 0.45), 1);
+    ik2(om, cot, mao, mundo(vx + hx, vy + hy * 0.92, vz + hy * 0.38), a.clone().addScaledVector(up, -0.5).addScaledVector(lat, sd * 0.45), 1);
   }
   fecharMao(p, 1, 'punho', 0.85); fecharMao(p, -1, 'punho', 0.85); p.maoFechada = true; // dedos em volta do volante
   for (const [coxa, can, pe, sd] of [[o.coxaD, o.canD, o.peD, -1], [o.coxaE, o.canE, o.peE, 1]]) {

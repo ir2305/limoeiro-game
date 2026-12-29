@@ -92,6 +92,8 @@ export function criarCiclistas(cena, qtd = 34) {
       const p = c.m.position;
       aoDerrubar?.(c, p.x, p.y, p.z, c.m.rotation.y, vx, vz, vel);
     },
+    // buzinaram: encosta mais na beira e olha para trás
+    buzina(v) { const s = Math.sin(v.ang), c = Math.cos(v.ang); for (const q of lista) { if (q.caiu || !q.m.visible) continue; const p = q.m.position, rx = p.x - v.pos.x, rz = p.z - v.pos.z, f = rx * s + rz * c; if (f > 0 && f < 18 && Math.abs(rx * c - rz * s) < 4) q.apito = 2.2; } },
     assustar(x, z, raio) {
       for (const c of lista) if (!c.caiu && Math.hypot(c.m.position.x - x, c.m.position.z - z) < raio) c.medo = 5;
     },
@@ -136,7 +138,7 @@ export function criarCiclistas(cena, qtd = 34) {
           c.tDesv = 0.25; c.qDesv = 0; const px = sg.a[0] + (sg.b[0] - sg.a[0]) * u, pz = sg.a[1] + (sg.b[1] - sg.a[1]) * u;
           for (const v of veiculos) { if (v.tombada || Math.abs(v.vel) > 1.5) continue; const rx = v.pos.x - px, rz = v.pos.z - pz, f = rx * dx + rz * dz; if (f < -3 || f > 9) continue; const l = -rx * dz + rz * dx, fo = (Math.abs(Math.sin(v.ang - Math.atan2(dx, dz))) > 0.6 ? v.spec.meioComp : v.spec.meioLarg) + 0.55; if (Math.abs(l - c.lado) < fo) c.qDesv = Math.max(c.qDesv, Math.min(c.lado + 0.4, c.lado - (l - fo))); }
         }
-        c.desv = (c.desv || 0) + ((c.qDesv || 0) - (c.desv || 0)) * Math.min(1, dt * 1.6);
+        if (c.apito > 0) c.apito -= dt; c.desv = (c.desv || 0) + ((c.apito > 0 && !c.qDesv ? -0.4 : c.qDesv || 0) - (c.desv || 0)) * Math.min(1, dt * 1.6);
         // anda pela direita da rua
         const x = sg.a[0] + (sg.b[0] - sg.a[0]) * u - dz * (c.lado - (c.desv || 0));
         const z = sg.a[1] + (sg.b[1] - sg.a[1]) * u + dx * (c.lado - (c.desv || 0));

@@ -88,6 +88,9 @@ export class Som {
     } catch (e) { this.ctx = null; }
   }
 
+  // giro do motor de 0 (marcha lenta) a 1 (limite), para o conta-giros do painel
+  rotacao(v) { const M = this.meu && MOTOR[this.meu.k]; if (M && this.hz) return Math.max(0, Math.min(1.05, (this.hz - M.lenta) / (M.max - M.lenta))); const a = Math.abs(v?.vel || 0); return a < 0.5 ? 0 : 0.25 + (a % 7.5) / 7.5 * 0.55; }
+
   // corte = motor no limite sem ganhar velocidade (embreagem apertada ou pneu patinando)
   motor(ligado, vel, acelerando, tipo, estilo, corte = false) {
     if (!this.ctx) return;
@@ -153,6 +156,17 @@ export class Som {
   }
   // ar do freio de caminhão e ônibus quando para
   arFreio() { if (!this.ctx || this.mudo) return; const c = this.ctx, t = c.currentTime, dur = 0.6, b = c.createBuffer(1, Math.floor(c.sampleRate * dur), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 1.6); const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; f.type = 'highpass'; f.frequency.value = 2600; g.gain.value = 0.22; s.connect(f); f.connect(g); g.connect(this.saida); s.start(t); }
+
+  // buzina na mão: toca só enquanto aperta (um toquinho é um toquinho, 30 segundos são 30 segundos)
+  buzinar(tipo, liga) {
+    const c = this.ctx; if (!c) return; const t = c.currentTime; let q = this.bz;
+    if (q && (!liga || q.tipo !== tipo || this.mudo)) { this.bz = null; const fim = Math.max(t, q.t0 + 0.09); if (q.o) { q.g.gain.cancelScheduledValues(t); q.g.gain.setTargetAtTime(0, fim, 0.018); for (const o of q.o) o.stop(fim + 0.2); } q = null; }
+    if (!liga || this.mudo) return; const K = classe(tipo), nb = K === 'truck' ? 'buzinao' : 'buzina';
+    if (tipo === 'bicicleta') { if (!q) this.bz = q = { tipo, t0: t, px: 0 }; if (t >= q.px) { q.px = t + 0.34; this.buzina(tipo); } return; } // campainha: trim-trim-trim
+    if (!q) { if (this.buf[nb]) { const l = this.laco(nb, LACO[nb], this.saida); l.s.playbackRate.value = K === 'truck' ? 0.62 : K === 'moto' ? 1.32 : 0.98; q = { tipo, t0: t, g: l.g, o: [l.s], vol: K === 'truck' ? 1.1 : 0.95 }; }
+      else { const g = c.createGain(); g.gain.value = 0; g.connect(this.saida); q = { tipo, t0: t, g, vol: 0.18, o: (K === 'truck' ? [230, 290] : K === 'moto' ? [520, 650] : [400, 500]).map((f) => { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = f; o.connect(g); o.start(); return o; }) }; } this.bz = q; }
+    const g = q.g.gain; g.cancelScheduledValues(t); g.setTargetAtTime(q.vol, t, 0.012); g.setTargetAtTime(0, t + 0.3, 0.04); // se o jogo pausar, ela cala sozinha
+  }
 
   buzina(tipo) {
     if (!this.ctx || this.mudo) return;

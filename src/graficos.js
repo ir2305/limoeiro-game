@@ -215,7 +215,7 @@ export function criarGraficos(renderer, cena, camera) {
   cena.add(ceu);
 
   // reflexos do céu em tudo (vidros, carros, água)
-  const pmrem = new THREE.PMREMGenerator(renderer);
+  let pmrem = new THREE.PMREMGenerator(renderer);
   const cenaCeu = new THREE.Scene();
   cenaCeu.add(criarCeu());
   let envAtual = pmrem.fromScene(cenaCeu, 0.02);
@@ -369,6 +369,7 @@ export function criarGraficos(renderer, cena, camera) {
     },
     atualizar(dt) { U.tempo.value += dt; },
     definirHora,
+    refazer() { pmrem = new THREE.PMREMGenerator(renderer); ultimoEnv = ultimoPor = 99; aplicar(); }, // depois que a placa de vídeo cai e volta
     get hora() { return estadoHora; },
     desenhar() {
       if (qualidade !== 'leve') composer.render();

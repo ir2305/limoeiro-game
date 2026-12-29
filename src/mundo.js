@@ -111,6 +111,7 @@ export class Mundo {
     for (const m of prontas) this.cena.add(m); q.malhas = prontas; q.faz = false; if (q.longe) this.recortar(q); else if (q.t) this.recortar(q.t);
   }
   apagar(q) { if (!q.malhas) return; for (const m of q.malhas) { this.cena.remove(m); m.geometry.dispose(); } q.malhas = null; if (q.t) this.recortar(q.t); }
+  refazer() { this.fila.length = 0; this.atual = null; for (const mp of [this.perto, this.miudo, this.longe]) for (const q of mp.values()) this.apagar(q); this.ux = 1e9; } // a placa de vídeo perdeu tudo: monta de novo
   // tira da versão simples os pedaços que já estão completos
   recortar(t) { if (!t.malhas) return; for (const m of t.malhas) { const g = m.geometry; g.clearGroups(); let u = null, n = 0; for (const p of m.userData.gr) { if (p.s.malhas) { u = null; continue; } if (u && u[0] + u[1] === p.a) u[1] += p.n; else { if (u) g.addGroup(u[0], u[1], 0); u = [p.a, p.n]; n++; } if (p === m.userData.gr[m.userData.gr.length - 1]) { g.addGroup(u[0], u[1], 0); u = null; } } if (u) g.addGroup(u[0], u[1], 0); m.userData.vazia = !n; } }
 

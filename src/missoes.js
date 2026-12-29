@@ -1,5 +1,6 @@
 // Dinheiro, missões e as lanchonetes por dentro.
 // Tudo conversa com o jogo pelo objeto X (passado em main.js): posição, veículo, mapa, mensagens.
+import { curto } from './util.js';
 import { E, N } from './esticar.js';
 import * as THREE from 'three';
 import { chao, BARRAGEM } from './terreno.js';
@@ -17,7 +18,7 @@ import { BOATE, criarNoite } from './boate.js';
 import { criarRitmo } from './ritmo.js';
 import { CORRIDA, PONTO_CORRIDA } from './pista.js';
 import { ATACAREJO, POSTOS } from './saida.js';
-import { CONTORNO, ESTRADAS } from './estradas.js';
+import { CONTORNO, ESTRADAS, naRua } from './estradas.js';
 import { X as PX, ZCA } from './terreno.js';
 
 const $ = (id) => document.getElementById(id);
@@ -74,7 +75,7 @@ export function criarMissoes(cena, X) {
       const dx = g.ir[0] - G.position.x, dz = g.ir[1] - G.position.z, d = Math.hypot(dx, dz), a = Math.min(d, (g.vel || 1.9) * dt); if (d < 0.12) { g.ir = null; g.pose = 'Idle'; g.chegou?.(); }
       else { G.position.x += dx / d * a; G.position.z += dz / d * a; G.position.y += (chao(G.position.x, G.position.z).h - G.position.y) * Math.min(1, dt * 12); g.pose = 'WalkFast'; g.olha = Math.atan2(dx, dz); }
     }
-    if (g.olha !== undefined) { let q = g.olha - G.rotation.y; while (q > Math.PI) q -= Math.PI * 2; while (q < -Math.PI) q += Math.PI * 2; G.rotation.y += q * Math.min(1, dt * 8); }
+    if (g.olha !== undefined) { let q = g.olha - G.rotation.y; q = curto(q); G.rotation.y += q * Math.min(1, dt * 8); }
     if (!G.parent) continue; // já entrou em casa
     if (g.leva) { const s = Math.sin(G.rotation.y) * 0.36, q = Math.cos(G.rotation.y) * 0.36; g.leva.position.set(G.position.x + s, G.position.y + 1.08, G.position.z + q); g.leva.rotation.y = G.rotation.y; g.mao = [G.position.x + s, G.position.y + 1.08, G.position.z + q, 1, 0]; }
     // quem dança é movido pela boate
@@ -160,7 +161,7 @@ export function criarMissoes(cena, X) {
   const LUGARES = [['a Matriz', -8, 27], ['a rodoviária', -20, 334], ['o Hospital', -135.4, -632.5, 1], ['a FAFIDAM', -162.6, 176], ['o Atacarejo', -420, 1892, 1], ['o Supermercado Pinheiro', -90, 1919, 1], ['a Barragem', Math.round(BARRAGEM.x - 70), Math.round(BARRAGEM.z + 1), 1], ['a praça da Cidade Alta', PX(518) - 35, ZCA + 24], ['o IFCE', PX(574), ZCA + 183], ['o Bom Nome', 440, -350], ['o Roçado', -50, -522], ['a Câmara', -118, 92], ['a Delegacia', 97, 300], ['a caixa d\'água da Cidade Alta', PX(90), ZCA + 2]].map((l) => (l[1] < -1000 || l[3] ? l : [l[0], ...N(l[1], l[2])]));
   const corrida = (ponto) => {
     const v0 = X.veiculo(); if (!v0 || v0.tipo === 'bicicleta') { X.mensagem('Volte de moto ou de carro para fazer corrida'); return; }
-    const p0 = jog(), ops = LUGARES.filter((l) => { const d = Math.hypot(l[1] - p0.x, l[2] - p0.z); return d > 350 && d < 4200; }), dest = ops[Math.floor(Math.random() * ops.length)];
+    const p0 = jog(), ops = LUGARES.filter((l) => { const d = Math.hypot(l[1] - p0.x, l[2] - p0.z); return d > 350 && d < 4200; }), dest = [...ops[Math.floor(Math.random() * ops.length)]]; if (distRua(dest[1], dest[2]) > 1) [dest[1], dest[2]] = naRua(dest[1], dest[2], 5, 45);
     const L = compr(rota(p0.x, p0.z, dest[1], dest[2])), moto = v0.spec.montado, sp = v0.ponto(moto ? 1.6 : -1.9, -0.6);
     let pas = pessoa(sp[0], chao(...sp).h, sp[1], v0.ang + (moto ? -1 : 1) * Math.PI / 2), g = null, fase = 0, tf = 0, calma = 100;
     const m = { tipo: 'corrida', nome: moto ? 'Mototáxi' : 'Táxi', t: 45 + L / 7.5, t0: 45 + L / 7.5, bateu(b) { if (b > 5 && fase === 1) { calma = Math.max(0, calma - (b - 3) * 4); X.mensagem(calma > 0 ? '"Vai com calma, homem de Deus!"' : '"Para que eu quero descer!"'); } }, limpar() { tirar(pas); if (g) { g.grupo.parent?.remove(g.grupo); if (v0.garupa === g) v0.garupa = null; g = null; } } };
@@ -206,7 +207,7 @@ export function criarMissoes(cena, X) {
   const faxina = () => { for (let i = meus.length - 1; i >= 0; i--) { const v = meus[i], p = jog(); if (v === X.veiculo() || Math.hypot(v.pos.x - p.x, v.pos.z - p.z) < 60) continue; const k = X.veiculos.indexOf(v); if (k >= 0) X.veiculos.splice(k, 1); cena.remove(v.modelo); meus.splice(i, 1); } };
   const frete = () => {
     faxina();
-    const D = [['o mercadinho da Cidade Alta', PX(518) + 170, ZCA + 125], ['a Boa Fé', 60, -700], ['o Mercado da Carne', -150, -76], ['os Populares', 426, 560]].map((l) => (l[1] < -1000 || l[3] ? l : [l[0], ...N(l[1], l[2])])), d = D[Math.floor(Math.random() * D.length)];
+    const D = [['o mercadinho da Cidade Alta', PX(518) + 170, ZCA + 125], ['a Boa Fé', 60, -700], ['o Mercado da Carne', -150, -76], ['os Populares', 426, 560]].map((l) => (l[1] < -1000 || l[3] ? l : [l[0], ...N(l[1], l[2])])), d = [...D[Math.floor(Math.random() * D.length)]]; [d[1], d[2]] = naRua(d[1], d[2], 6); // a chegada é sempre no asfalto (a da Boa Fé caía num terreno atrás das casas e o caminhão ficava preso)
     let v = X.veiculos.find((q) => q.spec.caminhao && !q.ia && !q.npc && !q.explodiu && Math.hypot(q.pos.x - ATACAREJO.x, q.pos.z - ATACAREJO.z) < 90);
     if (!v) { v = guardar(new Veiculo('cacambao', null, -396, 1852, 0)); cena.add(v.modelo); X.veiculos.push(v); }
     v.vida = 160; let carga = 100; const L = compr(rota(v.pos.x, v.pos.z, d[1], d[2])); let fase = 0;
@@ -299,6 +300,7 @@ export function criarMissoes(cena, X) {
     atualizar, ganhar, fecharPainel, painel, festa, pagar, passar, lugares: () => LUGARES,
     tecla(n) { if (!opcoes || !opcoes[n - 1]) return false; const f = opcoes[n - 1][1]; fecharPainel(); f(); return true; },
     bateu(b) { M?.bateu?.(b); },
+    parar() { if (M) { try { fimM(); } catch (e) { M = null; X.marcar(null); } $('missao').classList.remove('ve'); document.body.classList.remove('emMissao'); } if (dentro) this.sairDireto(); },
     multa(tipo) { const v = Math.min(dinheiro, tipo === 'preso' ? 60 : 30); if (v > 0) ganhar(-v); return v; },
     sairDireto() { if (!dentro) return; if (dentro.q.boate) noite.saiu(); if (dentro.q.academia) treino.mostrar(false); for (const g of [...dentro.gente]) tirar(g); dentro = null; fecharPainel(); tranca = 2; document.body.classList.remove('na-cadeira'); }, usa: (v) => !!M && meus.includes(v), get dentro() { return dentro; }, get corte() { return cadeira.ativa ? cadeira : treino.ativa ? treino : noite.ativa ? noite : null; }, treino, noite, ritmo, cadeira, get painelAberto() { return !!opcoes; }, get ativa() { return M; }, get dinheiro() { return dinheiro; }, get ocupada() { return !!acao; },
     mapaPos() { return dentro ? dentro.q.porta : null; },

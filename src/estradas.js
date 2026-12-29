@@ -457,6 +457,12 @@ for (const t of TRECHOS) {
   }
 }
 // sorteia um ponto numa rua (filtro(e) decide quais servem) entre dmin e dmax de (cx, cz)
+// ponto do asfalto mais perto (chegada de quem vai de carro ou caminhão): se já está na rua, fica onde está
+export function naRua(x, z, larg = 5, max = 90) {
+  if (distRua(x, z) <= -1) return [x, z]; let m = null;
+  for (const e of ESTRADAS) { if (e.anel || e.tipo === 'calcamento' || e.w < larg) continue; for (let i = 0; i < e.pts.length - 1; i++) { const [ax, az] = e.pts[i], [bx, bz] = e.pts[i + 1], L2 = (bx - ax) ** 2 + (bz - az) ** 2 || 1, u = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L2)), px = ax + (bx - ax) * u, pz = az + (bz - az) * u, d = Math.hypot(x - px, z - pz); if (d < max && (!m || d < m.d)) { m = { d, p: e.canteiro && d > 0.1 ? [px + (x - px) / d * e.w / 4, pz + (z - pz) / d * e.w / 4] : [px, pz] }; } } }
+  return m ? m.p : [x, z];
+}
 export function sortearPontoDeRua(cx, cz, dmin, dmax, filtro = null, rnd = Math.random, tentativas = 24) {
   const lista = [];
   const i0 = Math.floor((cx - dmax) / CG), i1 = Math.floor((cx + dmax) / CG);

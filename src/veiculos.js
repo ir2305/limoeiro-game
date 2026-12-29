@@ -10,7 +10,7 @@ import { bairroEm, URBANOS } from './bairros.js';
 import { bate } from './colisao.js';
 import { modeloBicicleta, modeloMoto, MOTOS } from './duasrodas.js';
 import { marchasDaMoto } from './som.js';
-import { rng } from './util.js';
+import { rng, curto } from './util.js';
 import { FROTA } from './frota.js';
 import { carroLeve } from './carroleve.js';
 // volante [x, y, z], encosto [y, z] e meia largura do painel, no espaço do veículo
@@ -25,7 +25,7 @@ function geoInterior(tipo) {
   const [vx, vy, vz, by, bz, lw] = INTERIOR[tipo];
   const partes = [];
   const pintar = (g, cor) => { const c = new THREE.Color(cor), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
-  const vol = new THREE.TorusGeometry(0.17, 0.018, 6, 18); vol.rotateX(-0.45); vol.translate(vx, vy, vz); partes.push(pintar(vol, '#1d1d20'));
+  const vol = new THREE.TorusGeometry(0.17, 0.018, 6, 18); vol.rotateX(0.39); vol.translate(vx, vy, vz); partes.push(pintar(vol, '#1d1d20'));
   const pai = new THREE.BoxGeometry(lw * 2 - 0.1, 0.18, 0.35); pai.translate(0, vy - 0.05, vz + 0.36); partes.push(pintar(pai, '#232326'));
   for (const sx of [vx, -vx]) { const enc = new THREE.BoxGeometry(0.48, 0.62, 0.1); enc.rotateX(-0.12); enc.translate(sx, by + 0.31, bz); partes.push(pintar(enc, '#3a3532')); }
   return (_cacheInt[tipo] = mergeGeometries(partes.map((g) => g.toNonIndexed())));
@@ -35,7 +35,7 @@ function geoInterior(tipo) {
 function rumoDaRua(x, z, ang) {
   let m = 9; for (const t of trechosPerto(x, z)) {
     const u = ((x - t.ax) * t.dx + (z - t.az) * t.dz) / t.L2; if (u < 0 || u > 1 || Math.hypot(x - t.ax - u * t.dx, z - t.az - u * t.dz) > t.w / 2) continue;
-    let d = Math.atan2(t.dx, t.dz) - ang; while (d > Math.PI / 2) d -= Math.PI; while (d < -Math.PI / 2) d += Math.PI; if (Math.abs(d) < Math.abs(m)) m = d;
+    let d = Math.atan2(t.dx, t.dz) - ang; d = curto(d); if (d > Math.PI / 2) d -= Math.PI; else if (d < -Math.PI / 2) d += Math.PI; if (Math.abs(d) < Math.abs(m)) m = d;
   } return m;
 }
 
@@ -281,7 +281,7 @@ export class Veiculo {
     const alto = this.yb - this.hSolo, nx = this.pos.x + this.vx * dt, nz = this.pos.z + this.vz * dt, vh = Math.hypot(this.vx, this.vz), bateu = this.colisao(nx, nz, this.ang, alto > 1.5 ? [] : outros); this.tAr += dt; this.corte = false; this.batida = 0; this.tBat -= dt;
     if (!bateu) { this.pos.x = nx; this.pos.z = nz; } else { const f = vh; if (f > 4 && this.tBat <= 0) { this.batida = f * 0.8; this.pancada = this.contato; this.antes = [this.vx, this.vz]; this.tBat = 0.35; } this.vx *= -0.15; this.vz *= -0.15; }
     if (this.spec.montado) {
-      const quer = -Math.atan2(this.vb, Math.max(4, vh)) * 0.85; let d = quer - ent.frente * 0.26 - this.pAr; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+      const quer = -Math.atan2(this.vb, Math.max(4, vh)) * 0.85; let d = quer - ent.frente * 0.26 - this.pAr; d = curto(d);
       const gira = ent.empinar && this.tipo === 'moto' && (alto > 0.7 || this.girou); if (gira) { this.girou = true; this.wAr += (-6.6 - this.wAr) * Math.min(1, dt * 6); } else this.wAr += (d * (this.girou ? 16 : 11) - this.wAr * 5.5) * dt;
       this.pAr += this.wAr * dt; this.giroAr += this.wAr * dt; this.whip += (-ent.lado * 0.75 - this.whip) * Math.min(1, dt * (Math.abs(ent.lado) > 0.1 ? 3.6 : 6)); this.ang += -ent.lado * 0.35 * dt;
     } else { const quer = -Math.atan2(this.vb, Math.max(6, vh)) * 0.6; this.wAr += ((quer - this.pAr) * 3 - this.wAr * 2) * dt; this.pAr += this.wAr * dt; }
@@ -296,7 +296,7 @@ export class Veiculo {
     if (this.yb <= hs) { // encostou
       const pancada = Math.max(0, this.vSolo - this.vb); this.yb = hs;
       if (this.noAr) {
-        let d = moto ? this.pAr - pitch : 0; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; const L = Math.hypot(this.pos.x - this.x0Ar, this.pos.z - this.z0Ar), giros = Math.round(Math.abs(this.giroAr) / (Math.PI * 2) + 0.08), torto = Math.abs(d), w = Math.abs(this.whip || 0);
+        let d = moto ? this.pAr - pitch : 0; d = curto(d); const L = Math.hypot(this.pos.x - this.x0Ar, this.pos.z - this.z0Ar), giros = Math.round(Math.abs(this.giroAr) / (Math.PI * 2) + 0.08), torto = Math.abs(d), w = Math.abs(this.whip || 0);
         this.noAr = false; this.ultimoPouso = this.pouso = { L, t: this.tAr, pancada, giros: Math.abs(this.giroAr) > 4.6 ? Math.max(1, giros) : 0, torto, caiu: moto && (torto > 1 || pancada > 16.5 || (w > 0.62 && pancada > 7)), whip: w }; this.ySua = undefined;
         this.vam += Math.min(4.2, pancada * 0.42); if (moto) this.tranco = Math.max(this.tranco, Math.min(0.8, pancada * 0.055)); else { this.susp.vp += pancada * 0.12; this.tranco += Math.min(0.6, pancada * 0.05); }
         const perde = 1 - Math.min(0.4, Math.max(0, pancada - 5) * 0.035 + torto * 0.16 + w * 0.12); this.vx *= perde; this.vz *= perde; this.pSua = pitch; this.girou = false;

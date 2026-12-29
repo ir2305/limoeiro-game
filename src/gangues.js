@@ -1,6 +1,7 @@
 // Gangues de bairro (nomes inventados, nada de facção de verdade): turmas nos cantos, briga por área, parceiros que
 // andam com você e a tomada de bairro em três ondas. O jogador começa na da Cidade Alta e pode trocar na base.
 // Cada membro é um "agente" de pedestres com estado 'gangue': o movimento e a cabeça dele moram aqui (q.vive).
+import { curto } from './util.js';
 import { E } from './esticar.js';
 import * as THREE from 'three';
 import { chao, X as PX, ZCA } from './terreno.js';
@@ -95,7 +96,7 @@ export function criarGangues(cena, X) {
   const posDe = (a) => (a === 'jog' ? J() : a.pos);
 
   // ---------- a cabeça de cada um ----------
-  const virar = (q, ax, az, dt, k = 8) => { let d = Math.atan2(ax, az) - q.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; q.giro += d * Math.min(1, dt * k); };
+  const virar = (q, ax, az, dt, k = 8) => { let d = Math.atan2(ax, az) - q.giro; d = curto(d); q.giro += d * Math.min(1, dt * k); };
   const passo = (q, ax, az, vel, dt) => { const [nx, nz] = pedestres.andarPara(q, ax, az, vel, dt), v = Math.hypot(nx - q.pos.x, nz - q.pos.z) / Math.max(dt, 1e-3); q.pos.x = nx; q.pos.z = nz; return v; };
   const atira = (q, a, L) => {
     const A = TIRO[q.arma], P = posDe(a), sx = q.pos.x + Math.sin(q.giro) * 0.75, sz = q.pos.z + Math.cos(q.giro) * 0.75, y = q.pos.y + 1.45;

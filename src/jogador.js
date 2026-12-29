@@ -1,4 +1,5 @@
 // O personagem: anda, corre, pula e não atravessa paredes
+import { curto } from './util.js';
 import { pernas } from './corpo.js';
 import * as THREE from 'three';
 import { chao } from './terreno.js';
@@ -179,8 +180,7 @@ export class Jogador {
       const alvoGiro = trava && !correndo ? Math.atan2(this.alvoTrava.x - this.pos.x, this.alvoTrava.z - this.pos.z)
         : (rb ? comArma : this.armado) ? Math.atan2(fx, fz) : Math.atan2(this.dmx, this.dmz);
       let d = alvoGiro - this.giro;
-      while (d > Math.PI) d -= Math.PI * 2;
-      while (d < -Math.PI) d += Math.PI * 2;
+      d = curto(d);
       // virar tem limite de velocidade (corpo tem peso): correndo vira mais aberto
       const kGiro = this.nadando ? 4 : !this.noChao ? 3 : rb && !comArma && !trava ? (this.velAtual > 5 ? 8 : 12) : 11;
       this.giro += d * (1 - Math.exp(-dt * kGiro));
@@ -260,7 +260,7 @@ export class Jogador {
     if (this.armado) {
       // de frente para onde a câmera olha; as pernas andam de lado/de costas (passo lateral)
       if (len <= 0.01) {
-        let d = Math.atan2(fx, fz) - this.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+        let d = Math.atan2(fx, fz) - this.giro; d = curto(d);
         this.giro += d * Math.min(1, dt * 14);
       }
       if (v > 0.3 && this.noChao) {
@@ -307,7 +307,7 @@ export class Jogador {
     this.usar3d(true);
     if (p.rb) { this.animarRB(dt, v, fLoc, lLoc, len, fx, fz); return; }
     if (this.armado && len <= 0.01) { // parado mirando: vira para onde a câmera olha
-      let d = Math.atan2(fx, fz) - this.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+      let d = Math.atan2(fx, fz) - this.giro; d = curto(d);
       this.giro += d * Math.min(1, dt * 14);
     }
     if (this.armado && this.noChao) locomocaoArmada3D(p, v, fLoc, lLoc);
@@ -352,7 +352,7 @@ export class Jogador {
     const trava = this.alvoTrava && !comArma;
     if ((comArma || trava) && len <= 0.01) { // parado mirando (ou travado no alvo): o corpo vira para ele
       const ang = trava ? Math.atan2(this.alvoTrava.x - this.pos.x, this.alvoTrava.z - this.pos.z) : Math.atan2(fx, fz);
-      let d = ang - this.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+      let d = ang - this.giro; d = curto(d);
       this.giro += d * Math.min(1, dt * 10);
     }
     // andando armado: o tronco fica na mira e o quadril gira para o lado do passo (até ~60°);
@@ -361,7 +361,7 @@ export class Jogador {
     if ((comArma || trava) && this.noChao && v > 0.3) {
       let ang = Math.atan2(lLoc, fLoc);
       if (trava) { // direção do passo em relação a quem ele está olhando
-        let d = Math.atan2(this.dmx ?? 0, this.dmz ?? 1) - this.giro; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; ang = d;
+        let d = Math.atan2(this.dmx ?? 0, this.dmz ?? 1) - this.giro; d = curto(d); ang = d;
       }
       tras = Math.abs(ang) > 1.9;
       tw = tras ? (ang > 0 ? ang - Math.PI : ang + Math.PI) : ang;
@@ -420,7 +420,7 @@ export class Jogador {
   }
   fazerManobra(dt) {
     const M = this.manobra, p = this.boneco3d, sv = (a, b, q) => { const u = Math.max(0, Math.min(1, (q - a) / (b - a))); return u * u * (3 - 2 * u); }; M.t += dt; const k = Math.min(1, M.t / M.T); this.tempo += dt;
-    let d = M.dir - M.giro0; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; this.giro = M.giro0 + d * sv(0, 0.2, k); this.dmx = M.dx; this.dmz = M.dz;
+    let d = M.dir - M.giro0; d = curto(d); this.giro = M.giro0 + d * sv(0, 0.2, k); this.dmx = M.dx; this.dmz = M.dz;
     const at = (q) => { this.pos.x = M.x0 + (M.p1[0] - M.x0) * q; this.pos.z = M.z0 + (M.p1[1] - M.z0) * q; };
     const y1 = M.agua ? M.y0 : M.y1; let fim = k >= 1;
     if (this.suporteArma) this.suporteArma.visible = false;

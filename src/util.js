@@ -13,6 +13,8 @@ export function rng(seed) {
   };
 }
 
+// ângulo pelo caminho mais curto (-180° a 180°); número estragado vira zero em vez de girar para sempre
+export const curto = (d) => (d > Math.PI || d < -Math.PI ? (Number.isFinite(d) ? Math.atan2(Math.sin(d), Math.cos(d)) : 0) : d);
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const lerp = (a, b, t) => a + (b - a) * t;

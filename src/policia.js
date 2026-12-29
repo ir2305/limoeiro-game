@@ -1,3 +1,5 @@
+import { curto } from './util.js';
+import { largar } from './vida.js';
 // Polícia: estrelas de procurado, viaturas que perseguem pelas ruas (usando o GPS)
 // e policiais que descem para prender (1-2 estrelas) ou atirar (3+ estrelas).
 // Também cuida do dono do carro roubado que às vezes vem tomar o carro de volta.
@@ -90,7 +92,7 @@ export function criarPolicia(cena, ctx) {
     if (w) {
       denuncia = { q: w, p: pendente, teto, x: j.x, z: j.z }; pendente = 0;
       w.ligar = { x: j.x, z: j.z, t: 3.2 + Math.random() * 2.5, fim: () => { const d = denuncia; denuncia = null; if (!d) return; chegada = 7 + Math.random() * 5; subir(Math.max(1, d.p), d.teto); } };
-      if (w.estado === 'anda' || w.estado === 'volta' || w.estado === 'parado') { w.estado = 'foge'; w.t = 9; w.fx = j.x; w.fz = j.z; } else w.t = Math.max(w.t, 9);
+      if (!['foge', 'caido', 'levanta', 'liga'].includes(w.estado)) { largar(w); w.estado = 'foge'; w.t = 9; w.fx = j.x; w.fz = j.z; } else w.t = Math.max(w.t, 9);
       if (avisoT <= 0) { avisoT = 12; ctx.mensagem('Alguém viu e vai chamar a polícia!'); }
     } else if (pendente >= 6) { chegada = 9; const k = pendente; pendente = 0; subir(k * 0.6, teto); } // barulho demais: a vizinhança chama
   };
@@ -315,7 +317,7 @@ export function criarPolicia(cena, ctx) {
       return d;
     }
     let da = Math.atan2(tx - v.pos.x, tz - v.pos.z) - v.ang;
-    while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+    da = curto(da);
     const ent = { frente: 0, lado: 0, pular: false };
     if (P.re > 0) {
       P.re -= dt; ent.frente = -1; ent.lado = Math.max(-1, Math.min(1, da * 2));
@@ -424,7 +426,7 @@ export function criarPolicia(cena, ctx) {
 
   // tudo zera (preso ou morreu)
   const zerar = () => {
-    pontos = 0; nivel = 0; tempoFuga = 0; pendente = 0; if (denuncia) { denuncia.q.ligar = null; denuncia.q.p.telefone = false; denuncia = null; }
+    pontos = 0; nivel = 0; tempoFuga = 0; pendente = 0; if (denuncia) { denuncia.q.ligar = null; denuncia.q.p.telefone = false; if (denuncia.q.estado === 'liga') { denuncia.q.estado = 'foge'; denuncia.q.t = 2; } denuncia = null; }
     for (const v of [...viaturas]) removerViatura(v);
     for (const q of pedestres.lista) if (q.dono) { q.hostil = false; }
   };

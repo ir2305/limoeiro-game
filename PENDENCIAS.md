@@ -255,3 +255,7 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 - Parte 64 feita (hospital, rodoviária, Av. do Contorno no lugar de verdade, ruas do leste). Falta: ruas novas do leste têm casas sorteadas, não as reais; o rio Jaguaribe ainda fica uns 2 km mais perto que o real; a rodoviária está uns 10 m mais para o sul que no satélite; a ponte e a Estrada do Jaguaribe não existem na vida real; a Contorno acaba no limite norte do mapa (na vida real chega na rotatória da CE-266); ouvir do Isaac sobre a moto.
 
 - Parte 65 feita (Cel. José Nunes de -300 a 962 e João Maria de -300 a 868, casa por casa). Falta: João Maria de 868 para o leste; José Nunes de 962 a 1062; José Nunes de 580 a 790 só tem foto de 2012.
+
+## Depois da Parte 66
+- Primeira pessoa da moto: olhando muito para baixo aparece a gola aberta do boneco (some quando o boneco novo entrar).
+- Pessoas ainda não sentam nem encostam sozinhas; conversa é sempre em dupla.

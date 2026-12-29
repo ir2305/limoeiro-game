@@ -2,7 +2,7 @@
 import { ESTRADAS, sortearPontoDeRua, trechosPerto } from './estradas.js';
 import { ROTATORIA } from './terreno.js';
 import { Veiculo } from './veiculos.js';
-import { rng } from './util.js';
+import { rng, curto } from './util.js';
 import { criarPessoa, sentar } from './pessoas.js';
 import { vestirTaxi } from './taxi.js';
 
@@ -151,12 +151,13 @@ export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3, semafor
         const dx = o.x - v.pos.x, dz = o.z - v.pos.z, frente = dx * s + dz * c;
         if (frente <= 0 || frente > 16) continue;
         const q = o.dono, comp = q ? q.spec.meioComp || 2 : 0.3, at = dx * c - dz * s, lado = Math.abs(at);
-        const lim = q ? v.spec.meioLarg + (Math.abs(Math.sin(q.ang - v.ang)) > 0.6 ? comp * 0.8 : q.spec.meioLarg) + 0.2 : v.spec.meioLarg + 0.5; if (lado > lim) { if (o.bici && lado < lim + 0.6 && Math.abs(ia.desv) > 0.15 && !desv) desv = ia.desv; if (q && lado < lim + 0.7 && Math.abs(ia.desv) > 0.15 && (!q.ia || !q.npc) && Math.abs(q.vel) < 0.4 && !desv) desv = ia.desv; continue; } // (continua desviado até passar)
+        const lim = q ? v.spec.meioLarg + (Math.abs(Math.sin(q.ang - v.ang)) > 0.6 ? comp * 0.8 : q.spec.meioLarg) + 0.2 : v.spec.meioLarg + 0.5; if (lado > lim) { if (o.bici && lado < lim + 0.6 && Math.abs(ia.desv) > 0.15 && !desv) desv = ia.desv; if (q && lado < lim + 0.7 && Math.abs(ia.desv) > 0.15 && (!q.ia || !q.npc) && Math.abs(q.vel) < (q.motorista ? 1.3 : 0.4) && !desv) desv = ia.desv; continue; } // (continua desviado até passar)
         let k = Math.max(0, Math.min(1, (frente - (v.spec.meioComp || 2) - comp - 1.4) / 8));
         if (q && k < 0.9) {
-          const parado = Math.abs(q.vel) < 0.4 && !q.motorista, virado = Math.cos(q.ang - v.ang);
+          const seu = q.motorista && Math.abs(q.vel) < 1.3 && (ia.parado0 > (ia.apito > 0 ? 0.8 : 2.2) || ia.rodeia > 0), parado = seu || (Math.abs(q.vel) < 0.4 && !q.motorista), virado = Math.cos(q.ang - v.ang);
           // carro estacionado ou largado na beira: desvia por fora em vez de esperar para sempre
-          if (parado && (!q.ia || !q.npc)) { desv = Math.max(-2.6, Math.min(2.6, (at > 0 ? -1 : 1) * (Math.abs(ia.desv || 0) + lim - lado + 0.35))); if (lim - lado < 1.9 || ia.parado0 > 4) k = Math.max(k, 0.4); }
+          if (seu) ia.rodeia = 1.5; // você parou na frente (ou ficou cara a cara numa rua estreita): ele não espera para sempre, passa por fora
+          if (parado && (seu || !q.ia || !q.npc)) { desv = Math.max(-2.6, Math.min(2.6, (at > 0 ? -1 : 1) * (Math.abs(ia.desv || 0) + lim - lado + 0.35))); if (lim - lado < 1.9 || ia.parado0 > 4 || seu) k = Math.max(k, seu ? 0.22 : 0.4); }
           // dois carros travados no cruzamento: um deles tem a vez
           else if (q.ia && virado < 0.75 && (ia.prio < q.ia.prio || ia.parado0 > 5) && q.vel < 1.2 && ia.parado0 > 0.4) k = Math.max(k, 0.45);
           else if (q.ia && ia.parado0 > 14 && !(q.ia.sinal > 0)) k = Math.max(k, 0.4); // nó sem saída: passa
@@ -173,6 +174,9 @@ export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3, semafor
         const C = ia.chamada, dx = C.x - v.pos.x, dz = C.z - v.pos.z, f = dx * s + dz * c; if (f < 1.5 || C.parou) { livre = 0; C.parou = true; } else livre = Math.min(livre, Math.max(0.12, Math.min(1, (f - 1) / 15)));
         if (f < 22 && !desv) { const meia = ia.e.canteiro || ia.e.mao ? 0 : Math.max(0, ia.e.w / 4 - 0.95), px = v.pos.x - c * 1.6 + s * 4, pz = v.pos.z + s * 1.6 + c * 4; if (meia && !obstaculos.some((o) => o.dono && o !== v.pos && Math.hypot(o.x - px, o.z - pz) < 4.2)) desv = -Math.min(1.5, meia); }
       }
+      { const B = atualizar.buzina; if (B && B.v !== v && !(ia.fuga > 0)) { const s2 = Math.sin(B.v.ang), c2 = Math.cos(B.v.ang), rx = v.pos.x - B.v.pos.x, rz = v.pos.z - B.v.pos.z, f = rx * s2 + rz * c2; if (f > 1 && f < 16 && Math.abs(rx * c2 - rz * s2) < 2.6 && Math.cos(v.ang - B.v.ang) > 0.6) ia.apito = Math.max(ia.apito || 0, 1 + B.dur); if (B.dur > 0.8 && !(ia.resp > 0) && Math.hypot(rx, rz) < 14 && Math.random() < 0.12 * dt * 6) { ia.resp = 14; aoBuzinar?.(v); } } if (ia.resp > 0) ia.resp -= dt; }
+      if (ia.rodeia > 0) ia.rodeia -= dt;
+      if (ia.apito > 0) { ia.apito -= dt; if (!desv && livre > 0.05 && !(ia.e.canteiro || ia.e.mao)) desv = -Math.min(1.1, Math.max(0, ia.e.w / 4 - 0.9)); if (!sinal) ia.pausa = Math.min(ia.pausa || 0, 0.4); } // buzinaram atrás: chega para a direita e para de enrolar
       const perto = Math.min(ia.s, ia.total - ia.s);
       // parado porque tem alguém na frente: depois de um tempo, buzina
       if (livre < 0.05 && !(ia.pausa > 0) && !ia.chamada) { ia.parado = (ia.parado || 0) + dt; if (ia.parado > 1.8) { ia.parado = -2.5; aoBuzinar?.(v); } } else ia.parado = 0;
@@ -206,8 +210,8 @@ export function criarTransito(cena, todos, qtd = 24, garupaChance = 0.3, semafor
         const at = tx * Math.sin(a0) + tz * Math.cos(a0) < -0.2 && !(ia.curva > 0) ? 0 : Math.min(td, v.vel * dt * 1.4), rx = v.pos.x - Math.sin(a0) * b, rz = v.pos.z - Math.cos(a0) * b;
         F[0] += tx / td * at; F[1] += tz / td * at; const gx = F[0] - rx, gz = F[1] - rz, g = Math.hypot(gx, gz) || 1; v.ang = Math.atan2(gx, gz); v.pos.x = F[0] - gx / g * b; v.pos.z = F[1] - gz / g * b;
       }
-      let d = angAlvo - v.ang; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
-      let da = v.ang - a0; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; v.w = Math.max(-1.5, Math.min(1.5, da / Math.max(dt, 1e-3)));
+      let d = angAlvo - v.ang; d = curto(d);
+      let da = v.ang - a0; da = curto(da); v.w = Math.max(-1.5, Math.min(1.5, da / Math.max(dt, 1e-3)));
       v.esterco += (Math.max(-0.5, Math.min(0.5, d * 0.9)) - v.esterco) * Math.min(1, dt * 8);
       v.vx = Math.sin(v.ang) * v.vel; v.vz = Math.cos(v.ang) * v.vel;
       v.animarRodas(dt);
