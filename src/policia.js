@@ -1,3 +1,4 @@
+import { EF } from './efeitostiro.js';
 import { curto } from './util.js';
 import { largar } from './vida.js';
 // Polícia: estrelas de procurado, viaturas que perseguem pelas ruas (usando o GPS)
@@ -179,8 +180,7 @@ export function criarPolicia(cena, ctx) {
 
   const atirarNoJogador = (ox, oy, oz, dist) => {
     const j = ctx.jogadorPos();
-    som.tiro('pistola');
-    particulas.faiscas(ox, oy, oz, 1);
+    som.tiro('pistola', dist); EF.npc(ox, oy, oz, Math.atan2(j.x - ox, j.z - oz));
     const chance = Math.max(0.12, 0.42 - dist / 70);
     if (Math.random() < chance) {
       const carro = ctx.emVeiculo();

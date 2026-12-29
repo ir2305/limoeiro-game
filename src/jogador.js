@@ -65,7 +65,9 @@ export class Jogador {
   }
 
   // coice: a força entra de uma vez numa mola; arma pesada sobe mais e demora mais para voltar
-  coice(f) { this.vRecuo = (this.vRecuo || 0) + 9 * f; this.kRecuo = 260 - 130 * Math.min(1.2, f); }
+  coice(f) { this.recuoL = Math.random() * 2 - 1; this.vRecuo = (this.vRecuo || 0) + 9 * f; this.kRecuo = 260 - 130 * Math.min(1.2, f); }
+  // tem parede colada na frente? (a arma não entra nela: o cano sobe)
+  paredeNaFrente() { const L = this.tipoArma === 'longa' ? { sub: 0.75, escopeta: 1.05, fuzil: 1.05, sniper: 1.25 }[this.armaId] || 0.9 : 0.72, s = Math.sin(this.giro), c = Math.cos(this.giro), x = this.pos.x - c * 0.15, z = this.pos.z + s * 0.15; for (let k = 0.45; k <= L; k += 0.2) if (bate(x + s * k, z + c * k, 0.03)) return true; return false; }
   molaRecuo(dt) {
     const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n, K = this.kRecuo || 220;
     for (let i = 0; i < n; i++) { this.vRecuo = (this.vRecuo || 0) + (-K * (this.recuo || 0) - 19 * (this.vRecuo || 0)) * h; this.recuo = Math.max(-0.03, Math.min(0.75, (this.recuo || 0) + this.vRecuo * h)); }
@@ -162,8 +164,11 @@ export class Jogador {
     const rb = this.boneco3d?.rb, comArma = this.armado && this.tipoArma !== 'corpo' && this.mirando !== false;
     const trava = this.alvoTrava && !comArma; // travado num alvo com soco/facão: anda de lado olhando para ele
     // velocidades de gente: mirando de perto anda devagar; armado, passo firme; correndo, arrancada
-    let alvo = len > 0.01 ? (rb ? (comArma ? (this.ads ? 1.5 : correndo ? 3.6 : 2.6) : trava && !correndo ? 2.4 : correndo ? (ent.analogico ? 6.0 + 1.9 * Math.min(1, ent.sprint) : 5.6 + 2.3 * Math.min(1, ent.sprint ?? 0.65)) : ent.analogico ? (ent.forca < 0.8 ? 1.0 + 1.4 * ent.forca / 0.8 : 4.5) : 4.2) : (this.armado ? 4.2 : correndo ? 10 : 5)) : 0;
+    let alvo = len > 0.01 ? (rb ? (comArma ? (this.ads ? (correndo ? 2.5 : 1.8) : correndo ? 3.6 : 2.6) : trava && !correndo ? 2.4 : correndo ? (ent.analogico ? 6.0 + 1.9 * Math.min(1, ent.sprint) : 5.6 + 2.3 * Math.min(1, ent.sprint ?? 0.65)) : ent.analogico ? (ent.forca < 0.8 ? 1.0 + 1.4 * ent.forca / 0.8 : 4.5) : 4.2) : (this.armado ? 4.2 : correndo ? 10 : 5)) : 0;
     if (correndo && !this.nadando) alvo *= pernas(); // fôlego de academia
+    if (this.armado && correndo && !comArma) alvo *= this.pesoArma || 1; // arma pesada corre menos
+    // agachado: anda devagar; correr ou pular levanta
+    if (this.abaixado && (correndo && !comArma || ent.pular || this.nadando || !this.noChao || this.manobra || this.fundo > 0.4)) this.abaixado = false; this.abaixoK = (this.abaixoK || 0) + ((this.abaixado ? 1 : 0) - (this.abaixoK || 0)) * Math.min(1, dt * 9); if (this.abaixado) alvo = Math.min(alvo, comArma ? 1.5 : 2.1);
     // arranca e para com peso: sem tecla ele ainda dá uns passos até parar (nada de parar seco)
     const agua = this.fundo > 0.15 ? this.fundo : 0; if (this.nadando) alvo = len > 0.01 ? (correndo ? 2.9 : 1.75) * (ent.analogico ? Math.max(0.5, Math.min(1, ent.forca)) : 1) : 0; else if (agua) alvo *= 1 - 0.5 * Math.min(1, agua / 1.2);
     if (!this.noChao && seco) alvo = len > 0.01 ? Math.max(this.velAtual * 0.985, 1.6) : this.velAtual * 0.97; // no ar vai no embalo
@@ -178,11 +183,11 @@ export class Jogador {
         this.dmx = ax / L; this.dmz = az / L;
       } else { this.dmx = mx; this.dmz = mz; }
       const alvoGiro = trava && !correndo ? Math.atan2(this.alvoTrava.x - this.pos.x, this.alvoTrava.z - this.pos.z)
-        : (rb ? comArma : this.armado) ? Math.atan2(fx, fz) : Math.atan2(this.dmx, this.dmz);
+        : (rb ? comArma : this.armado) ? this.yawMira ?? Math.atan2(fx, fz) : Math.atan2(this.dmx, this.dmz);
       let d = alvoGiro - this.giro;
       d = curto(d);
       // virar tem limite de velocidade (corpo tem peso): correndo vira mais aberto
-      const kGiro = this.nadando ? 4 : !this.noChao ? 3 : rb && !comArma && !trava ? (this.velAtual > 5 ? 8 : 12) : 11;
+      const kGiro = this.nadando ? 4 : !this.noChao ? 3 : rb && !comArma && !trava ? (this.velAtual > 5 ? 8 : 12) : comArma ? 18 : 11;
       this.giro += d * (1 - Math.exp(-dt * kGiro));
     }
     if (this.dmx !== undefined && this.velAtual > 0.02) {
@@ -351,9 +356,9 @@ export class Jogador {
     const comArma = this.armado && this.tipoArma !== 'corpo' && this.mirando !== false;
     const trava = this.alvoTrava && !comArma;
     if ((comArma || trava) && len <= 0.01) { // parado mirando (ou travado no alvo): o corpo vira para ele
-      const ang = trava ? Math.atan2(this.alvoTrava.x - this.pos.x, this.alvoTrava.z - this.pos.z) : Math.atan2(fx, fz);
+      const ang = trava ? Math.atan2(this.alvoTrava.x - this.pos.x, this.alvoTrava.z - this.pos.z) : this.yawMira ?? Math.atan2(fx, fz);
       let d = ang - this.giro; d = curto(d);
-      this.giro += d * Math.min(1, dt * 10);
+      this.giro += d * Math.min(1, dt * (trava ? 10 : 18));
     }
     // andando armado: o tronco fica na mira e o quadril gira para o lado do passo (até ~60°);
     // para trás, as pernas andam de costas
@@ -381,7 +386,8 @@ export class Jogador {
     p.golpeInfo = corpo && this.golpe > 0 ? { tipo: this.armaId || 'soco', n: this.golpeN || 0, t: 1 - this.golpe / (this.golpeDur || 0.4) } : null;
     if (!corpo) this.guarda = 0;
     p.suporte = this.suporteMao; p.saqueK = this.saqueK ?? null; p.saqueCostas = this.saqueCostas;
-    this.molaRecuo(dt); p.recargaK = comArma ? this.recargaK ?? null : null; p.bombaK = comArma ? this.bombaK ?? null : null; p.armaId = this.armaId;
+    this.molaRecuo(dt); p.recargaK = this.recargaK ?? null; p.recargaFim = !!this.recargaFim; p.bombaK = comArma || this.recargaFim ? this.bombaK ?? null : null; p.armaId = this.armaId; p.recuoL = this.recuoL || 0; p.abaixo = this.abaixoK || 0;
+    this.encK = (this.encK || 0) + ((comArma && this.noChao && !(this.recargaK != null) && this.paredeNaFrente() ? 1 : 0) - (this.encK || 0)) * Math.min(1, dt * 11); p.encosta = this.encK;
     // inclinação na arrancada/freada e nas curvas (peso do corpo)
     const sg = Math.sin(this.giro), cg = Math.cos(this.giro);
     const vxAg = sg * v, vzAg = cg * v;

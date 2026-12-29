@@ -1,3 +1,4 @@
+import { montarTiro, montarPeca } from './somtiro.js';
 // Sons do jogo. Motor, pneu, buzina, sirene e batida vêm de gravações livres (pasta sons/, ver CREDITOS.txt);
 // se o arquivo não carregar, fica o som feito na hora.
 // Cada motor tem gravações em várias rotações: [explosões por segundo de cada uma, duração do laço]. O arquivo guarda três voltas: toca a do meio.
@@ -232,24 +233,20 @@ export class Som {
     src.connect(f); f.connect(g); g.connect(this.saida); src.start(t);
   }
 
-  tiro(tipo = 'pistola') {
-    if (!this.ctx || this.mudo) return;
-    const ctx = this.ctx, t = ctx.currentTime;
-    const P = { pistola: [0.22, 2600, 0.5, 140], revolver: [0.35, 2000, 0.65, 100], escopeta: [0.5, 1400, 0.8, 70], sub: [0.12, 3200, 0.35, 180], fuzil: [0.18, 2800, 0.5, 120], sniper: [0.7, 1800, 0.8, 80] }[tipo] || [0.22, 2600, 0.5, 140];
-    const dur = P[0];
-    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 6);
-    const src = ctx.createBufferSource(); src.buffer = buf;
-    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = P[1];
-    const g = ctx.createGain(); g.gain.value = P[2];
-    src.connect(f); f.connect(g); g.connect(this.saida); src.start(t);
-    const o = ctx.createOscillator(); o.frequency.setValueAtTime(P[3], t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
-    const og = ctx.createGain(); og.gain.setValueAtTime(0.35, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
-    o.connect(og); og.connect(this.saida); o.start(t); o.stop(t + 0.16);
+  // tiro: d = distância de quem ouve (de longe chega baixo, abafado e atrasado)
+  tiro(tipo = 'pistola', d = 0) {
+    if (!this.ctx || this.mudo) return; const c = this.ctx, t = c.currentTime + Math.min(0.5, d / 343), B = this.tiros ??= {}; const k = (this.nTiro = (this.nTiro || 0) + 1) % 2, b = B[tipo + k] ??= montarTiro(c, tipo);
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = 0.965 + Math.random() * 0.07; g.gain.value = 1 / (1 + d * d / 500); let u = g; if (d > 12) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.max(500, 9000 - d * 90); g.connect(f); u = f; }
+    s.connect(g); u.connect(this.saida); s.start(t);
   }
+  prepararTiro(tipo) { if (this.ctx) { const B = this.tiros ??= {}; for (const k of [0, 1]) B[tipo + k] ??= montarTiro(this.ctx, tipo); } } // na hora de sacar, para o primeiro tiro não engasgar
+  toca(b, vol, vel = 1, hz = 0) { const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = vel; g.gain.value = vol; s.connect(g); let u = g; if (hz) { const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hz; g.connect(f); u = f; } u.connect(this.saida); s.start(); }
+  pecas(nome, vol = 1) { if (!this.ctx || this.mudo) return; this.toca((this.bPecas ??= {})[nome] ??= montarPeca(this.ctx, nome), vol, 0.95 + Math.random() * 0.1); }
+  // cartucho quicando no chão, lasca na parede e o "tique" do acerto
+  cartucho(plastico, v = 1) { if (!this.ctx || this.mudo) return; const c = this.ctx, t = c.currentTime; for (const h of plastico ? [900] : [4300 + Math.random() * 900, 6900]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = h; g.gain.setValueAtTime((plastico ? 0.06 : 0.028) * v, t); g.gain.exponentialRampToValueAtTime(0.0004, t + (plastico ? 0.05 : 0.13)); o.connect(g); g.connect(this.saida); o.start(t); o.stop(t + 0.15); } }
+  lasca(d = 0) { if (!this.ctx || this.mudo || d > 70) return; this.pecas('pega', 0.9 / (1 + d / 14)); }
+  acerto(cabeca) { if (!this.ctx || this.mudo) return; const c = this.ctx, t = c.currentTime; for (const [q, h] of cabeca ? [[0, 1500], [0.05, 2100]] : [[0, 1100]]) { const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = h; g.gain.setValueAtTime(0.0001, t); g.gain.setValueAtTime(0.11, t + q); g.gain.exponentialRampToValueAtTime(0.0008, t + q + 0.06); o.connect(g); g.connect(this.saida); o.start(t + q); o.stop(t + q + 0.07); } }
 
-  // estalo de metal: pente, ferrolho, telha da escopeta
   trinco(forca = 1) {
     if (!this.ctx || this.mudo) return;
     const ctx = this.ctx, t = ctx.currentTime;

@@ -259,3 +259,8 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 ## Depois da Parte 66
 - Primeira pessoa da moto: olhando muito para baixo aparece a gola aberta do boneco (some quando o boneco novo entrar).
 - Pessoas ainda não sentam nem encostam sozinhas; conversa é sempre em dupla.
+
+## Depois da Parte 67
+- A ponta da camisa ainda entra um pouco na coronha quando mira de arma comprida.
+- No rifle, a mão direita não larga o cabo para puxar o trinco (o trinco anda sozinho).
+- Falta: rolar de lado, cobertura atrás de muro e munição limitada (decidir com o Isaac).

@@ -1,3 +1,4 @@
+import { EF } from './efeitostiro.js';
 // Gangues de bairro (nomes inventados, nada de facção de verdade): turmas nos cantos, briga por área, parceiros que
 // andam com você e a tomada de bairro em três ondas. O jogador começa na da Cidade Alta e pode trocar na base.
 // Cada membro é um "agente" de pedestres com estado 'gangue': o movimento e a cabeça dele moram aqui (q.vive).
@@ -100,7 +101,7 @@ export function criarGangues(cena, X) {
   const passo = (q, ax, az, vel, dt) => { const [nx, nz] = pedestres.andarPara(q, ax, az, vel, dt), v = Math.hypot(nx - q.pos.x, nz - q.pos.z) / Math.max(dt, 1e-3); q.pos.x = nx; q.pos.z = nz; return v; };
   const atira = (q, a, L) => {
     const A = TIRO[q.arma], P = posDe(a), sx = q.pos.x + Math.sin(q.giro) * 0.75, sz = q.pos.z + Math.cos(q.giro) * 0.75, y = q.pos.y + 1.45;
-    som.tiro(A.som); particulas.faiscas(sx, y, sz, 1); q.p.recuo = 0.4;
+    som.tiro(A.som, Math.hypot(sx - J().x, sz - J().z)); EF.npc(sx, y, sz, q.giro); q.p.recuo = 0.4;
     const erra = Math.random() > Math.max(0.14, (a === 'jog' ? 0.4 : 0.55) - L / 60) * (a === 'jog' && X.jogador.velAtual > 4 ? 0.6 : 1);
     if (erra) { particulas.poeira(P.x + (Math.random() - 0.5) * 2.4, P.y, P.z + (Math.random() - 0.5) * 2.4, 0.4); return; }
     const dx = (P.x - q.pos.x) / L, dz = (P.z - q.pos.z) / L;

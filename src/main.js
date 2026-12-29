@@ -958,6 +958,7 @@ async function iniciar(salvo) {
     return [alvo + (ch + tmp) * e, (vel - w * tmp) * e];
   };
   const primeira = criarPrimeira({ ctl, camera, jogador, X: { som, cena, renderer, gfx, jogador, hora: () => hora } });
+  const chute = { x: 0, y: 0, t: 0 }; let folego = 4, balK = 1;
   let tBafo = 0, rolCam = 0, gMira = 0, miraK = 0;
   const posicionarCamera = (dt) => {
     const armaFogo = !emVeiculo && arma.estado.armado && arma.arma.tipo !== 'corpo';
@@ -966,8 +967,8 @@ async function iniciar(salvo) {
     // igual ao San Andreas: a câmera só vai para o ombro quando está mirando (botão de mira, alvo travado ou atirando)
     const comArma = armaFogo && (ads || !!trava.alvo || tiroT > 0);
     jogador.mirando = comArma;
-    document.body.classList.toggle('mirando', comArma || !!jogador.miraV); if (comArma || jogador.miraV) { const g = Math.round(3 + (arma.arma.disp || 0) * 130 + (arma.estado.calor || 0) * 9 + Math.min(6, jogador.miraV ? 3 : (jogador.velAtual || 0) * 1.4)); if (g !== gMira) { gMira = g; $('mira').style.setProperty('--g', g + 'px'); } }
-    arma.estado.ads = ads; arma.estado.zoom = ads && !!arma.arma.zoom; jogador.ads = ads;
+    document.body.classList.toggle('mirando', comArma || !!jogador.miraV); if (comArma || jogador.miraV) { const g = Math.round(Math.max(2, Math.tan(arma.espalha()) / Math.tan(camera.fov * 0.00872665) * innerHeight / 2)); $('mira').dataset.t = arma.arma.balas ? 'chumbo' : arma.arma.tipo; $('mira').classList.toggle('tapada', !!arma.estado.tapada); if (g !== gMira) { gMira = g; $('mira').style.setProperty('--g', g + 'px'); } }
+    arma.estado.ads = ads; arma.estado.zoom = ads && !!arma.arma.zoom && !(arma.estado.recarga > 0); jogador.ads = ads; // recarregando, tira o olho da luneta
     ctl.sensAds = arma.estado.zoom ? 0.3 : 0.6;
     document.body.classList.toggle('ads', ads);
     // duas miras: normal (ombro) e, no fuzil e no rifle, a de luneta (fecha a visão, cruz e pontinho vermelho)
@@ -990,13 +991,13 @@ async function iniciar(salvo) {
     } else {
       // a pé: armado a câmera vai para o ombro direito; mirando (botão direito) chega bem perto
       alvoDist = ads ? (arma.estado.zoom ? 1.25 : 1.5) : comArma ? Math.min(2.8, ctl.dist) : ctl.dist;
-      ombroK += ((ads ? 1 : comArma ? 0.8 : 0) - ombroK) * Math.min(1, dt * 8);
+      ombroK += ((ads ? 1 : comArma ? 0.9 : 0) - ombroK) * Math.min(1, dt * (comArma ? 15 : 7));
       const lado = 0.62 * ombroK;
       const rx = Math.cos(ctl.yaw) * lado, rz = -Math.sin(ctl.yaw) * lado;
       // olha um pouco à frente de para onde ele está indo (antecipa a curva)
       const v = jogador.velAtual || 0, ant = comArma ? 0 : Math.min(0.9, v * 0.12);
-      alvoCam.set(jogador.pos.x + rx + (jogador.dmx || 0) * ant, jogador.pos.y + 1.5 + ombroK * 0.15, jogador.pos.z + rz + (jogador.dmz || 0) * ant);
-      w = ads ? 28 : comArma ? 18 : 11; wy = ads ? 20 : 7;
+      alvoCam.set(jogador.pos.x + rx + (jogador.dmx || 0) * ant, jogador.pos.y + 1.5 + ombroK * 0.15 - (jogador.abaixoK || 0) * 0.42, jogador.pos.z + rz + (jogador.dmz || 0) * ant);
+      w = ads ? 28 : comArma ? 24 : 11; wy = ads ? 20 : 7;
       // andando sem mexer o mouse, a câmera volta devagar para trás dele
       if (!comArma && !trava.alvo && !missoes.dentro && v > 2.5 && performance.now() - ctl.ultimoMouse > 2500) {
         let d = jogador.giro + Math.PI - ctl.yaw; d = curto(d);
@@ -1012,7 +1013,10 @@ async function iniciar(salvo) {
       // nunca deixa o foco ficar longe demais (carro rápido, teletransporte)
       if (foco.distanceTo(alvoCam) > 4) { foco.lerp(alvoCam, 1 - 4 / foco.distanceTo(alvoCam)); }
     }
-    const { yaw, pitch } = ctl;
+    // respiração: a luneta balança de leve (agachado balança menos; segurar Shift prende o ar por uns segundos)
+    let yaw = ctl.yaw, pitch = ctl.pitch; if (ads) { const prende = arma.arma.zoom === 'luneta' && ctl.teclas.has('ShiftLeft') && folego > 0; folego = Math.max(0, Math.min(4, folego + (prende ? -dt : dt * 0.7))); balK += ((prende ? 0.12 : 1) - balK) * Math.min(1, dt * 5); const T = performance.now() / 1000, B = (arma.arma.zoom === 'luneta' ? 0.0026 : 0.0011) * balK * (1 - 0.5 * (jogador.abaixoK || 0)); yaw += Math.sin(T * 0.9) * B + Math.sin(T * 2.3) * B * 0.3; pitch += Math.sin(T * 1.55 + 1) * B * 0.9; }
+    // coice: entra em poucos quadros (não pula de uma vez) e volta quase todo sozinho
+    if (chute.t > 0 && dt > 0) { const k = Math.min(1, dt / chute.t); ctl.pitch = Math.max(ctl.pitchMin ?? -0.1, ctl.pitch - chute.y * k); ctl.yaw += chute.x * k; chute.y -= chute.y * k; chute.x -= chute.x * k; chute.t = Math.max(0, chute.t - dt); }
     let dist = alvoDist;
     const ux = Math.sin(yaw) * Math.cos(pitch), uy = Math.sin(pitch), uz = Math.cos(yaw) * Math.cos(pitch);
     for (let d = 1; d <= alvoDist; d += 0.4) {
@@ -1053,7 +1057,7 @@ async function iniciar(salvo) {
   // quem mira é a pessoa; se ela levar a mira para outra pessoa, a trava passa para essa.
   // PC: segurar o botão direito com soco/taco/facão trava (com arma de fogo continua sendo a mira livre).
   const trava = { alvo: null, pc: false, el: $('trava') };
-  let tiroT = 0, voltaMira = 0;
+  let tiroT = 0, voltaMira = 0, miraL = 30;
   const _pa = new THREE.Vector3(), _pv = new THREE.Vector3();
   const alvoValido = (t) => t && (t.tipo === 'p' ? !t.o.removido && !t.o.morto && t.o.estado !== 'caido' && t.o.p.grupo.visible : !t.o.caiu && t.o.m.visible);
   const posAlvo = (t, out) => t.tipo === 'p' ? out.set(t.o.pos.x, t.o.pos.y + 1.25, t.o.pos.z) : out.set(t.o.m.position.x, t.o.m.position.y + 1.4, t.o.m.position.z);
@@ -1273,6 +1277,8 @@ async function iniciar(salvo) {
     if (ctl.acao('KeyT') || ctl.acao('BotaoHora')) { hora = (hora + 1) % 24; mensagem('Agora são ' + relogioTxt()); }
     if (missoes.corte) for (const k of ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'KeyW', 'KeyS']) ctl.teclas.delete(k);
     if (taxi.viagem || missoes.corte) { ctl.acoes.clear(); }
+    if (ctl.acao('KeyR') && !fim && !missoes.dentro) { if (arma.recarregar()) som.iniciar?.(); }
+    if (ctl.acao('KeyX') && !emVeiculo && !fim && !missoes.dentro && !roubo && !entrada && !saindo && !jogador.nadando) jogador.abaixado = !jogador.abaixado; if (emVeiculo || fim) { jogador.abaixado = false; jogador.abaixoK = 0; } document.body.classList.toggle('abaixado', !!jogador.abaixado);
     if (ctl.acao('KeyH')) { if (emVeiculo) { apertouH = true; tH = 0; tBz = 0; } else if (!noBus && !fim && !roubo && !entrada && !saindo && !voadora && !missoes.dentro && !jogador.nadando) { if (arma.estado.armado) arma.alternar(false); taxi.assobiar(); } }
     if (apertouH) { // a buzina dura o tempo que você segurar. Na ambulância e na viatura o toque rápido é a sirene
       const segura = ctl.teclas.has('KeyH') || ctl.botoes?.h, tem = emVeiculo && COM_SIRENE.has(emVeiculo.tipo), v = emVeiculo;
@@ -1333,7 +1339,11 @@ async function iniciar(salvo) {
       som.motor(true, emVeiculo.vel, ent.frente > 0.1, emVeiculo.tipo, emVeiculo.estilo, emVeiculo.corte);
     } else {
       jogador.armado = arma.estado.armado && arma.arma.tipo !== 'corpo';
-      jogador.pitchMira = ctl.pitch * 0.9 - 0.08;
+      // a arma aponta para o ponto que está no meio da mira (a câmera fica ao lado: sem isso o cano apontava torto de perto)
+      jogador.pitchMira = ctl.pitch * 0.9 - 0.08; jogador.yawMira = null; jogador.pesoArma = arma.arma.passo || 1; arma.estado.tapada = false;
+      if (jogador.armado && jogador.mirando) { const c = camera.position; camera.getWorldDirection(_mv1); let L = 60; const q = pedestres.acertar(c.x, c.y, c.z, _mv1.x, _mv1.y, _mv1.z, 60); if (q && q.t > distCam + 0.4) L = q.t; for (let t = distCam + 0.6; t < L; t += t < 12 ? 0.35 : 1) { const x = c.x + _mv1.x * t, y = c.y + _mv1.y * t, z = c.z + _mv1.z * t, h = chao(x, z).h; if (y < h || (y - h < 6.5 && bateParede(x, z))) { L = t; break; } }
+        L = Math.max(distCam + 1.6, L); miraL += (L - miraL) * Math.min(1, dt * 14); const s = Math.cos(ctl.yaw), k = -Math.sin(ctl.yaw), ox = jogador.pos.x + s * 0.1, oz = jogador.pos.z + k * 0.1, oy = jogador.pos.y + 1.47 - 0.38 * (jogador.abaixoK || 0), tx = c.x + _mv1.x * miraL - ox, ty = c.y + _mv1.y * miraL - oy, tz = c.z + _mv1.z * miraL - oz; jogador.yawMira = Math.atan2(tx, tz); jogador.pitchMira = Math.max(-1.1, Math.min(1.2, -Math.atan2(ty, Math.hypot(tx, tz))));
+        const H = Math.hypot(tx, tz); for (let t = 0.5; t < Math.min(H - 0.7, 9); t += 0.3) if (bateParede(ox + tx / H * t, oz + tz / H * t)) { arma.estado.tapada = true; break; } }
       jogador.semAgua = !!missoes.dentro; jogador.atualizar(dt, ent, ctl.yaw);
       if (jogador.nadando && arma.estado.armado) arma.alternar(false);
       if (taxi.gesto > 0 && !jogador.manobra) jogador.assobiar(1.25 - taxi.gesto);
@@ -1530,18 +1540,17 @@ async function iniciar(salvo) {
     arma.atualizar(dt, querAtirar, {
       camera, pedestres, ciclistas, veiculos, objetos, particulas, sangue, som, distJogador: distCam, danificar, mira: armaV ? miraTiro : null,
       alvoTrava: trava.alvo?.tipo === 'p' ? trava.alvo.o : null,
-      aoAcertar(morto) { // marquinha na mira: branca no acerto, vermelha quando derruba de vez
+      aoAcertar(morto, cabeca) { som.acerto?.(!!cabeca); // marquinha na mira: branca no acerto, vermelha quando derruba de vez
         const m = $('marca'); m.classList.remove('acerto', 'abate'); void m.offsetWidth; m.classList.add(morto ? 'abate' : 'acerto');
       },
       aoAtirar: (a) => {
         tremor = Math.min(1, tremor + (a.tipo === 'longa' ? 0.2 : 0.12)); policia.crime(0.34, 'tiro');
         // coice na câmera: a mira sobe um pouquinho
-        const kick = (a.sobe || 0.012) * (arma.estado.ads ? 0.75 : 1); voltaMira += kick * 0.55; // metade do coice a mira devolve sozinha
-        ctl.pitch = Math.max(ctl.pitchMin ?? -0.1, ctl.pitch - kick); ctl.yaw += (Math.random() - 0.5) * kick * 0.8;
+        const kick = (a.sobe || 0.012) * (arma.estado.ads ? 0.8 : 1) * (1 - 0.3 * (jogador.abaixoK || 0)) * (1 + 0.25 * Math.min(1, arma.estado.calor || 0)); voltaMira += kick * (a.cad < 0.15 ? 0.45 : 0.8); chute.y += kick; chute.x += (Math.random() - 0.5) * kick * 2 * (a.lado || 0.5); chute.t = 0.055; if (arma.estado.ads && camera.fov > 20) { camera.fov += a.coice * 0.9; camera.updateProjectionMatrix(); }
       },
     });
     const a = arma.arma;
-    $('municao').textContent = a.tipo === 'corpo' ? a.nome.toUpperCase() : arma.estado.recarga > 0 ? 'RECARREGANDO...' : a.nome.toUpperCase() + ' · ' + arma.estado.balas + '/' + a.pente;
+    $('municao').textContent = a.tipo === 'corpo' ? a.nome.toUpperCase() : arma.estado.recarga > 0 && !arma.arma.umPorUm ? 'RECARREGANDO...' : a.nome.toUpperCase() + ' · ' + arma.estado.balas + '/' + a.pente;
 
     uTempo.value = relogio.elapsedTime; vento(relogio.elapsedTime);
     // moradores sentados nas cadeiras da calçada (só perto do jogador, para não pesar)
@@ -1641,7 +1650,7 @@ async function iniciar(salvo) {
     entrar() { const v = maisPerto(); if (v) entrar(v); return !!v; },
     tecla(code, on) { if (on) ctl.teclas.add(code); else ctl.teclas.delete(code); },
     ads(on) { ctl.ads = on; },
-    _jog() { return jogador; },
+    _jog() { return jogador; }, _arma: () => arma,
     _cic() { return ciclistas; },
     _info() { const i = renderer.info.render; return { progs: renderer.info.programs?.length, geos: renderer.info.memory.geometries, texs: renderer.info.memory.textures, tri: i.triangles, calls: i.calls, falta: mundo.falta, pecas: mundo.total }; },
     _casas() { return CASAS; },

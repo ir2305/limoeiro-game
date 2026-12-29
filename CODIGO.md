@@ -331,3 +331,12 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `src/painel.js`: cabine da 1ª pessoa (painel, relógios em canvas, volante, retrovisor com imagem 384x160 a cada 3 quadros; no gráfico leve é parado, terço). `painelMoto` prende no guidão.
 - `som.buzinar(tipo, ligada)`: chamada a cada quadro enquanto aperta.
 - `src/vida.js`: estados novos `conversa`, `desvia`, `atravessa`, `curioso`; gestos em `rocketbox.js` (`p.gesto`: conversa, reclama, acena, filma, mexe). Sempre chamar `largar(q)` ao tirar alguém desses estados.
+
+## Parte 67: armas, mira, recarga e corrida armado
+- `src/armas3d.js`: modelos das armas (oficina: `perfil`, `torno`, `cano`...). Uma malha por material e por peça que se mexe; `userData` tem ferrolho, pente, bomba, trinco, tambor, cao e `ponta`. `p0` = lugar de descanso da peça.
+- `src/efeitostiro.js`: clarão, risco da bala, furos (InstancedMesh), cartuchos e pentes que caem. NPC usa `EF.npc()`.
+- `src/somtiro.js`: som de tiro e das peças montado em camadas e guardado. `som.tiro(tipo, distancia)`.
+- `arma.espalha()` devolve a abertura em radianos; a mira na tela usa o MESMO número (o tiro cai dentro dela). Mira com X amarelo = parede entre o cano e o alvo (`estado.tapada`).
+- `jogador.yawMira/pitchMira`: calculados em main.js para o cano apontar para o ponto do meio da tela.
+- `posFogo` (rocketbox.js): três poses misturadas: mira, baixa (andando / correndo com o passo lido dos pés) e recarga (`RECARGA`, `LUGAR`). `p.abaixo` agacha, `p.encosta` levanta o cano na parede.
+- Escopeta: `umPorUm` (um cartucho por vez, atirar interrompe). R recarrega, X abaixa; no celular, tocar na munição e botão ABAIXAR.

@@ -51,6 +51,9 @@ export function criarParticulas(cena) {
       emitir(x + (Math.random() - 0.5) * 0.3, y + 0.15, z + (Math.random() - 0.5) * 0.3,
         (Math.random() - 0.5) * 0.8, 0.8 + Math.random() * 0.6, (Math.random() - 0.5) * 0.8, '#e8e8e8', 1.4 + Math.random() * 0.5, 0.8, 3, -0.4);
     },
+    // fumacinha que sai do cano e lasca de reboco (ou terra) onde a bala bate
+    fumacaTiro(x, y, z, dx, dy, dz) { const v = 0.5 + Math.random() * 1.3; emitir(x + dx * 0.08, y + dy * 0.08, z + dz * 0.08, dx * v + (Math.random() - 0.5) * 0.25, dy * v + 0.25, dz * v + (Math.random() - 0.5) * 0.25, '#c9c9c6', 0.35 + Math.random() * 0.45, 0.1, 5, -0.25); },
+    lasca(x, y, z, nx, ny, nz, terra, k = 1) { const L = Math.hypot(nx, ny, nz) || 1; nx /= L; ny /= L; nz /= L; for (let i = 0; i < 7 * k; i++) { const v = 1 + Math.random() * 3; emitir(x + nx * 0.04, y + ny * 0.04, z + nz * 0.04, nx * v + (Math.random() - 0.5) * 2, ny * v + 0.8 + Math.random() * 1.6, nz * v + (Math.random() - 0.5) * 2, terra ? '#8f7a5c' : ['#d9d0c0', '#b7ab98', '#8c8072'][i % 3], 0.35 + Math.random() * 0.3, 0.035 + Math.random() * 0.035, 0, 9); } for (let i = 0; i < 2; i++) emitir(x + nx * 0.06, y + ny * 0.06, z + nz * 0.06, nx * (0.5 + i * 0.5), 0.35 + ny * 0.5, nz * (0.5 + i * 0.5), terra ? '#b39a74' : '#cfc6b6', 0.5 + Math.random() * 0.3, 0.16 * Math.sqrt(k), 3.2, -0.1); },
     faiscas(x, y, z, forca) {
       const n = Math.min(40, 8 + forca * 2);
       for (let k = 0; k < n; k++) {

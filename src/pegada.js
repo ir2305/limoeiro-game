@@ -93,7 +93,7 @@ export function segurarFogo(p, id, ik2, G, D, U, w, we, poloD, poloE, extra) {
       o.omE.getWorldPosition(_om); o.cotE.getWorldPosition(_t); const l1 = _om.distanceTo(_t); o.maoE.getWorldPosition(_po); const L = (l1 + _t.distanceTo(_po)) * 0.985;
       for (let i = 0; i < 9 && _p.distanceTo(_om) > L; i++) _p.addScaledVector(_D, -0.015);
     }
-    if (extra) { _p.lerp(extra.alvo, extra.k); k = 1 - extra.k * 0.6; }
+    if (extra) { _p.lerp(extra.alvo, extra.k); k = 1 - extra.k * 0.75; }
     ik2(o.omE, o.cotE, o.maoE, _p, poloE, we); girarPara(o.maoE, qE, we * k); fecharMao(p, -1, ap ? 'apoio' : 'cabo', we);
   } else fecharMao(p, -1, null);
 }
