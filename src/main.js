@@ -1,4 +1,5 @@
 // Limoeiro do Norte — Parte 1 (mapa) + Parte 2 (veículos e gráficos novos)
+import './virar.js'; // tem que ser o primeiro
 import { curto } from './util.js';
 import { cenaDe, N, velho } from './esticar.js';
 import { mudarLugares } from './lugaresnovos.js';

@@ -364,3 +364,8 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `fatias.js`: chão e ruas em fatias de 460 m. Malha grande nova na cena entra sozinha se for criada antes de `fatiar(cena)`.
 - `capricho.js`: névoa com clarão do sol, cortina/vitrine/luz de noite por janela (número guardado no alfa da cor) e peça miúda que some aos poucos.
 - Testes: /tmp/dif.js (tela com corte x sem corte, tem que dar 0) e /tmp/mov.js (o mesmo andando e virando).
+
+## Parte 72 — botão de virar a tela e jogo sem internet
+- `src/virar.js` (primeiro import do main.js): com a tela em pé, gira o `body` 90° e corrige `innerWidth/innerHeight`, `clientX/clientY` (mouse, pointer e Touch) e `getBoundingClientRect`. O resto do código não sabe que está virado. Desliga sozinho se a tela deitar de verdade. Guarda a escolha em `limoeiro-virar`.
+- CSS: use `calc(var(--lar)*N)` / `calc(var(--alt)*N)` no lugar de `Nvw` / `Nvh`, e `--bordaE/D/C` no lugar de `env(safe-area-…)`; `.retrato` no lugar de `@media (orientation:portrait)`.
+- `ferramentas/semnet.mjs`: junta tudo em um `.html` só (~17 MB) que abre sem internet. `ESBUILD=…/esbuild/lib/main.js node ferramentas/semnet.mjs saida.html`. Refazer quando ele pedir a cópia nova.
