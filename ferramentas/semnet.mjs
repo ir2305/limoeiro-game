@@ -10,6 +10,7 @@ let dados = ''; for (const f of [...pega('modelos'), ...pega('sons')]) dados += 
 // quem pede "modelos/…" ou "sons/…" recebe o pedaço guardado na própria página (e ele sai da memória depois)
 const ponte = `(()=>{const f0=window.fetch;window.fetch=async(u,o)=>{const e=typeof u==='string'&&document.querySelector('script[data-arq="'+u+'"]');if(!e)return f0(u,o);const t=atob(e.textContent),b=new Uint8Array(t.length);for(let i=0;i<b.length;i++)b[i]=t.charCodeAt(i);if(!/^sons/.test(u))e.remove();return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip')))}})();`;
 let h = fs.readFileSync(raiz + '/index.html', 'utf8').replace(/<link[^>]*fonts\.googleapis[^>]*>\n?/g, '').replace(/<script type="importmap">.*?<\/script>\n?/s, '');
+h = h.replace(/<script type="module" src="\.\/src\/virar\.js"><\/script>\n?/, '').replace(/src="(tela\/[^"]+\.webp)"/g, (_, f) => `src="data:image/webp;base64,${fs.readFileSync(path.join(raiz, f)).toString('base64')}"`);
 const fontes = fs.existsSync(raiz + '/ferramentas/fontes.css') ? '<style>' + fs.readFileSync(raiz + '/ferramentas/fontes.css', 'utf8') + '</style>\n' : '';
 h = h.replace(/<script type="module" src="\.\/src\/main\.js"><\/script>/, () => fontes + dados + '<script>' + ponte + '</script>\n<script>' + js + '</script>');
 if (!/^\s*<!doctype/i.test(h)) h = '<!DOCTYPE html>\n<meta charset="utf-8">\n' + h;

@@ -369,3 +369,9 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `src/virar.js` (primeiro import do main.js): com a tela em pé, gira o `body` 90° e corrige `innerWidth/innerHeight`, `clientX/clientY` (mouse, pointer e Touch) e `getBoundingClientRect`. O resto do código não sabe que está virado. Desliga sozinho se a tela deitar de verdade. Guarda a escolha em `limoeiro-virar`.
 - CSS: use `calc(var(--lar)*N)` / `calc(var(--alt)*N)` no lugar de `Nvw` / `Nvh`, e `--bordaE/D/C` no lugar de `env(safe-area-…)`; `.retrato` no lugar de `@media (orientation:portrait)`.
 - `ferramentas/semnet.mjs`: junta tudo em um `.html` só (~17 MB) que abre sem internet. `ESBUILD=…/esbuild/lib/main.js node ferramentas/semnet.mjs saida.html`. Refazer quando ele pedir a cópia nova.
+
+## Parte 73 — tela de início
+- `index.html` (bloco `#carregando`): 4 quadros (`tela/c*.webp` fundo, `tela/p*.webp` recorte) com CSS só de transform/opacity, para não parar enquanto o jogo monta. `window.carga.vai(p)` anda a barra (nunca volta), `carga.jogo()` = módulos chegaram, `carga.fim()` = 100% e apaga os quadros.
+- Até 20% = arquivos `src/`+`lib/` que já chegaram (constante `ARQ`: atualizar se entrar ou sair módulo). De 20 a 80 = tempo medido de cada passo do `iniciar`; 80 a 92 = bonecos que chegaram; 95 a 99 = pedaços do mapa abertos.
+- `respiro(passo)` (util.js): dá vez à tela no meio de laço comprido (casas, quintais, veículos agora são `async`).
+- As artes são fotos do próprio jogo com contorno e cor chapada (OpenCV); fontes: `ferramentas/arte.py`.

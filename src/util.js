@@ -54,3 +54,6 @@ export function texturaTexto(linhas, o = {}) {
   tex.anisotropy = 4;
   return tex;
 }
+
+// respiro no meio de um trabalho comprido: se já passou `ms` sem dar vez à tela, chama passo(k) (a barrinha anda e a tela não congela)
+export const respiro = (passo, ms = 90) => { let t = performance.now(); return async (k) => { if (performance.now() - t < ms) return; await passo(k); t = performance.now(); }; };

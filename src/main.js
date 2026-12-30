@@ -79,10 +79,11 @@ import { carregarRB, RB, criarPessoaRB, ASSENTO_CARRO } from './rocketbox.js';
 import { criarPostesEFios, criarPlacasDeRua, criarMato, criarMeioFioEFaixas, criarHorizonte } from './detalhes.js';
 
 const $ = (id) => document.getElementById(id);
-const status = (t) => { $('carregando-txt').textContent = t; };
-const pausa = () => new Promise((r) => setTimeout(r, 30));
+const carga = window.carga, status = (t, p) => { $('carregando-txt').textContent = t; if (p) carga?.vai(p); };
+const pausa = () => new Promise((r) => setTimeout(r, 25)), vai = (p) => { carga?.vai(p); return pausa(); }; // vai: anda a barrinha (os números saíram do tempo medido de cada passo)
 
 async function iniciar(salvo) {
+  carga?.jogo();
   const tela = $('jogo');
   const renderer = new THREE.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
@@ -95,12 +96,12 @@ async function iniciar(salvo) {
   ceuNaNevoa(); const gfx = criarGraficos(renderer, cena, camera);
   const { sol, dirSol, ceu } = gfx;
 
-  status('Pintando as texturas...'); await pausa();
+  status('Pintando as texturas...', 20.5); await pausa();
   const tex = criarTexturas();
 
-  status('Moldando o terreno e o Rio Jaguaribe...'); await pausa();
+  status('Moldando o terreno e o Rio Jaguaribe...', 22); await pausa();
   const detalheDoChao = criarTerreno(cena, tex);
-  criarEstradas(cena, tex);
+  await vai(30); criarEstradas(cena, tex); await vai(32);
   const cons = new Construtor();
   const materiais = {
     padrao: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, envMapIntensity: 0.55 }),
@@ -196,54 +197,54 @@ async function iniciar(salvo) {
   for (const k of ['padrao', 'telha', 'tijolo']) luzDoCeu(materiais[k]);
   materiais.miudo = pecaMiuda(materiais);
 
-  status('Erguendo a Catedral e a Praça da Matriz...'); await pausa();
+  status('Erguendo a Catedral e a Praça da Matriz...', 32.5); await pausa();
   const atualizarRelogio = velho(() => criarCentro(cenaDe(cena), cons));
-  criarMarcos(cena, cons); acertosAntes(cena, cons);
+  await vai(33); criarMarcos(cena, cons); acertosAntes(cena, cons);
   criarLugares2(cena, cons); criarLugares3(cena, cons); criarLugares4(cena, cons); criarLugares5(cena, cons); criarEvaristo(cena, cons);
   criarLugares(cena, cons);
   prepararPista(); criarSaida(cena, cons); criarSaidaNova(cena, cons); criarPista(cena, cons);
-  criarPizzarias(cena, cons);
+  await vai(34); criarPizzarias(cena, cons);
   criarBoateFora(cena, cons); criarRuasReais(cena, cons);
   criarCidadeAlta(cena, cons);
   criarPrediosDoCentro(cena, cons);
-  mudarLugares();
+  await vai(35); mudarLugares();
   criarRuasPrincipais(cena, cons, LOJAS_REAIS);
-  criarComercio(cena, cons); criarBarbearias(cena, cons); criarAcademias(cena, cons); criarBoateDentro(cena, cons);
-  acertosDepois(cons); criarQuadras(cena, cons);
+  await vai(38); criarComercio(cena, cons); criarBarbearias(cena, cons); criarAcademias(cena, cons); criarBoateDentro(cena, cons);
+  await vai(38.6); acertosDepois(cons); criarQuadras(cena, cons);
   criarRelevo(cons);
   const atualizarRio = criarRio(cena, cons, tex);
 
-  status('Construindo as casas dos bairros...'); await pausa();
-  criarBairros(cena, cons, gfx.celular && gfx.qualidade === 'leve');
-  enfeitarCidadeAlta(cons); criarSertao(cons);
+  status('Construindo as casas dos bairros...', 40); await pausa();
+  await criarBairros(cena, cons, gfx.celular && gfx.qualidade === 'leve', (k) => vai(40 + 20 * k));
+  await vai(60); enfeitarCidadeAlta(cons); criarSertao(cons);
   criarPostesEFios(cena, cons);
   criarPlacasDeRua(cena, cons);
   criarMeioFioEFaixas(cena, cons);
   const semaforos = criarRuasDoCentro(cena, cons);
-  montarLetreiros(cena);
+  await vai(63); montarLetreiros(cena); await vai(65);
   const mundo = cons.montar(cena, materiais, alturaTerreno); // a cidade abre por partes em volta da câmera (mundo.js)
   usarMundo(mundo); definirPiso(alturaPiso); // daqui em diante, pé e pneu encostam no asfalto
-  criarSombras(cena);
-  status('Plantando o mato e levantando a Chapada do Apodi...'); await pausa();
+  await vai(67); criarSombras(cena);
+  status('Plantando o mato e levantando a Chapada do Apodi...', 67.6); await pausa();
   const celLeve = gfx.celular && gfx.qualidade === 'leve'; // celular no leve: corta o que mais pesa
   const detalheDoMato = criarMato(cena, celLeve ? 6000 : 14000);
-  const seguirHorizonte = criarHorizonte(cena);
+  await vai(68.3); const seguirHorizonte = criarHorizonte(cena);
 
-  status('Estacionando carros, motos e bicicletas...'); await pausa();
+  status('Estacionando carros, motos e bicicletas...', 68.5); await pausa();
   DETALHE.ligado = gfx.qualidade !== 'leve';
-  const veiculos = criarVeiculos(cena); for (const v of veiculos) v.casa = [v.pos.x, v.pos.z, v.ang];
-  const atualizarTransito = criarTransito(cena, veiculos, celLeve ? 20 : gfx.qualidade === 'leve' ? 28 : 36, celLeve ? 0.15 : 0.3, semaforos, celLeve ? 2 : 3);
-  const ciclistas = criarCiclistas(cena, 24);
-  status('Chamando o povo para a rua (bonecos 3D)...'); await pausa();
-  let erro3d = null;
+  const veiculos = await criarVeiculos(cena, (k) => vai(68.5 + 11 * k)); for (const v of veiculos) v.casa = [v.pos.x, v.pos.z, v.ang];
+  await vai(79.7); const atualizarTransito = criarTransito(cena, veiculos, celLeve ? 20 : gfx.qualidade === 'leve' ? 28 : 36, celLeve ? 0.15 : 0.3, semaforos, celLeve ? 2 : 3);
+  await vai(80); const ciclistas = criarCiclistas(cena, 24);
+  status('Chamando o povo para a rua...', 80); await pausa();
+  let erro3d = null; const tP = setInterval(() => carga?.vai(80 + 12 * Math.min(1, Object.keys(RB.bases).length / 14)), 100); // cada boneco que chega
   try {
     // pessoas realistas (Rocketbox) e os bonecos antigos (Quaternius) carregam juntos
     const rb = carregarRB(12).catch((e) => { console.warn('pessoas realistas não carregaram', e); });
     await Promise.race([Promise.all([carregarModelos3D(), rb]), new Promise((_, rej) => setTimeout(() => rej(new Error('demorou demais')), 45000))]);
   } catch (e) { erro3d = e; console.warn('bonecos 3D não carregaram, usando os simples', e); }
-  if (erro3d && RB.pronto) erro3d = null;
+  clearInterval(tP); if (erro3d && RB.pronto) erro3d = null;
   const pedestres = criarPedestres(cena, celLeve ? 30 : gfx.qualidade === 'leve' ? 45 : 75);
-  const objetos = criarObjetos(cena);
+  await vai(93); const objetos = criarObjetos(cena);
   const particulas = criarParticulas(cena);
   // bicicletas e motos encostadas nas casas e lojas (de verdade: dá para pegar)
   vaga('bicicleta', '#d62828', -79.6, 1.5, Math.PI / 2); vaga('bicicleta', '#2a9d8f', -80, -1.2, Math.PI / 2 + 0.1); vaga('bicicleta', '#f4a261', ...N(-76, -91), Math.PI / 2);
@@ -1727,11 +1728,11 @@ async function iniciar(salvo) {
   setTimeout(() => $('ajuda')?.classList.add('some'), 25000); // a ajuda some depois de um tempo
   if (erro3d) setTimeout(() => mensagem('Bonecos 3D não carregaram (' + erro3d.message + '). Usando os simples.'), 1500);
   // abre só a parte da cidade em volta do jogador; o resto abre andando
-  status('Abrindo o mapa em volta de você...'); await pausa();
+  status('Abrindo o mapa em volta de você...', 95); await pausa();
   { const V = pegarVolta(); if (V) { jogador.pos.set(V.x, chao(V.x, V.z).h, V.z); ctl.yaw = V.yaw; if (Number.isFinite(V.hora)) hora = V.hora; setTimeout(() => mensagem('Você voltou de onde estava'), 1200); } }
   window.__fatias = fatiar(cena);
-  mundo.decidir(jogador.pos.x, jogador.pos.z, raios()); while (mundo.falta) { for (let i = 0, t = performance.now(); i < 99 && performance.now() - t < 40; i++) mundo.trabalhar(20); await pausa(); }
-  $('carregando').classList.add('pronto');
+  mundo.decidir(jogador.pos.x, jogador.pos.z, raios()); const F0 = mundo.falta || 1; while (mundo.falta) { carga?.vai(95 + 4 * (1 - mundo.falta / F0)); for (let i = 0, t = performance.now(); i < 99 && performance.now() - t < 40; i++) mundo.trabalhar(20); await pausa(); }
+  carga?.fim();
   // prepara os materiais da "outra metade do dia" com o jogo já rodando, para não engasgar quando anoitecer
   setTimeout(() => { const v = gNoite.visible; gNoite.visible = !v; try { renderer.compile(cena, camera); } catch (e) { /* ok */ } gNoite.visible = v; }, 5000);
   // escala dinâmica: mede o tempo real do quadro e baixa a resolução se estiver travando

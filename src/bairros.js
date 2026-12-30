@@ -11,7 +11,7 @@ import { casaReal, sortearEstilo, telhadoEscondido } from './casasreais.js';
 import { addCaixa, addCaixaGirada, livre, livreDeTudo, livreGirado, reservar } from './colisao.js';
 import { placa, letreiro } from './placas.js';
 import { arvoreRedonda, nim, carnauba, moita as arbusto, FOLHAGEM } from './plantas.js';
-import { rng } from './util.js';
+import { rng, respiro } from './util.js';
 import { sombraCasa, sombraRedonda } from './sombras.js';
 import { registrarLampada } from './luzes.js';
 
@@ -341,9 +341,10 @@ export function casa(cons, cx, cz, ry, w, d, r, comercio, cena, lojaIdx, nomeLoj
 }
 
 // Coloca casas dos dois lados de cada rua
-function casas(cons, cena) {
-  const r = rng(77);
+async function casas(cons, cena, passo) {
+  const r = rng(77), R = respiro(passo); let feitas = 0;
   for (const e of ESTRADAS) {
+    await R(feitas++ / ESTRADAS.length);
     if ((e.tipo === 'terra' && !e.casas) || e.tipo === 'calcamento' || e.anel) continue;
     for (let i = 0; i < e.pts.length - 1; i++) {
       const [ax, az] = e.pts[i], [bx, bz] = e.pts[i + 1];
@@ -400,9 +401,10 @@ function fundo(cons, x, z, ry, w, d, r) {
   L(PECA.caixa, '#5a3d28', -w * 0.2, 0.2, d / 2 + 0.02, { sx: 0.9, sy: 2.1, sz: 0.06 }); L(PECA.caixa, '#3a4d5c', w * 0.22, 1.2, d / 2 + 0.02, { sx: 1.2, sy: 1, sz: 0.06 });
   addCaixaGirada(x, z, w, d, ry); sombraCasa(x, z, w, d, ry);
 }
-function quintais(cons, cena, leve) { // leve = celular: menos casa de fundo e nenhuma detalhada
+async function quintais(cons, cena, leve, passo) { const R = respiro(passo); // leve = celular: menos casa de fundo e nenhuma detalhada
   const r = rng(909);
   for (let x = MUNDO.x0; x <= MUNDO.x1; x += 9.5) for (let z = MUNDO.z0; z <= MUNDO.z1; z += 9.5) {
+    if (z === MUNDO.z0) await R((x - MUNDO.x0) / (MUNDO.x1 - MUNDO.x0));
     const px = x + (r() - 0.5) * 2, pz = z + (r() - 0.5) * 2;
     if (!URBANOS.includes(bairroEm(px, pz))) continue;
     const dr = distRua(px, pz);
@@ -677,14 +679,15 @@ function laterais(cons) {
   }
 }
 
-export function criarBairros(cena, cons, leve = false) {
+// passo(k): k de 0 a 1, para a barrinha andar e a tela não congelar enquanto constrói
+export async function criarBairros(cena, cons, leve = false, passo = async () => {}) {
   mercantis(cons, cena);
   sitio(cons, cena);
   postes(cons);
-  placasDeBairro(cena);
-  casas(cons, cena);
-  quintais(cons, cena, leve);
-  laterais(cons);
-  pinturas(cena);
+  placasDeBairro(cena); await passo(0.02);
+  await casas(cons, cena, (k) => passo(0.02 + 0.42 * k)); await passo(0.44);
+  await quintais(cons, cena, leve, (k) => passo(0.44 + 0.34 * k)); await passo(0.78);
+  laterais(cons); await passo(0.86);
+  pinturas(cena); await passo(0.88);
   vegetacao(cons);
 }

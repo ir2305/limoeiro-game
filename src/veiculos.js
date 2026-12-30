@@ -10,7 +10,7 @@ import { bairroEm, URBANOS } from './bairros.js';
 import { bate } from './colisao.js';
 import { modeloBicicleta, modeloMoto, MOTOS } from './duasrodas.js';
 import { marchasDaMoto } from './som.js';
-import { rng, curto } from './util.js';
+import { rng, curto, respiro } from './util.js';
 import { FROTA } from './frota.js';
 import { carroLeve } from './carroleve.js';
 // volante [x, y, z], encosto [y, z] e meia largura do painel, no espaço do veículo
@@ -529,7 +529,8 @@ export class Veiculo {
 }
 
 // Estaciona veículos pelas ruas da cidade
-export function criarVeiculos(cena) {
+export async function criarVeiculos(cena, passo = async () => {}) {
+  const R = respiro(passo); let feitas = 0;
   const r = rng(808);
   const lista = [];
   const add = (tipo, cor, x, z, ang, estilo) => { const v = new Veiculo(tipo, cor, x, z, ang, estilo); cena.add(v.modelo); lista.push(v); return v; };
@@ -542,12 +543,15 @@ export function criarVeiculos(cena) {
   // a frota com apelido, estacionada perto do começo
   add('sapao', '#3f8f3a', -20, 34.4, Math.PI / 2);
   add('escadinha', '#eeeeea', -8, 34.4, Math.PI / 2);
+  await R(0.12);
   add('vintao', null, ...N(-109.6, -96), 0);
   add('bobEsponja', null, ...N(-39.6, 212), Math.PI);
   add('cacambao', null, ...N(103, 226), Math.PI);
   for (const [t, x] of [['onibus', -33.2], ['onibus', -29.7], ['onibusAzul', 1]]) add(t, null, ...N(x, 312), 0); // ônibus da rodoviária
+  await R(0.2);
   for (const v of NAS_LOJAS) add(...v); for (const v of NAS_NOVAS) add(...v); // os carros e motos à venda na RR e nas vizinhas
   for (const e of ESTRADAS) {
+    await R(0.25 + 0.75 * feitas++ / ESTRADAS.length);
     if (e.tipo !== 'rua' && e.tipo !== 'avenida') continue;
     for (let i = 0; i < e.pts.length - 1; i++) {
       const [ax, az] = e.pts[i], [bx, bz] = e.pts[i + 1];
