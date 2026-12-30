@@ -352,3 +352,8 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - Rua nova: José Estácio da Padre Custódio até a Felipe Neto (faltava).
 - `casa({...})` usa `casa:` para a cor da casa e `muro:` para o muro (não `cor:`); sem isso o jogo não abria.
 - Ao marcar uma rua como feita, as lojas de `dadoscomercio.js` somem dela: conferir com /tmp/nn69.js e pôr o nome na lista. A academia que dá para entrar é a loja de nome 'SELF ACADEMIA'.
+
+## Parte 70: João XXIII
+- Chaves novas em `ruasprincipais.js`: CA (Camilo Brasiliense) e JE (Cap. João Eduardo) em x; EG (Joaquim Evaristo) e LM (Lopes Maranhão) em z; AF ganhou o trecho de z 166 a 516.
+- Rua de leste a oeste que também passa no Centro precisa de `FEITO_DE: 9999`, senão as lojas do Centro somem.
+- Comparar peso com versão velha: `git archive COMMIT` numa pasta e outra porta. O med.sh sempre recopia o jogo para /tmp/novo, então trocar a pasta não serve.

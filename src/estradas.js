@@ -183,8 +183,8 @@ export const ESTRADAS = [
   // ---------- João XXIII e Monsenhor Otávio (leste do Centro) ----------
   { nome: 'Rua Cel. Serafim Chaves', tipo: 'rua', w: 8, pts: [[237.5, -22.5]], fim: [[580,0], [634,-5], [691,-8], [755,-10], [841,-12], [903,-13], [976,-17]] },
   { nome: 'Av. Cel. Francisco Remígio', tipo: 'rua', w: 9, asfalto: true, pts: [[440, 92], [500, 98], [553, 128]], fim: [[1194,240], [1303,272], [1393,297], [1499,326], [1607,360], [1713,384], [1782,388]] },
-  { nome: 'Rua Camilo Brasiliense', tipo: 'rua', w: 8, pts: [[235, 155], [346, 156], [403, 159], [548, 164]], fim: [[1176,368], [1311,402], [1459,437], [1581,471], [1692,494], [1738,496]] },
-  { nome: 'Rua Cap. João Eduardo', tipo: 'rua', w: 8, pts: [[235, 206], [543, 215]], fim: [[1161,447], [1320,477], [1500,523], [1680,568], [1731,582]] },
+  { nome: 'Rua Camilo Brasiliense', tipo: 'rua', pedra: true, w: 8, pts: [[235, 155], [346, 156], [403, 159], [548, 164]], fim: [[1176,368], [1311,402], [1459,437], [1581,471], [1692,494], [1738,496]] },
+  { nome: 'Rua Cap. João Eduardo', tipo: 'rua', pedra: true, w: 8, pts: [[235, 206], [543, 215]], fim: [[1161,447], [1320,477], [1500,523], [1680,568], [1731,582]] },
   { nome: 'Rua Cel. José Nunes', tipo: 'rua', w: 9, gasto: true, asfalto: true, dupla: true, velhas: [], pts: novo([[962, 560], [1062, 561]]) },
   { nome: 'Rua João Maria de Freitas', tipo: 'rua', w: 8, gasto: true, asfalto: true, meio: 1, pts: [[235, 341], [360, 345], [534, 346]] },
   { nome: 'Rua Joaquim Evaristo Gadelha', tipo: 'rua', w: 8, pts: [[324, -594], [322, -548], [318, -491], [318, -436], [318, -385], [318, -279]], fim: [[614,-306], [642,-186], [640,-168], [639,-67], [638,3], [631,78], [620,155], [613,307], [598,430], [606,539]] }, // para no Campo Florestal

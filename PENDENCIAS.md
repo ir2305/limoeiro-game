@@ -272,3 +272,6 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 ## Depois da Parte 69
 - Santa Luzia ao norte da Francisco Holanda (Nunes Guerreiro para cima) ainda é casa sorteada com lojas de verdade.
 - Estevam Remígio no jogo fica uns 14 m a oeste do real.
+
+## Depois da Parte 70
+- João XXIII: faltam casa por casa André Costa, Francisco da Silva Luz, João Gomes de Moura, Cremilde Osterne e o lado de lá da Dr. Gaspar.
