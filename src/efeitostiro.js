@@ -31,7 +31,7 @@ export function criarEfeitosTiro(cena, particulas, som) {
   const pentes = [];
 
   return EF.atual = {
-    clarao(pos, dir, tam, fumaca = 1) { cl.position.copy(pos); cl.quaternion.setFromUnitVectors(Z, dir); es.rotation.z = Math.random() * 6.28; const k = tam * (0.8 + Math.random() * 0.45); es.scale.setScalar(k); l1.scale.set(k * 0.5, k * 0.7, k * (0.9 + Math.random() * 0.6)); l2.scale.copy(l1.scale); l1.scale.set(1, k * 0.6, k * 1.2); l2.scale.set(1, k * 0.6, k * 1.2); cl.visible = true; mE.opacity = mL.opacity = 1; tCl = 0.05; luz.position.copy(pos); luz.intensity = 2.5 + tam * 4; for (let i = 0; i < fumaca; i++) particulas.fumacaTiro?.(pos.x, pos.y, pos.z, dir.x, dir.y, dir.z); },
+    clarao(pos, dir, tam, fumaca = 1) { cl.position.copy(pos); cl.quaternion.setFromUnitVectors(Z, dir); es.rotation.z = Math.random() * 6.28; const k = tam * (0.8 + Math.random() * 0.45); es.scale.setScalar(k); l1.scale.set(k * 0.5, k * 0.7, k * (0.9 + Math.random() * 0.6)); l2.scale.copy(l1.scale); l1.scale.set(1, k * 0.6, k * 1.2); l2.scale.set(1, k * 0.6, k * 1.2); cl.visible = true; mE.opacity = mL.opacity = 1; tCl = 0.05; luz.position.copy(pos); luz.intensity = 1.5 + tam * 5; for (let i = 0; i < fumaca; i++) particulas.fumacaTiro?.(pos.x, pos.y, pos.z, dir.x, dir.y, dir.z); },
     risco(a, b) { const L = a.distanceTo(b); if (L < 4) return; riscos.push({ a: a.clone(), d: new THREE.Vector3().subVectors(b, a).divideScalar(L), L, s: Math.random() * 3 }); if (riscos.length > NR) riscos.shift(); },
     // furo na parede (procura o lado de fora) ou no chão
     furo(x, y, z, noChao, tam = 0.1) {

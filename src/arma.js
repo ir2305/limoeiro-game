@@ -258,7 +258,7 @@ export function criarArma(cena, jogador) {
       const inicio = ctx.distJogador + 0.5;
       for (let i = 0; i < (a.balas || 1); i++) disparo(ctx, a, inicio, i);
       estado.calor = Math.min(1.4, (estado.calor || 0) + (a.calorT || 0.2));
-      fx.clarao(boca, _fr.set(0, -1, 0).applyQuaternion(_cq), a.clarao || 0.6, a.tipo === 'longa' && !(a.cad < 0.12) ? 3 : 1);
+      fx.clarao(boca, _fr.set(0, -1, 0).applyQuaternion(_cq), (a.clarao || 0.6) * Math.max(0.3, Math.min(1, boca.distanceTo(O) / 2)), a.tipo === 'longa' && !(a.cad < 0.12) ? 3 : 1);
       ctx.som.tiro?.(a.som);
       ctx.aoAtirar?.(a);
       ctx.pedestres.assustar(jogador.pos.x, jogador.pos.z, a.id === 'sniper' ? 60 : 38);
