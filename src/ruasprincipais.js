@@ -20,10 +20,10 @@ const loja = (n, f, l, o = {}) => !n ? { lisa: f, ...o } : ({ nome: Array.isArra
 const muro = (cor, o = {}) => ({ muro: 1, cor, ...o }), vazio = (o = {}) => ({ vazio: 1, ...o }), casa = (o) => ({ dentro: 1, ...o });
 const R = { teto: T }, S1 = { sacada: [1] }, SR = { sacada: [1], recuo: true };
 
-export const FEITAS = { DA: 'Av. Dom Aureliano Matos', AJ: 'Rua Cel. Antônio Joaquim', SC: 'Rua Sindulfo Chaves', JC: 'Rua José Crisóstomo Sobrinho', CS: 'Rua Célio Santiago', SA: 'Rua Sousa Andrade', DB: 'Av. Dom Aureliano Matos', AB: 'Rua Cel. Antônio Joaquim', SB: 'Rua Sindulfo Chaves', DN: 'Av. Dom Aureliano Matos', CB: 'Rua Cônego Bessa', SR: 'Rua Sabino Roberto de Freitas', PF: 'Praça Maria José de Freitas', CM: 'Rua Cel. Malveira', XP: 'Av. dos Expedicionários', JN: 'Rua Cel. José Nunes', JM: 'Rua João Maria de Freitas' }, DE = 32, ATE = 1112;
-export const FEITO_DE = { 'Av. dos Expedicionários': -2365, 'Rua Cel. Malveira': -237, 'Rua Cônego Bessa': -366, 'Rua Sabino Roberto de Freitas': -990, 'Av. Dom Aureliano Matos': -556, 'Rua José Crisóstomo Sobrinho': 745, 'Rua Célio Santiago': 745, 'Rua Sousa Andrade': 745 }; 
-export const FEITO_ATE = { 'Av. dos Expedicionários': -384, 'Rua Cônego Bessa': -22, 'Rua Cel. Malveira': 206, 'Rua Sabino Roberto de Freitas': -366, 'Av. Dom Aureliano Matos': 1756, 'Rua Cel. Antônio Joaquim': 1756, 'Rua Sindulfo Chaves': 1606 }; // nessas só o pedaço da Brotolândia é casa por casa; do João Maria para cima vale a lista do comércio
-export const FEITO_X = { 'Rua Cel. José Nunes': [-325, 966], 'Rua João Maria de Freitas': [-310, 870] }; // ruas de leste a oeste: feitas casa por casa entre estes x
+export const FEITAS = { DA: 'Av. Dom Aureliano Matos', AJ: 'Rua Cel. Antônio Joaquim', SC: 'Rua Sindulfo Chaves', JC: 'Rua José Crisóstomo Sobrinho', CS: 'Rua Célio Santiago', SA: 'Rua Sousa Andrade', DB: 'Av. Dom Aureliano Matos', AB: 'Rua Cel. Antônio Joaquim', SB: 'Rua Sindulfo Chaves', DN: 'Av. Dom Aureliano Matos', CB: 'Rua Cônego Bessa', SR: 'Rua Sabino Roberto de Freitas', PF: 'Praça Maria José de Freitas', CM: 'Rua Cel. Malveira', XP: 'Av. dos Expedicionários', JN: 'Rua Cel. José Nunes', JM: 'Rua João Maria de Freitas', MO: 'Rua Manfredo de Oliveira', RR: 'Rua Raimundo Remígio', FN: 'Rua Raimundo Felipe Neto', CZ: 'Rua Cônego Mizael Alves', JH: 'Rua José Hamilton de Oliveira' }, DE = 32, ATE = 1112;
+export const FEITO_DE = { 'Rua Cônego Mizael Alves': -785, 'Rua José Hamilton de Oliveira': -785, 'Av. dos Expedicionários': -2365, 'Rua Cel. Malveira': -237, 'Rua Cônego Bessa': -366, 'Rua Sabino Roberto de Freitas': -990, 'Av. Dom Aureliano Matos': -556, 'Rua José Crisóstomo Sobrinho': 745, 'Rua Célio Santiago': 745, 'Rua Sousa Andrade': 745 }; 
+export const FEITO_ATE = { 'Rua Cônego Mizael Alves': -566, 'Rua José Hamilton de Oliveira': -574, 'Av. dos Expedicionários': -384, 'Rua Cônego Bessa': -22, 'Rua Cel. Malveira': 206, 'Rua Sabino Roberto de Freitas': -366, 'Av. Dom Aureliano Matos': 1756, 'Rua Cel. Antônio Joaquim': 1756, 'Rua Sindulfo Chaves': 1606 }; // nessas só o pedaço da Brotolândia é casa por casa; do João Maria para cima vale a lista do comércio
+export const FEITO_X = { 'Rua Cel. José Nunes': [-325, 1062], 'Rua João Maria de Freitas': [-310, 1122], 'Rua Manfredo de Oliveira': [12, 326], 'Rua Raimundo Remígio': [130, 320], 'Rua Raimundo Felipe Neto': [10, 326] }; // ruas de leste a oeste: feitas casa por casa entre estes x
 const LADOS = {
   // ---------------- Dom Aureliano, lado oeste (fotos de julho de 2026)
   'DA O': [
@@ -378,6 +378,8 @@ const LADOS = {
     [748, 781, '#a5a39b', '', muro('#a5a39b', { alt: 2, nim: 1 })], [781.5, 797, '#e0cfa0', '', muro('#e0cfa0', { portao: 5 })], [797.5, 813, '#efece4', '', muro('#efece4', { nim: 1, verde: 2 })],
     [847, 861, '#e2d4bc', 'g-j/bj', { pc: 3, murinho: '#a9603f', platibanda: 0.6, sacada: [1] }], [861.5, 874, '#f4f4f2', 'gjp', { platibanda: 1, nim: 1 }], [874.5, 886, '#f1efe8', 'jg', { teto: T, d: 8 }], [886.5, 898, '#f1f1ee', 'Gg', { platibanda: 1 }],
     [923, 935, '#f1f1ee', 'gj', { platibanda: 1, portao: '#33302b' }], [935.5, 948, '#d9dcdc', '-G-', { platibanda: 0.6, tijolo: 2, teto: 'oitao' }], [948.5, 962, '#f0dc7a', 'gj/bj', { cores: ['#f0dc7a', '#eee9e2'], sacada: [1], platibanda: 0.6 }],
+    // Parte 68: da Mixico Nonato até o fim, na Tenente Sebastião (março de 2024)
+    [970, 985, '#ece7da', 'VgV/j-j', loja('', '#f1f1ee', '#33302b', { platibanda: 1, faixas: '#f4f4f1' })], [985.5, 1000, '#f1f1ee', '', muro('#f1f1ee', { alt: 1.6, verde: 6, d: 12 })], [1000.5, 1012, '#e2b4ac', 'gj/jj', { teto: T, sacada: [1], pc: 3, murinho: '#f1f1ee' }], [1012.5, 1022, '#b87350', 'gp/jj', { tijolo: 1, platibanda: 0.5 }], [1022.5, 1034, '#dccbaa', 'gjp/jjj', { platibanda: 0.8 }], [1034.5, 1042, '#dccbaa', '', muro('#dccbaa', { alt: 2.8, portao: 3, barra: '#cbb48a' })],
   ],
   // ---------------- Cel. José Nunes, lado sul
   'JN S': [
@@ -390,6 +392,7 @@ const LADOS = {
     [652, 700, '#f0efe9', '', muro('#f0efe9', { alt: 0.7, grade: 1, verde: 4, pilar: '#d2602f', d: 34, portao: 6, escola: 1, nome: 'ESCOLA', i: '🏫' })], [700.5, 748, '#f0efe9', '', muro('#f0efe9', { alt: 0.7, grade: 1, verde: 5, pilar: '#d2602f', d: 26 })], [748.5, 765, '#f1f0ea', '--j-', { teto: T, pe: 4 }], [765.5, 800, '#e6dcb8', '', muro('#e6dcb8', { alt: 0.6, grade: 1, verde: 8, d: 16 })], [800.5, 812, '#e6dcb8', '', muro('#e6dcb8', { alt: 0.6, grade: 1, verde: 3, d: 16 })],
     [847, 861, '#a39f98', '-j/jj', { mofo: 1, platibanda: 0.6 }], [861.5, 873, '#f1f1ee', 'gjp', R], [873.5, 885, '#efe9dc', 'jg', { teto: T, nim: 1 }], [885.5, 898, '#f1f0ea', 'VG', loja('FLORICULTURA', '#2a7d4f', '#ffffff', { platibanda: 1.2, i: '💐' })],
     [929, 957, '#e9e0bc', '', muro('#e9e0bc', { verde: 7, portao: 2.5 })],
+    [972, 990, '#f1f1ee', 'j-jp', { teto: T, barrado: '#5f9a6a', faixa: '#6fa578', altFaixa: 1.1 }], [990.5, 1012, '#7fae86', '', muro('#7fae86', { alt: 0.9, grade: 1, verde: 5, d: 12 })], [1012.5, 1026, '#7fae86', '', muro('#7fae86', { alt: 0.9, grade: 1, verde: 5, d: 12, portao: 4 })], [1026.5, 1042, '#f1f1ee', 'jpjj', { teto: T, faixa: '#3f6fae', altFaixa: 1.1, grade: '#3f6fae' }],
   ],
   // ---------------- João Maria de Freitas, lado norte
   'JM N': [
@@ -403,6 +406,11 @@ const LADOS = {
     [652, 659, '#5fa0a8', '', muro('#5fa0a8', { nim: 1 })], [659.5, 670, '#d98a5a', 'jgp', { teto: T, nim: 1 }], [670.5, 689.5, '#e8b83a', 'gpjg', { platibanda: 1, nim: 1, portao: '#4a3426' }], [690, 702.5, '#d2ae88', 'gp/jj', { platibanda: 0.6, nim: 1 }], [703, 716, '#f1efe8', 'gjp', { platibanda: 1 }],
     [738, 751, '#e9e8e2', '--j-', { teto: T, pe: 2.9, mofo: 1 }], [751.5, 763, '#e6e4dc', 'Vp', loja('DEDÉ DO FRANGO', '#c1121f', '#ffe14a', { teto: T, i: '🍗' })], [763.5, 786, '#f1f1ee', 'jpjpj/jjjj', { platibanda: 0.4, grade: '#2b2e32' }], [786.5, 800, '#e6dcc6', 'gj', { teto: T, nim: 1 }],
     [828, 847, '#ecdcc0', 'VVVG/----', loja('ESPAÇO BELEZA', '#f1f1ee', '#c1602a', { telheiro: '#e07a3a', platibanda: 0.6, i: '💄' })], [847.5, 857, '#b5b2a8', 'gp/j-', { platibanda: 0.5 }], [857.5, 868, '#f1efe8', 'gj', { teto: T, nim: 1 }],
+    // Parte 68: até a José Brito é foto de março de 2024; dali para o leste, 2012 e 2013
+    [872, 884, '#b5b2a8', '', muro('#b5b2a8', { mofo: 1, alt: 2.8 })], [884.5, 896, '#f1f0ea', 'gj', { teto: T }], [896.5, 906, '#a8723f', 'gp', { platibanda: 0.8, mofo: 1 }], [906.5, 919, '#f1f1ee', 'jjg', { teto: T, grade: '#f4f4f1', portao: '#eceff0' }],
+    [931, 944.5, '#b87350', 'gp/jj', { tijolo: 1, platibanda: 0.4, portao: '#f1f1ee', porta: '#f1f1ee' }], [945, 958, '#eef0ee', 'gg/VV', { azulejo: true, portao: '#f1f1ee', platibanda: 0.7 }], [958.5, 972, '#c9744f', 'jg', { teto: T, portao: '#7a4a2f', nim: 1 }],
+    [985, 1000, '#e8d58a', '', muro('#d8b24a', { alt: 0.8, grade: 1, verde: 4, nim: 1 })], [1000.5, 1008, '#c98f4a', 'jp', { teto: T, nim: 1 }], [1008.5, 1016, '#f1efe8', 'pj', { teto: T, nim: 1 }], [1016.5, 1024, '#dcd8cc', '', muro('#dcd8cc', { alt: 2, mofo: 1 })], [1024.5, 1034, '', '', vazio({ d: 14, mato: 1 })], [1034.5, 1042, '#f1f1ee', 'gj', { teto: T, nim: 1 }],
+    [1056, 1087, '#f1f1ee', '', muro('#f1f1ee', { alt: 2.3, nim: 1, verde: 4, d: 14 })], [1087.5, 1118, '#f1f1ee', '', muro('#f1f1ee', { alt: 2.3, nim: 1, verde: 4, d: 14, portao: 4 })],
   ],
   // ---------------- João Maria de Freitas, lado sul (o quarteirão do Hey!, de -40 a 40, continua o das fotos antigas)
   'JM S': [
@@ -416,11 +424,77 @@ const LADOS = {
     [627, 640, '#c9c8c2', '', muro('#c9c8c2', { alt: 2.8, portao: 2.5 })], [640.5, 658, '#b8704e', '', muro('#b8704e', { mat: 'tijolo', nim: 1 })], 
     [738, 751, '#b59a74', '', muro('#b59a74', { pedra: 1, nim: 1, verde: 5, alt: 1.4 })], [751.5, 765, '#b59a74', '', muro('#b59a74', { pedra: 1, nim: 1, verde: 5, alt: 1.4 })], [765.5, 779, '#f1f0ea', 'gjp', { teto: T, nim: 1 }], [779.5, 791, '#e6e2d8', 'VG', loja('ESTÚDIO', '#2a2c30', '#ffffff', { platibanda: 1.2, nim: 1 })], [791.5, 802, '#efeadd', 'gj', R],
     [828, 838, '#e6d9ae', '', muro('#e6d9ae', { mofo: 1 })], [838.5, 850, '#e4e4e0', '-gp', { teto: T, portao: '#c9ccce', azulejo: true }], [850.5, 859, '#e8b83a', 'gj', R], [859.5, 868, '#c9ccc4', 'gp', { teto: T }],
+    [874, 892, '#f1f1ee', '-g', { teto: T, mofo: 1, telheiro: '#9a5a3c' }], [892.5, 919, '#eadfc2', 'j-j-gp', { teto: T, pe: 2.9 }],
+    [931, 944, '#f1f1ee', 'gj/-j', { teto: T, nim: 1 }], [944.5, 954.5, '#b8544a', 'jg', { teto: T, mofo: 1, portao: '#f1f1ee' }], [955, 964.5, '#e2cda6', 'gp', { platibanda: 0.8, portao: '#d9dcdc' }], [965, 974, '#b9b2a2', 'jg', { platibanda: 0.6, portao: '#4f8a5f' }],
+    [985, 998, '#c98a72', 'pjj', { teto: T, varanda: 1, mofo: 1 }], [998.5, 1012, '#e8c65a', 'jpj', { teto: T, varanda: 1, nim: 1 }], [1016, 1026, '#f1f1ee', 'gj', { teto: T, azulejo: true, portao: '#33403a', grade: '#33403a' }], [1026.5, 1032, '#e9e6dc', 'g', { teto: T }], [1032.5, 1042, '#a9a9a4', 'gp/jj', { platibanda: 0.6 }],
+    [1056, 1070, '#f1f1ee', 'gj/bj', { teto: T, sacada: [1], pc: 4, murinho: '#f1f1ee' }], [1070.5, 1094, '#f1f1ee', '', muro('#f1f1ee', { alt: 1.8, nim: 1, verde: 5, d: 13 })], [1094.5, 1118, '#f1f1ee', '', muro('#f1f1ee', { alt: 1.8, nim: 1, verde: 5, d: 13 })],
+  ],
+  // ================ Parte 68: Santa Luzia entre a Expedicionários e a Joaquim Evaristo (fotos de março de 2024 e julho de 2026; o miolo da Raimundo Remígio é 2012 e satélite)
+  'MO N': [
+    [18, 32, '#ecdfc0', 'jgg', { teto: T, varanda: 1, portao: '#26282a' }], [32.5, 43, '#f1f1ee', '', muro('#f1f1ee', { alt: 2.8, portao: 5, d: 5 })], [43.5, 53, '#e2b4ac', 'gj', { teto: T, pc: 3, murinho: '#f1f1ee' }], [53.5, 66, '#eef0ee', 'ggp/bbj', { sacada: [1], corGrade: '#1d1f21', portao: '#6b4226', platibanda: 0.9 }],
+    [66.5, 84, '#e9dfb4', '', muro('#e9dfb4', { alt: 0.9, grade: 1, verde: 3, portao: 4, d: 11 })], [84.5, 97, '#dcc8a2', 'gjp/bj', { teto: T, sacada: [1], nim: 1 }], [97.5, 107, '#e9e8e2', 'gp/bj', { sacada: [1], platibanda: 0.6 }], [107.5, 117, '#c9a566', 'jpj', { teto: T, porta: '#6b4226', nim: 1, tijolo: 0 }],
+    [131, 152, '#e2bfae', '', muro('#e2bfae', { alt: 2.5, nim: 1, d: 12, verde: 3 })], [152.5, 160, '#f1f1ee', 'gg', { platibanda: 0.6, portao: '#f4f4f1' }], [160.5, 171, '#e9e4d6', 'gj', { teto: T }],
+    [171.5, 179.5, '#a9a8a0', '', muro('#a9a8a0', { alt: 3, portao: 4, d: 11 })], [180, 193, '#eef4f4', 'jVp/VVV', loja(['ENDOGASTRO', 'CLÍNICA'], '#1a7f8a', '#ffffff', { platibanda: 1, i: '🏥' })], [193.5, 200, '#e6d2a4', 'pj', { teto: T }], [200.5, 209, '#f1f1ee', 'gp/jj', { platibanda: 0.6, grade: '#33302b' }], [209.5, 217, '#efe9dc', 'Vp', loja(['ADVOCACIA', 'TRABALHISTA'], '#7a1f2a', '#ffffff', { teto: T })],
+    [235, 243, '#f1f1ee', '', muro('#f1f1ee', { verde: 3, d: 11 })], [243.5, 251, '#d99a82', 'gj', { teto: T, pe: 2.8, mofo: 1, portao: '#8f9498' }], [251.5, 259, '#a9c6d6', 'Gp', loja('BAR DO CHICO', '#2a1a12', '#ffb347', { teto: T, portao: '#c98a3a', i: '🍺' })], [259.5, 269, '#f1f1ee', 'gj/bj', { sacada: [1], platibanda: 0.7, nim: 1 }], [269.5, 281, '#cfe0cc', '', muro('#cfe0cc', { alt: 0.8, grade: 1, verde: 2, d: 11 })],
+    [281.5, 289, '#f1f1ee', 'gj', { platibanda: 0.8, portao: '#f4f4f1' }], [289.5, 298, '#a5a49e', '', muro('#a5a49e', { portao: 1.4, nim: 1, d: 11 })], [298.5, 308, '#b87350', 'gp/jj', { tijolo: 1, platibanda: 0.3 }],
+  ],
+  'MO S': [
+    [33.5, 45, '#f1f1ee', '-G', { teto: 'oitao', pe: 5.4, telha: '#9aa0a4', d: 15 }], [45.5, 51.5, '#e9e8e2', 'VG', loja('', '#1b1b1d', '#ffffff', { platibanda: 1 })], [52, 62, '#b2aca0', 'gg/bj', { tijolo: 2, teto: T, sacada: [1], corGrade: '#f1f1ee', portao: '#f1f1ee', nim: 1 }],
+    [66, 78, '#f1f1ee', 'ggj', { platibanda: 0.7, portao: '#eceff0' }], [84, 96, '#ecd6d2', 'pVg/jbj', { teto: T, sacada: [1], porta: '#2f5fae', nim: 1 }], [96.5, 117, '#f1f1ee', '', muro('#f1f1ee', { alt: 1.9, listra: '#dba39a', d: 12, portao: 3 })],
+    [131, 138.5, '#e9e4d6', 'Vp', loja('ADVOCACIA', '#f4f4f2', '#3a3f45', { platibanda: 0.6 })], [139, 151, '#e6b8a0', 'gjp/bj', { teto: T, sacada: [1] }], [151.5, 161, '#f1f1ee', 'gp/jj', { portao: '#26282a', platibanda: 0.6 }], [161.5, 171, '#f1f1ee', '', muro('#f1f1ee', { nim: 1, portao: 4, d: 11 })],
+    [171.5, 185, '#f4f4f2', 'ggp/bbb', { sacada: [1], platibanda: 1.1, portao: '#f4f4f1', corGrade: '#c9ccce' }], [185.5, 194, '#f1f1ee', '', muro('#f1f1ee', { verde: 6, d: 11 })], [194.5, 201, '#dcc8a2', 'gj', { teto: T }], [201.5, 210, '#b87350', 'Vp/jj', loja(['LABORATÓRIO', 'BIO LIMO'], '#2b63b0', '#ffffff', { tijolo: 2, platibanda: 0.4, i: '🧪' })], [210.5, 217, '#eee9e2', 'VV', loja('KIDS BRINQUEDOS', '#f06a9b', '#ffffff', { platibanda: 0.6, telheiro: '#f1f1ee', i: '🧸' })],
+    [236, 250, '#f1f1ee', '', muro('#f1f1ee', { barra: '#2f5fae', fio: '#c1121f', alt: 2.8, d: 11 })], [250.5, 258, '#e2b4ac', '', muro('#e2b4ac', { losango: '#f4f4f1', portao: 3, d: 11 })], [258.5, 266, '#8fb79c', 'gj', { teto: T, cores: ['#8fb79c'] }], [266.5, 273, '#f1f1ee', '-G', { teto: 'oitao', pe: 4.6, telha: '#9aa0a4' }], [273.5, 280, '#8a6248', 'gp/bj', { sacada: [1], platibanda: 0.6 }], [280.5, 287, '#8fae84', 'gp/jj', { platibanda: 0.6 }],
+    [287.5, 295.5, '#c1121f', 'GV', loja('ARTE VISUAL', '#1b1b1d', '#ffffff', { platibanda: 1, i: '🎨' })], 
+  ],
+  // ---------------- Raimundo Remígio: até a José Hamilton é de terra com mato; depois, calçamento
+  'RR N': [
+    [133, 147, '#b9b5ac', '-g/j-', { platibanda: 0.4, mofo: 1 }], [147.5, 170, '', '', vazio({ d: 14, mato: 1 })], [171, 181, '#c9744f', '-gj', { teto: T, d: 16 }], [181.5, 200, '#eef1f3', '', muro('#eef1f3', { alt: 2.6, verde: 4, d: 14 })], [200.5, 219, '#eef1f3', '', muro('#eef1f3', { alt: 2.6, verde: 4, d: 14 })],
+    [240, 252, '', '', vazio({ d: 16, mato: 1 })], [252.5, 268, '#e6d9ba', 'jpj', loja('CAPS', '#1a7f8a', '#ffffff', { teto: T, pc: 4, murinho: '#a9a69c', gradil: '#4b4f53', i: '🏥' })], [268.5, 275, '#f1f1ee', 'gj', { teto: T, portao: '#f1f1ee', grade: '#33302b' }], [275.5, 284, '#b79a9c', 'Gg', loja('LAVA RÁPIDO', '#1d3f8a', '#ffffff', { teto: T, i: '🚿' })],
+    [284.5, 293, '#dcdcd6', '', muro('#dcdcd6', { nim: 1, tijolo: 0, d: 11 })], [293.5, 306, '#f4f6f6', 'VpV', loja('POSTO DE SAÚDE', '#1a7f8a', '#ffffff', { teto: T, nim: 1, i: '➕' })],
+  ],
+  'RR S': [
+    [158, 184, '', '', vazio({ d: 16, mato: 1 })], [184.5, 216, '', '', vazio({ d: 16, mato: 1 })],
+    [241, 249, '#a9a59a', 'gj', { tijolo: 1, platibanda: 0.5, portao: '#6b4226' }], [249.5, 256, '#e8eaec', 'g/j', { tijolo: 2, platibanda: 0.8, nim: 1 }], [256.5, 268, '#b9b5ac', 'ggp/jj/jj', { platibanda: 0.5, tijoloAtras: 1 }], [268.5, 277, '#e2cda6', 'jgp', { teto: T, nim: 1, grade: '#33302b' }],
+    [277.5, 287, '#e4ecf0', '', muro('#e4ecf0', { nim: 1, d: 11 })], [287.5, 296, '#f1f1ee', '', muro('#f1f1ee', { portao: 3, d: 11 })], [296.5, 306, '#b87350', 'gj/jj', { tijolo: 1, teto: T }],
+  ],
+  // ---------------- Raimundo Felipe Neto: escola dos dois lados perto da avenida, depois canteiro de grama
+  'FN N': [
+    [30.5, 48, '#eef1ee', '', muro('#eef1ee', { alt: 2.6, barra: '#7fcfc4', fio: '#d9b24a', nim: 1, portao: 4, d: 10 })],
+    [49, 62, '#e2b9a8', '', casa({ d: 14, cor: '#eeeeea', muro: '#e2b9a8', alt: 1.7, portao: '#26282a' })], [62.5, 78, '#e2b9a8', '', muro('#e2b9a8', { alt: 1.7, verde: 5, coqueiro: 2, d: 12 })], [78.5, 88, '#8a6248', 'gp/bj', { sacada: [1], platibanda: 0.6 }], [88.5, 110, '#cdb9a2', '', muro('#cdb9a2', { renda: 1, alt: 2.4, nim: 1, d: 13 })],
+    [128, 138, '#e4bd72', 'GG/bb', { sacada: [1], teto: T, cores: ['#eceae4', '#e4bd72'] }], [138.5, 150, '#dcd8cc', '', muro('#dcd8cc', { portao: 7, mofo: 1, verde: 3, d: 11 })], [150.5, 158, '#e2d9c4', 'gj', { teto: T, mofo: 1, portao: '#26282a' }], [158.5, 168, '#f1f1ee', 'gj', { teto: T }], [168.5, 178, '#b9bdc0', 'gp', { teto: T, portao: '#dfe3e6' }], [178.5, 194, '#b9bdc0', '', muro('#b9bdc0', { portao: 3, d: 11, alt: 2.6 })],
+    [194.5, 206, '#e6d3b8', 'gjp', { teto: T, portao: '#6b4226' }], [206.5, 217, '#f1f1ee', 'gj', { platibanda: 0.8, portao: '#dfe3e6' }],
+    [240, 249, '#d98a78', 'GG', { platibanda: 1.1, telheiro: '#a9b4b8' }], [249.5, 275, '#e2a9a4', '', muro('#eceae4', { mofo: 1, alt: 2, d: 13, obraTras: 0, nim: 1 })], [275.5, 296, '#f1f1ee', '', muro('#f1f1ee', { nim: 1, alt: 2.5, verde: 5, d: 13 })], [296.5, 318, '#f1f1ee', '', muro('#f1f1ee', { nim: 1, alt: 2.5, verde: 5, d: 13 })],
+  ],
+  'FN S': [
+    [12, 38, '#eef1ee', '', muro('#eef1ee', { alt: 2.6, barra: '#7fcfc4', fio: '#d9b24a', nim: 1, d: 12 })], [40, 76, '#c9ccc4', '', muro('#eef1ee', { alt: 0.5, quadra: 1, d: 26 })], [77, 88, '#f1f1ee', '', muro('#f1f1ee', { nim: 1, d: 11 })], [88.5, 109, '#e9e8e2', 'GGgp', { teto: T, nim: 1, pc: 4, estaciona: 1 }],
+    [128, 144, '#dccfae', '', casa({ d: 14, cor: '#e2cda6', muro: '#dccfae', alt: 2.2, portao: '#f1f1ee' })], [144.5, 154, '#d2c6aa', '', muro('#d2c6aa', { mofo: 1, portao: 1.4, nim: 1, d: 11 })], [154.5, 166, '#e6a93a', 'gjp', { teto: T, portao: '#e6a93a', nim: 1 }],
+    [166.5, 193, '#c98a4a', '', muro('#c98a4a', { pedra: 1, alt: 2.6, verde: 7, d: 12 })], [193.5, 206, '#d9b0a4', 'gg/bj/bj', { sacada: [1, 2], teto: T, faixas: '#8a5236', portao: '#6b4226' }], [206.5, 217, '#c98a4a', '', muro('#c98a4a', { pedra: 1, alt: 2.4, nim: 1, d: 11 })],
+    [240, 254, '#e6e4dc', '', muro('#e6e4dc', { mofo: 1, alt: 2.4, nim: 1, d: 11 })], [254.5, 268, '#e6e4dc', '', casa({ d: 14, cor: '#eeeeea', muro: '#e6e4dc', alt: 2.3, portao: '#f1f1ee' })], [274, 285, '#a3a6ac', 'jg', { teto: T, portao: '#f1f1ee', grade: '#f1f1ee' }], [285.5, 295, '#4f6a8c', '-pV', loja('', '#5f7ba0', '#ffffff', { platibanda: 1 })], [295.5, 303, '#c9ccd0', 'Gj', { teto: T, portao: '#f1f1ee' }], [303.5, 312, '#6b5a66', 'gp', { teto: T }], [312.5, 320, '#e2c16a', 'gj/jj', { platibanda: 0.6 }],
+  ],
+  // ---------------- Cônego Mizael (aqui a medida volta a ser em z)
+  'CZ L': [
+    [-604, -578, '#e4bd72', 'GGpGG/bjbj', loja('RETIFICA VALE', '#1d3f8a', '#ffffff', { sacada: [1], teto: T, cores: ['#eceae4', '#e4bd72'], corGrade: '#6b4226', i: '🔧' })], [-656, -612, '#9a9890', 'VVVpVVV', loja(['SELFITE', 'ACADEMIA'], '#e8b83a', '#1b1b1d', { pe: 5.2, platibanda: 1.6, corPlat: '#e8b83a', pc: 4, verdeF: 1, d: 18, hNome: 1.3, i: '💪' })],
+    [-697, -682, '#e8a9a0', 'gg-/jjjj', { tijolo: 2, platibanda: 0.4, nim: 1, portao: '#4a2a2a' }], [-704, -697.5, '#e4bd4a', 'g', { platibanda: 0.8, portao: '#26282a', nim: 1 }], [-718, -704.5, '#f1f1ee', 'GGp', { platibanda: 0.8, nim: 1 }], [-730, -718.5, '#e2bfb4', 'gj', { teto: T, nim: 1 }],
+    [-750, -730.5, '#f1f1ee', '', muro('#f1f1ee', { alt: 2.6, portao: 2, d: 12 })], [-762, -750.5, '#b5b8ba', 'gp/bj', { sacada: [1], platibanda: 0.5, corGrade: '#f1f1ee' }], [-783, -762.5, '#e9e4d6', '', muro('#e9e4d6', { nim: 1, d: 11 })],
+  ],
+  'CZ O': [
+    [-590, -580.5, '#e6b0a0', 'jp', { teto: T, pc: 3, murinho: '#e6b0a0', grade: '#f1f1ee' }], [-600, -590.5, '#e6cf9c', 'jp', { teto: T, pc: 3, murinho: '#f1f1ee', grade: '#f1f1ee' }], [-611, -600.5, '#e6b0a0', 'gp', { teto: T, portao: '#f1f1ee' }],
+    [-640, -612, '', '', vazio({ d: 18, mato: 1 })], [-663, -640.5, '', '', vazio({ d: 18, mato: 1 })], [-697, -680, '#a9a9a4', '-j-/-j-', { platibanda: 0.4, tijolo: 0, d: 14 }], [-712, -697.5, '#d9a441', 'jgp/jjj', { teto: T, nim: 1, cores: ['#d9a441', '#eceae4'] }], [-726, -712.5, '#e9e4d6', '', muro('#e9e4d6', { portao: 3, nim: 1, d: 11 })],
+    [-738, -726.5, '#e2d3b4', 'jp', { teto: T, mofo: 1, nim: 1 }], [-750, -738.5, '#e9e8e2', 'jg', { teto: T, mofo: 1, nim: 1 }], [-764, -750.5, '#a9bcc6', '', muro('#a9bcc6', { mofo: 1, tijolo: 1, nim: 1, d: 11 })], [-783, -764.5, '#c9744f', 'gjp', { teto: T, nim: 1 }],
+  ],
+  // ---------------- José Hamilton
+  'JH L': [
+    [-612, -592.5, '#b9a184', '-Gg', loja('J T ENTREGAS', '#1d3557', '#f4c430', { teto: 'oitao', pe: 5, telha: '#9aa6b0', d: 18, i: '📦' })], [-627, -612.5, '#e6b8ae', '', muro('#e6b8ae', { alt: 2.2, portao: 3, d: 11 })], [-639, -627.5, '#f1f1ee', '', muro('#e2c3b4', { alt: 2.6, portao: 8, d: 12 })], [-649, -639.5, '#dcdcd6', '', muro('#dcdcd6', { mofo: 1, portao: 2.6, verde: 3, d: 11 })], 
+    [-712, -682, '', '', vazio({ d: 10, mato: 1 })], [-729, -713, '#eceeee', '-gj/jj-', { teto: 'oitao', telha: '#b9bdbf', d: 16, pe: 3.4 }], [-744, -729.5, '#f1efe8', '', muro('#f1efe8', { listra: '#a3223a', alt: 2.4, portao: 3, d: 11 })], [-756, -744.5, '#fbeee6', 'pV', loja(['DELÍCIA DE MIMO', 'CONFEITARIA'], '#c2477f', '#ffffff', { platibanda: 0.8, i: '🧁' })], [-768, -756.5, '#e9e4d6', 'gj', { teto: T, nim: 1 }], 
+  ],
+  'JH O': [
+    [-592, -580, '#f1f1ee', '', muro('#f1f1ee', { nim: 1, d: 11 })], [-608, -592.5, '#e2cda6', 'gjp', { teto: T }], [-622, -608.5, '#f1efe8', '', casa({ d: 14, cor: '#e9e4d6', muro: '#f1efe8', alt: 2.4, portao: '#8f9498' })], [-632, -622.5, '#a9adb0', '', muro('#a9adb0', { alt: 2.8, portao: 3, d: 11 })], [-645, -632.5, '#b87350', '', muro('#b87350', { mat: 'tijolo', alt: 1.8, pinta: ['VENDE'], verde: 3, portao: 2.4, d: 11 })], 
+    [-714, -698.5, '#f1f1ee', 'gg-p', { platibanda: 0.8, portao: '#f4f4f1' }], [-734, -714.5, '#dfe6f2', '', muro('#dfe6f2', { alt: 2.6, d: 12 })], [-752, -734.5, '#d9c9a0', 'g-gp', { platibanda: 1, portao: '#f1f1ee' }], [-762, -752.5, '#f1f1ee', 'Gp', { platibanda: 0.6 }], [-771, -762.5, '#e6b84a', 'jp', { teto: T, varanda: 1 }], 
   ],
 };
 
 // ---------- peças ----------
-const EIXO_X = new Set(['JN', 'JM']);
+const EIXO_X = new Set(['JN', 'JM', 'MO', 'RR', 'FN']);
 const eixoX = (nome, x) => { for (const e of ESTRADAS) if (e.nome === nome) for (let i = 1; i < e.pts.length; i++) { let [ax, az] = e.pts[i - 1], [bx, bz] = e.pts[i]; if (ax > bx) [ax, az, bx, bz] = [bx, bz, ax, az]; if (x < ax || x > bx) continue; const t = (x - ax) / (bx - ax || 1), L = Math.hypot(bx - ax, bz - az); return { x, z: az + (bz - az) * t, dx: (bx - ax) / L, dz: (bz - az) / L, w: e.w }; } return null; }; // ruas de leste a oeste
 const eixo = (nome, z, min = 1.5) => { // x e inclinação da rua naquele z (só trechos que correm de norte a sul)
   for (const e of ESTRADAS) if (e.nome === nome) for (let i = 1; i < e.pts.length; i++) { const [ax, az] = e.pts[i - 1], [bx, bz] = e.pts[i], a = Math.min(az, bz), b = Math.max(az, bz); if (z >= a && z <= b && Math.abs(bz - az) > Math.abs(bx - ax) * min) { const t = (z - az) / (bz - az), s = Math.sign(bz - az), L = Math.hypot(bx - ax, bz - az); return { x: ax + (bx - ax) * t, dx: (bx - ax) / L * s, dz: (bz - az) / L * s, w: e.w }; } }

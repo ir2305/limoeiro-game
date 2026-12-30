@@ -340,3 +340,9 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `jogador.yawMira/pitchMira`: calculados em main.js para o cano apontar para o ponto do meio da tela.
 - `posFogo` (rocketbox.js): três poses misturadas: mira, baixa (andando / correndo com o passo lido dos pés) e recarga (`RECARGA`, `LUGAR`). `p.abaixo` agacha, `p.encosta` levanta o cano na parede.
 - Escopeta: `umPorUm` (um cartucho por vez, atirar interrompe). R recarrega, X abaixa; no celular, tocar na munição e botão ABAIXAR.
+
+## Parte 68: Santa Luzia e o fim da João Maria / José Nunes
+- `ruasprincipais.js`: chaves novas MO (Manfredo), RR (Raimundo Remígio), FN (Felipe Neto) em x; CZ (Cônego Mizael) e JH (José Hamilton) em z. JN vai até x 1062 e JM até 1122.
+- `estradas.js`: `verde: 1` no canteiro = grama, nim e poste em V; `verde: 2` = sem poste. Felipe Neto e José Hamilton viraram duas pistas; Raimundo Remígio entre a Cônego e a José Hamilton é de terra.
+- Rua com `pts: novo(...)` e nome, com |x| < 236, vira asfalto sozinha: para calçamento tem que pôr `pedra: true`.
+- De onde veio cada rua: ferramentas/notas_ruas68.md.

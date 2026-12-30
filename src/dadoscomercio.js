@@ -246,7 +246,6 @@ export const COMERCIO = [
   ['*', '?', 185.0, -800.6, ['ENDOGASTRO', 'CLÍNICA'], '#eef2f4', '#2b63b0', '#ffffff', 'jVp', 10, { prio:1 }],
   ['*', '?', 161.1, -777.3, ['ADVOCACIA'], '#e9e4d6', '#f4f4f2', '#3a3f45', 'jp', 6.5, {  }],
   ['*', '?', 218.0, -796.2, ['ADVOCACIA', 'TRABALHISTA'], '#dfe3e0', '#24303c', '#ffffff', 'Vp', 6.5, {  }],
-  ['*', '?', 244.6, -813.0, ['BAR DO CHICO'], '#d8b98a', '#2a1a12', '#ffb347', 'GG', 7, {  }],
   ['*', '?', 335.0, -866.9, ['CENTRO MUSICAL', 'ESCOLA DE MÚSICA'], '#dfe3e0', '#24303c', '#ffffff', 'Vp', 6.5, {  }],
   ['*', '?', 339.1, -852.3, ['FACULDADE', 'POLO JABAQUARA'], '#eef0ee', '#2b63b0', '#ffffff', 'jjpjj', 10, { prio:1 }],
   ['*', '?', 485.1, -951.2, ['PÉ DE PLANTA', 'GARDEN'], '#efe9d8', '#3f7a3a', '#ffe14a', 'GG', 7, {  }],

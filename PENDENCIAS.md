@@ -264,3 +264,7 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 - A ponta da camisa ainda entra um pouco na coronha quando mira de arma comprida.
 - No rifle, a mão direita não larga o cabo para puxar o trinco (o trinco anda sozinho).
 - Falta: rolar de lado, cobertura atrás de muro e munição limitada (decidir com o Isaac).
+
+## Depois da Parte 68
+- Santa Luzia: faltam casa por casa a Francisco Holanda para cima, Manoel Saraiva, Estevam Remígio e Augusto Fidélis.
+- João Maria de x 985 para o leste usa foto de 2012/2013: conferir com o Isaac.
