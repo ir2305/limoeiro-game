@@ -283,6 +283,6 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 - Sombra nos cantos (oclusão de ambiente) só existe no gráfico ultra; pôr no alto se o PC do Isaac aguentar.
 - Reflexo no asfalto molhado, sujeira por casa e calçada mais variada: próximos passos de textura.
 
-## Multiplayer para dois (perguntou em 30/12; só fazer quando ele pedir)
-- Dá pela página do Claude com a capacidade `room` (quem está com a página aberta) — precisa das duas pessoas com acesso ao jogo e com internet. Tópicos de quem não é editor: `{room:{topics:{…:"interact"}}}`; `presence` leva posição.
-- Etapa 1: ver o outro boneco andando/dirigindo + conversa escrita. Voz: microfone não funciona dentro do app do celular. Trânsito, polícia e missões continuam separados em cada aparelho.
+## Jogar junto (feito na Parte 74) — o que pode vir depois, só quando ele pedir
+- Carona no carro do amigo; batida entre os dois; tiro que machuca; corrida um contra o outro; missão em dupla; mesma polícia e trânsito.
+- Falta testar com duas pessoas de verdade (só foi testado com sala de mentira).

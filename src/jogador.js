@@ -15,7 +15,8 @@ const _om = new THREE.Vector3(), _mp = new THREE.Vector3(), _fw = new THREE.Vect
 
 const MEIOPI = Math.PI / 2;
 export class Jogador {
-  constructor(cena) {
+  constructor(cena, corpo) { // corpo: outro boneco (o amigo do jogar junto)
+    this.corpoRB = corpo;
     this.pos = new THREE.Vector3(-66, 0, -4);
     this.vy = 0;
     this.noChao = true;
@@ -35,7 +36,7 @@ export class Jogador {
     const g = new THREE.Group();
     g.add(this.boneco.grupo);
     if ((RB.pronto || M3D.pronto) && USAR3D.ligado) {
-      this.boneco3d = RB.pronto ? criarPessoaRB({ modeloRB: JOGADOR_RB, altura: 1 }) : criarPessoa3D({ modelo: 'homem_moletom' });
+      this.boneco3d = RB.pronto ? criarPessoaRB({ modeloRB: this.corpoRB || JOGADOR_RB, altura: 1 }) : criarPessoa3D({ modelo: 'homem_moletom' });
       g.add(this.boneco3d.grupo);
       this.boneco.grupo.visible = false;
       // suporte da arma na mão direita: a cada quadro é apontado para a mira

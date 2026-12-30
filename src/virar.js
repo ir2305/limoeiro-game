@@ -20,7 +20,7 @@ if (W) {
 }
 
 function aplicar() {
-  if (!W) return; const w = W(), h = H(), on = quer && h > w * 1.05, b = document.body, d = document.documentElement; VIRADA.on = on;
+  if (!W || (VIRADA.on && document.activeElement?.tagName === 'INPUT')) return; const w = W(), h = H(), on = quer && h > w * 1.05, b = document.body, d = document.documentElement; VIRADA.on = on;
   d.classList.toggle('virado', on); b.classList.toggle('retrato', !on && h > w); // "retrato" = o jogo está em pé de verdade
   if (on) { b.style.width = h + 'px'; b.style.height = w + 'px'; b.style.transform = `translateX(${w}px) rotate(90deg)`; } else b.style.width = b.style.height = b.style.transform = '';
   const t = document.getElementById('bt-virar'); if (t) { t.textContent = on ? 'DESVIRAR' : 'VIRAR TELA'; t.classList.toggle('some', !on && h <= w * 1.05); }

@@ -375,3 +375,10 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - Até 20% = arquivos `src/`+`lib/` que já chegaram (constante `ARQ`: atualizar se entrar ou sair módulo). De 20 a 80 = tempo medido de cada passo do `iniciar`; 80 a 92 = bonecos que chegaram; 95 a 99 = pedaços do mapa abertos.
 - `respiro(passo)` (util.js): dá vez à tela no meio de laço comprido (casas, quintais, veículos agora são `async`).
 - As artes são fotos do próprio jogo com contorno e cor chapada (OpenCV); fontes: `ferramentas/arte.py`.
+
+## Parte 74 — jogar junto (src/amigos.js)
+- Usa a capacidade `room` da página (`window.claude.use('room')`), declarada no artefato: `{room:{}, ui:{claims:'all'}}`. Sem ela (arquivo sem internet, link público) o botão AMIGOS nem aparece.
+- Só `presence` (qualquer convidado pode; `emit` pediria permissão de editor): `j` = estado (posição, giro, veículo, arma, hora), `c` = últimas 4 falas. Manda no máximo 12x por segundo e nada quando está parado.
+- O amigo é um `Jogador` movido pelos dados, 170 ms atrás para ficar liso. Carro que ele pega some do meu mapa; o que ele larga vira carro de verdade aqui.
+- Não é dividido: trânsito, pedestres, polícia, missões, dano. Os dois se atravessam (sem batida entre eles).
+- Teste com dois navegadores: sala de mentira por BroadcastChannel (mesmo formato de `room`).

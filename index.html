@@ -71,7 +71,7 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 <script>
 // porcentagem de verdade: até 20% são os arquivos chegando; daí em diante quem avisa é o jogo (src/main.js)
 (() => {
-  const $ = (i) => document.getElementById(i), T = $('carregando'), ARQ = 112; let v = 0, parou = false;
+  const $ = (i) => document.getElementById(i), T = $('carregando'), ARQ = 113; let v = 0, parou = false;
   const pinta = () => { $('carregando-pct').textContent = Math.floor(v) + '%'; $('carregando-b').style.transform = 'scaleX(' + v / 100 + ')'; };
   const dedo = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window, DICAS = dedo
     ? ['Toque várias vezes no ✕ para correr.', 'Chegue perto de um veículo e aperte △ para entrar.', 'Toque no mapinha para abrir o mapa e marcar um destino.', 'Celular não vira sozinho? Use o botão VIRAR TELA.', 'Segure a buzina para ela continuar tocando.']
@@ -103,7 +103,7 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 #ajuda{left:16px;bottom:56px;background:rgba(16,20,15,.72);border-radius:8px;padding:10px 13px;font-size:13px;font-weight:600;line-height:1.7;max-width:300px}
 @media (max-width:700px){#minimapa{width:130px;height:130px}#topo b{font-size:17px}#ajuda{display:none}#bairro{font-size:12px}}
 </style>
-<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 73 · Tela de início nova</small><div id="hora">16:30</div></div>
+<div id="topo" class="hud"><b>LIMOEIRO DO NORTE</b><small>Parte 74 · Jogar junto com um amigo</small><div id="hora">16:30</div></div>
 <div id="armas" class="hud"></div>
 <button id="bt-hora">HORA +1</button><button id="bt-virar">VIRAR TELA</button>
 <style>
@@ -347,6 +347,34 @@ body.foto .hud,body.foto #armas,body.foto #ajuda,body.foto #pad,body.foto #joy-z
 #bt-tiro.apertado{transform:scale(.9);background:rgba(200,40,40,.8)}
 </style>
 <button id="bt-tela">TELA CHEIA</button>
+<style>
+/* jogar junto (Parte 74) */
+#bt-amigos{display:none;position:fixed;left:14px;top:96px;z-index:7;border:0;border-radius:16px;padding:8px 13px;background:rgba(16,20,15,.6);color:#fff;font:800 11px/1 Nunito,sans-serif}
+#bt-amigos.ve{display:block}.toque #bt-amigos{left:166px;top:100px;padding:7px 12px;font-size:10px}#bt-amigos.tem{background:#ffb02e;color:#160a14}#bt-amigos.novo{animation:pisca .5s alternate infinite}@keyframes pisca{to{background:#ff4d3d;color:#fff}}
+.mapa-aberto #bt-amigos,.mapa-aberto #conversa,.na-cadeira #bt-amigos{display:none}
+#nomes{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.nome{position:absolute;left:0;top:0;text-align:center;font:800 13px/1.15 Nunito,sans-serif;color:var(--cor);text-shadow:0 0 3px #000,0 1px 2px #000,0 0 6px #000;white-space:nowrap;will-change:transform}
+.nome i{font-style:normal;font-size:11px;color:#fff;margin-left:5px}.nome i:empty{display:none}
+.nome p{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);margin:0;width:max-content;max-width:210px;white-space:normal;overflow-wrap:anywhere;background:#fff;color:#160a14;text-shadow:none;border-radius:11px;padding:6px 10px;font-size:13px;line-height:1.25}.nome p:empty{display:none}
+#conversa{position:fixed;left:max(252px,calc(var(--lar)*19));top:12px;width:min(340px,calc(var(--lar)*33));z-index:6;pointer-events:none;font:700 13px/1.3 Nunito,sans-serif;color:#fff}
+#conversa p{margin:0 0 3px;padding:3px 9px;border-radius:9px;background:rgba(14,6,12,.62);width:fit-content;max-width:100%;overflow-wrap:anywhere;transition:opacity .9s}#conversa p.some{opacity:0}#conversa .av{font-size:12px;opacity:.92}
+#amigos{display:none;position:fixed;left:max(12px,var(--bordaE));top:10px;z-index:30;width:min(430px,calc(var(--lar)*62));max-height:calc(var(--alt)*100 - 20px);overflow:auto;background:rgba(22,10,20,.95);border:2px solid #ffb02e;border-radius:12px;padding:10px 12px;color:#fff;font:700 14px/1.3 Nunito,sans-serif;touch-action:pan-y}#amigos.ve{display:block}
+.retrato #amigos{width:calc(var(--lar)*100 - 24px)}.retrato #conversa{top:158px;left:14px;width:calc(var(--lar)*70)}
+#amigos form,#amigos .am{display:flex;gap:7px;align-items:center}#amigos input{flex:1;min-width:0;height:40px;border:2px solid rgba(255,255,255,.28);border-radius:9px;background:#0d060b;color:#fff;padding:0 11px;font:700 16px/1 Nunito,sans-serif;user-select:text;-webkit-user-select:text}#amigos input:focus{outline:0;border-color:#ffb02e}
+#amigos button{border:0;border-radius:9px;min-height:36px;padding:0 12px;background:rgba(255,255,255,.15);color:#fff;font:800 12px/1 Nunito,sans-serif;white-space:nowrap}#amigos .forte{background:#ffb02e;color:#160a14;min-height:40px}
+#am-frases{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}#am-lista .am{padding:6px 0;border-top:1px solid rgba(255,255,255,.14)}#am-lista b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#am-lista i{flex:1;font-style:normal;color:#e6d3dc;font-size:13px}#am-lista .vazio{margin:4px 0;color:#e6d3dc}
+#amigos label{display:flex;gap:9px;align-items:center;margin-top:9px;color:#e6d3dc}#amigos .eu{margin-top:8px;color:#e6d3dc}#amigos .pe{margin-top:9px;width:100%}
+</style>
+<div id="nomes"></div><div id="conversa" aria-live="polite"></div>
+<button id="bt-amigos" type="button">AMIGOS</button>
+<div id="amigos">
+  <form id="am-form"><input id="am-txt" maxlength="120" placeholder="Escreva aqui" autocomplete="off" enterkeyhint="send" aria-label="Mensagem"><button class="forte">ENVIAR</button><button id="am-x" type="button" aria-label="Fechar">✕</button></form>
+  <div id="am-frases"></div>
+  <div id="am-lista"></div>
+  <label>Seu nome <input id="am-nome" maxlength="14" placeholder="Como o amigo te vê" autocomplete="off"></label>
+  <div class="am eu"><span>Seu boneco</span><button id="am-h" type="button"></button><button id="am-m" type="button"></button></div>
+  <claude-share hidden><button type="button" class="forte pe">CHAMAR UM AMIGO</button></claude-share>
+</div>
 <div id="em-pe"><div><div class="celular"></div><p>Deite o celular</p><span>Seu celular não vira sozinho? Aperte aqui:</span><button id="bt-deitar">VIRAR A TELA</button><button id="bt-assim">Jogar em pé mesmo</button></div></div>
 
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>

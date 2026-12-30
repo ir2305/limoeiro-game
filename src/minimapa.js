@@ -236,7 +236,7 @@ export function criarMinimapa(canvas) {
     zm.cx = Math.max(CX - meia, Math.min(CX + meia, zm.cx)); zm.cz = Math.max(CZ - meia, Math.min(CZ + meia, zm.cz));
   };
   let marco = null; const noMarco = (x, y) => (marco && x > marco[0] && x < marco[2] && y > marco[1] && y < marco[3] ? [...PONTO_CORRIDA] : null);
-  function desenharGrande(cv, px, pz, giro, rotaPts, destino) {
+  function desenharGrande(cv, px, pz, giro, rotaPts, destino, amigos = []) {
     const dpr = Math.min(devicePixelRatio, 2);
     const w = cv.clientWidth, h = cv.clientHeight;
     zm.w = w; zm.h = h;
@@ -261,6 +261,7 @@ export function criarMinimapa(canvas) {
     g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 3;
     g.beginPath(); g.moveTo(0, -20); g.lineTo(14, 14); g.lineTo(0, 7); g.lineTo(-14, 14); g.closePath(); g.fill(); g.stroke();
     g.restore();
+    for (const [ax, az, cor, nome] of amigos) { const x = vista.x + m2p(ax) / RES * lado, y = vista.y + m2q(az) / RES * lado; g.fillStyle = cor; g.strokeStyle = '#111'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 8, 0, 7); g.stroke(); g.fill(); g.font = 'bold 14px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.lineWidth = 4; g.strokeText(nome, x, y - 11); g.fillText(nome, x, y - 11); }
     { // a pista de motocross aparece em qualquer zoom; tocando nela o GPS leva até a largada
       const x = vista.x + m2p(PONTO_CORRIDA[0]) / RES * lado, y = vista.y + m2q(PONTO_CORRIDA[1]) / RES * lado, t = '🏁 MOTOCROSS'; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const L = g.measureText(t).width + 16;
       g.fillStyle = '#e2612a'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 7, y + 12); g.lineTo(x + 7, y + 12); g.closePath(); g.fill(); g.beginPath(); g.rect(x - L / 2, y + 11, L, 22); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.fillText(t, x, y + 22.5); marco = [x - L / 2, y - 4, x + L / 2, y + 36];

@@ -49,6 +49,7 @@ import { criarGangues } from './gangues.js';
 import { criarRuasDoCentro, criarPrediosDoCentro } from './ruascentro.js';
 import { criarCiclistas } from './npc.js';
 import { Jogador } from './jogador.js';
+import { criarAmigos } from './amigos.js';
 import { Controles } from './controles.js';
 import { criarMinimapa } from './minimapa.js';
 import { criarTexturas, criarGraficos } from './graficos.js';
@@ -309,7 +310,8 @@ async function iniciar(salvo) {
     if (abrir && document.pointerLockElement) document.exitPointerLock?.();
     if (abrir) desenharMapaGrande(); else taxi.fechouMapa();
   };
-  const desenharMapaGrande = () => minimapa.desenharGrande($('mapa-cv'), jogador.pos.x, jogador.pos.z, emVeiculo ? emVeiculo.ang : jogador.giro, rotaAtual, destino);
+  let amigos = null; // jogar junto (amigos.js)
+  const desenharMapaGrande = () => minimapa.desenharGrande($('mapa-cv'), jogador.pos.x, jogador.pos.z, emVeiculo ? emVeiculo.ang : jogador.giro, rotaAtual, destino, amigos?.pontos());
   $('minimapa').addEventListener('click', () => abrirMapa(true));
   $('bt-mapa-fechar').addEventListener('click', () => abrirMapa(false));
   $('bt-mapa-limpar').addEventListener('click', () => { if (!destinoMissao) marcarDestino(null); desenharMapaGrande(); });
@@ -1267,7 +1269,7 @@ async function iniciar(salvo) {
       for (let i = 0; i < ARMAS.length; i++) if (ctl.acao('Digit' + (i + 1))) mensagem(arma.escolher(i));
       if (ctl.acao('Digit0') || ctl.acao('Backquote')) { arma.alternar(false); mensagem('Mãos livres'); }
     }
-    if (ctl.acao('KeyT') || ctl.acao('BotaoHora')) { hora = (hora + 1) % 24; mensagem('Agora são ' + relogioTxt()); }
+    if (ctl.acao('KeyT') || ctl.acao('BotaoHora')) { hora = (hora + 1) % 24; mensagem('Agora são ' + relogioTxt()); amigos?.mexeuHora(); }
     if (missoes.corte) for (const k of ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'KeyW', 'KeyS']) ctl.teclas.delete(k);
     if (taxi.viagem || missoes.corte) { ctl.acoes.clear(); }
     if (ctl.acao('KeyR') && !fim && !missoes.dentro) { if (arma.recarregar()) som.iniciar?.(); }
@@ -1626,8 +1628,8 @@ async function iniciar(salvo) {
       anel.rotation.y += dt;
       if (d < 7 && !destinoMissao) { marcarDestino(null); mensagem('Você chegou ao destino!'); }
     }
-    atualizarLuzUnica();
-    const pm = missoes.mapaPos(); minimapa.desenhar(pm ? pm[0] : jogador.pos.x, pm ? pm[1] : jogador.pos.z, ctl.yaw, emVeiculo ? emVeiculo.ang : jogador.giro, rotaAtual, destino, [...policia.pontosMapa(), ...gangues.pontosMapa()], policia.radar());
+    atualizarLuzUnica(); amigos?.passo(dtReal);
+    const pm = missoes.mapaPos(); minimapa.desenhar(pm ? pm[0] : jogador.pos.x, pm ? pm[1] : jogador.pos.z, ctl.yaw, emVeiculo ? emVeiculo.ang : jogador.giro, rotaAtual, destino, [...policia.pontosMapa(), ...gangues.pontosMapa(), ...(amigos?.pontos() || [])], policia.radar());
     gfx.desenhar();
   };
 
@@ -1730,6 +1732,13 @@ async function iniciar(salvo) {
   // abre só a parte da cidade em volta do jogador; o resto abre andando
   status('Abrindo o mapa em volta de você...', 95); await pausa();
   { const V = pegarVolta(); if (V) { jogador.pos.set(V.x, chao(V.x, V.z).h, V.z); ctl.yaw = V.yaw; if (Number.isFinite(V.hora)) hora = V.hora; setTimeout(() => mensagem('Você voltou de onde estava'), 1200); } }
+  amigos = criarAmigos({ cena, camera, jogador, veiculos, arma, som, chao, leve: gfx.qualidade === 'leve', veiculo: () => emVeiculo || noBus?.v || null, porta: () => missoes.mapaPos(), caido: () => !!fim && fim.tipo === 'morreu', hora: () => hora, porHora: (h) => { hora = h; },
+    soltar: () => { ctl.teclas.clear(); if (document.pointerLockElement) document.exitPointerLock?.(); }, marcar: (p) => marcarDestino(p),
+    irAte: (x, z) => { // aparece do lado do amigo
+      if (missoes.dentro || missoes.corte || fim || roubo || entrada || saindo || noBus || taxi.viagem) return 'Agora não dá. Termine o que está fazendo'; if (policia.nivel) return 'Com a polícia atrás não dá';
+      for (let k = 0; k < 48; k++) { const a = k * 2.4, d = 2.2 + k * 0.22, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d; if (!chao(px, pz).ok || bate(px, pz, 0.5) || foraDoMundo(px, pz) || jogador.extraBate(px, pz)) continue; window.jogo.ir(px, pz, Math.atan2(px - x, pz - z), 0.2, 5, Math.atan2(x - px, z - pz)); return null; }
+      return 'Não achei lugar livre perto dele'; } });
+  window.jogo._ami = () => amigos;
   window.__fatias = fatiar(cena);
   mundo.decidir(jogador.pos.x, jogador.pos.z, raios()); const F0 = mundo.falta || 1; while (mundo.falta) { carga?.vai(95 + 4 * (1 - mundo.falta / F0)); for (let i = 0, t = performance.now(); i < 99 && performance.now() - t < 40; i++) mundo.trabalhar(20); await pausa(); }
   carga?.fim();

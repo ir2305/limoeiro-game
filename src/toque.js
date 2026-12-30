@@ -97,6 +97,7 @@ export function criarControleToque(ctl, som) {
     } catch (err) { /* o navegador não deixou: tudo bem, é só deitar o celular */ }
   });
   const conferirPosicao = () => {
+    if (document.activeElement?.tagName === 'INPUT') return; // o teclado aberto encolhe a tela: não é o celular que virou
     const empe = innerHeight > innerWidth * 1.05;
     document.body.classList.toggle('em-pe', empe && !ctl.ignorarEmPe);
   };
