@@ -275,3 +275,10 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 
 ## Depois da Parte 70
 - João XXIII: faltam casa por casa André Costa, Francisco da Silva Luz, João Gomes de Moura, Cremilde Osterne e o lado de lá da Dr. Gaspar.
+
+## Câmeras (pedido em 30/12, 00:03: guardar para a próxima, NÃO fazer ainda)
+- Só 3 tipos de visão: primeira pessoa; bem perto do personagem; um pouco mais longe. E uma visão de filmagem (cinema), que troca de câmera sozinha enquanto a pessoa anda de carro.
+
+## Depois da Parte 71
+- Sombra nos cantos (oclusão de ambiente) só existe no gráfico ultra; pôr no alto se o PC do Isaac aguentar.
+- Reflexo no asfalto molhado, sujeira por casa e calçada mais variada: próximos passos de textura.

@@ -357,3 +357,10 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - Chaves novas em `ruasprincipais.js`: CA (Camilo Brasiliense) e JE (Cap. João Eduardo) em x; EG (Joaquim Evaristo) e LM (Lopes Maranhão) em z; AF ganhou o trecho de z 166 a 516.
 - Rua de leste a oeste que também passa no Centro precisa de `FEITO_DE: 9999`, senão as lojas do Centro somem.
 - Comparar peso com versão velha: `git archive COMMIT` numa pasta e outra porta. O med.sh sempre recopia o jogo para /tmp/novo, então trocar a pasta não serve.
+
+## Parte 71: árvore de foto, corte do que está escondido e luz
+- `plantas.js` `fotoDasArvores`: tira 8 fotos de cada copa e o `mundo.js` `fotos()` usa um cartão por árvore de longe. A troca 3D → foto é em pontinhos (`uFaixa`); a distância vem de `raios().foto`. Copa nova: pôr em `FOTOS`.
+- `escondido.js`: linha do horizonte das casas em volta da câmera. `mundo.olhar(camera, dt)` roda a cada 2 quadros e marca `q.fora` (parede) e `q.foraC` (árvore). Caixa grande (PECA.caixa > 2,4 m) apoiada no chão conta como parede que tapa.
+- `fatias.js`: chão e ruas em fatias de 460 m. Malha grande nova na cena entra sozinha se for criada antes de `fatiar(cena)`.
+- `capricho.js`: névoa com clarão do sol, cortina/vitrine/luz de noite por janela (número guardado no alfa da cor) e peça miúda que some aos poucos.
+- Testes: /tmp/dif.js (tela com corte x sem corte, tem que dar 0) e /tmp/mov.js (o mesmo andando e virando).

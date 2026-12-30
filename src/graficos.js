@@ -222,7 +222,7 @@ export function criarGraficos(renderer, cena, camera) {
   cena.environment = envAtual.texture;
 
   // névoa exponencial: perto fica limpo, longe a cidade vai sumindo aos poucos no ar quente (ilusão de distância)
-  cena.fog = new THREE.FogExp2('#a8c6dc', 0.0019);
+  cena.fog = new THREE.FogExp2('#a8c6dc', 0.0017);
 
   const hemi = new THREE.HemisphereLight('#d6ecff', '#a08a60', 0.4);
   cena.add(hemi);
@@ -332,9 +332,9 @@ export function criarGraficos(renderer, cena, camera) {
     renderer.setSize(innerWidth, innerHeight);
     composer.setPixelRatio(renderer.getPixelRatio());
     composer.setSize(innerWidth, innerHeight);
-    const tam = ultra ? 4096 : alta ? 2048 : celular ? 512 : 1024;
+    const tam = ultra ? 4096 : alta ? 3072 : 1024;
     sol.shadow.mapSize.set(tam, tam);
-    const caixa = ultra ? 70 : celular && !alta ? 45 : 90; // no ultra a sombra fica mais nítida perto do jogador
+    const caixa = ultra ? 70 : celular && !alta ? 45 : alta ? 80 : 75; // no ultra a sombra fica mais nítida perto do jogador
     Object.assign(sol.shadow.camera, { left: -caixa, right: caixa, top: caixa, bottom: -caixa });
     sol.shadow.camera.updateProjectionMatrix();
     bloom.strength = ultra ? 0.45 : 0.35;

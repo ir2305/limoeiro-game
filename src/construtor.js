@@ -53,7 +53,7 @@ const _p = new THREE.Vector3(), _s = new THREE.Vector3();
 
 // O construtor só anota cada peça; quem monta as malhas (perto, longe e miudeza) é o mundo.js
 export class Construtor {
-  constructor() { this.mundo = new Mundo(formasSimples(PECA)); }
+  constructor() { PECA.caixa.userData.tapa = true; this.mundo = new Mundo(formasSimples(PECA)); }
 
   // Adiciona uma peça: geometria, cor, posição, giro (y, x, z) e escala
   add(geo, cor, x, y, z, o = {}) {
@@ -70,7 +70,7 @@ export class Construtor {
   // det = detalhe pequeno: vai para quadradinhos menores, que só aparecem perto da câmera
   addPronta(g, cor, x, z, mat = 'padrao', det = false) { if (F.on) { const q = quanto(x, z); g.translate(q[0], 0, q[1]); x += q[0]; z += q[1]; } this.mundo.anotar(prep(g), null, cor, x, z, mat, det); }
 
-  montar(cena, materiais) { return this.mundo.montar(cena, materiais); }
+  montar(cena, materiais, alturaChao) { return this.mundo.montar(cena, materiais, alturaChao); }
 }
 
 // Ajuda a montar um prédio usando medidas "de dentro dele":

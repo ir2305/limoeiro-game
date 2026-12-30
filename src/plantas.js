@@ -46,9 +46,14 @@ function textura(N) {
 }
 
 // a luz usa a direção da copa (não a do cartão): a árvore fica redonda e macia, sem cartão preto do lado de trás
-export function luzDeFolha(mat, N, balanco = 0.05) {
+// de longe a árvore é uma foto; no meio do caminho as duas se misturam em pontinhos, uma sumindo e a outra aparecendo
+export const uFaixa = { value: new THREE.Vector2(120, 150) };
+export const PONTOS = 'float pontinho() { return fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); }';
+export function luzDeFolha(mat, N, balanco = 0.05, some = false) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uVento = uVento;
+    if (some) { sh.uniforms.uFaixa = uFaixa; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uFaixa; varying float vFoto;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvFoto = smoothstep(uFaixa.x, uFaixa.y, length(worldPosition.xz - cameraPosition.xz));').replace('#include <worldpos_vertex>', 'vec4 worldPosition = modelMatrix * vec4(transformed, 1.0);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFoto; ' + PONTOS).replace('#include <map_fragment>', 'if (vFoto > 0.0 && pontinho() < vFoto) discard;\n#include <map_fragment>'); }
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVento;')
       .replace('#include <project_vertex>', `#ifdef USE_INSTANCING
           vec3 vw = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float vk = position.y;
@@ -67,7 +72,43 @@ export function luzDeFolha(mat, N, balanco = 0.05) {
 }
 export function materialCopa(leve) {
   const N = leve ? 512 : 1024;
-  return luzDeFolha(new THREE.MeshStandardMaterial({ map: textura(N), vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.85, metalness: 0, envMapIntensity: 0.6 }), N);
+  return luzDeFolha(new THREE.MeshStandardMaterial({ map: textura(N), vertexColors: true, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.85, metalness: 0, envMapIntensity: 0.6 }), N, 0.05, true);
+}
+
+// ---------- a foto das árvores (Parte 71) ----------
+// Tira 8 fotos em volta de cada copa, com as próprias folhas do jogo, e guarda todas numa imagem só.
+export function fotoDasArvores(renderer, mapa, leve) {
+  const V = 8, L = FOTOS.length, Q = leve ? 64 : 128, W = V * Q, A = 2048 / 128 * Q; void A; const Hh = Math.pow(2, Math.ceil(Math.log2(L))) * Q, alvo = new THREE.WebGLRenderTarget(W, Hh, { depthBuffer: true }), cena = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20);
+  const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { m: { value: mapa } }, vertexShader: 'attribute float sombra; varying vec2 vU; varying float vS; void main() { vU = uv; vS = sombra; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform sampler2D m; varying vec2 vU; varying float vS; void main() { vec4 c = texture2D(m, vU); if (c.a < 0.42) discard; vec3 k = c.rgb * vS; gl_FragColor = vec4(mix(k * 12.92, 1.055 * pow(k, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, k)), 1.0); }' });
+  const medidas = [], antes = renderer.getRenderTarget(), cor = renderer.getClearColor(new THREE.Color()), alfa = renderer.getClearAlpha(), auto = renderer.autoClear; renderer.setRenderTarget(alvo); renderer.setClearColor('#000000', 0); renderer.clear(); renderer.autoClear = false;
+  FOTOS.forEach((geo, n) => {
+    const P = geo.attributes.position; let r = 0, y0 = 1e9, y1 = -1e9; for (let i = 0; i < P.count; i++) { r = Math.max(r, Math.hypot(P.getX(i), P.getZ(i))); y0 = Math.min(y0, P.getY(i)); y1 = Math.max(y1, P.getY(i)); }
+    r *= 1.02; const cy = (y0 + y1) / 2, h = (y1 - y0) / 2 * 1.02; medidas.push({ r, h, cy }); Object.assign(cam, { left: -r, right: r, top: h, bottom: -h }); cam.updateProjectionMatrix(); const M = new THREE.Mesh(geo, mat); M.frustumCulled = false; cena.add(M);
+    for (let v = 0; v < V; v++) { const a = v * Math.PI * 2 / V; cam.position.set(Math.cos(a) * 8, cy, Math.sin(a) * 8); cam.lookAt(0, cy, 0); alvo.viewport.set(v * Q, n * Q, Q, Q); alvo.scissor.set(v * Q, n * Q, Q, Q); alvo.scissorTest = true; renderer.setRenderTarget(alvo); renderer.render(cena, cam); }
+    cena.remove(M);
+  });
+  const px = new Uint8Array(W * Hh * 4); renderer.readRenderTargetPixels(alvo, 0, 0, W, Hh, px); renderer.setRenderTarget(antes); renderer.setClearColor(cor, alfa); renderer.autoClear = auto; alvo.dispose(); mat.dispose();
+  // no transparente vai a cor média da copa, senão a borda fica preta quando a foto diminui
+  for (let n = 0; n < L; n++) for (let v = 0; v < V; v++) { const s = [0, 0, 0]; let k = 0; const cada = (f) => { for (let y = n * Q; y < (n + 1) * Q; y++) for (let x = v * Q; x < (v + 1) * Q; x++) f((y * W + x) * 4); }; cada((i) => { if (px[i + 3] > 9) { k++; s[0] += px[i]; s[1] += px[i + 1]; s[2] += px[i + 2]; } }); cada((i) => { if (px[i + 3] <= 9) for (let u = 0; u < 3; u++) px[i + u] = s[u] / (k || 1); }); }
+  const t = new THREE.DataTexture(px, W, Hh); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  const f = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, alphaTest: 0.42, roughness: 0.85, metalness: 0, envMapIntensity: 0.6, side: THREE.DoubleSide });
+  f.onBeforeCompile = (sh) => {
+    sh.uniforms.uFaixa = uFaixa;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uFaixa; attribute vec4 dado; varying float vFoto; varying vec2 vQ; varying vec3 vLado, vOlha;')
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
+      .replace('#include <begin_vertex>', `int qv = gl_VertexID & 3; vQ = vec2(qv == 1 || qv == 2 ? 1.0 : -1.0, qv > 1 ? 1.0 : -1.0);
+        vec2 dv = cameraPosition.xz - position.xz; float dd = max(length(dv), 0.01); dv /= dd; vFoto = smoothstep(uFaixa.x, uFaixa.y, dd); vOlha = vec3(dv.x, 0.0, dv.y); vLado = vec3(dv.y, 0.0, -dv.x);
+        float vista = mod(floor((atan(dv.y, dv.x) + dado.z) / ${(Math.PI * 2 / V).toFixed(6)} + 0.5), ${V}.0);
+        vec3 transformed = position; if (vFoto > 0.0) transformed += vLado * vQ.x * dado.x + vec3(0.0, vQ.y * dado.y, 0.0);
+        vMapUv = (vec2(vista, dado.w) + 0.5 + vQ * 0.485) / vec2(${V}.0, ${(Hh / Q).toFixed(1)});`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFoto; varying vec2 vQ; varying vec3 vLado, vOlha; ' + PONTOS)
+      .replace('#include <map_fragment>', `if (vFoto < 1.0 && pontinho() >= vFoto) discard;
+        #include <map_fragment>
+        { vec2 q = vMapUv * vec2(${W}.0, ${Hh}.0), a = dFdx(q), b = dFdy(q); diffuseColor.a *= 1.0 + max(0.0, 0.5 * log2(max(dot(a, a), dot(b, b)))) * 0.35; diffuseColor.rgb *= 1.1; }`)
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n{ vec3 nw = vLado * vQ.x + vec3(0.0, vQ.y * 1.1 + 0.32, 0.0) + vOlha * sqrt(max(0.05, 1.0 - dot(vQ, vQ))); normal = normalize((viewMatrix * vec4(nw, 0.0)).xyz); nonPerturbedNormal = normal; }');
+  };
+  luzDoCeu(f); f.userData.medidas = medidas; f.userData.faixa = uFaixa; return f;
 }
 
 // ---------- formas prontas (raio 1) ----------
@@ -137,6 +178,8 @@ const FLA = [5, 6].map((s) => copa(s * 17, 16, { chato: 0.5, ymin: -0.25, tam: 1
 const PAL = [9, 10].map((s) => coroaPalmeira(s * 7, 15)), CAR = [11, 12, 13].map((s) => coroaCarnauba(s * 5, 17));
 const MOI = [14, 15].map((s) => copa(s * 3, 8, { chato: 0.8, ymin: 0, tam: 1.25, miolo: false, dentro: 0.4 }));
 const FLOR = copa(99, 7, { quadro: 'flor', chato: 0.7, ymin: 0, tam: 1.2, miolo: false, dentro: 0.4 });
+
+const FOTOS = [...ARV, ...FLA, ...FLO, ...PAL, ...CAR, ...MOI, FLOR]; FOTOS.forEach((g, i) => { g.userData.foto = i; });
 
 const gastar = (r, n) => { for (let i = 0; i < n; i++) r(); }; // mantém o sorteio do resto da cidade igual
 const de = (l, r) => l[Math.floor(r() * l.length) % l.length];

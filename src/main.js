@@ -3,7 +3,7 @@ import { curto } from './util.js';
 import { cenaDe, N, velho } from './esticar.js';
 import { mudarLugares } from './lugaresnovos.js';
 import * as THREE from 'three';
-import { criarTerreno, chao, definirPiso, foraDoMundo, MUNDO } from './terreno.js';
+import { alturaTerreno, criarTerreno, chao, definirPiso, foraDoMundo, MUNDO } from './terreno.js';
 import { criarEstradas, alturaPiso } from './estradas.js';
 import { Construtor } from './construtor.js';
 import { bateParede, bate, CAIXAS } from './colisao.js';
@@ -68,7 +68,9 @@ import { Veiculo } from './veiculos.js';
 import { uFarol } from './carroleve.js';
 import { luzDoCeu } from './ambiente.js';
 import { comRelevo } from './desgaste.js';
-import { materialCopa, vento } from './plantas.js';
+import { ceuNaNevoa, janelas, pecaMiuda } from './capricho.js';
+import { fatiar, fatiasPerto } from './fatias.js';
+import { fotoDasArvores, materialCopa, vento } from './plantas.js';
 import { criarPessoa, DETALHE, USAR3D } from './pessoas.js';
 import { criarPolicia } from './policia.js';
 import { carregarModelos3D } from './pessoas3d.js';
@@ -89,7 +91,7 @@ async function iniciar(salvo) {
 
   const cena = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 1700);
-  const gfx = criarGraficos(renderer, cena, camera);
+  ceuNaNevoa(); const gfx = criarGraficos(renderer, cena, camera);
   const { sol, dirSol, ceu } = gfx;
 
   status('Pintando as texturas...'); await pausa();
@@ -132,6 +134,7 @@ async function iniciar(salvo) {
     comRelevo(sh);
   };
   materiais.copa = materialCopa(gfx.qualidade === 'leve'); // copas das árvores (plantas.js)
+  materiais.foto = fotoDasArvores(renderer, materiais.copa.map, gfx.qualidade === 'leve'); // e a foto delas, para longe
   materiais.azulejo = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0, envMapIntensity: 1.1 });
   const uTempo = { value: 0 }, MICRO = gfx.qualidade === 'leve' ? '' : '+ texture2D(tDet, uvP * 1.9).r * 0.006'; // grão fino do reboco: só no gráfico alto
   // paredes: textura de reboco pela posição no mundo (sem precisar de UV), cor desbotada pelo sol
@@ -187,22 +190,10 @@ async function iniciar(salvo) {
     comRelevo(sh);
   };
   // janelas à noite: cada uma de um jeito (apagada, luz amarela, luz branca, TV piscando)
-  materiais.vidro.onBeforeCompile = (sh) => {
-    sh.uniforms.uTempo = uTempo;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTempo; varying vec3 vWP;')
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        vec3 cel = floor(vWP / 1.6);
-        float hsh = fract(sin(dot(cel, vec3(12.99, 78.23, 37.71))) * 43758.55);
-        if (hsh < 0.42) totalEmissiveRadiance *= 0.0;
-        else if (hsh < 0.72) totalEmissiveRadiance *= 1.0;
-        else if (hsh < 0.9) totalEmissiveRadiance = vec3(0.85, 0.92, 1.0) * length(totalEmissiveRadiance) * 0.75;
-        else { float tv = 0.45 + 0.35 * sin(uTempo * 7.0 + hsh * 40.0) * sin(uTempo * 2.3 + hsh * 9.0) + 0.2 * step(0.7, fract(uTempo * 0.8 + hsh * 5.0));
-               totalEmissiveRadiance = vec3(0.45, 0.6, 1.0) * length(totalEmissiveRadiance) * tv; }`);
-  };
+  janelas(materiais.vidro, uTempo);
 
   for (const k of ['padrao', 'telha', 'tijolo']) luzDoCeu(materiais[k]);
+  materiais.miudo = pecaMiuda(materiais);
 
   status('Erguendo a Catedral e a Praça da Matriz...'); await pausa();
   const atualizarRelogio = velho(() => criarCentro(cenaDe(cena), cons));
@@ -229,7 +220,7 @@ async function iniciar(salvo) {
   criarMeioFioEFaixas(cena, cons);
   const semaforos = criarRuasDoCentro(cena, cons);
   montarLetreiros(cena);
-  const mundo = cons.montar(cena, materiais); // a cidade abre por partes em volta da câmera (mundo.js)
+  const mundo = cons.montar(cena, materiais, alturaTerreno); // a cidade abre por partes em volta da câmera (mundo.js)
   usarMundo(mundo); definirPiso(alturaPiso); // daqui em diante, pé e pneu encostam no asfalto
   criarSombras(cena);
   status('Plantando o mato e levantando a Chapada do Apodi...'); await pausa();
@@ -1178,7 +1169,7 @@ async function iniciar(salvo) {
 
   const relogio = new THREE.Clock();
   const raios = () => {
-    const q = gfx.qualidade, leve = q === 'leve', R = leve ? (gfx.celular ? { perto: 85, miudo: 48, longe: 540, fios: 170, sombraMiuda: 1 } : { perto: 130, miudo: 70, longe: 650, fios: 260, sombraMiuda: 1 }) : q === 'ultra' ? { perto: 260, miudo: 200, longe: 1000, fios: 480, sombraMiuda: 15 } : { perto: 190, miudo: 140, longe: 800, fios: 360, sombraMiuda: 15 };
+    const q = gfx.qualidade, leve = q === 'leve', R = leve ? (gfx.celular ? { perto: 85, miudo: 48, foto: 46, sombra: 70, longe: 600, fios: 170, sombraMiuda: 1 } : { perto: 130, miudo: 70, foto: 80, longe: 750, fios: 260, sombraMiuda: 1 }) : q === 'ultra' ? { perto: 260, miudo: 200, foto: 150, longe: 1200, fios: 480, sombraMiuda: 15 } : { perto: 190, miudo: 140, foto: 110, longe: 1000, fios: 360, sombraMiuda: 15 };
     if (window.__semCorte) { R.longe = 1e5; } return R;
   };
   let lodT = 0, sentT = 0; const sentados = [];
@@ -1574,8 +1565,9 @@ async function iniciar(salvo) {
     // o mapa abre por partes: completo perto, simples longe
     if ((lodT -= dt) <= 0) {
       lodT = 0.2;
-      mundo.decidir(camera.position.x, camera.position.z, raios());
+      mundo.decidir(camera.position.x, camera.position.z, raios()); fatiasPerto(camera.position.x, camera.position.z, window.__semCorte ? 1e9 : gfx.celular ? 850 : 1150);
     }
+    camera.updateMatrixWorld(); mundo.olhar(camera, dt);
     mundo.trabalhar(window.__obraMs || (gfx.celular ? 2.5 : 4));
     // ---------- dia e noite ----------
     hora = (hora + dt / 120) % 24; // relógio de jogo, igual ao GTA: 1 minuto do jogo = 2 segundos (um dia inteiro em 48 minutos)
@@ -1660,7 +1652,7 @@ async function iniciar(salvo) {
     _sync() { const gl = renderer.getContext(), px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return px[0]; }, // (teste) espera a placa de vídeo terminar
     _fotoEm(x, y, z, tx, ty, tz) { camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); gfx.desenhar(); },
     // (teste) névoa mais fraca para as fotos aéreas e sem cortar o que está longe
-    _aereo(lig = true) { cena.fog.density = lig ? 0.0004 : 0.0019; window.__semCorte = lig; lodT = 0; quadro(0.016); },
+    _aereo(lig = true) { cena.fog.density = lig ? 0.0004 : 0.0017; window.__semCorte = lig; lodT = 0; quadro(0.016); },
     _tris() { let t = 0, n = 0; cena.traverse((o) => { if (o.isMesh && o.visible) { n++; const g = o.geometry; t += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); } }); return { tri: Math.round(t), malhas: n }; },
     _foto(dx, dy, dz) { const p = jogador.pos; camera.position.set(p.x + dx, p.y + dy, p.z + dz); camera.lookAt(p.x, p.y + 1.1, p.z); gfx.desenhar(); },
     _dest: () => destino, _chao: chao, _bate: bate, destino(x, z) { marcarDestino([x, z]); },
@@ -1736,6 +1728,7 @@ async function iniciar(salvo) {
   // abre só a parte da cidade em volta do jogador; o resto abre andando
   status('Abrindo o mapa em volta de você...'); await pausa();
   { const V = pegarVolta(); if (V) { jogador.pos.set(V.x, chao(V.x, V.z).h, V.z); ctl.yaw = V.yaw; if (Number.isFinite(V.hora)) hora = V.hora; setTimeout(() => mensagem('Você voltou de onde estava'), 1200); } }
+  window.__fatias = fatiar(cena);
   mundo.decidir(jogador.pos.x, jogador.pos.z, raios()); while (mundo.falta) { for (let i = 0, t = performance.now(); i < 99 && performance.now() - t < 40; i++) mundo.trabalhar(20); await pausa(); }
   $('carregando').classList.add('pronto');
   // prepara os materiais da "outra metade do dia" com o jogo já rodando, para não engasgar quando anoitecer
