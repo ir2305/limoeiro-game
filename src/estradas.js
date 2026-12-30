@@ -172,7 +172,7 @@ export const ESTRADAS = [
   { nome: 'Rua Estevam Remígio', tipo: 'rua', w: 9, principal: true, pts: [[203, -345], [206, -307], [220, -203], [235.6, -127.6], [238, -22], [235, 40], [235, 251.5]], velhas: [[203, -345], [206, -307], [220, -203], [235.6, -127.6], [238, -22], [235, 40], [235, 341]] }, // Parte 65: para na José Nunes (no satélite, dali até a João Maria é quarteirão fechado)
   { nome: 'Rua José Satino', tipo: 'rua', pedra: true, w: 7, velhas: [], pts: novo([[284, 631], [362, 627], [444, 625]]) }, // vai da Célio Santiago até a Tv. Maria Honorato
   { nome: 'Rua Sousa Andrade', tipo: 'rua', w: 9, pedra: true, principal: true, pts: [[235, 341], [235, 946]] },
-  { nome: 'Rua Manoel Saraiva', tipo: 'rua', w: 8, pts: [[-130, -280], [-98.7, -280], [208.5, -281]] },
+  { nome: 'Rua Manoel Saraiva', tipo: 'rua', w: 8, pedra: true, pts: [[-130, -280], [-98.7, -280], [208.5, -281]] },
   { nome: 'Rua Raimundo Felipe Neto', tipo: 'rua', w: 8, pts: [[-165, -341], [-98.3, -340], [103, -338]] },
   { nome: 'Rua Raimundo Felipe Neto', tipo: 'rua', pedra: true, w: 12.5, canteiro: 1.8, pedrinha: true, verde: 2, velhas: [[103, -338], [203, -345]], pts: novo([[121, -557], [192, -562], [329, -572]]) }, // Parte 68: canteiro de grama com nim (fotos de março de 2024)
   { nome: 'Rua Padre Custódio', tipo: 'rua', w: 8, pts: [[-98, -204], [-46.7, -224], [25, -247.6], [105, -270.5]] },
@@ -229,11 +229,12 @@ export const ESTRADAS = [
   // forma tirada do OpenStreetMap (© colaboradores do OpenStreetMap), quadra por quadra
   { nome: 'Rua Jaime Leonel Chaves', tipo: 'rua', w: 8, pts: [[235.6, -127.6]], fim: [[469,-168], [543,-168], [640,-168], [716,-171], [766,-173], [876,-168], [963,-170], [1048,-168], [1112,-172]] },
   { nome: 'Rua Francisco das Chagas Celedônio', tipo: 'rua', w: 8, pts: [[220, -203], [274, -203]], fim: [[610,-314], [730,-318], [833,-318], [950,-306], [1063,-303], [1157,-298], [1215,-312], [1192,-372], [1179,-446]] },
-  { nome: 'Rua Manoel Saraiva', tipo: 'rua', w: 8, pts: [[208.5, -281], [266, -279], [427, -279], [476, -279]], fim: [[1048,-440], [1179,-446], [1296,-450], [1411,-475], [1662,-502], [1953,-554], [2060,-580], [2164,-600]] },
+  { nome: 'Rua Manoel Saraiva', tipo: 'rua', pedra: true, w: 8, pts: [[208.5, -281], [266, -279], [427, -279], [476, -279]], fim: [[1048,-440], [1179,-446], [1296,-450], [1411,-475], [1662,-502], [1953,-554], [2060,-580], [2164,-600]] },
   { nome: 'Rua Raimundo Felipe Neto', tipo: 'rua', w: 8, pts: [[203, -345], [220, -339], [266, -338], [424, -338], [471, -338]], fim: [[1052,-556], [1133,-552], [1239,-543], [1316,-546]] },
   { nome: 'Rua Raimundo Remígio', tipo: 'rua', w: 8, pts: [[203, -385], [266, -385], [318, -385], [372, -385], [424, -385]], fim: [[912,-664], [938,-684], [993,-689], [1056,-691], [1145,-697], [1248,-699], [1345,-700], [1395,-689], [1559,-643], [1617,-631]] },
   { nome: 'Rua Manfredo de Oliveira', tipo: 'rua', w: 8, asfalto: true, ini: [[-340,-805], [-294,-808], [-218,-816], [-124,-817], [-36,-812], [7,-805], [103,-798], [188,-799], [222,-793], [299,-794]], pts: [[203, -435], [266, -435], [318, -436], [371, -436], [424, -436]] },
   { nome: 'Rua Francisco Holanda Oliveira', tipo: 'rua', w: 8, ini: [[9,-913], [103,-909], [145,-904], [278,-901]], pts: [[203, -491], [318, -491], [371, -491], [424, -486], [463, -484]] },
+  { nome: 'Rua Cel. José Estácio', tipo: 'rua', pedra: true, w: 7.5, velhas: [], pts: novo([[126,-423], [121,-442], [118.5,-500], [120.5,-557]]) }, // Parte 69: faltava este pedaço, da Padre Custódio até a Felipe Neto
   { nome: 'Rua Cônego Mizael Alves', tipo: 'rua', pedra: true, w: 8, pts: novo([[116,-564], [124,-670], [127,-764], [124,-808], [120,-941], [116,-1002], [123,-1045], [136,-1183], [135,-1226]]) },
   { nome: 'Rua José Hamilton de Oliveira', tipo: 'rua', pedra: true, w: 8, pts: novo([[224,-298], [229,-322], [221,-407], [221,-526]]) },
   { nome: 'Rua José Hamilton de Oliveira', tipo: 'rua', pedra: true, w: 13, canteiro: 1.9, pedrinha: true, verde: 1, pts: novo([[221,-526], [231,-606], [231,-688], [224,-791]]) }, // Parte 68: duas pistas com canteiro, nim e poste em V
@@ -242,7 +243,7 @@ export const ESTRADAS = [
   { nome: 'Rua Benjamin de Oliveira', tipo: 'rua', asfalto: true, w: 7, pts: novo([[-94.3, -965], [-62, -967.5], [-33, -971], [-21, -983], [-12, -998], [12.8, -1019]]) } /* Parte 62: a ligação da Sabino com a Expedicionários */,
   { nome: 'Rua Raimundo Remígio', tipo: 'terra', barro: '#cbb691', w: 7, pts: novo([[126,-671], [142,-668], [231,-669.3]]) }, // esse pedaço é de terra, com mato dos dois lados (satélite)
   { nome: 'Rua Raimundo Remígio', tipo: 'rua', pedra: true, w: 8, pts: novo([[231,-669.3], [283,-670], [325,-667]]) },
-  { tipo: 'rua', w: 8, pts: [[203, -345], [203, -625]] },
+  { nome: 'Rua Estevam Remígio', tipo: 'rua', pedra: true, w: 8, pts: [[203, -345], [203, -625]] },
   // ---------- Luís Alves de Freitas, que o povo chama de Roçado (noroeste, na beira do rio) ----------
   { nome: 'Rua Cláudio Benevides', tipo: 'rua', w: 8, pts: novo([[-240,-994], [-199,-996], [-105,-992], [-91,-991]]) },
   { nome: 'Rua João Lopes de Assis', tipo: 'rua', w: 8, pts: novo([[-228,-1163], [-117,-1165], [-88,-1163], [16,-1162], [67,-1164]]) },

@@ -266,5 +266,9 @@ Não coube: Ousada Calçados. Possível depois: Praça do Bairro das Populares (
 - Falta: rolar de lado, cobertura atrás de muro e munição limitada (decidir com o Isaac).
 
 ## Depois da Parte 68
-- Santa Luzia: faltam casa por casa a Francisco Holanda para cima, Manoel Saraiva, Estevam Remígio e Augusto Fidélis.
+- [x] Santa Luzia: Francisco Holanda, Manoel Saraiva, Estevam Remígio e Augusto Fidélis (Parte 69).
 - João Maria de x 985 para o leste usa foto de 2012/2013: conferir com o Isaac.
+
+## Depois da Parte 69
+- Santa Luzia ao norte da Francisco Holanda (Nunes Guerreiro para cima) ainda é casa sorteada com lojas de verdade.
+- Estevam Remígio no jogo fica uns 14 m a oeste do real.

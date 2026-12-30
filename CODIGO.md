@@ -346,3 +346,9 @@ Medir desempenho: `jogo.ir(40,60,Math.PI,0.35,4.6)`, 5 quadros, depois média de
 - `estradas.js`: `verde: 1` no canteiro = grama, nim e poste em V; `verde: 2` = sem poste. Felipe Neto e José Hamilton viraram duas pistas; Raimundo Remígio entre a Cônego e a José Hamilton é de terra.
 - Rua com `pts: novo(...)` e nome, com |x| < 236, vira asfalto sozinha: para calçamento tem que pôr `pedra: true`.
 - De onde veio cada rua: ferramentas/notas_ruas68.md.
+
+## Parte 69: o resto da Santa Luzia
+- Chaves novas em `ruasprincipais.js`: FH (Francisco Holanda) e MS (Manoel Saraiva) em x; ER (Estevam Remígio) e AF (Augusto Fidélis) em z. `FEITO_MAIS` = segundo trecho feito da mesma rua.
+- Rua nova: José Estácio da Padre Custódio até a Felipe Neto (faltava).
+- `casa({...})` usa `casa:` para a cor da casa e `muro:` para o muro (não `cor:`); sem isso o jogo não abria.
+- Ao marcar uma rua como feita, as lojas de `dadoscomercio.js` somem dela: conferir com /tmp/nn69.js e pôr o nome na lista. A academia que dá para entrar é a loja de nome 'SELF ACADEMIA'.
